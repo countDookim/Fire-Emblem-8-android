@@ -75,6 +75,8 @@ class EasyTutorialBoxDialogueDifferentialTest {
         midCallFrames: Set<Int> = setOf(MID_CALL_FRAME),
         scriptBehindFrames: Set<Int> = emptySet(),
         scanBack: Int = 0,
+        minTextFrames: Int = 100,
+        minWaitFrames: Int = 50,
     ) {
         assumeTrue(ref.available, "mGBA reference data not present (run tools/setup.sh)")
         val names = ProcArrayDump.romNames()
@@ -216,8 +218,8 @@ class EasyTutorialBoxDialogueDifferentialTest {
                 engine.run(engine.root(3))
             }
         }
-        assertTrue(textFrames > 100, "the text proc was compared per frame")
-        assertTrue(waitFrames >= 50, "the page waits were compared")
+        assertTrue(textFrames > minTextFrames, "the text proc was compared per frame")
+        assertTrue(waitFrames >= minWaitFrames, "the page waits were compared")
         assertEquals(0, engine.count(box.script), "the box proc has ended")
     }
 

@@ -104,6 +104,15 @@ class EasyTutorialDispatchDifferentialTest {
     }
 
     @Test
+    @VerifiesPort("Event0B_EnqueueCall", "EnqueueTutEvent")
+    fun `Event0B_EnqueueCall enqueues TutorialA ONSELECT at f26308`() {
+        // f26308: TutEirikaAttack's EvtEnqueueConditionalTutCall (queue 0/0 -> ONSELECT(2)/11).
+        rig().assertEnqueueStep(
+            26307, 26308, stubContinue = setOf(0x3F, 0x3B), stubYield = emptySet(),
+        )
+    }
+
+    @Test
     @VerifiesPort("RunTutorialEvent", "TryCallSelectEvents")
     fun `phase start keeps ONSELECT queued and unit select dispatches Tutorial0 at f18541`() {
         val r = rig()

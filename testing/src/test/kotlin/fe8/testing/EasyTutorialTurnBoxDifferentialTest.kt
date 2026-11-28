@@ -52,4 +52,18 @@ class EasyTutorialTurnBoxDifferentialTest {
         21741, 22075, 21750, lagFrames = setOf(21810, 21900, 21931, 21990, 22021),
         midCallFrames = setOf(21750), scanBack = 10,
     )
+
+    /**
+     * `PC-10r`: the select hint box of `TutEirikaAttack`, one page (f26191..26221). Lag and
+     * mid-call frames are inferred from the capture (CAP row PC-10cap6).
+     */
+    @Test
+    @VerifiesPort(
+        "gProcScr_BoxDialogue", "ProcScr_MergeBoxDialogue", "ProcScr_BoxDialogueDrawTextExt",
+        "ProcScr_TalkBoxIdle", "BoxDialogueInterpreter_Main",
+    )
+    fun `turn 3 select box proc tree matches f26180 to f26243`() = rig.window(
+        26180, 26243, 26190, lagFrames = emptySet(), midCallFrames = setOf(26190), scanBack = 10,
+        minTextFrames = 20, minWaitFrames = 5,
+    )
 }

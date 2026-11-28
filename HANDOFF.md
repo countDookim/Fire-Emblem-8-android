@@ -26,6 +26,8 @@ Extensive modding scope, separate vanilla tests and replaceable camera/controls/
 
 ## In progress
 
+- PC-10o: scheduled, until ~17:30Z
+- PC-10r: scheduled, until ~17:30Z
 
 ## Current state
 

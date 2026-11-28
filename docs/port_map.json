@@ -1302,7 +1302,8 @@
       "status": "verified",
       "tests": [
         "fe8.testing.BMapMainDifferentialTest#ch6 phase start scrolls the camera before the player phase",
-        "fe8.testing.BMapMainDifferentialTest#first phase runs from the end of the beginning event to the player phase"
+        "fe8.testing.BMapMainDifferentialTest#first phase runs from the end of the beginning event to the player phase",
+        "fe8.testing.EasyTutorialTurn2EventDifferentialTest#faction and turn flip f21460 and f21478 and hold every other frame"
       ]
     },
     "BmMain_StartPhase": {
@@ -3460,6 +3461,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialONeillAttackEventDifferentialTest#CHECK_TUTORIAL BNE NoFade ENDA run in one frame at f25039 and the engine ends",
         "fe8.testing.EventVmDifferentialTest#Event01 End"
       ]
     },
@@ -3473,6 +3475,7 @@
         "fe8.testing.CutsceneStartSkipDifferentialTest#skipping ends the talk tree and the faces when the engine reaches the text wait",
         "fe8.testing.EasyTutorialEnemySpawnDifferentialTest#End-turn events set and clear their flags per frame f19883 to f19892",
         "fe8.testing.EasyTutorialEnemySpawnDifferentialTest#Turn1 message event flags 0x103 and 0x4F 0x50 per frame f20478 to f20725",
+        "fe8.testing.EasyTutorialTurn2EventDifferentialTest#ENUF 0x66 clears flag 0x01 and ENUT 0xDC sets 0x77 at f22076 and nothing else",
         "fe8.testing.EventVmDifferentialTest#Event02 EvBitAndIdMod"
       ]
     },
@@ -3533,6 +3536,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialONeillAttackEventDifferentialTest#CHECK_TUTORIAL BNE NoFade ENDA run in one frame at f25039 and the engine ends",
         "fe8.testing.EventVmDifferentialTest#Event0C Branch"
       ]
     },
@@ -3726,6 +3730,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventCursorCamera.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialTurn3SelectCursorTest#flashing cursor at Eirika matches the procs watch f26247 to f26307",
         "fe8.testing.EventCursorCameraTest#event3bDisplayCursor spawns cursor matching prologue procs watch"
       ]
     },
@@ -3738,6 +3743,7 @@
       "tests": [
         "fe8.testing.EasyTutorialScriptedAttackDifferentialTest#scripted player attack matches the capture f26308 and f27634",
         "fe8.testing.EasyTutorialScriptedKillDifferentialTest#scripted kill matches the capture f24262 to f24650",
+        "fe8.testing.EasyTutorialTurn2EventDifferentialTest#the StartBattle FIGHT_SCRIPT block only stores the hit list and starts no battle proc",
         "fe8.testing.EventScriptBattleDifferentialTest#script battle command generates the traced battle"
       ]
     },
@@ -4023,6 +4029,7 @@
       "status": "verified",
       "tests": [
         "fe8.testing.Chapter1TeardownDifferentialTest#ProcScr_EventDisplayCursor lifecycle and OAM across Chapter 1 opening match PC-cap1",
+        "fe8.testing.EasyTutorialTurn3SelectCursorTest#flashing cursor at Eirika matches the procs watch f26247 to f26307",
         "fe8.testing.EventCursorCameraTest#event display cursor loop matches prologue procs watch"
       ]
     },
@@ -4044,6 +4051,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialONeillAttackEventDifferentialTest#CHECK_TUTORIAL BNE NoFade ENDA run in one frame at f25039 and the engine ends",
         "fe8.testing.EventVmDifferentialTest#onUpdate drives the engine state to the trace"
       ]
     },
@@ -4637,6 +4645,7 @@
         "fe8.testing.BattleScriptedDifferentialTest#scripted battle hits and stats match the dumped structs",
         "fe8.testing.EasyTutorialScriptedAttackDifferentialTest#scripted player attack matches the capture f26308 and f27634",
         "fe8.testing.EasyTutorialScriptedKillDifferentialTest#scripted kill matches the capture f24262 to f24650",
+        "fe8.testing.EasyTutorialTurn2EventDifferentialTest#the StartBattle FIGHT_SCRIPT block only stores the hit list and starts no battle proc",
         "fe8.testing.EventScriptBattleDifferentialTest#script battle command generates the traced battle"
       ]
     },
@@ -11066,6 +11075,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventInfo.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialTurn2EventDifferentialTest#the green flip starts no event and the blue flip dispatches the Turn2 script",
         "fe8.testing.PhaseChangeDifferentialTest#the phase switches to the enemy and the turn event runs"
       ]
     },
@@ -12132,6 +12142,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventInfo.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialTurn2EventDifferentialTest#the green flip starts no event and the blue flip dispatches the Turn2 script",
         "fe8.testing.PhaseChangeDifferentialTest#the phase switches to the enemy and the turn event runs",
         "fe8.testing.WinConditionDifferentialTest#win condition wait event at f4893 to f4894 matches PC-cap1"
       ]
@@ -12860,7 +12871,8 @@
       "status": "verified",
       "tests": [
         "fe8.testing.BMapMainDifferentialTest#ch6 phase start scrolls the camera before the player phase",
-        "fe8.testing.BMapMainDifferentialTest#first phase runs from the end of the beginning event to the player phase"
+        "fe8.testing.BMapMainDifferentialTest#first phase runs from the end of the beginning event to the player phase",
+        "fe8.testing.EasyTutorialTurn2EventDifferentialTest#faction and turn flip f21460 and f21478 and hold every other frame"
       ]
     },
     "SyncHiOam": {

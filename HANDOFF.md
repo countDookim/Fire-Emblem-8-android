@@ -26,6 +26,12 @@ Extensive modding scope, separate vanilla tests and replaceable camera/controls/
 
 ## In progress
 
+- `PC-10h`: owner PC, until ~09:30Z
+- `BA-p1c`: owner PC, until ~09:30Z
+- `PC-10j`: owner PC, until ~09:30Z
+- `BA-p9c`: owner PC, until ~09:30Z
+- `BUG-itemefftgt`: owner PC, until ~09:30Z
+- `BA-p9d`: owner PC, until ~09:30Z
 
 ## Current state
 

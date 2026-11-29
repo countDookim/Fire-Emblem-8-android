@@ -359,6 +359,12 @@ public class PlayerPhase(
         /** `PlayerPhase_PrepareAction` (a `PROC_CALL_2`); [PlayerPhase] sets the port. */
         public var prepareAction: ProcBoolFunc = ProcBoolFunc { true }
 
+        /**
+         * Clears `gBattleActor.hasItemEffectTarget` to `0` (`PlayerPhase_PrepareAction`); set by
+         * `PlayerPhaseWiring`.
+         */
+        public var clearBattleActorItemEffectTarget: () -> Unit = {}
+
         /** `ApplyUnitAction` (a `PROC_CALL_2`); [PlayerPhase] sets the port. */
         public var applyUnitAction: ProcBoolFunc = ProcBoolFunc { true }
 
@@ -594,15 +600,19 @@ public class PlayerPhase(
      * Ported from src/playerphase.c: PlayerPhase_PrepareAction
      *
      * Verified for the Wait action (the camera check on the subject, the item switch and the
-     * `unitActionType != WAIT` test that skips the suspend save). Every other branch is
-     * transcribed (not verified: no capture has it): no action chosen (back to the move origin
-     * with [playerPhaseBackToMove], or a forced wait after a trade or take), the trade, supply,
-     * take, give and ballista actions that go back to the unit menu
-     * ([playerPhaseCancelAction]), the promotion items and `ITEM_SOLARBRACE` / `ITEM_LUNARBRACE` that return
-     * before the suspend save, and the suspend save of the other actions.
+     * `unitActionType != WAIT` test that skips the suspend save) and for `UNIT_ACTION_USE_ITEM`
+     * (`0x1A` with `ITEM_VULNERARY` in `ram_trace_prologue_levelup`, which clears
+     * `gBattleActor.hasItemEffectTarget = 0` via [Hooks.clearBattleActorItemEffectTarget] before
+     * the item switch, sets `SUSPEND_POINT_DURINGACTION` and calls [Hooks.writeSuspendSave]).
+     * Every other branch is transcribed (not verified: no capture has it): no action chosen (back
+     * to the move origin with [playerPhaseBackToMove], or a forced wait after a trade or take),
+     * the trade, supply, take, give and ballista actions that go back to the unit menu
+     * ([playerPhaseCancelAction]), and the promotion items and `ITEM_SOLARBRACE` /
+     * `ITEM_LUNARBRACE` that return before the suspend save.
      *
-     * Returns true (go on) when no camera move had to start for the subject. The C also clears
-     * `gBattleActor.hasItemEffectTarget` before the item switch; that store is not ported here.
+     * Returns true (go on) when no camera move had to start for the subject. Calls
+     * [Hooks.clearBattleActorItemEffectTarget] to clear `gBattleActor.hasItemEffectTarget = 0`
+     * before the item switch.
      */
     public fun playerPhasePrepareAction(proc: Proc): Boolean {
         val subject = active.action.subjectIndex
@@ -643,6 +653,7 @@ public class PlayerPhase(
             }
         }
         val item = units.item(subject, active.action.itemSlotIndex) and 0xFF
+        hooks.clearBattleActorItemEffectTarget()
         when (item) {
             ITEM_HEAVENSEAL, ITEM_HEROCREST, ITEM_KNIGHTCREST, ITEM_ORIONSBOLT, ITEM_ELYSIANWHIP,
             ITEM_GUIDINGRING, ITEM_MASTERSEAL, ITEM_OCEANSEAL, ITEM_LUNARBRACE, ITEM_SOLARBRACE,

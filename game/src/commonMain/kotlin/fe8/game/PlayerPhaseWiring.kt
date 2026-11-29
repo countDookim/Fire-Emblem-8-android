@@ -543,6 +543,7 @@ internal class PlayerPhaseWiring(
         h.cursorSound = PlayerPhase.SoundEffect { song -> sound.playSoundEffect(song) }
         h.playSoundEffect = PlayerPhase.SoundEffect { song -> sound.playSoundEffect(song) }
         h.resetBattleScratch = { battle.sub802C334() }
+        h.clearBattleActorItemEffectTarget = { battle.actor.hasItemEffectTarget = 0 }
     }
 
     /**

@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 717 across 109 decomp files (missing reason: 0).
+Total entries: 715 across 109 decomp files (missing reason: 0).
 
 ## src/bmunit.c (34)
 
@@ -582,21 +582,6 @@ Total entries: 717 across 109 decomp files (missing reason: 0).
 | `IsFirstPlaythrough` | `game/src/commonMain/kotlin/fe8/game/bm/Mu.kt` | it only matters with A held during a walk, which no capture has |
 | `ChapterChangeUnitCleanup` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | f9443 -> f9444 in `ram_trace_prologue_end` only exercises healing Seth/Eirika to maxHP and setting `US_HIDDEN \| US_NOT_DEPLOYED`; unexercised branches: phantom clearing, non-empty green/red unit clearing, non-zero status/torch/barrier/rescue/supportBits clearing, `US_NOT_DEPLOYED` -> `US_BIT21` preservation, keeping `US_DEAD \| US_GROWTH_BOOST \| US_SOLOANIM_* \| US_BIT16 \| US_BIT20 \| US_BIT21 \| US_BIT25 \| US_BIT26`, `CA_SUPPLY` dead-bit clear, and clearing `PLAY_FLAG_PREPSCREEN` |
 
-## src/event.c (10)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `EventEngine_CreateBattle` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | no test checks it against a trace yet |
-| `EventEngineExists` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | no test checks it against a trace yet |
-| `BattleEventEngineExists` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | no test checks it against a trace yet |
-| `DeleteEventEngines` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | no test checks it against a trace yet |
-| `EnqueueEventCall` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the call queue is empty in the prologue |
-| `CallNextQueuedEvent` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the call queue is empty at every engine end of the prologue and of PC-cap1; the Turn 1 event of `f25423` is started by the phase switch, not by the queue |
-| `CallEvent` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the enqueue branch when a standard engine is already running is not exercised in any capture; the empty-queue branch calling [create] is exercised at f4893 -> f4894 of `ram_trace_prologue_end` |
-| `EventEngine_CanStartSkip` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the captured events never press START, so the result is not observable; the engine only acts on it together with START |
-| `SetEventSlotCounter` | `game/src/commonMain/kotlin/fe8/game/event/EventState.kt` | the only reference value is 0, so a no-op survives |
-| `GetEventSlotCounter` | `game/src/commonMain/kotlin/fe8/game/event/EventState.kt` | no test checks it against a trace yet |
-
 ## src/hardware.c (10)
 
 | Function | Kotlin file | Reason |
@@ -638,6 +623,19 @@ Total entries: 717 across 109 decomp files (missing reason: 0).
 | `ResetUnitSpritesB` | `game/src/commonMain/kotlin/fe8/game/bm/UnitSprites.kt` | never called in the trace |
 | `ApplyUnitSpriteImage32x32` | `game/src/commonMain/kotlin/fe8/game/bm/UnitSprites.kt` | no 32x32 sprite is loaded in the traced frames |
 | `PutChapterMarkedTileIconOam` | `game/src/commonMain/kotlin/fe8/game/bm/UnitSpritesOam.kt` | the trace chapter has no goal tile (destPosX == 0xFF) |
+
+## src/event.c (8)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `EventEngineExists` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | no test checks it against a trace yet |
+| `DeleteEventEngines` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | no test checks it against a trace yet |
+| `EnqueueEventCall` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the call queue is empty in the prologue |
+| `CallNextQueuedEvent` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the call queue is empty at every engine end of the prologue and of PC-cap1; the Turn 1 event of `f25423` is started by the phase switch, not by the queue |
+| `CallEvent` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the enqueue branch when a standard engine is already running is not exercised in any capture; the empty-queue branch calling [create] is exercised at f4893 -> f4894 of `ram_trace_prologue_end` |
+| `EventEngine_CanStartSkip` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the captured events never press START, so the result is not observable; the engine only acts on it together with START |
+| `SetEventSlotCounter` | `game/src/commonMain/kotlin/fe8/game/event/EventState.kt` | the only reference value is 0, so a no-op survives |
+| `GetEventSlotCounter` | `game/src/commonMain/kotlin/fe8/game/event/EventState.kt` | no test checks it against a trace yet |
 
 ## src/fontgrp.c (8)
 

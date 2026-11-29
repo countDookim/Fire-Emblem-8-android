@@ -8,8 +8,8 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 1518,
-    "implemented_unverified": 157
+    "verified": 1531,
+    "implemented_unverified": 163
   },
   "functions": {
     "APProc_Create": {
@@ -663,7 +663,6 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Attack-only unit menu lists Attack only at f22448 and stays open until A",
         "fe8.testing.UnitActionMenuDifferentialTest#unit menu with an enemy in range lists Attack Item and Wait",
         "fe8.testing.UnitActionMenuDifferentialTest#unit menu without a target lists Item and Wait and Wait sets the action"
       ]
@@ -938,6 +937,16 @@
         "fe8.testing.BattleGenerateRealDifferentialTest#real battle reproduces the dumped battle units, hits and RNG state"
       ]
     },
+    "BattleEventEngineExists": {
+      "decomp_file": "src/event.c",
+      "system": "events",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EasyTutorialONeillBattleDifferentialTest#pre-battle quote at f25223 starts BattleEventEngine sets flag and ends at f25311"
+      ]
+    },
     "BattleForecastHitCountUpdate": {
       "decomp_file": "src/bksel.c",
       "system": "menus",
@@ -1007,6 +1016,7 @@
       "tests": [
         "fe8.testing.BattleGenerateRealDifferentialTest#real battle reproduces the dumped battle units, hits and RNG state",
         "fe8.testing.BattleScriptedDifferentialTest#scripted battle hits and stats match the dumped structs",
+        "fe8.testing.EasyTutorialONeillBattleDifferentialTest#FIGHT with MissedAttack runs Event3F_ScriptBattle BattleUnwindScripted and ScriptBattleDeamon f25176 to f25731",
         "fe8.testing.EasyTutorialScriptedAttackDifferentialTest#scripted player attack matches the capture f26308 and f27634"
       ]
     },
@@ -1038,7 +1048,8 @@
       "status": "verified",
       "tests": [
         "fe8.testing.BattleGenerateRealDifferentialTest#real battle reproduces the dumped battle units, hits and RNG state",
-        "fe8.testing.BattleUnitDifferentialTest#battle units after init, terrain and stat computes match the dumped structs"
+        "fe8.testing.BattleUnitDifferentialTest#battle units after init, terrain and stat computes match the dumped structs",
+        "fe8.testing.EasyTutorialONeillBattleDifferentialTest#FIGHT with MissedAttack runs Event3F_ScriptBattle BattleUnwindScripted and ScriptBattleDeamon f25176 to f25731"
       ]
     },
     "BattleGenerateHitScriptedDamage": {
@@ -1049,6 +1060,7 @@
       "status": "verified",
       "tests": [
         "fe8.testing.BattleScriptedDifferentialTest#scripted battle hits and stats match the dumped structs",
+        "fe8.testing.EasyTutorialONeillBattleDifferentialTest#FIGHT with MissedAttack runs Event3F_ScriptBattle BattleUnwindScripted and ScriptBattleDeamon f25176 to f25731",
         "fe8.testing.EasyTutorialScriptedAttackDifferentialTest#scripted player attack matches the capture f26308 and f27634"
       ]
     },
@@ -1212,6 +1224,7 @@
       "status": "verified",
       "tests": [
         "fe8.testing.BattleScriptedDifferentialTest#scripted battle hits and stats match the dumped structs",
+        "fe8.testing.EasyTutorialONeillBattleDifferentialTest#FIGHT with MissedAttack runs Event3F_ScriptBattle BattleUnwindScripted and ScriptBattleDeamon f25176 to f25731",
         "fe8.testing.EasyTutorialScriptedAttackDifferentialTest#scripted player attack matches the capture f26308 and f27634"
       ]
     },
@@ -1222,7 +1235,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.BattleScriptedDifferentialTest#scripted battle hits and stats match the dumped structs"
+        "fe8.testing.BattleScriptedDifferentialTest#scripted battle hits and stats match the dumped structs",
+        "fe8.testing.EasyTutorialONeillBattleDifferentialTest#FIGHT with MissedAttack runs Event3F_ScriptBattle BattleUnwindScripted and ScriptBattleDeamon f25176 to f25731"
       ]
     },
     "BeginBattleMapAnims": {
@@ -1415,7 +1429,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.BattleQuoteDifferentialTest#pre-battle quote at f4278 starts battle engine proc and sets slot 2 and flag 1"
+        "fe8.testing.BattleQuoteDifferentialTest#pre-battle quote at f4278 starts battle engine proc and sets slot 2 and flag 1",
+        "fe8.testing.EasyTutorialONeillBattleDifferentialTest#pre-battle quote at f25223 starts BattleEventEngine sets flag and ends at f25311"
       ]
     },
     "CallBattleQuoteEventsIfAny": {
@@ -1426,7 +1441,8 @@
       "status": "verified",
       "tests": [
         "fe8.testing.BattleQuoteDifferentialTest#combat at f1700 and f2133 in prologue clear and enemy phase produces no quote",
-        "fe8.testing.BattleQuoteDifferentialTest#pre-battle quote at f4278 starts battle engine proc and sets slot 2 and flag 1"
+        "fe8.testing.BattleQuoteDifferentialTest#pre-battle quote at f4278 starts battle engine proc and sets slot 2 and flag 1",
+        "fe8.testing.EasyTutorialONeillBattleDifferentialTest#pre-battle quote at f25223 starts BattleEventEngine sets flag and ends at f25311"
       ]
     },
     "CallChapterWMIntroEvents": {
@@ -2702,6 +2718,16 @@
       "status": "implemented",
       "tests": []
     },
+    "DisplayActiveUnitEffectRange": {
+      "decomp_file": "src/playerphase.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EnemyRangeDisplayDifferentialTest#enemy range display on A and cancel on B match ram_trace_prologue_enemy_range f1285 to f1365"
+      ]
+    },
     "DisplayBattleInfoBox": {
       "decomp_file": "src/mapanim_infobox.c",
       "system": "map_anim",
@@ -3077,8 +3103,37 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Wait-only unit menu lists Wait only at f19068 and A at f19080 selects it",
         "fe8.testing.UnitActionMenuDifferentialTest#unit menu without a target lists Item and Wait and Wait sets the action"
+      ]
+    },
+    "EkrDispUP_SetPositionSync": {
+      "decomp_file": "src/banim-ekrdispup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrDispUP.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrDispUpDifferentialTest#ekrDispUPMain and setPositionSync across prologue attack f1480 to f2001"
+      ]
+    },
+    "EkrDispUP_SetPositionUnsync": {
+      "decomp_file": "src/banim-ekrdispup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrDispUP.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrDispUpDifferentialTest#dispup lifecycle, position slides, sync transitions and end against prologue attack"
+      ]
+    },
+    "EkrDispUpClear4C50": {
+      "decomp_file": "src/banim-ekrdispup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrDispUP.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrDispUpDifferentialTest#dispup lifecycle, position slides, sync transitions and end against prologue attack"
       ]
     },
     "EkrGauge_Clr323A": {
@@ -3177,6 +3232,26 @@
       "kotlin_file": "engine/render/src/commonMain/kotlin/gbafe/render/BgVerticalScroll.kt",
       "status": "implemented",
       "tests": []
+    },
+    "EndEfxHPBarColorChange": {
+      "decomp_file": "src/banim-efxflashunit.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxBattlePanels.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxBattlePanelsDifferentialTest#hp bar color change lifecycle, EfxHPBarColorChangeMain, and EfxAdvanceFrameLut"
+      ]
+    },
+    "EndEkrDispUP": {
+      "decomp_file": "src/banim-ekrdispup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrDispUP.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrDispUpDifferentialTest#dispup lifecycle, position slides, sync transitions and end against prologue attack"
+      ]
     },
     "EndEkrGauge": {
       "decomp_file": "src/banim-ekrgauge.c",
@@ -3310,6 +3385,16 @@
       "tests": [
         "fe8.testing.GoalDisplayDifferentialTest#ending the windows ends the goal proc and its colour proc",
         "fe8.testing.TerrainDisplayDifferentialTest#select_move ending the windows clears the BGs and the blend"
+      ]
+    },
+    "EndProcEfxWeaponIcon": {
+      "decomp_file": "src/banim-efxflashobj.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxBattlePanels.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxBattlePanelsDifferentialTest#weapon icon lifecycle, sub_8054F10 stepping, and end callback against prologue attack"
       ]
     },
     "EndTargetSelection": {
@@ -3741,6 +3826,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventScriptBattle.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialONeillBattleDifferentialTest#FIGHT with MissedAttack runs Event3F_ScriptBattle BattleUnwindScripted and ScriptBattleDeamon f25176 to f25731",
         "fe8.testing.EasyTutorialScriptedAttackDifferentialTest#scripted player attack matches the capture f26308 and f27634",
         "fe8.testing.EasyTutorialScriptedKillDifferentialTest#scripted kill matches the capture f24262 to f24650",
         "fe8.testing.EasyTutorialTurn2EventDifferentialTest#the StartBattle FIGHT_SCRIPT block only stores the hit list and starts no battle proc",
@@ -3948,6 +4034,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialONeillBattleDifferentialTest#FIGHT with MissedAttack runs Event3F_ScriptBattle BattleUnwindScripted and ScriptBattleDeamon f25176 to f25731",
         "fe8.testing.EasyTutorialScriptedKillDifferentialTest#scripted kill matches the capture f24262 to f24650",
         "fe8.testing.EventBattleReloadDifferentialTest#event battle end reloads the unit table"
       ]
@@ -4044,6 +4131,16 @@
         "fe8.testing.WinConditionDifferentialTest#win condition wait event at f4893 to f4894 matches PC-cap1"
       ]
     },
+    "EventEngine_CreateBattle": {
+      "decomp_file": "src/event.c",
+      "system": "events",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EasyTutorialONeillBattleDifferentialTest#pre-battle quote at f25223 starts BattleEventEngine sets flag and ends at f25311"
+      ]
+    },
     "EventEngine_OnUpdate": {
       "decomp_file": "src/event.c",
       "system": "events",
@@ -4092,7 +4189,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.BattleScriptedDifferentialTest#scripted battle hits and stats match the dumped structs"
+        "fe8.testing.BattleScriptedDifferentialTest#scripted battle hits and stats match the dumped structs",
+        "fe8.testing.EasyTutorialONeillBattleDifferentialTest#FIGHT with MissedAttack runs Event3F_ScriptBattle BattleUnwindScripted and ScriptBattleDeamon f25176 to f25731"
       ]
     },
     "EvtBattleGenerateRealInternal": {
@@ -4102,7 +4200,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.BattleScriptedDifferentialTest#scripted battle hits and stats match the dumped structs"
+        "fe8.testing.BattleScriptedDifferentialTest#scripted battle hits and stats match the dumped structs",
+        "fe8.testing.EasyTutorialONeillBattleDifferentialTest#FIGHT with MissedAttack runs Event3F_ScriptBattle BattleUnwindScripted and ScriptBattleDeamon f25176 to f25731"
       ]
     },
     "ExitCommandUsability": {
@@ -4381,6 +4480,14 @@
         "fe8.testing.UnitSpritesDifferentialTest#forced sheet sync matches OBJ VRAM"
       ]
     },
+    "FreezeMenu": {
+      "decomp_file": "src/uimenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/Menu.kt",
+      "status": "implemented",
+      "tests": []
+    },
     "GMScreenVSync_Loop": {
       "decomp_file": "src/worldmap_screen.c",
       "system": "worldmap",
@@ -4643,6 +4750,7 @@
       "status": "verified",
       "tests": [
         "fe8.testing.BattleScriptedDifferentialTest#scripted battle hits and stats match the dumped structs",
+        "fe8.testing.EasyTutorialONeillBattleDifferentialTest#FIGHT with MissedAttack runs Event3F_ScriptBattle BattleUnwindScripted and ScriptBattleDeamon f25176 to f25731",
         "fe8.testing.EasyTutorialScriptedAttackDifferentialTest#scripted player attack matches the capture f26308 and f27634",
         "fe8.testing.EasyTutorialScriptedKillDifferentialTest#scripted kill matches the capture f24262 to f24650",
         "fe8.testing.EasyTutorialTurn2EventDifferentialTest#the StartBattle FIGHT_SCRIPT block only stores the hit list and starts no battle proc",
@@ -4769,7 +4877,8 @@
       "status": "verified",
       "tests": [
         "fe8.testing.BattleQuoteDifferentialTest#combat at f1700 and f2133 in prologue clear and enemy phase produces no quote",
-        "fe8.testing.BattleQuoteDifferentialTest#pre-battle quote at f4278 starts battle engine proc and sets slot 2 and flag 1"
+        "fe8.testing.BattleQuoteDifferentialTest#pre-battle quote at f4278 starts battle engine proc and sets slot 2 and flag 1",
+        "fe8.testing.EasyTutorialONeillBattleDifferentialTest#pre-battle quote at f25223 starts BattleEventEngine sets flag and ends at f25311"
       ]
     },
     "GetBattleUnitExpGain": {
@@ -5105,7 +5214,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventInfo.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.BattleQuoteDifferentialTest#pre-battle quote at f4278 starts battle engine proc and sets slot 2 and flag 1"
+        "fe8.testing.BattleQuoteDifferentialTest#pre-battle quote at f4278 starts battle engine proc and sets slot 2 and flag 1",
+        "fe8.testing.EasyTutorialONeillBattleDifferentialTest#pre-battle quote at f25223 starts BattleEventEngine sets flag and ends at f25311"
       ]
     },
     "GetFaceDisplayBits": {
@@ -5614,6 +5724,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EnemyRangeDisplayDifferentialTest#enemy range display on A and cancel on B match ram_trace_prologue_enemy_range f1285 to f1365",
         "fe8.testing.PlayerPhaseSelectDifferentialTest#select Eirika again after the cancel matches the game in cancel_end at f1310",
         "fe8.testing.PlayerPhaseSelectDifferentialTest#select Eirika matches the game in cancel_end at f1260",
         "fe8.testing.PlayerPhaseSelectDifferentialTest#select Eirika matches the game in select_move at f1260",
@@ -8552,7 +8663,6 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/Menu.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Wait-only unit menu lists Wait only at f19068 and A at f19080 selects it",
         "fe8.testing.MenuDifferentialTest#unit menu opens, moves to Wait and closes on A like the game"
       ]
     },
@@ -8561,11 +8671,8 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/Menu.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Attack-only unit menu lists Attack only at f22448 and stays open until A",
-        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Wait-only unit menu lists Wait only at f19068 and A at f19080 selects it"
-      ]
+      "status": "implemented",
+      "tests": []
     },
     "MenuCancelSelect": {
       "decomp_file": "src/uimenu.c",
@@ -8918,6 +9025,26 @@
         "fe8.testing.TargetSelectionDifferentialTest#the target selection follows the game from the pick to B and to A"
       ]
     },
+    "NewEfxHpBarColorChange": {
+      "decomp_file": "src/banim-efxflashunit.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxBattlePanels.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxBattlePanelsDifferentialTest#hp bar color change lifecycle, EfxHPBarColorChangeMain, and EfxAdvanceFrameLut"
+      ]
+    },
+    "NewEfxWeaponIcon": {
+      "decomp_file": "src/banim-efxflashobj.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxBattlePanels.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxBattlePanelsDifferentialTest#weapon icon lifecycle, sub_8054F10 stepping, and end callback against prologue attack"
+      ]
+    },
     "NewEkrBattleDeamon": {
       "decomp_file": "src/banim-ekrbattle.c",
       "system": "battle_anim",
@@ -8938,6 +9065,16 @@
       "tests": [
         "fe8.testing.EkrBattleStartingDifferentialTest#attack entry daemon and starting proc f1464 to f1496",
         "fe8.testing.EkrBattleStartingDifferentialTest#scripted battle entry daemon and starting proc f14431 to f14467"
+      ]
+    },
+    "NewEkrDispUP": {
+      "decomp_file": "src/banim-ekrdispup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrDispUP.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrDispUpDifferentialTest#dispup lifecycle, position slides, sync transitions and end against prologue attack"
       ]
     },
     "NewEkrbattleending": {
@@ -9746,7 +9883,9 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.PlayerPhaseActionDifferentialTest#wait after the unit menu matches the game f1355 to f1364"
+        "fe8.testing.PlayerPhaseActionDifferentialTest#wait after the unit menu matches the game f1355 to f1364",
+        "fe8.testing.PlayerPhaseItemEffectTargetTest#gProcScr_PlayerPhase steps label 7 through PlayerPhase_PrepareAction clearing hasItemEffectTarget",
+        "fe8.testing.PlayerPhaseItemEffectTargetTest#playerPhasePrepareAction clears dirty hasItemEffectTarget and writes suspend save at f4200 to r4201"
       ]
     },
     "PlayerPhase_RangeDisplayIdle": {
@@ -9756,6 +9895,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EnemyRangeDisplayDifferentialTest#enemy range display on A and cancel on B match ram_trace_prologue_enemy_range f1285 to f1365",
         "fe8.testing.PlayerPhaseMoveSelectDifferentialTest#back to move from the unit menu in cancel_end matches the game f1399 to f1426",
         "fe8.testing.PlayerPhaseMoveSelectDifferentialTest#cancel the select in cancel_end matches the game f1259 to f1292",
         "fe8.testing.PlayerPhaseMoveSelectDifferentialTest#move to the right in select_move matches the game f1259 to f1296"
@@ -10991,11 +11131,8 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/MenuOverrides.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Event3D_MenuOverride rebuilds sMenuOverrides to the Attack-only table",
-        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Event3D_MenuOverride rebuilds sMenuOverrides to the Wait-only table"
-      ]
+      "status": "implemented",
+      "tests": []
     },
     "ResetText": {
       "decomp_file": "src/fontgrp.c",
@@ -11036,6 +11173,14 @@
       "tests": [
         "fe8.testing.EventChangeMapDifferentialTest#load_map 16 from the prologue opening reproduces the dumped map"
       ]
+    },
+    "ResumeMenu": {
+      "decomp_file": "src/uimenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/Menu.kt",
+      "status": "implemented",
+      "tests": []
     },
     "RevertMovementScript": {
       "decomp_file": "src/bmidoten.c",
@@ -11290,6 +11435,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventScriptBattle.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialONeillBattleDifferentialTest#FIGHT with MissedAttack runs Event3F_ScriptBattle BattleUnwindScripted and ScriptBattleDeamon f25176 to f25731",
         "fe8.testing.EasyTutorialScriptedKillDifferentialTest#scripted kill matches the capture f24262 to f24650",
         "fe8.testing.EventVmDifferentialTest#ScriptBattleDeamon waits for game lock then reloads units"
       ]
@@ -11734,7 +11880,7 @@
       "decomp_file": "src/bmunit.c",
       "system": "battle_map",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt",
       "status": "implemented",
       "tests": []
     },
@@ -12875,6 +13021,16 @@
         "fe8.testing.EasyTutorialTurn2EventDifferentialTest#faction and turn flip f21460 and f21478 and hold every other frame"
       ]
     },
+    "SyncEkrDispUP": {
+      "decomp_file": "src/banim-ekrdispup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrDispUP.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrDispUpDifferentialTest#dispup lifecycle, position slides, sync transitions and end against prologue attack"
+      ]
+    },
     "SyncHiOam": {
       "decomp_file": "src/hardware.c",
       "system": "core",
@@ -13584,6 +13740,16 @@
         "fe8.testing.ProcEngineDifferentialTest#intro proc runs frame by frame like the game"
       ]
     },
+    "UnAsyncEkrDispUP": {
+      "decomp_file": "src/banim-ekrdispup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrDispUP.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrDispUpDifferentialTest#dispup lifecycle, position slides, sync transitions and end against prologue attack"
+      ]
+    },
     "UncompMapBattleBoxNumGfx": {
       "decomp_file": "src/mapanim_infobox.c",
       "system": "map_anim",
@@ -13651,6 +13817,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EnemyRangeDisplayDifferentialTest#enemy range display on A and cancel on B match ram_trace_prologue_enemy_range f1285 to f1365",
         "fe8.testing.PlayerPhaseSelectDifferentialTest#select Eirika again after the cancel matches the game in cancel_end at f1310",
         "fe8.testing.PlayerPhaseSelectDifferentialTest#select Eirika matches the game in cancel_end at f1260",
         "fe8.testing.PlayerPhaseSelectDifferentialTest#select Eirika matches the game in select_move at f1260",
@@ -13679,6 +13846,14 @@
         "fe8.testing.UnitLoaderDifferentialTest#loading the prologue messenger reproduces the unit",
         "fe8.testing.UnitLoaderDifferentialTest#loading the throne room units reproduces the dumped unit structs"
       ]
+    },
+    "UnitKakudaiEndNop": {
+      "decomp_file": "src/banim-ekrbattleintro.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrBattleEntryExtras.kt",
+      "status": "implemented",
+      "tests": []
     },
     "UnitKill": {
       "decomp_file": "src/bmunit.c",
@@ -13815,6 +13990,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.WorldMapNodeIconCursorTest#node icon and cursor procs follow the original every step"
+      ]
+    },
+    "UnsyncEkrDispUP": {
+      "decomp_file": "src/banim-ekrdispup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrDispUP.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrDispUpDifferentialTest#dispup lifecycle, position slides, sync transitions and end against prologue attack"
       ]
     },
     "UpdateAllPhaseHealingAIStatus": {
@@ -14422,6 +14607,14 @@
       "tests": [
         "fe8.testing.UnitActionMenuDifferentialTest#unit menu build at f4181 evaluates usability D callbacks to NOTSHOWN"
       ]
+    },
+    "_FreezeMenu": {
+      "decomp_file": "src/event.c",
+      "system": "events",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt",
+      "status": "implemented",
+      "tests": []
     },
     "_PutChapterTitleGfx": {
       "decomp_file": "src/chapter_title.c",

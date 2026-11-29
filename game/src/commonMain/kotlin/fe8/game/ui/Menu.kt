@@ -619,7 +619,8 @@ public class Menu(
      * frame) and, unless the callbacks or `MENU_STATE_NOCURSOR` hide it, draws the hand.
      *
      * Ported from src/uimenu.c: Menu_OnIdle
-     * The frozen, doomed, end-face and doom branches are not verified: no capture runs them.
+     * The doomed and doom branches are not verified: no capture runs them (`f22448..22525`
+     * verifies the frozen branch; `f22559` verifies `MENU_ACT_ENDFACE`).
      */
     public fun menuOnIdle(proc: Proc) {
         val menu = proc.state as MenuProc

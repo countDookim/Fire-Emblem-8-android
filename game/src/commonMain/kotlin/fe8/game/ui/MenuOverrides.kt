@@ -71,11 +71,12 @@ public class MenuOverrides {
     /**
      * Partially ported from src/uimenu.c: OverriddenMenuAvailability (lookup half)
      *
-     * Verified in `ram_trace_newgame_easy` (`EasyTutorialMenuOverrideDifferentialTest`, `f19068`):
-     * every unit menu item with an override resolves to `MenuAlwaysNotShown`; the item without one
-     * (Wait) resolves to none. Returns the callback address of the first
-     * `MENU_OVERRIDE_ISAVAILABLE` entry whose `cmdid` is [overrideId] (an item def's `overrideId`),
-     * or 0 when none matches; the caller runs it. Scanning stops at the first unused slot.
+     * Verified in `ram_trace_newgame_easy` (`EasyTutorialMenuOverrideDifferentialTest`, `f19068`
+     * and `f22448`): every unit menu item with an override resolves to `MenuAlwaysNotShown`;
+     * the un-overridden command (`Wait` at `f19068`, `Attack` at `f22448`) resolves to none.
+     * Returns the callback address of the first `MENU_OVERRIDE_ISAVAILABLE` entry whose `cmdid` is
+     * [overrideId] (an item def's `overrideId`), or 0 when none matches; the caller runs it.
+     * Scanning stops at the first unused slot.
      */
     public fun availabilityOverride(overrideId: Int): Int =
         findOverride(MENU_OVERRIDE_ISAVAILABLE, overrideId)

@@ -24,12 +24,12 @@ public class EventMenuOverride(
      * Partially ported from src/eventscr.c: Event3D_MenuOverride
      *
      * Verified in `ram_trace_newgame_easy` (`EasyTutorialMenuOverrideDifferentialTest`):
-     * sub-command `EVSUBCMD_DISABLEOPTIONS` with every `EVENT_MENUOVERRIDE_*` bit but Wait
-     * (`0x7FFB`) rebuilds the table from a different one (entries for the other 14 unit menu
-     * commands, in bit order, `MENU_OVERRIDE_ISAVAILABLE` with `MenuAlwaysNotShown`). Unverified:
-     * sub-command
-     * `EVSUBCMD_DISABLEWEAPONS` (weapon menu entries with `MenuAlwaysDisabled` and `Get8`, no
-     * capture runs it; not ported, it only resets the table) and a mask with fewer bits.
+     * sub-command `EVSUBCMD_DISABLEOPTIONS` with Wait-only (`0xFFFB` at `f18988`) and
+     * Attack-only (`0xFFFE` at `f22441`) rebuilds the table from an earlier one (entries for the
+     * 14 disabled unit menu commands, in bit order, `MENU_OVERRIDE_ISAVAILABLE` with
+     * `MenuAlwaysNotShown`). Unverified: sub-command `EVSUBCMD_DISABLEWEAPONS` (weapon menu entries
+     * with `MenuAlwaysDisabled` and `Get8`, no capture runs it; not ported, it only resets the
+     * table) and a mask with fewer bits.
      *
      * Resets the table, then adds one `MenuAlwaysNotShown` availability override for each bit set
      * in the first argument word, bit 0 being the first command of [UNIT_MENU_COMMANDS]. Always

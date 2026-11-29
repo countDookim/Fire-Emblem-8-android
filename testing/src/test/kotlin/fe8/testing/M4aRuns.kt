@@ -44,4 +44,8 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     "ram_trace_prologue_gameover_hblank",
     // PC-cap3 (Easy New Game): NEWGAME input prefix, diverges at f975 (channel 12) like ram_trace_newgame.
     "ram_trace_newgame_easy",
+    // PP-enemy-cap: same prologue.sav resume prefix as ram_trace_prologue_resume; diverges like the resume run.
+    "ram_trace_prologue_enemy_range",
+    // PC-10cap7: identical inputs/sProcArray prefix to ram_trace_newgame_easy (diverges at f975, ch 12).
+    "ram_trace_easy_cursor_flash",
 )

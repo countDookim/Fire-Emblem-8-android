@@ -48,4 +48,6 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     "ram_trace_prologue_enemy_range",
     // PC-10cap7: identical inputs/sProcArray prefix to ram_trace_newgame_easy (diverges at f975, ch 12).
     "ram_trace_easy_cursor_flash",
+    // PC-10cap4: identical NEWGAME_EASY input prefix f0..21460 to ram_trace_newgame_easy (diverges at f975, ch 12).
+    "ram_trace_easy_ep1_ai",
 )

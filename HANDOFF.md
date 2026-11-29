@@ -26,7 +26,10 @@ Extensive modding scope, separate vanilla tests and replaceable camera/controls/
 
 ## In progress
 
-- `BUG-itemefftgt`: owner PC, until ~09:30Z
+- `BUG-itemefftgt`: owner PC, until ~19:00Z
+- `PP-enemy-cap`: owner PC, until ~19:00Z
+- `PC-10cap7`: owner PC, until ~19:00Z
+- `PP-enemy`: owner PC, until ~19:00Z
 
 ## Current state
 

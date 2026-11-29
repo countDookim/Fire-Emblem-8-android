@@ -25,6 +25,7 @@ Everything up to 0.1.868 was tested earlier; new items carry their build.
   opening monologue then the Prologue plays as before. With a suspend save, Resume continues it.
   Known limits: the box dialogue's [Yes]/[No] boxes, control-code prefixes, box graphics and
   sounds are stand-ins; New Game always uses Normal difficulty.
+- **Enemy range (PP-enemy, issue #8, build pending CI):** in Prologue player phase, move the cursor onto an enemy unit and press `A`. Info windows close and the enemy's blue movement + red attack range squares highlight on the map; pressing `B` clears the range squares and restores the info windows.
 
 
 ## 2. Open bugs (no fix yet)
@@ -42,7 +43,6 @@ Retest these only when a change to them is announced.
   - The map menu's Unit, Status, Guide, Options and Suspend do nothing, and neither do R, L and Start on
     the map.
   - There is no help box, inventory or status screen (M6-E, M6-F, M6-H).
-  - Selecting an enemy shows no range (PP-enemy); the info windows closing then is normal.
 - **Chapter 1 and saves:**
   - Selecting a unit and opening its menu crashes ("EvCheck05_LOCA is not ported yet", EP-35b).
   - Battle animations in the Chapter 1 opening are skipped (M6-G).

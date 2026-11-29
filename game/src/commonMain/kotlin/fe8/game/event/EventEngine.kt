@@ -158,10 +158,10 @@ public class EventEngine(
     /**
      * Creates a battle engine proc on proc tree 3 running the script at [events]. It runs as
      * `EV_EXEC_QUIET` (no fade, no locking) and starts with `EV_STATE_ABORT`, so ending it does
-     * not start the next queued call.
+     * not start the next queued call. `chapterIndex` keeps its reset value (`0` in the captured
+     * battle quote at `f25223` of `ram_trace_newgame_easy`).
      *
-     * Transcribed from src/event.c: EventEngine_CreateBattle (not verified: no test checks it
-     *   against a trace yet). `chapterIndex` keeps its reset value.
+     * Ported from src/event.c: EventEngine_CreateBattle
      */
     public fun createBattle(events: Int): EventEngineProc {
         val proc = procs.start(battleScript, PROC_TREE_3)
@@ -207,8 +207,7 @@ public class EventEngine(
     /**
      * True while a battle event engine proc runs.
      *
-     * Transcribed from src/event.c: BattleEventEngineExists (not verified: no test checks it
-     *   against a trace yet).
+     * Ported from src/event.c: BattleEventEngineExists
      */
     public fun battleEventEngineExists(): Boolean = procs.find(battleScript) != null
 
@@ -288,10 +287,12 @@ public class EventEngine(
      *
      * Verified: the `EV_EXEC_UNK5` branch without `EV_STATE_CHANGEGM` at `f25421` of PC-cap1
      * (Chapter1BeginningTailDifferentialTest: the engine ends, `resumeGameplay` runs once so
-     * `gBmSt.lock` drops 1 -> 0, the call queue stays empty). The hook order and the other exec
-     * types are Transcribed (not verified: the `EV_STATE_CHANGEGM` branch runs in
-     * `PrologueEndingWireTest` through `Fe8Boot`, which checks the teardown frame, not the hook
-     * order). Delegated to hooks:
+     * `gBmSt.lock` drops 1 -> 0, the call queue stays empty), and `EV_EXEC_QUIET` with
+     * `EV_STATE_ABORT` on the battle quote teardown at `f25311` of `ram_trace_newgame_easy`
+     * (`EasyTutorialONeillBattleDifferentialTest`: `resetTextFont` runs without talk/cleanup or
+     * dequeuing). The hook order and the other exec types are Transcribed (not verified: the
+     * `EV_STATE_CHANGEGM` branch runs in `PrologueEndingWireTest` through `Fe8Boot`, which checks
+     * the teardown frame, not the hook order). Delegated to hooks:
      * [EventEngineHooks.resetTextFont], [EventEngineHooks.restoreAfterEvent5],
      * [EventEngineHooks.endMapForChangeGm], [EventEngineHooks.resumeGameplay],
      * [EventEngineHooks.endEventTalk], [EventEngineHooks.changeUnitSpritePalette] and

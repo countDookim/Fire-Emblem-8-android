@@ -499,12 +499,12 @@ public class EkrUnitKakudai(
 
     /**
      * Partially ported from src/banim-ekrbattleintro.c: UnitKakudaiPrepareAnimScript (verified:
-     * `EKR_DISTANCE_CLOSE`, `type == 0`, `gEkrBattleEndFlag == 0` in attack and `!= 0` with null
-     * `gAnims[0]`/`gAnims[2]` `DeleteEach6C_efxStatusUnit` in battle, non-petrify/non-refresh,
-     * `gBanimValid == [true, true]`, `gBanimForceUnitChgDebug == [0, 0]`, and
-     * `gEkrInitPosReal == POS_R` in both windows; not verified: non-CLOSE distances,
-     * `EndEfxStatusUnits` with non-null `gAnims[2]`/`gAnims[0]`, petrify/REFRESH palettes, invalid
-     * sides, `gBanimForceUnitChgDebug != 0`, `gEkrInitPosReal == POS_L`, and non-zero
+     * `EKR_DISTANCE_CLOSE`, `type == 0`, `gEkrBattleEndFlag == 0` in the attack run, `!= 0` with
+     * `gAnims[0]`/`gAnims[2]` absent and `DeleteEach6C_efxStatusUnit` in the battle run,
+     * non-petrify/non-refresh, `gBanimValid == [true, true]`, `gBanimForceUnitChgDebug == [0, 0]`,
+     * and `gEkrInitPosReal == POS_R`; not verified: non-CLOSE distances, `EndEfxStatusUnits` with
+     * non-null `gAnims[2]`/`gAnims[0]`, petrify/REFRESH palettes, invalid sides,
+     * `gBanimForceUnitChgDebug != 0`, `gEkrInitPosReal == POS_L`, and non-zero
      * `BanimLeftDefaultPos`)
      */
     private fun prepareAnimScript() {

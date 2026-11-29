@@ -4,6 +4,7 @@ import fe8.game.RomView
 import fe8.game.savemenu.PostSaveMenu
 import fe8.game.savemenu.SaveMenuSelectLoop
 import fe8.game.savemenu.SaveMenuState
+import fe8.game.scene.IntSupplier
 import fe8.game.text.Fe8Text
 import gba.core.VerifiesPort
 import gba.testkit.ReferenceData
@@ -93,7 +94,7 @@ class SaveMenuSelectLoopDifferentialTest {
             engine, hardware, text, messages, font, subText,
             bitfileToIndex = { bits -> (0 until 8).firstOrNull { (bits shr it) and 1 != 0 } ?: -1 },
         ).also {
-            it.hooks.newKeys = { keys }
+            it.hooks.newKeys = IntSupplier { keys }
             it.hooks.playSoundEffect = { id -> sounds += id }
             it.hooks.writeGameSave = { slot -> written += slot }
             it.hooks.closeHelpBox = { helpBoxClosed++ }

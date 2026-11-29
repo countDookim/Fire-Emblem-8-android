@@ -8,6 +8,7 @@ import fe8.game.mapanim.ApProcs
 import fe8.game.save.BmSaveLib
 import fe8.game.save.NewGameRam
 import fe8.game.save.SaveExtras
+import fe8.game.scene.IntSupplier
 import fe8.game.ui.HelpBox
 import fe8.game.ui.HelpPromptSprite
 import fe8.game.ui.UiHand
@@ -70,13 +71,13 @@ public object SaveMenuAssembly {
         /** `LoadObjUIGfx`. */
         public val loadObjUiGfx: () -> Unit,
         /** `gGameClock` frame count (for the slot box animation). */
-        public val clock: () -> Int,
+        public val clock: IntSupplier,
         /** `SetNextGameActionId`. */
         public val setNextGameActionId: (Int) -> Unit,
         /** `WriteGameSave(slot)`, i.e. `BmGameSave.writeGameSave(ram, slot)`. */
         public val writeGameSave: (slot: Int) -> Unit,
         /** `gKeyStatusPtr->newKeys`. */
-        public val newKeys: () -> Int,
+        public val newKeys: IntSupplier,
         /** `PlaySoundEffect`. */
         public val playSoundEffect: (Int) -> Unit,
     )

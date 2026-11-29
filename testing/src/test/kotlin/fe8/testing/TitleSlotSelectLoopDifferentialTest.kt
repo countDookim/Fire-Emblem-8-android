@@ -8,6 +8,7 @@ import fe8.game.save.NewGameRam
 import fe8.game.savemenu.SaveMenuNewGame
 import fe8.game.savemenu.SaveMenuSelectLoop
 import fe8.game.savemenu.SaveMenuState
+import fe8.game.scene.IntSupplier
 import fe8.game.text.Fe8Text
 import gba.core.VerifiesPort
 import gba.core.sram.CartSram
@@ -116,7 +117,7 @@ class TitleSlotSelectLoopDifferentialTest {
             textSystem.initText(subText, 10)
             engine.run(proc)
             bridge.hooks.saveSlotSelectLoop = ProcFunc { loop.saveMenuSaveSlotSelectLoop(it) }
-            loop.hooks.newKeys = { keys.newKeys }
+            loop.hooks.newKeys = IntSupplier { keys.newKeys }
             loop.hooks.playSoundEffect = { events += "se%02X".format(it) }
             loop.hooks.closeHelpBox = { events += "closeHelpBox" }
             loop.hooks.startSuspendLostHelpBox = { events += "startSuspendLost" }

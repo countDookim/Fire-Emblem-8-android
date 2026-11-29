@@ -1,5 +1,6 @@
 package fe8.game.savemenu
 
+import fe8.game.scene.IntSupplier
 import gbafe.proc.Proc
 import gbafe.proc.ProcEngine
 import gbafe.render.BgHardware
@@ -37,7 +38,7 @@ public class SaveMenuSelectLoop(
     /** External callbacks of the loop. Defaults are no-ops until their owning tasks are ported. */
     public class Hooks(
         /** `gKeyStatusPtr->newKeys`. */
-        public var newKeys: () -> Int = { 0 },
+        public var newKeys: IntSupplier = IntSupplier { 0 },
         /** `PlaySoundEffect(songId)`. */
         public var playSoundEffect: (songId: Int) -> Unit = {},
         /** `CloseHelpBox`. */

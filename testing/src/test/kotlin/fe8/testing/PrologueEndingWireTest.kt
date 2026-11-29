@@ -3,19 +3,36 @@ package fe8.testing
 import fe8.game.Fe8Boot
 import fe8.game.GameControl
 import fe8.game.RomView
+import fe8.game.bm.BmSt
+import fe8.game.bm.PlaySt
+import fe8.game.bm.UnitLoader
+import fe8.game.bm.UnitTable
 import fe8.game.event.EventConst
+import fe8.game.flags.Fe8EventFlags
+import fe8.game.save.BmGameSave
+import fe8.game.save.BmSaveLib
 import fe8.game.save.Fe8SramLayout as L
-import gba.core.sram.SaveStorage
+import fe8.game.save.GameSaveRam
+import fe8.game.savemenu.PostSaveMenu
+import fe8.game.savemenu.SaveMenuState
 import gba.core.VerifiesPort
+import gba.core.sram.CartSram
+import gba.core.sram.SaveStorage
 import gba.testkit.AllocationMeter
 import gba.testkit.ReferenceData
 import gbafe.core.rng.RngService
+import gbafe.core.time.GameClock
 import java.io.File
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.Timeout
 
 /**
  * PC-3a WIRE: the real game loop ([Fe8Boot], whole ROM) from the Prologue's ending event to the
@@ -28,17 +45,22 @@ import org.junit.jupiter.api.Test
  * `GameControl_PostChapterSwitch`, `GameControl_ChapterSwitch` and
  * `GameControl_CallPostChapterSaveMenu` as in `f9440..9444` of `ram_trace_prologue_end`.
  */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@Timeout(600)
 class PrologueEndingWireTest {
     private val ref = ReferenceData.fromEnvironment()
     private val assets = File(
         System.getProperty("fe8.assets") ?: System.getenv("FE8_ASSETS") ?: ".assets",
     )
+    private var cachedRom: RomView? = null
 
-    private class Frames {
-        var frame = 0
-        var keys = 0
-        var manual = false
+    @AfterAll
+    fun release() {
+        cachedRom = null
     }
+
+    private fun romView(): RomView =
+        cachedRom ?: RomView.ofRom(File(assets, "baserom.gba").readBytes()).also { cachedRom = it }
 
     private fun bootAtIdle(f: Frames): Fe8Boot {
         val save = ref.run("ram_trace_prologue_resume").sram("s01001")
@@ -52,7 +74,7 @@ class PrologueEndingWireTest {
         }
         val pulse = arrayOf<Any>(0, 1)
         val boot = Fe8Boot(
-            RomView.ofRom(File(assets, "baserom.gba").readBytes()),
+            romView(),
             @Suppress("UNCHECKED_CAST")
             ({
                 if (f.manual) f.keys else pulse[if (f.frame % 20 in 5..8) 1 else 0]
@@ -68,8 +90,6 @@ class PrologueEndingWireTest {
         f.manual = true
         return boot
     }
-
-    private class Gc(val cursor: Int, val lock: Int)
 
     /** The capture's `GameControl` proc at [step]: script cursor and lock count. */
     private fun captured(run: ReferenceData.Run, step: Int): Gc {
@@ -158,15 +178,6 @@ class PrologueEndingWireTest {
     private fun u16(b: ByteArray, o: Int) =
         (b[o].toInt() and 255) or ((b[o + 1].toInt() and 255) shl 8)
 
-    /** Per-layer differences of the boot's display state from the capture dump [d]. */
-    private class Layers(
-        val dispcnt: Boolean,
-        val bgcnt: Boolean,
-        val tilemapRows: List<List<Int>>,
-        val palette: List<Int>,
-        val oam: List<Int>,
-    )
-
     private fun layers(boot: Fe8Boot, run: ReferenceData.Run, d: String): Layers {
         val hw = boot.ui.env.hardware
         val io = run.region(d, "io")
@@ -197,8 +208,6 @@ class PrologueEndingWireTest {
 
     private fun sramCopy(boot: Fe8Boot) =
         ByteArray(L.SRAM_SIZE).also { boot.sram.copyOut(it) }
-
-    private class MenuRun(val shift: Int, val menuEnd: Int)
 
     /**
      * Plays the capture's inputs through the save menu until it ends. The capture's
@@ -349,10 +358,11 @@ class PrologueEndingWireTest {
     fun `the save menu replay allocation per frame stays bounded`() {
         assumeTrue(AllocationMeter.supported && available(), "allocation meter / reference data")
         val run = ref.run("ram_trace_prologue_end")
-        // Two passes, the minimum per frame (see PlayerPhaseAllocationTest). Unlike the player
-        // phase the save menu does NOT reach zero: about 272 bytes per frame while a slot is
-        // selected (f9494..9598), 320 with the confirm box and 288 in the fade-out. A guard against
-        // growth, not the zero-allocation target; the allocation source is not found yet.
+        // Two passes, the minimum per frame (see PlayerPhaseAllocationTest): every steady frame
+        // across slot select, confirm sub-box, and fade-out allocates 0 bytes per frame. Only
+        // three one-time events allocate inside those spans: f9503 and f9513 (56 B each when the
+        // suspend bookmark AP caches its remaining two sprite frames in WorldMapApHost.objectAt)
+        // and f9836 (32 B for ArchivedPaletteFade.State when ProcScr_BmFadeOUT starts).
         val first = menuBytes(run)
         val second = menuBytes(run)
         for (window in ALLOC_WINDOWS) {
@@ -360,6 +370,10 @@ class PrologueEndingWireTest {
             val to = window.last
             val worst = window.maxOf { minOf(first[it], second[it]) }
             assertTrue(worst <= ALLOC_LIMIT, "f$from..f$to: up to $worst bytes in one frame")
+        }
+        for ((frame, limit) in ONE_TIME_ALLOC_FRAMES) {
+            val used = minOf(first[frame], second[frame])
+            assertTrue(used <= limit, "f$frame one-time allocation: $used bytes (limit $limit)")
         }
     }
 
@@ -380,6 +394,330 @@ class PrologueEndingWireTest {
             onFrame = { cap -> bytes[cap] = used },
         )
         return bytes
+    }
+
+    @Test
+    fun `loading slot 0 restores the saved chapter 1 state`() {
+        assumeTrue(available(), "reference data / ROM / decomp nm file")
+        val run = ref.run("ram_trace_prologue_end")
+        val rom = romView()
+        val (boot, f, gc) = start()
+        playMenu(boot, f, run, gc)
+
+        assertTrue(boot.saveLib.isSaveValid(0), "slot 0 block checksum")
+        assertEquals(0, boot.saveLib.readLastGameSaveId(), "last game save id")
+        val savedSram = sramCopy(boot)
+        val savedPlaySt = ByteArray(PlaySt.SIZE).also { boot.control.playSt.encode(it, 0) }
+        val savedUnitsBytes = boot.units.bytes.copyOf()
+        val savedFlags = Fe8EventFlags.getPermanentFlagBits(boot.flags)
+        val savedPidStats = boot.saveLib.pidStatsData.copyOf()
+        val savedChapterStats = boot.saveLib.chapterStatsData.copyOf()
+        val savedBonusFlags = boot.saveLib.bonusContentClaimFlags
+
+        // 1. Clean BmGameSave.readGameSave(0) via PostSaveMenu into sentinel-seeded state, matching
+        // TitleMenuLoadDifferentialTest.
+        val loadedSram = CartSram().also { it.copyIn(savedSram) }
+        val loadedLib = BmSaveLib(loadedSram).also { it.sramInit() }
+        val loadedPlaySt = PlaySt().also { it.decode(ByteArray(PlaySt.SIZE) { 0x5A }, 0) }
+        val loadedBmSt = BmSt()
+        val loadedUnits = UnitTable(rom).also { it.bytes.fill(0x5A) }
+        val loadedFlags = Fe8EventFlags.create().also {
+            it.copyIn(ByteArray(it.size) { 0x5A })
+        }
+        val loadedClock = GameClock().also { it.set(12345L) }
+        val loadedConvoy = ByteArray(200) { 0x5A }
+        val loadedLoader = UnitLoader(loadedUnits, rom, { 0 }, RngService(), { false })
+        val loadedRam = GameSaveRam(
+            loadedPlaySt, loadedBmSt, loadedUnits, loadedFlags, loadedClock, loadedConvoy,
+        )
+        var nextAction = 0
+        PostSaveMenu(
+            loadedPlaySt, loadedLib, { nextAction = it },
+            PostSaveMenu.Effects(
+                readGameSave = {
+                    BmGameSave(loadedLib, loadedLoader, rom).readGameSave(loadedRam, it)
+                },
+            ),
+        ).postSaveMenuHandler(
+            PostSaveMenu.Selection(
+                mainSelBitfile = PostSaveMenu.MAIN_MENU_OPTION_RESTART,
+                susSlot = 0,
+            ),
+        )
+
+        assertEquals(1, nextAction, "PostSaveMenu nextAction for slot 0 restart")
+        assertFalse(loadedLib.isSaveValid(L.SAVE_ID_SUSPEND), "suspend save invalidated on load")
+        assertEquals(0, loadedLib.readLastGameSaveId(), "last game save id after load")
+
+        // Loaded PlaySt matches pre-save boot.control.playSt byte-for-byte.
+        val gotPlaySt = ByteArray(PlaySt.SIZE).also { loadedPlaySt.encode(it, 0) }
+        assertArrayEquals(savedPlaySt, gotPlaySt, "loaded PlaySt vs pre-save boot")
+        assertEquals(1, loadedPlaySt.chapterIndex, "chapterIndex == 1")
+        assertEquals(1, loadedPlaySt.chapterModeIndex, "chapterModeIndex == 1")
+        assertEquals(0, loadedPlaySt.chapterStateBits, "chapterStateBits == 0")
+        assertEquals(0, loadedPlaySt.partyGoldAmount, "partyGoldAmount == 0")
+        assertEquals(2, loadedPlaySt.saveMenuType, "saveMenuType == 2")
+        assertEquals(0, loadedPlaySt.gameSaveSlot, "gameSaveSlot == 0")
+        assertEquals(boot.control.playSt.unk2C04, loadedPlaySt.unk2C04, "unk2C04")
+        assertEquals(boot.control.playSt.totalGold, loadedPlaySt.totalGold, "totalGold")
+        assertEquals(
+            loadedPlaySt.timeSaved.toLong() and 0xFFFFFFFFL,
+            loadedClock.get(),
+            "clock restored from timeSaved",
+        )
+
+        // Loaded PlaySt shared fields match s09802 and r10298 (outside documented masks where
+        // timeSaved / Prologue rankings differ because boot resumed s01001 without EVFLAG_WIN).
+        val capSram = run.sram("s09802")
+        val capSavedPlaySt = PlaySt().also { it.decode(capSram, L.GAME0_OFFSET) }
+        val capR10298PlaySt = PlaySt().also {
+            it.decode(run.watch("gplayst").step(CH1_ENGINE_FRAME), 0)
+        }
+        fun sharedPlaySt(p: PlaySt) = listOf(
+            p.chapterIndex, p.chapterModeIndex, p.chapterStateBits, p.partyGoldAmount,
+            p.gameSaveSlot, p.saveMenuType, p.controller,
+        )
+        assertEquals(sharedPlaySt(capSavedPlaySt), sharedPlaySt(loadedPlaySt), "PlaySt vs s09802")
+        assertEquals(sharedPlaySt(capR10298PlaySt), sharedPlaySt(loadedPlaySt), "PlaySt vs r10298")
+
+        // Loaded blue units match pre-save boot.units across every saved unit field and slot.
+        val savedUnits = UnitTable(rom).also { savedUnitsBytes.copyInto(it.bytes) }
+        val savedLoader = UnitLoader(savedUnits, rom, { 0 }, RngService(), { false })
+        val blueRoster = (1 until 0x40).filter { savedUnits.isValid(it) }
+        assertEquals(listOf(1, 2), blueRoster, "blue roster")
+        assertEquals(
+            blueRoster,
+            (1 until 0x40).filter { loadedUnits.isValid(it) },
+            "loaded blue roster",
+        )
+        for (id in 3..UNIT_SAVE_AMOUNT_BLUE) {
+            assertFalse(loadedUnits.isValid(id), "unit slot $id cleared")
+        }
+        assertTrue(loadedUnits.bytes.none { it == 0x5A.toByte() }, "unit sentinels cleared")
+        for (id in blueRoster) {
+            assertEquals(
+                unitSnapshot(savedUnits, savedLoader, id),
+                unitSnapshot(loadedUnits, loadedLoader, id),
+                "unit $id fields vs pre-save boot",
+            )
+            assertEquals(0x09, loadedUnits.state(id), "unit $id US_HIDDEN | US_NOT_DEPLOYED")
+        }
+
+        // Loaded blue units vs s09802 (via BmGameSave) and r10298: same roster, characters,
+        // classes, and chapter-cleanup state flags (accounting for Prologue battle exp/items).
+        val capSavedSram = CartSram().also { it.copyIn(capSram) }
+        val capSavedLib = BmSaveLib(capSavedSram).also { it.sramInit() }
+        val capSavedUnits = UnitTable(rom)
+        val capSavedLoader = UnitLoader(capSavedUnits, rom, { 0 }, RngService(), { false })
+        BmGameSave(capSavedLib, capSavedLoader, rom).readGameSave(
+            GameSaveRam(
+                PlaySt(), BmSt(), capSavedUnits, Fe8EventFlags.create(), GameClock(),
+            ),
+            0,
+        )
+        val ew10298 = run.region("r$CH1_ENGINE_FRAME", "ewram")
+        val capR10298Units = UnitTable(rom).also { it.loadFrom(ew10298) }
+        assertEquals(
+            blueRoster,
+            (1 until 0x40).filter { capSavedUnits.isValid(it) },
+            "blue roster vs s09802",
+        )
+        assertEquals(
+            blueRoster,
+            (1 until 0x40).filter { capR10298Units.isValid(it) },
+            "blue roster vs r10298",
+        )
+        assertEquals(
+            blueRoster.map { capSavedUnits.charId(it) }.toSet(),
+            blueRoster.map { loadedUnits.charId(it) }.toSet(),
+            "blue charIds vs s09802",
+        )
+        assertEquals(
+            blueRoster.map { capR10298Units.classId(it) }.toSet(),
+            blueRoster.map { loadedUnits.classId(it) }.toSet(),
+            "blue classIds vs r10298",
+        )
+        for (id in blueRoster) {
+            assertEquals(
+                capSavedUnits.state(id),
+                loadedUnits.state(id),
+                "unit $id state vs s09802",
+            )
+            assertEquals(
+                capR10298Units.state(id),
+                loadedUnits.state(id) and US_NOT_DEPLOYED.inv(),
+                "unit $id state vs r10298 (before StartBattleMap clears US_NOT_DEPLOYED)",
+            )
+        }
+
+        // Loaded permanent event flags match pre-save boot.flags byte-for-byte, and match s09802 /
+        // r10298 outside byte 3 (0xD6F in the documented masks: flag set after s01001).
+        val iw10298 = run.region("r$CH1_ENGINE_FRAME", "iwram")
+        for (i in 0 until Fe8EventFlags.PERMANENT_SAVE_BYTES) {
+            val gotFlag = loadedFlags.byteAt(i)
+            assertEquals(savedFlags[i].toInt() and 0xFF, gotFlag, "perm flag $i vs saved")
+            if (i != 3) {
+                assertEquals(
+                    capSram[L.GAME0_OFFSET + GAME_PERMANENT_FLAGS + i].toInt() and 0xFF,
+                    gotFlag,
+                    "perm flag $i vs s09802",
+                )
+                assertEquals(
+                    iw10298[GFLAGS - IWRAM + i].toInt() and 0xFF,
+                    gotFlag,
+                    "perm flag $i vs r10298",
+                )
+            }
+        }
+        assertArrayEquals(ByteArray(200), loadedConvoy, "convoy matches empty pre-save")
+        assertArrayEquals(savedPidStats, loadedLib.pidStatsData, "pidStats restored")
+        assertArrayEquals(savedChapterStats, loadedLib.chapterStatsData, "chapterStats restored")
+        assertEquals(savedBonusFlags, loadedLib.bonusContentClaimFlags, "bonus flags restored")
+
+        // 2. Clean Fe8Boot (realTitleMenu = true) restarts slot 0 via the title save menu, invokes
+        // BmGameSave.readGameSave(0), enters StartBattleMap, and starts Chapter 1.
+        val reloadStorage = object : SaveStorage {
+            override fun load(dest: ByteArray): Boolean {
+                savedSram.copyInto(dest)
+                return true
+            }
+
+            override fun store(src: ByteArray) {}
+        }
+        val rf = Frames().apply { manual = true }
+        val reloaded = Fe8Boot(
+            rom,
+            { rf.keys },
+            RngService(),
+            saveStorage = reloadStorage,
+            realTitleMenu = true,
+        )
+        var guard = 0
+        while (guard++ < 2500) {
+            val menu = reloaded.engine.procs.firstOrNull { it.script?.name == "ProcScr_SaveMenu" }
+            val fadeIn = reloaded.engine.procs.any { it.script?.name == "ProcScr_BmFadeIN" }
+            if (
+                menu != null &&
+                !fadeIn &&
+                (menu.state as SaveMenuState).jumpLabel == 2 &&
+                menu.idleCb != null
+            ) {
+                break
+            }
+            rf.keys = if (guard % 8 in 2..3) A_KEY else 0
+            reloaded.frame()
+        }
+        val titleMenu = reloaded.engine.procs.firstOrNull { it.script?.name == "ProcScr_SaveMenu" }
+        assertTrue(titleMenu != null, "fresh boot reached title save menu")
+        val menuState = titleMenu!!.state as SaveMenuState
+        assertEquals(
+            PostSaveMenu.MAIN_MENU_OPTION_RESTART,
+            menuState.mainSelBitfile,
+            "Restart is default when suspend save was invalidated",
+        )
+        fun pressKeyUntil(key: Int, maxFrames: Int, done: () -> Boolean) {
+            rf.keys = key
+            reloaded.frame()
+            rf.keys = 0
+            var wait = 0
+            while (wait++ < maxFrames && !done()) {
+                reloaded.frame()
+            }
+        }
+        pressKeyUntil(A_KEY, 60) {
+            menuState.jumpLabel == 5 && titleMenu.idleCb != null
+        }
+        assertEquals(
+            5,
+            menuState.jumpLabel,
+            "Restart moved to slot select (cursor=${menuState.cursorConfig})",
+        )
+        assertEquals(0xFF, menuState.susSlotCur, "No suspend slot exists, so Restart skips confirm")
+        val reloadGc = reloaded.engine.find(reloaded.control.script)!!
+        pressKeyUntil(A_KEY, 180) {
+            (reloadGc.state as GameControl.State).nextAction == 1
+        }
+        assertEquals(
+            1,
+            (reloadGc.state as GameControl.State).nextAction,
+            "fresh Fe8Boot title menu ran ReadGameSave(0)",
+        )
+        val reloadedPostLoadPlaySt = ByteArray(PlaySt.SIZE).also {
+            reloaded.control.playSt.encode(it, 0)
+        }
+        assertArrayEquals(
+            savedPlaySt,
+            reloadedPostLoadPlaySt,
+            "reloaded PlaySt right after ReadGameSave(0) vs pre-save",
+        )
+        val reloadedLoader = UnitLoader(reloaded.units, rom, { 0 }, RngService(), { false })
+        for (id in blueRoster) {
+            assertEquals(
+                unitSnapshot(loadedUnits, loadedLoader, id),
+                unitSnapshot(reloaded.units, reloadedLoader, id),
+                "reloaded unit $id right after ReadGameSave(0)",
+            )
+        }
+        for (i in 0 until Fe8EventFlags.PERMANENT_SAVE_BYTES) {
+            assertEquals(
+                savedFlags[i].toInt() and 0xFF,
+                reloaded.flags.byteAt(i),
+                "reloaded perm flag $i right after ReadGameSave(0)",
+            )
+        }
+
+        var ch1Guard = 0
+        while (ch1Guard++ < 1200 && reloaded.eventEngine.findStd() == null) {
+            rf.keys = if (ch1Guard % 8 in 2..3) A_KEY else 0
+            reloaded.frame()
+        }
+        assertTrue(reloaded.eventEngine.findStd() != null, "reloaded Chapter 1 event started")
+        assertEquals(1, reloaded.control.playSt.chapterIndex, "reloaded chapterIndex == 1")
+        assertEquals(
+            sharedPlaySt(capR10298PlaySt),
+            sharedPlaySt(reloaded.control.playSt),
+            "reloaded PlaySt vs r10298",
+        )
+        for (id in blueRoster) {
+            assertEquals(
+                capR10298Units.state(id),
+                reloaded.units.state(id),
+                "reloaded unit $id state vs r10298",
+            )
+        }
+        val chapSize = Fe8EventFlags.getChapterFlagBitsSize()
+        val reloadedChapterFlags = ByteArray(chapSize).also { reloaded.flags.copyOutChapter(it) }
+        assertTrue(reloadedChapterFlags.all { it.toInt() == 0 }, "reloaded chapter flags clear")
+        for (i in 0 until Fe8EventFlags.PERMANENT_SAVE_BYTES) {
+            assertEquals(
+                iw10298[GFLAGS - IWRAM + i].toInt() and 0xFF,
+                reloaded.flags.byteAt(i),
+                "reloaded Chapter 1 perm flag $i vs r10298",
+            )
+        }
+    }
+
+    private fun unitSnapshot(units: UnitTable, loader: UnitLoader, id: Int): List<Int> {
+        val o = units.unitOffset(id)
+        val b = units.bytes
+        return buildList {
+            add(units.charId(id))
+            add(units.classId(id))
+            add(b[o + 0x08].toInt() and 0xFF) // level
+            add(b[o + 0x09].toInt()) // exp
+            add(units.state(id))
+            add(units.xPos(id))
+            add(units.yPos(id))
+            add(b[o + 0x12].toInt() and 0xFF) // maxHp raw
+            add(loader.getUnitMaxHp(o))
+            add(units.currentHp(id))
+            for (statOff in intArrayOf(0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1D)) {
+                add(b[o + statOff].toInt())
+            }
+            for (slot in 0 until UnitTable.UNIT_ITEM_COUNT) add(units.item(id, slot))
+            for (r in 0 until 8) add(b[o + 0x28 + r].toInt() and 0xFF)
+            for (s in 0 until 7) add(b[o + 0x32 + s].toInt() and 0xFF)
+        }
     }
 
     private fun shortName(n: String) = n.removePrefix("gProcScr_").removePrefix("ProcScr_")
@@ -510,9 +848,36 @@ class PrologueEndingWireTest {
         }
     }
 
+    /** Key/frame counter shared with the boot key-input lambda. */
+    private class Frames {
+        var frame = 0
+        var keys = 0
+        var manual = false
+    }
+
+    /** Captured `GameControl` proc cursor and lock count. */
+    private class Gc(val cursor: Int, val lock: Int)
+
+    /** Per-layer differences of the boot's display state from the capture dump [d]. */
+    private class Layers(
+        val dispcnt: Boolean,
+        val bgcnt: Boolean,
+        val tilemapRows: List<List<Int>>,
+        val palette: List<Int>,
+        val oam: List<Int>,
+    )
+
+    /** Alignment shift and capture-equivalent end frame returned by [playMenu]. */
+    private class MenuRun(val shift: Int, val menuEnd: Int)
+
     private companion object {
         const val GAME_CONTROL = 0x085916D4
+        const val A_KEY = 0x01
         const val START = 0x08
+        const val DPAD_LEFT = 0x20
+        const val US_NOT_DEPLOYED = 1 shl 3
+        const val UNIT_SAVE_AMOUNT_BLUE = 51
+        const val GAME_PERMANENT_FLAGS = 0xD6C
         const val CH1_ENGINE_FRAME = 10298
         const val INTRO_LAG = 3
         const val GFLAGS = 0x03005250
@@ -520,8 +885,11 @@ class PrologueEndingWireTest {
         const val FADE_IN_CAPTURE_FRAME = 9461
         val STALE_PALETTE = setOf(49, 50, 51, 52, 61, 62, 63, 273, 417)
         const val SAVE_MENU = "gProcScr_SaveMenuPostChapter"
-        val ALLOC_WINDOWS = listOf(9494..9598, 9601..9798, 9815..9840)
-        const val ALLOC_LIMIT = 512L
+        val ALLOC_WINDOWS = listOf(
+            9494..9502, 9504..9512, 9514..9598, 9601..9798, 9815..9835, 9837..9840,
+        )
+        const val ALLOC_LIMIT = 0L
+        val ONE_TIME_ALLOC_FRAMES = mapOf(9503 to 56L, 9513 to 56L, 9836 to 32L)
         val CHECK_FRAMES = setOf(9494, 9500, 9600, 9700, 9799, 9800, 9802)
         val STRAY_PROCS = listOf(
             "gProcScr_TerrainDisplay", "gProcScr_GoalDisplay", "gProcScr_UnitDisplay_MinimugBox",

@@ -2,6 +2,7 @@ package fe8.game.savemenu
 
 import fe8.game.RomView
 import fe8.game.mapanim.ApProcs
+import fe8.game.scene.IntConsumer
 import gbafe.proc.Proc
 import gbafe.proc.ProcEngine
 import gbafe.proc.ProcFunc
@@ -417,7 +418,7 @@ public class SaveDrawLifecycle(
     public fun wireLoopMain(slots: SaveDrawSlots, effects: SaveDrawEffects) {
         val paletteCycle: (Proc) -> Unit = effects::sub80AACBC
         val scrollFog: (Proc) -> Unit = ::scrollFogBg
-        val particles: (Int) -> Unit = effects::sub80AB56C
+        val particles = IntConsumer { effects.sub80AB56C(it) }
         hooks.loopMain = ProcFunc { proc ->
             slots.loopMain(proc, paletteCycle, scrollFog, particles)
         }

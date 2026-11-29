@@ -2,7 +2,10 @@ package fe8.game.savemenu
 
 import fe8.game.RomView
 import fe8.game.mapanim.ApProcs
+import fe8.game.scene.IntConsumer
+import fe8.game.scene.IntSupplier
 import fe8.game.ui.UiHand
+import gbafe.core.collections.IntKeyMap
 import gbafe.proc.Proc
 import gbafe.render.SpriteLayers
 import gbafe.render.SpriteObject
@@ -65,7 +68,7 @@ public class SaveDrawSlots(
     private val cursor: SaveDrawCursor,
     private val uiHand: UiHand,
     private val apProcs: ApProcs,
-    private val clock: () -> Int,
+    private val clock: IntSupplier,
 ) {
     /**
      * Stand-ins for the part of `sub_80AAF6C` that no capture runs (the extras option list,
@@ -81,9 +84,13 @@ public class SaveDrawSlots(
     /** Replaceable not-yet-ported parts, see [Hooks]. */
     public val hooks: Hooks = Hooks()
 
-    private val sprites = HashMap<Int, SpriteObject>()
+    private val sprites = IntKeyMap<SpriteObject>()
 
-    private fun sprite(address: Int): SpriteObject = sprites.getOrPut(address) { rom.objN(address) }
+    private fun sprite(address: Int): SpriteObject {
+        val cached = sprites[address]
+        if (cached != null) return cached
+        return rom.objN(address).also { sprites[address] = it }
+    }
 
     private fun sprite(table: Int, index: Int): SpriteObject = sprite(rom.u32(table + 4 * index))
 
@@ -306,7 +313,7 @@ public class SaveDrawSlots(
         proc: Proc,
         paletteCycle: (Proc) -> Unit,
         scrollFog: (Proc) -> Unit,
-        particles: (Int) -> Unit,
+        particles: IntConsumer,
     ) {
         val state = proc.state as SaveDrawProc
         if (state.unk29 != 0) {

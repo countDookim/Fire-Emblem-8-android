@@ -26,7 +26,9 @@ Extensive modding scope, separate vanilla tests and replaceable camera/controls/
 
 ## In progress
 
-_(none)_
+- `PC-10s`: owner PC, until ~21:45Z
+- `PC-10cap4`: owner PC, until ~21:45Z
+- `PC-4`: owner PC, until ~21:45Z
 
 ## Current state
 

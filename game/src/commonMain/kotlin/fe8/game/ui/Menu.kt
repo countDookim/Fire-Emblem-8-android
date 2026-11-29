@@ -236,9 +236,9 @@ public class Menu(
     )
 
     /**
-     * Transcribed from src/uimenu.c: FreezeMenu (not verified: the captures have no menu proc when
-     * it runs, f2964 and f4894 of `ram_trace_prologue_clear` start events from the bare map)
+     * Ported from src/uimenu.c: FreezeMenu
      *
+     * Verified in `ram_trace_newgame_easy` (`f22448`, `EasyTutorialMenuOverrideDifferentialTest`).
      * Sets `MENU_STATE_FROZEN` on the running menu ([menuScript]), if there is one, so that it
      * ignores input; `_FreezeMenu` (src/event.c) is the event engine's call of it.
      */
@@ -248,10 +248,9 @@ public class Menu(
     }
 
     /**
-     * Transcribed from src/uimenu.c: ResumeMenu (not verified: no `sProc_Menu` proc exists when the
-     * boss turn event ends at `f3722` of `ram_trace_prologue_clear` or anywhere in `PC-cap1`
-     * `f10297..25580`)
+     * Ported from src/uimenu.c: ResumeMenu
      *
+     * Verified in `ram_trace_newgame_easy` (`f22526`, `EasyTutorialMenuOverrideDifferentialTest`).
      * Clears `MENU_STATE_FROZEN` on the running menu ([menuScript]), if there is one.
      */
     public fun resumeMenu() {

@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 721 across 109 decomp files (missing reason: 0).
+Total entries: 717 across 109 decomp files (missing reason: 0).
 
 ## src/bmunit.c (34)
 
@@ -535,22 +535,6 @@ Total entries: 721 across 109 decomp files (missing reason: 0).
 | `AiGetTerrainCombatPositionScoreComponent` | `game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt` | only one candidate tile (5, 5) reaches the target, so terrain score differences between tiles are never tested against captured output |
 | `AiGetFriendZoneCombatPositionScoreComponent` | `game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt` | only one candidate tile (5, 5) reaches the target, so friend zone position score differences between tiles are never tested against captured output |
 
-## src/event.c (11)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `_FreezeMenu` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | no menu proc exists when the boss turn event starts at f2964 or the clear event at f4894 of `ram_trace_prologue_clear` |
-| `EventEngine_CreateBattle` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | no test checks it against a trace yet |
-| `EventEngineExists` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | no test checks it against a trace yet |
-| `BattleEventEngineExists` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | no test checks it against a trace yet |
-| `DeleteEventEngines` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | no test checks it against a trace yet |
-| `EnqueueEventCall` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the call queue is empty in the prologue |
-| `CallNextQueuedEvent` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the call queue is empty at every engine end of the prologue and of PC-cap1; the Turn 1 event of `f25423` is started by the phase switch, not by the queue |
-| `CallEvent` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the enqueue branch when a standard engine is already running is not exercised in any capture; the empty-queue branch calling [create] is exercised at f4893 -> f4894 of `ram_trace_prologue_end` |
-| `EventEngine_CanStartSkip` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the captured events never press START, so the result is not observable; the engine only acts on it together with START |
-| `SetEventSlotCounter` | `game/src/commonMain/kotlin/fe8/game/event/EventState.kt` | the only reference value is 0, so a no-op survives |
-| `GetEventSlotCounter` | `game/src/commonMain/kotlin/fe8/game/event/EventState.kt` | no test checks it against a trace yet |
-
 ## src/eventscr.c (11)
 
 | Function | Kotlin file | Reason |
@@ -597,6 +581,21 @@ Total entries: 721 across 109 decomp files (missing reason: 0).
 | `ResetMapPaletteAnimations` | `game/src/commonMain/kotlin/fe8/game/bm/MapAnimations.kt` | no trace exercises resetting map palette animations |
 | `IsFirstPlaythrough` | `game/src/commonMain/kotlin/fe8/game/bm/Mu.kt` | it only matters with A held during a walk, which no capture has |
 | `ChapterChangeUnitCleanup` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | f9443 -> f9444 in `ram_trace_prologue_end` only exercises healing Seth/Eirika to maxHP and setting `US_HIDDEN \| US_NOT_DEPLOYED`; unexercised branches: phantom clearing, non-empty green/red unit clearing, non-zero status/torch/barrier/rescue/supportBits clearing, `US_NOT_DEPLOYED` -> `US_BIT21` preservation, keeping `US_DEAD \| US_GROWTH_BOOST \| US_SOLOANIM_* \| US_BIT16 \| US_BIT20 \| US_BIT21 \| US_BIT25 \| US_BIT26`, `CA_SUPPLY` dead-bit clear, and clearing `PLAY_FLAG_PREPSCREEN` |
+
+## src/event.c (10)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `EventEngine_CreateBattle` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | no test checks it against a trace yet |
+| `EventEngineExists` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | no test checks it against a trace yet |
+| `BattleEventEngineExists` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | no test checks it against a trace yet |
+| `DeleteEventEngines` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | no test checks it against a trace yet |
+| `EnqueueEventCall` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the call queue is empty in the prologue |
+| `CallNextQueuedEvent` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the call queue is empty at every engine end of the prologue and of PC-cap1; the Turn 1 event of `f25423` is started by the phase switch, not by the queue |
+| `CallEvent` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the enqueue branch when a standard engine is already running is not exercised in any capture; the empty-queue branch calling [create] is exercised at f4893 -> f4894 of `ram_trace_prologue_end` |
+| `EventEngine_CanStartSkip` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the captured events never press START, so the result is not observable; the engine only acts on it together with START |
+| `SetEventSlotCounter` | `game/src/commonMain/kotlin/fe8/game/event/EventState.kt` | the only reference value is 0, so a no-op survives |
+| `GetEventSlotCounter` | `game/src/commonMain/kotlin/fe8/game/event/EventState.kt` | no test checks it against a trace yet |
 
 ## src/hardware.c (10)
 
@@ -726,18 +725,6 @@ Total entries: 721 across 109 decomp files (missing reason: 0).
 | `SaveMenuWaitSlotBoxScrolling` | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuSlotFlip.kt` | `ram_trace_prologue_end` runs the frame 8 refresh, the affine flip, the frame `0x20` branch with `main_sel_bitfile == MAIN_MENU_OPTION_INVALID` and no `0x30` frame; the `NEW_GAME` and has-options branches, the `0x30` branch and the non-zero `sus_slot` and non-empty title branches are not observed; frames 0..0x20 match f9804..9844 otherwise |
 | `SaveMenuScrollBackToMain` | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuStart.kt` | no capture presses B on the slot select |
 
-## src/uimenu.c (7)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `FreezeMenu` | `game/src/commonMain/kotlin/fe8/game/ui/Menu.kt` | the captures have no menu proc when it runs, f2964 and f4894 of `ram_trace_prologue_clear` start events from the bare map |
-| `ResumeMenu` | `game/src/commonMain/kotlin/fe8/game/ui/Menu.kt` | no `sProc_Menu` proc exists when the boss turn event ends at `f3722` of `ram_trace_prologue_clear` or anywhere in `PC-cap1` `f10297..25580` |
-| `SyncMenuBgs` | `game/src/commonMain/kotlin/fe8/game/ui/Menu.kt` | the sync flags are consumed in VBlank before the RAM dumps |
-| `HasMenuChangedItem` | `game/src/commonMain/kotlin/fe8/game/ui/Menu.kt` | only its callers' switch in and out branches use it, and no item of the captured menus has such callbacks |
-| `OverriddenMenuSelected` | `game/src/commonMain/kotlin/fe8/game/ui/Menu.kt` | no capture adds an `MENU_OVERRIDE_ONSELECT` entry |
-| `OverriddenMenuSelected` | `game/src/commonMain/kotlin/fe8/game/ui/MenuOverrides.kt` | no capture adds a `MENU_OVERRIDE_ONSELECT` entry |
-| `GetForceDisabledMenuItems` | `game/src/commonMain/kotlin/fe8/game/ui/MenuOverrides.kt` | `sMenuOverrides` is all zeros in every reference capture, which proves the 16-byte `MENU_ITEM_NONE` write into SRAM / `gGenericBuffer`, not the `MenuAlwaysNotShown` filter branch |
-
 ## src/bmmap.c (6)
 
 | Function | Kotlin file | Reason |
@@ -790,6 +777,16 @@ Total entries: 721 across 109 decomp files (missing reason: 0).
 | `NextRN_N` | `engine/core/src/commonMain/kotlin/gbafe/core/rng/Rng.kt` | no test checks it against a trace yet |
 | `Roll1RN` | `engine/core/src/commonMain/kotlin/gbafe/core/rng/Rng.kt` | no test checks it against a trace yet |
 | `Roll2RN` | `engine/core/src/commonMain/kotlin/gbafe/core/rng/Rng.kt` | no test checks it against a trace yet |
+
+## src/uimenu.c (5)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `SyncMenuBgs` | `game/src/commonMain/kotlin/fe8/game/ui/Menu.kt` | the sync flags are consumed in VBlank before the RAM dumps |
+| `HasMenuChangedItem` | `game/src/commonMain/kotlin/fe8/game/ui/Menu.kt` | only its callers' switch in and out branches use it, and no item of the captured menus has such callbacks |
+| `OverriddenMenuSelected` | `game/src/commonMain/kotlin/fe8/game/ui/Menu.kt` | no capture adds an `MENU_OVERRIDE_ONSELECT` entry |
+| `OverriddenMenuSelected` | `game/src/commonMain/kotlin/fe8/game/ui/MenuOverrides.kt` | no capture adds a `MENU_OVERRIDE_ONSELECT` entry |
+| `GetForceDisabledMenuItems` | `game/src/commonMain/kotlin/fe8/game/ui/MenuOverrides.kt` | `sMenuOverrides` is all zeros in every reference capture, which proves the 16-byte `MENU_ITEM_NONE` write into SRAM / `gGenericBuffer`, not the `MenuAlwaysNotShown` filter branch |
 
 ## src/worldmap_automu.c (5)
 
@@ -915,14 +912,6 @@ Total entries: 721 across 109 decomp files (missing reason: 0).
 | `SaveDungeonRecords` | `game/src/commonMain/kotlin/fe8/game/bm/BmDifficulty.kt` | `gDungeonState.dungeon` is all zeros in every reference capture, which proves the 24-byte target write into SRAM / `gGenericBuffer`, not non-zero dungeon records |
 | `CanUnitSeize` | `game/src/commonMain/kotlin/fe8/game/bm/PlaySt.kt` | at f4181 the Seize item is hidden whatever this returns, so the capture does not show its value |
 
-## src/bmmenu.c (3)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `sub_8022E38` | `game/src/commonMain/kotlin/fe8/game/bm/AttackMapSelect.kt` | the Prologue map fits the screen, so the camera never moves and no mutation changes captured data |
-| `sub_80230F0` | `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | no dancer or bard at f4181 |
-| `WeaponSelectMenu_Draw` | `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | the row itself is drawn by [Hooks.drawItemMenuLine], MC-4, so no captured tile shows its arguments |
-
 ## src/bmphase.c (3)
 
 | Function | Kotlin file | Reason |
@@ -1033,6 +1022,13 @@ Total entries: 721 across 109 decomp files (missing reason: 0).
 | --- | --- | --- |
 | `DecodeString` | `engine/text/src/commonMain/kotlin/gbafe/text/MsgHuffman.kt` | shares its loop with [decode], which carries the verified port tag |
 | `DrawGlyph` | `engine/text/src/commonMain/kotlin/gbafe/text/TextSystem.kt` | exercised only through the Text_DrawCharacter test |
+
+## src/bmmenu.c (2)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `sub_8022E38` | `game/src/commonMain/kotlin/fe8/game/bm/AttackMapSelect.kt` | the Prologue map fits the screen, so the camera never moves and no mutation changes captured data |
+| `sub_80230F0` | `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | no dancer or bard at f4181 |
 
 ## src/cgtext.c (2)
 

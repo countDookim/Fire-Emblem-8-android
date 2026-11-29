@@ -59,8 +59,9 @@ public class EventEngine(
     private val onUpdateFn = ProcFunc { onUpdate(it.state as EventEngineProc) }
     private val onEndFn = ProcFunc { onEnd(it.state as EventEngineProc) }
     /**
-     * Transcribed from src/event.c: _FreezeMenu (not verified: no menu proc exists when the boss
-     * turn event starts at f2964 or the clear event at f4894 of `ram_trace_prologue_clear`)
+     * Ported from src/event.c: _FreezeMenu
+     *
+     * Verified in `ram_trace_newgame_easy` (`f22448`, `EasyTutorialMenuOverrideDifferentialTest`).
      */
     private val freezeMenuFn = ProcFunc { hooks.freezeMenu() }
 

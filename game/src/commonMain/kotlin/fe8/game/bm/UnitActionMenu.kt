@@ -1307,8 +1307,9 @@ public class UnitActionMenu(
     }
 
     /**
-     * Transcribed from src/bmmenu.c: WeaponSelectMenu_Draw (not verified: the row itself is
-     * drawn by [Hooks.drawItemMenuLine], MC-4, so no captured tile shows its arguments)
+     * Partially ported from src/bmmenu.c: WeaponSelectMenu_Draw (verified: `isUsable == true`
+     * row via `ItemMenuLine` and BG0/VRAM in `ram_trace_newgame_easy` `f22530..22559` by
+     * `EasyTutorialMenuOverrideDifferentialTest`; not verified: `isUsable == false` gray row)
      *
      * Draws the weapon row of [menuItem]: the item in slot `itemNumber`, gray when the unit
      * cannot wield it ([UnitLoader.canUnitUseWeapon]), at the row's tile of the BG 0 tilemap.

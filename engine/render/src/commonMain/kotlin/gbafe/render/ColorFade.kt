@@ -129,6 +129,34 @@ public class ColorFade(
             }
         }
     }
+
+    /** Palette blending helpers shared by battle effects and flashing event cursors. */
+    public companion object {
+        /**
+         * Blends [length] 16-colour palette banks starting at [line] in [palBuf] towards white
+         * (`0x1F` per 5-bit channel) by [ref] out of `0x10` (scaled as `Div(ref * 0x20, 0x10)`),
+         * modifying [palBuf] in place.
+         *
+         * Ported from src/banim-efxutils.c: EfxPalWhiteInOut
+         */
+        public fun efxPalWhiteInOut(palBuf: ShortArray, line: Int, length: Int, ref: Int) {
+            val scaledRef = (ref * 0x20) / 0x10
+            for (i in line until line + length) {
+                val base = i * 0x10
+                for (j in 0 until 0x10) {
+                    val idx = base + j
+                    val color = palBuf[idx].toInt() and 0xFFFF
+                    val r = color and 0x1F
+                    val g = (color shr 5) and 0x1F
+                    val b = (color shr 10) and 0x1F
+                    val rOut = r + (((0x1F - r) * scaledRef) shr 5)
+                    val gOut = g + (((0x1F - g) * scaledRef) shr 5)
+                    val bOut = b + (((0x1F - b) * scaledRef) shr 5)
+                    palBuf[idx] = (rOut or (gOut shl 5) or (bOut shl 10)).toShort()
+                }
+            }
+        }
+    }
 }
 
 /**

@@ -8,6 +8,7 @@ import fe8.game.event.EventConst.EVC_ADVANCE_YIELD
 import fe8.game.event.EventCursorCamera
 import fe8.game.event.EventCursorCameraHooks
 import fe8.game.event.EventEngineProc
+import fe8.game.event.EventShinningCursor
 import fe8.game.event.EventState
 import fe8.game.event.MapCursorProc
 import fe8.game.event.ScriptMemory
@@ -15,6 +16,8 @@ import fe8.game.event.createProcScrEventDisplayCursor
 import gba.core.VerifiesPort
 import gba.testkit.ReferenceData
 import gbafe.proc.ProcEngine
+import gbafe.render.BgHardware
+import gbafe.render.OamBuffer
 import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -28,13 +31,9 @@ import org.junit.jupiter.api.Timeout
  *
  * The command (`Event3B_DisplayCursor` subcommand 5) starts `ProcScr_EventDisplayCursor` at the
  * unit's tile from the capture's unit table (checked against the proc row at `f26247`: tile and
- * `subcmd` 5). Per frame, `EventDisplayCursor_Loop` takes the flashing branch (never the plain
- * `PutMapCursor`) and the proc's `timer` field equals the capture's (1 at `f26247`, wrapping
- * from 31 to 0 at `f26278`, 28 at `f26306`); the proc is gone at `f26307`.
- *
- * `EventShinningCursorAdvance` (the cursor sprite and its palette flash) is not ported: the
- * counter update used here is a test-side stand-in for its counter arithmetic only (increment,
- * wrap at 0x20), so the sprite and palette output are unverified.
+ * `subcmd` 5). Per frame, `EventDisplayCursor_Loop` drives [EventShinningCursor.advance] (never
+ * the plain `PutMapCursor`), and the proc's `timer` field equals the capture's (1 at `f26247`,
+ * wrapping from 31 to 0 at `f26278`, 28 at `f26306`); the proc is gone at `f26307`.
  */
 @Timeout(300)
 class EasyTutorialTurn3SelectCursorTest {
@@ -58,14 +57,19 @@ class EasyTutorialTurn3SelectCursorTest {
 
         val rom = RomView.ofRom(romFile.readBytes())
         val units = UnitTable(rom).also { it.loadFrom(run.region("r$UNITS_DUMP", "ewram")) }
+        val bmSt = BmSt()
+        val hardware = BgHardware()
+        val oam = OamBuffer()
+        val shinningCursor = EventShinningCursor(rom, bmSt, hardware, oam)
         val engine = ProcEngine()
         var plainDraws = 0
         var advances = 0
         val script = createProcScrEventDisplayCursor(
             putMapCursor = { _, _, _ -> plainDraws++ },
-            eventShinningCursorAdvance = { _, _, counter ->
+            eventShinningCursorAdvance = { x, y, counter ->
                 advances++
-                (counter + 1).let { if (it > 0x1F) 0 else it }
+                oam.syncHi()
+                shinningCursor.advance(x, y, counter)
             },
         )
         var ended = 0
@@ -91,7 +95,7 @@ class EasyTutorialTurn3SelectCursorTest {
         // EvtDisplayFlashingCursorAtUnit(CHARACTER_EIRIKA) then EVSUBCMD_CURE.
         val words = shortArrayOf(0x3B25.toShort(), CHARACTER_EIRIKA.toShort(), 0x3B22.toShort(), 0)
         val mem = ScriptMemory { words[(it ushr 1) and 3].toInt() and 0xFFFF }
-        val cam = EventCursorCamera(EventState(), mem, BmSt(), hooks)
+        val cam = EventCursorCamera(EventState(), mem, bmSt, hooks)
 
         assertNull(cursorRow(FIRST - 1), "no cursor proc before the command")
         val first = cursorRow(FIRST)!!

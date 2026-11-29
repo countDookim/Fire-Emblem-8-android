@@ -92,6 +92,7 @@ import fe8.game.event.EventTextTalkHost
 import fe8.game.event.EventCursorCamera
 import fe8.game.event.EventCursorCameraHooks
 import fe8.game.event.EventMenuOverride
+import fe8.game.event.EventShinningCursor
 import fe8.game.event.MapCursorProc
 import fe8.game.event.createProcScrEventDisplayCursor
 import fe8.game.event.EventEngineProc
@@ -590,8 +591,12 @@ public class Fe8Boot(
             val unitLookup = EventUnitState(
                 state, memory, units, loader, object : EventUnitStateHooks {},
             )
+            val shinningCursor = EventShinningCursor(rom, loop.bmSt, hw, loop.oam)
             val cursorScript = createProcScrEventDisplayCursor(
                 putMapCursor = { x, y, kind -> mapCursor.put(x, y, kind) },
+                eventShinningCursorAdvance = { x, y, counter ->
+                    shinningCursor.advance(x, y, counter)
+                },
             )
             EventCursorCamera(
                 state, memory, loop.bmSt,
@@ -602,9 +607,19 @@ public class Fe8Boot(
                         return (units.xPos(id) shl 16) or (units.yPos(id) and 0xFFFF)
                     }
 
-                    override fun startDisplayCursor(x: Int, y: Int, subcmd: Int) {
-                        val proc = engine.start(cursorScript, 3)
-                        val s = proc.state as MapCursorProc
+                    override fun startDisplayCursor(
+                        proc: EventEngineProc,
+                        x: Int,
+                        y: Int,
+                        subcmd: Int,
+                    ) {
+                        val parent = proc.proc
+                        val cursorProc = if (parent != null) {
+                            engine.start(cursorScript, parent)
+                        } else {
+                            engine.start(cursorScript, 3)
+                        }
+                        val s = cursorProc.state as MapCursorProc
                         s.x = x
                         s.y = y
                         s.subcmd = subcmd

@@ -33,6 +33,15 @@ public interface EventCursorCameraHooks {
      */
     public fun startDisplayCursor(x: Int, y: Int, subcmd: Int) {}
 
+    /**
+     * Variant of [startDisplayCursor] receiving the calling event engine [proc] so hosts can
+     * parent `ProcScr_EventDisplayCursor` under `proc.proc` (`Proc_Start(..., proc)` in
+     * `src/eventscr.c:3485`); defaults to [startDisplayCursor].
+     */
+    public fun startDisplayCursor(proc: EventEngineProc, x: Int, y: Int, subcmd: Int) {
+        startDisplayCursor(x, y, subcmd)
+    }
+
     /** `Proc_EndEach(ProcScr_EventDisplayCursor)`: removes every event cursor proc (hides it). */
     public fun endDisplayCursor() {}
 
@@ -195,7 +204,7 @@ public class EventCursorCamera(
                 return@EventHandler EVC_ADVANCE_YIELD
             }
         }
-        hooks.startDisplayCursor(x, y, subcmd)
+        hooks.startDisplayCursor(proc, x, y, subcmd)
         EVC_ADVANCE_CONTINUE
     }
 

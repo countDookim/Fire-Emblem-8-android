@@ -29,8 +29,9 @@ import gbafe.proc.ProcScripts.yield
  *
  * The unit select of the A button ([playerPhaseMainIdle], [getPlayerSelectKind]), the script
  * commands after label 1 up to the range display idle ([playerPhaseInitUnitMovementSelect],
- * [displayUnitEffectRange], [makeMoveunitForActiveUnit] in the child [selectEventsScript]) and the
- * active unit they set ([active], `UnitBeginAction`) are ported too.
+ * [displayUnitEffectRange], [makeMoveunitForActiveUnit] in the child [selectEventsScript]), the
+ * non-controlled unit range display at label 11 ([displayActiveUnitEffectRange]) and the active
+ * unit they set ([active], `UnitBeginAction`) are ported too.
  *
  * Default hooks ([Hooks], no-ops by default; `Fe8Boot` sets `RefreshUnitSprites`,
  * `PutMapCursor` and `StartMapSongBgm`): the L/R/START actions of the idle loop, the side
@@ -89,6 +90,7 @@ public class PlayerPhase(
         hooks.resetUnitSpriteHover = ProcFunc { hover.resetUnitSpriteHover() }
         hooks.unitSpriteHoverUpdate = ProcFunc { hover.unitSpriteHoverUpdate() }
         hooks.isUnitSpriteHoverEnabledAt = { x, y -> hover.isUnitSpriteHoverEnabledAt(x, y) }
+        hooks.displayActiveUnitEffectRange = ProcFunc { displayActiveUnitEffectRange() }
         hooks.rangeDisplayIdle = ProcFunc { playerPhaseRangeDisplayIdle(it) }
         if (pathArrow != null) {
             hooks.pathArrowDispInit = { pathArrow.init(it) }
@@ -443,8 +445,8 @@ public class PlayerPhase(
         public var endAllMus: ProcFunc = ProcFunc {}
 
         /**
-         * Stand-in until M6-D for `DisplayActiveUnitEffectRange` (label 11: the range of a unit the
-         * player does not control, `PLAYER_SELECT_NOCONTROL`).
+         * `DisplayActiveUnitEffectRange` (label 11: the range of a unit the player does not
+         * control, `PLAYER_SELECT_NOCONTROL`); replaced by [PlayerPhase] with the port.
          */
         public var displayActiveUnitEffectRange: ProcFunc = ProcFunc {}
 
@@ -541,11 +543,11 @@ public class PlayerPhase(
             call(ProcFunc { hooks.endSideWindows.invoke(it) }),
             whileTrue(ProcBoolFunc { hooks.doesBmxFadeExist.invoke(it) }),
             call(ProcFunc { hooks.displayActiveUnitEffectRange.invoke(it) }),
-            repeat(ProcFunc { hooks.rangeDisplayIdle.invoke(it) }),
+            repeat(rangeDisplayIdleCb),
             goto(9),
             label(12),
             call(ProcFunc { hooks.displayDangerZone.invoke(it) }),
-            repeat(ProcFunc { hooks.rangeDisplayIdle.invoke(it) }),
+            repeat(rangeDisplayIdleCb),
             goto(9),
             label(3),
             whileTrue(ProcBoolFunc { hooks.doesBmxFadeExist.invoke(it) }),
@@ -883,8 +885,9 @@ public class PlayerPhase(
      * With A new on the cursor tile: no unit or a unit that cannot act opens the map menu
      * (transcribed, not verified: no select run has it) and jumps to label 9; a unit to control
      * begins its action ([unitBeginAction]) and breaks to label 1; a unit that cannot be
-     * controlled (enemy, asleep, berserk) begins its action and jumps to label 11 (not
-     * verified); kind 4 (preparation screen) falls through to the START branch.
+     * controlled begins its action, clears `swapActionRangeCount`, and jumps to label 11
+     * (verified for an enemy unit in `ram_trace_prologue_enemy_range`; asleep and berserk units
+     * remain unverified); kind 4 (preparation screen) falls through to the START branch.
      */
     public fun playerPhaseMainIdle(proc: Proc) {
         handlePlayerCursorMovement()
@@ -946,10 +949,10 @@ public class PlayerPhase(
      * `PLAYER_SELECT_TURNENDED` (1) for a unit of the phase's faction that cannot be selected
      * (`US_UNSELECTABLE`: it has acted; or its class has `CA_UNSELECTABLE`),
      * `PLAYER_SELECT_CONTROL` (2) for one the player can move,
-     * `PLAYER_SELECT_NOCONTROL` (3) for another faction's unit or an asleep or berserk one, and 4
-     * on the preparation screen for a character that cannot be moved there. The preparation
-     * screen branch (`BM_FLAG_PREPSCREEN`, [Hooks.canCharacterBePrepMoved]) is transcribed (not
-     * verified: no run is in preparations).
+     * `PLAYER_SELECT_NOCONTROL` (3) for another faction's unit (verified for an enemy unit) or an
+     * asleep or berserk one (not verified: no capture selects one), and 4 on the preparation screen
+     * for a character that cannot be moved there. The preparation screen branch (`BM_FLAG_PREPSCREEN`,
+     * [Hooks.canCharacterBePrepMoved]) is transcribed (not verified: no run is in preparations).
      */
     public fun getPlayerSelectKind(unit: Int): Int {
         var faction = playSt.faction
@@ -1012,6 +1015,19 @@ public class PlayerPhase(
     }
 
     /**
+     * Ported from src/playerphase.c: DisplayActiveUnitEffectRange
+     *
+     * Plays `SONG_68`, clears `BM_FLAG_1` (the movement-range-display flag; already 0 in the
+     * enemy-range capture) and displays the active unit's movement and attack/staff range via
+     * [displayUnitEffectRange] (label 11, entered for `PLAYER_SELECT_NOCONTROL`).
+     */
+    public fun displayActiveUnitEffectRange() {
+        hooks.playSoundEffect.play(SONG_68)
+        bm.gameStateBits = bm.gameStateBits and BM_FLAG_1.inv()
+        displayUnitEffectRange(active.unit)
+    }
+
+    /**
      * Partially ported from src/playerphase.c: DisplayUnitEffectRange
      *
      * Floods `gBmMapMovement` from the active unit with `UNIT_MOV - moveCount`
@@ -1021,7 +1037,8 @@ public class PlayerPhase(
      * ([Hooks.generateAttackRange], set by `Fe8Boot`): the flags are `LIMITVIEW_RED` (attack
      * range) or `LIMITVIEW_GREEN` (staff range) with `LIMITVIEW_BLUE`. Then displays the range
      * squares ([Hooks.displayMoveRangeGraphics], PP-4). A unit with `US_HAS_MOVED` set displays
-     * `LIMITVIEW_BLUE` only (transcribed, not verified: the window has the unit unmoved).
+     * `LIMITVIEW_BLUE` only (transcribed, not verified: no capture has `US_HAS_MOVED` here);
+     * magic seal, staff range, and weapon+staff range swap remain unexercised (`M6-C`).
      */
     @Suppress("UNUSED_PARAMETER")
     public fun displayUnitEffectRange(unit: Int) {
@@ -1066,11 +1083,14 @@ public class PlayerPhase(
      * not moved swaps the ranges (when it has both weapon and staff usability) or cancels; else
      * the cursor tile is moved to ([canMoveActiveUnitTo]: keeps the camera on the origin, hides
      * the range squares, breaks the proc) or refused (`SONG_6C`). B cancels ([cancelSelect])
-     * unless the unit has moved (refused). R opens the stat screen (label 6 on return), L puts the
-     * cursor back on the origin. R and L are transcribed (not verified: no capture presses them
-     * in the range display), as are A without an active unit, the destination event, the range
-     * swap and the refused A (no capture presses A off the range). Unless the proc left, the path
-     * arrow follows the cursor for a controllable unit ([pathArrow],
+     * unless the unit has moved (refused), restoring an enemy unit's `US_HIDDEN` state, map unit
+     * cell, and sprite (verified in `ram_trace_prologue_enemy_range`; keeping the moved cursor on
+     * a non-blue unit is not exercised because the cursor stayed on `(8,6)`). R opens the stat
+     * screen (label 6 on return), L puts the cursor back on the origin. R and L are transcribed
+     * (not verified: no capture presses them in the range display), as are A without an active
+     * unit, the destination event, the range swap, A on a non-controllable unit in range display,
+     * B with `US_HAS_MOVED`, and the refused A (no capture exercises them). Unless the proc left,
+     * the path arrow follows the cursor for a controllable unit ([pathArrow],
      * [PathArrow.drawUpdatedPathArrow]) and the cursor sprite is drawn.
      */
     public fun playerPhaseRangeDisplayIdle(proc: Proc) {
@@ -1541,6 +1561,9 @@ public class PlayerPhase(
 
         /** `SONG_65`, the cursor move sound. */
         public const val SONG_65: Int = 0x65
+
+        /** `SONG_68`, played when displaying a non-controlled unit's effect range. */
+        public const val SONG_68: Int = 0x68
 
         /** `PLAYER_SELECT_NOUNIT`. */
         public const val SELECT_NOUNIT: Int = 0

@@ -10,13 +10,13 @@ one, else `-`) and the comment sentence. The plan reference is a row id or miles
 same comment; `unassigned` means the comment names none. Regenerate with
 `python3 tools/standins.py --write`; CI runs `--check`. Do not edit by hand.
 
-Total entries: 264 across 62 Kotlin files.
+Total entries: 263 across 62 Kotlin files.
 
 | Plan reference | Entries |
 | --- | --- |
 | M6-B | 13 |
 | M6-C | 5 |
-| M6-D | 13 |
+| M6-D | 12 |
 | M6-E | 38 |
 | M6-F | 16 |
 | M6-G | 5 |
@@ -69,7 +69,7 @@ Total entries: 264 across 62 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `getCombinedEnemyWeaponUsabilityBits` | `GetCombinedEnemyWeaponUsabilityBits`; stand-in until M6-C, default 0. |
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `getUnitWeaponUsabilityBits` | `Fe8Boot` answers the weapon bit only (the staff bit is a stand-in until M6-C). |
 
-## M6-D (13)
+## M6-D (12)
 
 | Kotlin file | Declaration | Stand-in |
 | --- | --- | --- |
@@ -84,7 +84,6 @@ Total entries: 264 across 62 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/bm/PhaseStartEnd.kt` | `redrawAfterTorch` | Stand-in until M6-D: nothing. |
 | `game/src/commonMain/kotlin/fe8/game/bm/PhaseStartEnd.kt` | `statusDecayDisplay` | `gProcScr_StatusDecayDisplay`: [statusDecayDisplayInit], then (a stand-in until M6-D for the `MassEffectDisplay_*` / `_Display` / `_Next` loop that no capture runs) the proc ends. |
 | `game/src/commonMain/kotlin/fe8/game/bm/PhaseStartEnd.kt` | `terrainHealDisplay` | `gProcScr_TerrainHealDisplay`: [terrainHealDisplayInit], then the stand-in (M6-D) end. |
-| `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `displayActiveUnitEffectRange` | Stand-in until M6-D for `DisplayActiveUnitEffectRange` (label 11: the range of a unit the player does not control, `PLAYER_SELECT_NOCONTROL`). |
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `displayDangerZone` | Stand-in until M6-D for `PlayerPhase_DisplayDangerZone` (label 12: the danger zone, `GenerateDangerZoneRange`, reached when the resume finds no active unit). |
 
 ## M6-E (38)

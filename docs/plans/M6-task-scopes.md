@@ -272,6 +272,13 @@ Window: IS-cap1 help windows; item-list/forecast contexts use IS-help-cap. Unsee
 Candidate source: `src/helpbox.c`: `DrawHelpBoxWeaponLabels`, `DrawHelpBoxWeaponStats`, `DrawHelpBoxStaffLabels`.
 Window: IS-cap1 help windows; item-list/forecast contexts use IS-help-cap. Unseen staff/save-help stays out. Compare: Item labels/stats and layout; staff only if captured. Proposed test: `HelpBoxDifferentialTest`.
 
+Reuse note for `IS-2a..g`: `fe8.game.ui.HelpBox` and `HelpPromptSprite` (completed in `PC-11d..f`) already port `StartHelpPromptSprite`, `HelpPrompt_OnIdle`, `StartHelpBoxExt_NoHelpSprite`, `HelpBox_OnOpen`/`OnLoop`/`OnClose`/`WaitClose`, `CloseHelpBox`, `LoadHelpBoxGfx`, `DisplayHelpBoxObj`, `HelpBoxTextScroll_OnLoop`, `StartHelpBoxTextInit`, `ClearHelpBoxText`, `HelpBoxSetupstringLines`, `HelpBoxDrawstring`, `HelpBoxIntroDrawTexts`, `GetStringTextBox`, and `SpriteText_DrawBackground`. `IS-2i` must reuse those classes and scope `IS-2a..g` to only the unported stat-screen/item/forecast callers, moving-box navigation, and unexercised branches.
+
+### IS-4a: Map menu Suspend command
+
+Candidate source: `src/bmmenu.c`, `src/bmsave.c`, `src/gamecontrol.c`: `MapMenuComm_SuspendEffect` and observed confirmation/save/teardown callees (reusing `BmSuspendSave.writeSuspendSave`).
+Window: `IS-4i` names exact cancel and confirm subwindows from `IS-suspend-cap`. Compare: Confirmation prompt, cancel return to map menu, SRAM suspend write and `GameControl` title handoff. Proposed test: `MapSuspendDifferentialTest`.
+
 ### IS-5a: Unit-list entry and display
 
 Candidate source: `src/unitlistscreen.c`: `StartUnitListScreenField`, `UnitList_Init`, `UnitList_SetBlendEffects`, `sub_8090B48`, `sub_8090C58`, `sub_8090D00`, `sub_8090D80`.
@@ -372,10 +379,17 @@ Options music toggling, solo animation and prep/world-map callers are follow-ups
 
 BA-0 is a boundary/coverage inventory, not a 400-function port. BA-i3 limits its first
 implementation briefs to commands actually reached by one melee round; a different command gets another
-window/row. BA-i6 splits flash, shake and sound into separate source-file PORTs. BA-death/level captures
-must prove those outcomes; do not assume the existing player-attack run kills or levels. Full-animation
-level-up is separate from MC-18's map panel. CAP/INV can proceed from original saves; Android integration
-waits for playable Prologue, preserving the owner's milestone order.
+window/row. BA-i6 splits flash, shake and sound into separate source-file PORTs. BA-i7 covers the exp-bar
+VRAM/OAM/window draws (`f1861..1940`) and popup check (`f1982..1984`). BA-i9 inventories the unwired melee
+frame/render pipeline (`BeginAnimsOnBattleAnimations`, `InBattleMainRoutine`/`MainUpdateEkrBattle`/`EkrMainEndExec`,
+`AnimDisplayAll`/`AnimDisplayPrivate`, `NewEkrChienCHR`, and the pixel/register draw hooks left open in `BA-p1..p9`).
+BA-i10 inventories the scripted Seth/Valter run (`ram_trace_prologue_battle` `f14467..15085`: quote arm
+`ekrBattle_HandlePreEventMaybe`, `WindowAppear`/`NamewinAppear` type 1/2, miss `CheckRoundMiss`/`EfxAvoid`,
+zero-exp jump, and `ScriptBattleDeamon` break arm). BA-death/level captures must prove those outcomes; do not
+assume the existing player-attack run kills or levels. Full-animation level-up is separate from MC-18's map
+panel. Title-idle class showcase (`opinfo.c`) follows `BA-w` via `BA-reel-inv` → `BA-reel-w`, and non-Prologue
+variant captures (`BA-cap2` → `BA-i2b`, `BA-cap4` → `BA-i4c`) feed `LG-w` without blocking `BA-w`. CAP/INV can
+proceed from original saves; Android integration waits for playable Prologue, preserving milestone order.
 
 ## M6-H early chapter systems
 
@@ -553,9 +567,9 @@ Compare: Encounter units, rewards, cleared node and world-map restoration. Stop 
 
 ### PW-wm-dungeon: Tower entry and retreat
 
-Source to inspect: worldmap_main.c, bmdifficulty.c.
-Capture: enter the Tower, clear one floor, retreat on the next.
-Compare: Dungeon progress, rewards/save state and world-map return. Stop at return from this action; exclude sibling actions.
+Source to inspect: worldmap_main.c, bmdifficulty.c, bmmenu.c (`MapMenu_IsRetreatCommandAvailable`, `MapMenu_IsRecordsCommandAvailable`, and `Retreat` effect).
+Capture: enter the Tower, clear one floor, open map menu (Records/Retreat), retreat on the next.
+Compare: Dungeon progress, map-menu Retreat/Records availability, rewards/save state and world-map return. Stop at return from this action; exclude sibling actions.
 
 The prep inventory adds separate CAPs for sorting, stat boosters, promotion and list variants
 only when needed; it does not turn PW-prep-use into all item effects. PW-wm-dungeon covers a Tower floor
@@ -642,6 +656,12 @@ Compare: Unlock mask, cursor, playback state and menu graphics. Stop at return f
 Source to inspect: bonusclaim*.c.
 Capture: claim one available retail reward, then inspect it as claimed.
 Compare: Claim bit, inventory/convoy and menu feedback. Stop at return from this action; exclude sibling actions.
+
+### LG-records: Dungeon and Extra Records
+
+Source to inspect: bmdifficulty.c and observed records screen UI files.
+Capture: open unlocked Dungeon/Extra Records screen, browse pages, exit.
+Compare: Dungeon/Extra record tables, page/cursor state, BG/OAM and return. Stop at return from this action; exclude sibling actions.
 
 ### LG-postgame: Creature Campaign
 

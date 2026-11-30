@@ -24,7 +24,8 @@ Everything up to 0.1.868 was tested earlier; new items carry their build.
   (New Game / Resume / Restart as the save allows). With no save pick New Game with A: the
   opening monologue then the Prologue plays as before. With a suspend save, Resume continues it.
   Known limits: the box dialogue's [Yes]/[No] boxes, control-code prefixes, box graphics and
-  sounds are stand-ins; New Game always uses Normal difficulty.
+  sounds are stand-ins; selecting New Game opens the difficulty screen, though Easy tutorial
+  scripting (`PC-10`) and Hard autolevel verification (`PORT-hard1`) remain open.
 - **Enemy range (PP-enemy, issue #8, build pending CI):** in Prologue player phase, move the cursor onto an enemy unit and press `A`. Info windows close and the enemy's blue movement + red attack range squares highlight on the map; pressing `B` clears the range squares and restores the info windows.
 
 
@@ -52,7 +53,7 @@ Retest these only when a change to them is announced.
   - Idling on the title replays the opening instead of the class showcase (BA-reel-inv, after M6-G).
   - The chapter intro's closing sound-effect fade is missing.
   - World-map node icons are missing.
-  - New Game always uses Normal difficulty.
+  - Difficulty selection opens on New Game, but Easy tutorial scripting (`PC-10`) and Hard autolevel verification (`PORT-hard1`) are not finished yet.
 - **Popups:** only the Rapier item popup is confirmed; the other branches are low priority (D09-3).
 
 ## 4. Confirmed earlier (report any regression)

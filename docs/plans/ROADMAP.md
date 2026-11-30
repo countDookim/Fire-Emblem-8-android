@@ -31,18 +31,19 @@ milestones, the task rules and why they changed.
 
 ## Task rules
 
-1. Four kinds of task:
+1. Five kinds of task:
    - **CAP**: a new capture in the ROM repo. Old runs stay byte-identical; pack, update the
-     manifest, publish, refresh assets.
+     manifest, publish, refresh assets. Every CAP has a downstream INV or PORT consumer.
    - **INV**: an inventory test of one capture window (which procs and functions run, and when).
      No port claim.
    - **PORT**: one behaviour in one capture window, at most about 8 functions from one decomp file.
      The acceptance names the fields compared. Every tag is break-checked (CLAUDE.md rule 4).
    - **WIRE**: connect into `Fe8Boot`/`GameControl`, with a headless end-to-end test, an allocation
      test, a MANUAL_TEST entry and an APK announcement.
+   - **APP**: Android launcher/shell UI work in `:app` (no ROM data, Rule 3).
 2. Write only functions the window runs. An untaken branch inside a ported function is transcribed
    and marked `(not verified: …)`. A whole function or file that no capture runs is not written
-   until a CAP row for it exists.
+   until a CAP row for it exists. Never combine CAP and PORT in a single row.
 3. A sub-lane starts CAP → INV. The INV result fixes the function lists of the PORT rows after it;
    correct those rows when it lands.
 4. Every milestone ends with a WIRE task and a device check.
@@ -55,19 +56,19 @@ milestones, the task rules and why they changed.
 Each ends in something the owner can test on the phone. Function counts are decomp totals for the
 main files, not all of them reachable.
 
-| ID | Milestone | Exit on device | Main decomp files (functions) |
-|---|---|---|---|
-| M6-A | Opening wired (D-11) | New Game → monologue → world map → chapter title → castle; Start skips | ported already; `chapterintrofx.c` 41, `chapter_title.c` 11, `eventscr_gmap.c` handlers |
-| M6-B | Player phase | Select a unit, see range and arrow, move, Wait, End turn | `playerphase.c` 40, `bmidoten.c` 24, `bmpatharrowdisp.c` 18, `uimenu.c` 44, `player_interface.c` 55, part of `bmmenu.c` |
-| M6-C | Map combat, no animation | Attack: target, forecast, damage, exp/level, death, weapon uses | `uiselecttarget.c` 18, `bksel.c` 31, rest of `bmbattle.c` (84), part of `bmtarget.c` |
-| M6-D | Enemy phase and AI (Prologue) | Enemies move and attack; phases cycle; enemy banner (D12-2) | `bmphase.c` 6, `cp_phase/order/decide/perform` 48, used parts of `cp_script/utility/battle` |
-| M6-E | Prologue completable | Win → ending event → save → Chapter 1 map; game over works | `eventcall.c` 45, `savemenu.c` 66, `savedraw.c` 37, `difficultymenu.c` 21, `gameoverbgfx.c` 11 |
-| M6-F | Info screens | R stat screen, help boxes, unit list, status, options, minimap | `statscreen.c` 93, `helpbox.c` 71, `unitlistscreen.c` 40, `uiconfig.c` 22, `minimap.c` 34 |
-| M6-G | Battle animation core (melee) | Seth/Valter and melee fights animate (issue #5 item 2) | `banim-ekr*`/`efx*` core, about 400 of 1,495 |
-| M6-H | Chapters 1–4 systems, as first needed | Items, trade, rescue, visit, talk, shops, fog, staves, reinforcements | `bmitemuse.c` 57, `bmtrade.c` 44, `bmusemind.c` 38, `bmshop.c` 81, `mapanim*` 358, spell efx per spell |
-| M6-I | Prep screen and free-roam world map | Preparations; world-map travel, skirmishes | `prep_*` 452, rest of `worldmap_*` (about 480) |
-| M6-J | Late game and extras | Promotion, arena, supports, endings, sound room, remaining spell/dragon animations | `classchg*`, `bmarena.c`, `uisupport.c`, `ending_*`, `soundroom.c`, rest of battle_anim |
-| M7 | Extensive modding | Loaded data/audio and executable AI/rule/camera/control mods; vanilla unchanged; author docs and debug tools | design M7-24..32, then staged implementation |
+| ID | Milestone | Exit on device | Main decomp files (functions) | Exit gate / status |
+|---|---|---|---|---|
+| M6-A | Opening wired (D-11) | New Game → monologue → world map → chapter title → castle; Start skips | ported already; `chapterintrofx.c` 41, `chapter_title.c` 11, `eventscr_gmap.c` handlers | Closed (owner-confirmed 0.1.852) |
+| M6-B | Player phase | Select a unit, see range and arrow, move, Wait, End turn | `playerphase.c` 40, `bmidoten.c` 24, `bmpatharrowdisp.c` 18, `uimenu.c` 44, `player_interface.c` 55, part of `bmmenu.c` | Closed (`PP-17`, confirmed 0.1.852) |
+| M6-C | Map combat, no animation | Attack: target, forecast, damage, exp/level, death, weapon uses | `uiselecttarget.c` 18, `bksel.c` 31, rest of `bmbattle.c` (84), part of `bmtarget.c` | Closed (`MC-w2`/`MC-18`, confirmed 0.1.852/856) |
+| M6-D | Enemy phase and AI (Prologue) | Enemies move and attack; phases cycle; enemy banner (D12-2) | `bmphase.c` 6, `cp_phase/order/decide/perform` 48, used parts of `cp_script/utility/battle` | Prologue core closed (`EP-w`, `EP-11` confirmed 0.1.889/892); `D12-2` & scenario `EP12-*` open |
+| M6-E | Prologue completable | Win → ending event → save → Chapter 1 map; game over works | `eventcall.c` 45, `savemenu.c` 66, `savedraw.c` 37, `difficultymenu.c` 21, `gameoverbgfx.c` 11 | Active (`PC-w` Normal, `PC-easy-w` close) |
+| M6-F | Info screens | R stat screen, help boxes, unit list, status, options, minimap, suspend | `statscreen.c` 93, `helpbox.c` 71, `unitlistscreen.c` 40, `uiconfig.c` 22, `minimap.c` 34 | Queued (`IS-w`) |
+| M6-G | Battle animation core (melee) | Seth/Valter and melee fights animate (issue #5 item 2) | `banim-ekr*`/`efx*` core, about 400 of 1,495 | In progress (`BA-w`) |
+| M6-H | Chapters 1–4 systems, as first needed | Items, trade, rescue, visit, talk, shops, fog, staves, reinforcements | `bmitemuse.c` 57, `bmtrade.c` 44, `bmusemind.c` 38, `bmshop.c` 81, `mapanim*` 358, spell efx per spell | Queued (`C14-w`) |
+| M6-I | Prep screen and free-roam world map | Preparations; world-map travel, skirmishes, Tower/Ruins | `prep_*` 452, rest of `worldmap_*` (about 480) | Queued (`PW-w`) |
+| M6-J | Late game and extras | Promotion, arena, supports, endings, sound room, records, remaining spell/dragon animations | `classchg*`, `bmarena.c`, `uisupport.c`, `ending_*`, `soundroom.c`, rest of battle_anim | Queued (`LG-w`) |
+| M7 | Extensive modding | Loaded data/audio and executable AI/rule/camera/control mods; vanilla unchanged; author docs and debug tools | design M7-24..32, then staged implementation | Design active (`M7-23`) |
 
 Planning updated 2026-11-15: [M6 task scopes](M6-task-scopes.md) splits the remaining broad M6-D/E/F
 work into bounded inventories and candidate function groups, and M6-G..J into scenario captures/inventories.
@@ -85,7 +86,7 @@ remain in scope. The pace depends on captures.
 
 ## User-report issues
 
-#4 closed 11-11; #5, #6, #7 closed 2026-11-24 after the owner confirmed D-13..D-22 on 0.1.852/0.1.856. #8 (0.1.868 report) open.
+#4 closed 11-11; #5, #6, #7 closed 2026-11-24 after the owner confirmed D-13..D-22 on 0.1.852/0.1.856. #8 (0.1.868), #9 (app icon) and #10 (0.1.892) open.
 What they reported and is still missing, and where it is tracked:
 
 | Reported in | Missing | Task |
@@ -93,12 +94,13 @@ What they reported and is still missing, and where it is tracked:
 | #5 item 2, #6 | Battle animations (Seth vs Valter first) | M6-G, `BA-w` |
 | #7 item 1 | Title-idle class showcase (the opening replays instead) | `BA-reel-inv` (after `BA-w`) |
 | #5 item 5, #6, #7 item 6 | Item command and the other unit/map menu commands | M6-F (`IS-*`), M6-H (`C14-item-cap`/`-inv`, trade, ...) |
-| #6, #8 | The boss never moves or attacks | Wired end-to-end (`EP-11-hooks` / `EP-11` verified in `PrologueBossEventWireTest`; device check pending after `0.1.889`) |
-| #6 | After the last enemy: no save menu, no Chapter 1 (save menu, intro and opening event confirmed on 0.1.868, #8) | Resolved (PC-6 confirmed on 0.1.889, 2026-11-25) |
-| #7 item 7, #8 | Eirika's death: no game over, enemies stop acting | Resolved (PC-8 confirmed on 0.1.889, 2026-11-25; idle timeout PC-cap2c open) |
-| #8 | Power-on resumes the Chapter 1 suspend; no title menu to Continue from a slot | `PC-11cap` → `PC-11i` → `PC-11` |
-| #8 | Chapter 1: opening a unit's menu crashes (`EvCheck05_LOCA`) | `EP-35b` |
-| #8 | Selecting an enemy shows no range | `PP-enemy-cap` → `PP-enemy` |
+| #6, #8, #10 | The boss never moves or attacks | Resolved (`EP-11` & `D-23` confirmed on 0.1.889/0.1.892, 2026-11-25/26) |
+| #6 | After the last enemy: no save menu, no Chapter 1 (save menu, intro and opening event confirmed on 0.1.868, #8) | Resolved (`PC-6` confirmed on 0.1.889, 2026-11-25) |
+| #7 item 7, #8 | Eirika's death: no game over, enemies stop acting | Resolved (`PC-8` confirmed on 0.1.889, 2026-11-25; idle timeout `PC-cap2c` → `PC-8c` open) |
+| #8 | Power-on resumes the Chapter 1 suspend; no title menu to Continue from a slot | Wired (`PC-11` / `PC-11b2` on `master`, device check pending; extra arms `PC-11cap2a`/`b` → `PC-11l`/`m`) |
+| #8 | Chapter 1: opening a unit's menu crashes (`EvCheck05_LOCA`) | `EP-35cap` → `EP-35b` |
+| #8 | Selecting an enemy shows no range | Wired (`PP-enemy` on `master`, device check pending) |
+| #9 | Launcher icon in main-menu style (original vector art only, Rule 3) | `APP-icon3` (low priority) |
 
 ## Modding audit (M7-0, 2026-11-11)
 
@@ -113,8 +115,6 @@ including all content groups and audio. Vanilla defaults and original reference 
 inventories. Runtime/API, storage and packaging proposals need review before dependent implementation.
 M6 ports identify replaceable boundaries or small follow-ups while preserving capture-first verification.
 
-## Soon (owner request, 2026-11-11)
+## Launcher utilities
 
-`APP-1`: a **Delete save** button in the launcher, so a fresh New Game no longer needs "clear app data" in
-Android settings. It deletes the save file and keeps the imported ROM. Do it before further lane work that
-needs device re-tests.
+`APP-1` (**Delete save** button in the launcher, keeping the imported ROM) is resolved (`e39c730`, confirmed on `0.1.590`).

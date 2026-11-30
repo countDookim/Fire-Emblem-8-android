@@ -9,8 +9,8 @@ needs your ROM, imported on first start.
 
 | | Build | Date | Report |
 |---|---|---|---|
-| Latest APK | 0.1.889 (`271bd27`) | 2026-11-25 | — |
-| Last owner test | 0.1.889 (`271bd27`) | 2026-11-25 | PC-8 (game over) & PC-6 (Ch1 opening) confirmed OK |
+| Latest APK | 0.1.939 (`ee71c24`) | 2026-11-30 | — |
+| Last owner test | 0.1.938 (`88f71dc`) | 2026-11-30 | Issue #11: PP-enemy & Resume/Normal slots 2–3 OK; D-25/D-26/D-27 + Copy/Erase/Easy box gaps |
 | Last full pass | 0.1.622 (`22cfc9d`) | 2026-11-12 | HANDOFF "Device status" |
 
 Items are removed from this page once the owner confirms them; the history is in git and in
@@ -18,20 +18,20 @@ Items are removed from this page once the owner confirms them; the history is in
 
 ## 1. Test now
 
-Everything up to 0.1.868 was tested earlier; new items carry their build.
-
-- **Title menu (PC-11b2, build pending CI):** press START on the title. The real save menu opens
-  (New Game / Resume / Restart as the save allows). With no save pick New Game with A: the
-  opening monologue then the Prologue plays as before. With a suspend save, Resume continues it.
-  Known limits: the box dialogue's [Yes]/[No] boxes, control-code prefixes, box graphics and
-  sounds are stand-ins; selecting New Game opens the difficulty screen, though Easy tutorial
-  scripting (`PC-10`) and Hard autolevel verification (`PORT-hard1`) remain open.
-- **Enemy range (PP-enemy, issue #8, build pending CI):** in Prologue player phase, move the cursor onto an enemy unit and press `A`. Info windows close and the enemy's blue movement + red attack range squares highlight on the map; pressing `B` clears the range squares and restores the info windows.
-
+Nothing new needs device testing on `0.1.939` (`ee71c24`) yet: it only adds the internal save-menu
+zero-allocation cleanup (`PC-4`, optional quick post-chapter save-menu sanity check) and the Easy-tutorial
+flashing cursor (`PC-10s`, wait until `PC-10y` fixes the black tutorial popups and `PC-10` finishes
+Easy mode). Next device check will be announced once `D-25..D-27`, `PC-10y`, or `EP-35b` land.
 
 ## 2. Open bugs (no fix yet)
 
-- **D-24 (found 11-25): fixed after 0.1.889 (pending next APK), device check pending.** Map battles no longer crash on `TODO()` in `MapAnimInfoBox` when a unit's HP bar needs its one-segment minimum (`curHp = 1` at `maxHp >= 45`) or the HP overflow glyph (`>= 100` HP); both transcribed branches still need capture verification (`EP-21b`).
+- **D-25 (found 11-30, 0.1.938, issue #11):** Restart Chapter → selecting a save slot opens the confirm
+  help box (`MSG_882`) with both lines truncated after ~6–7 characters.
+- **D-26 (found 11-30, 0.1.938, issue #11):** Title menu New Game → after selecting difficulty, the save
+  menu renders completely black (inputs still work; `SaveMenu_ReloadScreenFormDifficulty` graphics reload
+  is unwired).
+- **D-27 (found 11-30, 0.1.938, issue #11):** Title menu New Game → selecting the highest difficulty
+  (Hard) fails to start the game.
 
 ## 3. Known gaps (not bugs)
 
@@ -39,6 +39,10 @@ Retest these only when a change to them is announced.
 
 - **Combat:** no battle animations (M6-G); no NO DAMAGE text (EP-24b), crit flash or screen shake (EP-23b),
   weapon-broke or item-drop popups (M6-G, M6-H). Crit damage and misses themselves work.
+  **D-24 (`MapAnimInfoBox` `TODO()` fixes, `4db61d20` / `0.1.892+`):** the 1-segment minimum HP bar (`curHp = 1`
+  at `maxHp >= 45`) and `>= 100` HP overflow glyph fixes are verified in `MapAnimInfoBoxEdgeTest` (JVM) and
+  not reachable on-device in vanilla Prologue or Chapter 1; reference-capture / device verification remains
+  deferred to `EP-21cap`/`EP-21b` and `LG-dragon-*`.
 - **Commands and screens:**
   - The Item command only beeps (item menus: M6-F, M6-H).
   - The map menu's Unit, Status, Guide, Options and Suspend do nothing, and neither do R, L and Start on
@@ -53,7 +57,11 @@ Retest these only when a change to them is announced.
   - Idling on the title replays the opening instead of the class showcase (BA-reel-inv, after M6-G).
   - The chapter intro's closing sound-effect fade is missing.
   - World-map node icons are missing.
-  - Difficulty selection opens on New Game, but Easy tutorial scripting (`PC-10`) and Hard autolevel verification (`PORT-hard1`) are not finished yet.
+  - Difficulty selection opens on New Game, though Easy tutorial popups render black (`PC-10y`,
+    `Fe8Boot.boxDialogue` graphics/palette hooks unwired), Easy tutorial scripting (`PC-10`) is still open,
+    and Hard mode cannot start yet (`D-27` / `PORT-hard1`).
+  - Title menu Copy Save cannot move the slot cursor to a destination and Erase Save does nothing yet
+    (unwired loop arms `PC-11l` / `PC-11m`).
 - **Popups:** only the Rapier item popup is confirmed; the other branches are low priority (D09-3).
 
 ## 4. Confirmed earlier (report any regression)
@@ -64,6 +72,10 @@ Retest these only when a change to them is announced.
   - The castle scene with its audio (no stutter).
   - All cutscene skips fade to black.
   - Title idle does not hang.
+- **Title menu (partial, PC-11b2, 0.1.938, issue #11):** Resume Chapter works; Normal New Game works on
+  slots 1–3; Easy New Game starts (tutorial popups remain black, `PC-10y`).
+- **Enemy range (PP-enemy, 0.1.938, issue #11):** selecting an enemy unit closes the info windows and
+  highlights its movement and attack range squares.
 - **Prologue turn 1 (0.1.852):**
   - Map windows, unit select and deselect, move range and path arrow, the unit menu, Wait.
   - Attack: weapon list, forecast, map battle with HP box, hits, misses and crits, kills, exp bar and

@@ -86,7 +86,7 @@ remain in scope. The pace depends on captures.
 
 ## User-report issues
 
-#4 closed 11-11; #5, #6, #7 closed 2026-11-24 after the owner confirmed D-13..D-22 on 0.1.852/0.1.856. #8 (0.1.868), #9 (app icon) and #10 (0.1.892) open.
+#4 closed 11-11; #5, #6, #7 closed 2026-11-24 after the owner confirmed D-13..D-22 on 0.1.852/0.1.856. #8 (0.1.868), #9 (app icon), #10 (0.1.892) and #11 (0.1.938) open.
 What they reported and is still missing, and where it is tracked:
 
 | Reported in | Missing | Task |
@@ -97,10 +97,15 @@ What they reported and is still missing, and where it is tracked:
 | #6, #8, #10 | The boss never moves or attacks | Resolved (`EP-11` & `D-23` confirmed on 0.1.889/0.1.892, 2026-11-25/26) |
 | #6 | After the last enemy: no save menu, no Chapter 1 (save menu, intro and opening event confirmed on 0.1.868, #8) | Resolved (`PC-6` confirmed on 0.1.889, 2026-11-25) |
 | #7 item 7, #8 | Eirika's death: no game over, enemies stop acting | Resolved (`PC-8` confirmed on 0.1.889, 2026-11-25; idle timeout `PC-cap2c` → `PC-8c` open) |
-| #8 | Power-on resumes the Chapter 1 suspend; no title menu to Continue from a slot | Wired (`PC-11` / `PC-11b2` on `master`, device check pending; extra arms `PC-11cap2a`/`b` → `PC-11l`/`m`) |
+| #8, #11 | Power-on resumes the Chapter 1 suspend; no title menu to Continue from a slot | Partially confirmed (`PC-11`/`PC-11b2` Resume & Normal slots 1–3 OK on 0.1.938, #11; bugs `D-25..D-27` and extra arms `PC-11cap2a`/`b` → `PC-11l`/`m` open) |
 | #8 | Chapter 1: opening a unit's menu crashes (`EvCheck05_LOCA`) | `EP-35cap` → `EP-35b` |
-| #8 | Selecting an enemy shows no range | Wired (`PP-enemy` on `master`, device check pending) |
+| #8, #11 | Selecting an enemy shows no range | Resolved (`PP-enemy` confirmed on 0.1.938, #11, 2026-11-30) |
 | #9 | Launcher icon in main-menu style (original vector art only, Rule 3) | `APP-icon3` (low priority) |
+| #11 | Restart Chapter confirm help box (`MSG_882`) truncates both lines | `D-25` |
+| #11 | New Game → selecting difficulty turns the save menu black (input still works) | `D-26` |
+| #11 | New Game on highest difficulty (Hard) cannot start | `D-27` (plus `PC-9cap`, `CAP-hard1` → `PORT-hard1`) |
+| #11 | Copy Save cannot move slot cursor to target; Erase Save does nothing | `PC-11cap2a` → `PC-11l`, `PC-11cap2b` → `PC-11m` |
+| #11 | Easy difficulty tutorial popups render completely black | `PC-10y` (plus `PC-10` wire) |
 
 ## Modding audit (M7-0, 2026-11-11)
 

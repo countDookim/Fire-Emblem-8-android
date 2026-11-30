@@ -8,8 +8,8 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 1531,
-    "implemented_unverified": 163
+    "verified": 1535,
+    "implemented_unverified": 162
   },
   "functions": {
     "APProc_Create": {
@@ -3106,6 +3106,16 @@
         "fe8.testing.UnitActionMenuDifferentialTest#unit menu without a target lists Item and Wait and Wait sets the action"
       ]
     },
+    "EfxPalWhiteInOut": {
+      "decomp_file": "src/banim-efxutils.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "engine/render/src/commonMain/kotlin/gbafe/render/ColorFade.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EventShinningCursorDifferentialTest#flashing cursor OAM, PAL_OBJ 2, palette sync, and timer match f26246 to f26307"
+      ]
+    },
     "EkrDispUP_SetPositionSync": {
       "decomp_file": "src/banim-ekrdispup.c",
       "system": "battle_anim",
@@ -4172,6 +4182,16 @@
         "fe8.testing.EventUnitLoadsTest#skipped load_unit2 of the throne room units reproduces the dumped unit structs"
       ]
     },
+    "EventShinningCursorAdvance": {
+      "decomp_file": "src/eventscr2.c",
+      "system": "events",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventShinningCursor.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EventShinningCursorDifferentialTest#flashing cursor OAM, PAL_OBJ 2, palette sync, and timer match f26246 to f26307"
+      ]
+    },
     "EventShowTextBgDirect": {
       "decomp_file": "src/eventscr.c",
       "system": "events",
@@ -4562,8 +4582,10 @@
       "system": "core",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/GameControl.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrologueEndingWireTest#the chapter 1 start matches the capture"
+      ]
     },
     "GameEarlyStartDelay": {
       "decomp_file": "src/opanim-healthsafetyscreen.c",
@@ -11993,6 +12015,16 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpUtility.kt",
       "status": "implemented",
       "tests": []
+    },
+    "ShinningEventCursor": {
+      "decomp_file": "src/eventscr2.c",
+      "system": "events",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventShinningCursor.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EventShinningCursorDifferentialTest#flashing cursor OAM, PAL_OBJ 2, palette sync, and timer match f26246 to f26307"
+      ]
     },
     "ShouldCallBattleQuote": {
       "decomp_file": "src/eventinfo.c",

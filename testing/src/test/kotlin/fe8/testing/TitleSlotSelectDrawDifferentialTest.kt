@@ -62,11 +62,13 @@ class TitleSlotSelectDrawDifferentialTest {
     private val ref = ReferenceData.fromEnvironment()
     private var rom: RomView? = null
     private var romBytes: ByteArray? = null
+    private var cachedNames: Map<Int, String>? = null
 
     @AfterAll
     fun releaseReferenceData() {
         rom = null
         romBytes = null
+        cachedNames = null
     }
 
     private data class Entry(val x: Int, val y: Int, val oam2: Int, val obj: Int)
@@ -79,7 +81,8 @@ class TitleSlotSelectDrawDifferentialTest {
     private fun available() {
         assumeTrue(ref.available, "mGBA reference data not present (run tools/setup.sh)")
         assumeTrue(romFile().isFile, "ROM not present")
-        assumeTrue(ProcArrayDump.romNames().isNotEmpty(), "decomp nm file not present")
+        val names = cachedNames ?: ProcArrayDump.romNames().also { cachedNames = it }
+        assumeTrue(names.isNotEmpty(), "decomp nm file not present")
         if (romBytes == null) romBytes = romFile().readBytes()
         if (rom == null) rom = RomView.ofRom(romBytes!!)
     }
@@ -88,7 +91,7 @@ class TitleSlotSelectDrawDifferentialTest {
         listOf("r%05d", "f%05d").map { it.format(step) }.firstOrNull { run.dumps.containsKey(it) }
 
     private fun procAt(run: ReferenceData.Run, step: Int, name: String): ProcArrayDump.Proc? =
-        ProcArrayDump.ofEwram(run.region(dumpName(run, step)!!, "ewram"), ProcArrayDump.romNames())
+        ProcArrayDump.ofEwram(run.region(dumpName(run, step)!!, "ewram"), cachedNames!!)
             .find(name)
 
     private fun menuAt(run: ReferenceData.Run, step: Int) = procAt(run, step, "ProcScr_SaveMenu")
@@ -173,17 +176,32 @@ class TitleSlotSelectDrawDifferentialTest {
         val tracked = trackedObjects(view)
         val cov = Coverage()
 
+        var prevStep = Int.MIN_VALUE
+        var prevSm: ProcArrayDump.Proc? = null
         for (step in first..last) {
             val dn = dumpName(run, step) ?: continue
-            val sm = menuAt(run, step) ?: continue
-            if (procAt(run, step, "ProcScr_savedraw") == null) continue // menu already ended
-            syncMenu(menu, sm)
-            val prevSm = if (dumpName(run, step - 1) != null) menuAt(run, step - 1) else null
-            if (prevSm != null) preEffect(menu, prevSm, sm)
-            if (prevSm != null && prevSm.u8(0x36) != sm.u8(0x36)) {
-                println("$name f$step cursor_config ${prevSm.u8(0x36)} -> ${sm.u8(0x36)}")
-            }
             val ewram = run.region(dn, "ewram")
+            val procs = ProcArrayDump.ofEwram(ewram, cachedNames!!)
+            val sm = procs.find("ProcScr_SaveMenu")
+            if (sm == null || procs.find("ProcScr_savedraw") == null) {
+                prevStep = step
+                prevSm = sm
+                continue // menu already ended
+            }
+            syncMenu(menu, sm)
+            val prev = if (prevStep == step - 1) {
+                prevSm
+            } else if (dumpName(run, step - 1) != null) {
+                menuAt(run, step - 1)
+            } else {
+                null
+            }
+            prevStep = step
+            prevSm = sm
+            if (prev != null) preEffect(menu, prev, sm)
+            if (prev != null && prev.u8(0x36) != sm.u8(0x36)) {
+                println("$name f$step cursor_config ${prev.u8(0x36)} -> ${sm.u8(0x36)}")
+            }
             val iwram = run.region(dn, "iwram")
             clock = GbaMem.u32(iwram, GbaMem.IWRAM, ADDR_GAME_CLOCK)
             (sdProc.state as SaveDrawProc).unk29 = 1
@@ -278,15 +296,31 @@ class TitleSlotSelectDrawDifferentialTest {
         var hideFrames = 0
         var affineFrames = 0
 
+        var prevStep = Int.MIN_VALUE
+        var prevMenu: ProcArrayDump.Proc? = null
+        var prevIwram: ByteArray? = null
         for (step in first..last) {
-            if (dumpName(run, step) == null || dumpName(run, step - 1) == null) continue
-            val prev = menuAt(run, step - 1) ?: continue
-            val next = menuAt(run, step) ?: continue
-            val sdNext = procAt(run, step, "ProcScr_savedraw") ?: continue
+            val dn = dumpName(run, step) ?: continue
+            val iw = run.region(dn, "iwram")
+            val procs = ProcArrayDump.ofEwram(run.region(dn, "ewram"), cachedNames!!)
+            val next = procs.find("ProcScr_SaveMenu")
+            val sdNext = procs.find("ProcScr_savedraw")
+            val prev: ProcArrayDump.Proc?
+            val prevIw: ByteArray?
+            if (prevStep == step - 1) {
+                prev = prevMenu
+                prevIw = prevIwram
+            } else {
+                val pDn = dumpName(run, step - 1)
+                prev = if (pDn != null) menuAt(run, step - 1) else null
+                prevIw = if (pDn != null) run.region(pDn, "iwram") else null
+            }
+            prevStep = step
+            prevMenu = next
+            prevIwram = iw
+            if (prev == null || next == null || sdNext == null || prevIw == null) continue
             syncMenu(menu, next)
             preEffect(menu, prev, next)
-            val prevIw = run.region(dumpName(run, step - 1)!!, "iwram")
-            val iw = run.region(dumpName(run, step)!!, "iwram")
             for (m in 0 until 4) {
                 for (k in 0 until 4) {
                     oam.buffer[m * 16 + 4 * k + 3] =

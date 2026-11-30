@@ -32,12 +32,43 @@ val serialTestClasses: List<String> = fileTree("src/test/kotlin") { include("**/
     }
     .sorted()
 
-// A targeted run (`--tests X`) keeps the old behaviour: one fork, every class available, no serialTest.
-val targeted = gradle.startParameter.taskRequests.any { "--tests" in it.args }
+// Named subsystem suites (`./gradlew :testing:test -Pfe8.suite=savemenu` or comma-separated).
+val testSuites: Map<String, List<String>> = mapOf(
+    "audio" to listOf("*M4a*", "*Sound*", "*Tone*", "*Audio*"),
+    "savemenu" to listOf("*Save*", "*Title*", "*Difficulty*", "*HelpBox*", "*HelpPrompt*", "*BoxDialogue*"),
+    "tutorial" to listOf("*EasyTutorial*", "*BoxDialogue*", "*ForecastTutorial*", "*EventShinningCursor*"),
+    "battle-anim" to listOf("*BattleAnim*", "*Ekr*", "*Efx*", "*Banim*", "*BattleAis*", "*PostBattle*"),
+    "events" to listOf("*Event*", "*Talk*", "*Face*", "*Chapter1*", "*Prologue*", "*GameOver*"),
+    "enemy-phase" to listOf("*EnemyPhase*", "*Cp*", "*Ai*", "*Phase*", "*BmxFade*", "*MapAnim*", "*Battle*", "*LevelUp*", "*D23*"),
+    "player-phase" to listOf("*PlayerPhase*", "*Move*", "*PathArrow*", "*Range*", "*Menu*", "*Forecast*", "*Target*", "*BmMap*", "*Unit*"),
+    "worldmap" to listOf("*WorldMap*", "*Wm*", "*Gmap*"),
+    "boot" to listOf("*Boot*", "*Wire*", "*AppRomPath*", "*OpAnim*", "*OpSubtitle*", "*Intro*", "*HealthSafety*"),
+    "alloc" to serialTestClasses,
+)
+
+val suiteProp = providers.gradleProperty("fe8.suite").orNull?.trim()?.takeIf { it.isNotEmpty() }
+
+// A targeted run (`--tests X` or `-Pfe8.suite=X`) keeps one-shot behaviour: every class available, no serialTest.
+val targeted = suiteProp != null || gradle.startParameter.taskRequests.any { "--tests" in it.args }
 
 // ROM-extracted test output (build dir only) that tools/tests/test_schemas.py validates.
 tasks.named<Test>("test") {
-    if (!targeted) {
+    if (suiteProp != null) {
+        val names = suiteProp.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        for (name in names) {
+            if (name !in testSuites) {
+                throw GradleException(
+                    "Unknown fe8.suite '$name'. Valid suites: ${testSuites.keys.sorted().joinToString(", ")}",
+                )
+            }
+        }
+        maxParallelForks = if ("alloc" in names) 1 else 3
+        for (name in names) {
+            for (pattern in testSuites.getValue(name)) {
+                filter.includeTestsMatching(pattern)
+            }
+        }
+    } else if (!targeted) {
         // Forks are separate JVMs with default heap each (10 GB machine shared with other work).
         maxParallelForks = 3
         // These classes run in serialTest (below), exactly once, after this task.

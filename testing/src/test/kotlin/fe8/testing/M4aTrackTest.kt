@@ -3,6 +3,8 @@ package fe8.testing
 import gba.audio.M4aTrack
 import gba.core.VerifiesPort
 import gba.testkit.ReferenceData
+import java.io.File
+import java.io.FileInputStream
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -16,6 +18,8 @@ import org.junit.jupiter.api.Test
 class M4aTrackTest {
     private val ref = ReferenceData.fromEnvironment()
 
+    private data class TrackKey(val lo: Long, val hi: Long, val tail: Int)
+
     @Test
     @VerifiesPort("TrkVolPitSet")
     fun `volume and pitch of every settled track match the reference RAM dumps`() {
@@ -26,46 +30,55 @@ class M4aTrackTest {
         // FLG_PITSET are both set, so every output is assigned). A case whose whole byte set (the
         // inputs at TRACK_BYTES plus the wanted outputs) was seen before cannot differ: it is still
         // counted and added to `distinct` below, only the recomputation and the assert are skipped.
-        val results = HashMap<String, List<Int>>()
-        val dumps = ref.root.listFiles().orEmpty().filter { it.isDirectory }
-            .flatMap { d -> d.listFiles().orEmpty().filter { it.name.endsWith(".iwram.bin") } }
-        for (f in dumps) {
-            val iw = f.readBytes()
-            for ((address, size) in TRACK_ARRAYS) {
-                for (t in 0 until size / TRACK_SIZE) {
-                    val o = address - IWRAM + t * TRACK_SIZE
-                    fun u8(i: Int) = iw[o + i].toInt() and 0xFF
-                    fun s8(i: Int) = iw[o + i].toInt()
-                    val flags = u8(0)
-                    // A track MPlayStart just (re)started (FLG_START) has not been through
-                    // MPlayMain yet, so its volume/pitch outputs were never computed.
-                    if (flags and M4aTrack.FLG_EXIST == 0 || flags and 0x0F != 0) continue
-                    if (flags and M4aTrack.FLG_START != 0) continue
-                    val key = String(CharArray(TRACK_BYTES.size) { u8(TRACK_BYTES[it]).toChar() })
-                    val got = results.getOrPut(key) {
-                        val track = M4aTrack().apply {
-                            this.flags = flags or M4aTrack.FLG_VOLSET or M4aTrack.FLG_PITSET
-                            keyShift = s8(0x0A)
-                            keyShiftX = s8(0x0B)
-                            tune = s8(0x0C)
-                            pitX = u8(0x0D)
-                            bend = s8(0x0E)
-                            bendRange = u8(0x0F)
-                            vol = u8(0x12)
-                            volX = u8(0x13)
-                            pan = s8(0x14)
-                            panX = s8(0x15)
-                            modM = s8(0x16)
-                            modT = u8(0x18)
+        val results = HashMap<TrackKey, List<Int>>()
+        val iw = ByteArray(IWRAM_TRACK_READ_END)
+        for (d in ref.root.listFiles().orEmpty()) {
+            if (!d.isDirectory) continue
+            for (f in d.listFiles().orEmpty()) {
+                if (!f.name.endsWith(".iwram.bin")) continue
+                readPrefix(f, iw)
+                for ((address, size) in TRACK_ARRAYS) {
+                    for (t in 0 until size / TRACK_SIZE) {
+                        val o = address - IWRAM + t * TRACK_SIZE
+                        fun u8(i: Int) = iw[o + i].toInt() and 0xFF
+                        fun s8(i: Int) = iw[o + i].toInt()
+                        val flags = u8(0)
+                        // A track MPlayStart just (re)started (FLG_START) has not been through
+                        // MPlayMain yet, so its volume/pitch outputs were never computed.
+                        if (flags and M4aTrack.FLG_EXIST == 0 || flags and 0x0F != 0) continue
+                        if (flags and M4aTrack.FLG_START != 0) continue
+                        var lo = 0L
+                        for (i in 0 until 8) lo = (lo shl 8) or u8(TRACK_BYTES[i]).toLong()
+                        var hi = 0L
+                        for (i in 8 until 16) hi = (hi shl 8) or u8(TRACK_BYTES[i]).toLong()
+                        val key = TrackKey(lo, hi, u8(TRACK_BYTES[16]))
+                        val got = results.getOrPut(key) {
+                            val track = M4aTrack().apply {
+                                this.flags = flags or M4aTrack.FLG_VOLSET or M4aTrack.FLG_PITSET
+                                keyShift = s8(0x0A)
+                                keyShiftX = s8(0x0B)
+                                tune = s8(0x0C)
+                                pitX = u8(0x0D)
+                                bend = s8(0x0E)
+                                bendRange = u8(0x0F)
+                                vol = u8(0x12)
+                                volX = u8(0x13)
+                                pan = s8(0x14)
+                                panX = s8(0x15)
+                                modM = s8(0x16)
+                                modT = u8(0x18)
+                            }
+                            track.volPitSet()
+                            val out = listOf(
+                                track.volMR, track.volML, track.keyM, track.pitM, track.flags,
+                            )
+                            val want = listOf(u8(0x10), u8(0x11), u8(0x08), u8(0x09), flags)
+                            assertEquals(want, out, "${f.path} $o")
+                            out
                         }
-                        track.volPitSet()
-                        val out = listOf(track.volMR, track.volML, track.keyM, track.pitM, track.flags)
-                        val want = listOf(u8(0x10), u8(0x11), u8(0x08), u8(0x09), flags)
-                        assertEquals(want, out, "${f.path} $o")
-                        out
+                        distinct += got
+                        checked++
                     }
-                    distinct += got
-                    checked++
                 }
             }
         }
@@ -73,9 +86,21 @@ class M4aTrackTest {
         assertTrue(checked > 10_000 && distinct.size > 100, msg)
     }
 
+    private fun readPrefix(file: File, dst: ByteArray) {
+        FileInputStream(file).use { input ->
+            var off = 0
+            while (off < dst.size) {
+                val n = input.read(dst, off, dst.size - off)
+                if (n <= 0) break
+                off += n
+            }
+        }
+    }
+
     private companion object {
         const val IWRAM = 0x03000000
         const val TRACK_SIZE = 0x50
+        const val IWRAM_TRACK_READ_END = 0x030029C8 - IWRAM + 0xA0
 
         /** Offsets of every byte the case reads: flags, outputs 0x08..0x11, inputs 0x12..0x18. */
         val TRACK_BYTES = intArrayOf(

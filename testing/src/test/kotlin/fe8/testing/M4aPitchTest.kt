@@ -6,6 +6,7 @@ import gba.audio.M4aPitch
 import gba.core.VerifiesPort
 import gba.testkit.ReferenceData
 import java.io.File
+import java.io.FileInputStream
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -65,20 +66,55 @@ class M4aPitchTest {
         // need not be recomputed. Mismatches are NEVER added to `seen` so every stale channel and
         // every potential non-stale mismatch is checked against its own directory history.
         val seen = HashSet<Pair<Long, Long>>()
+        val iw = ByteArray(IWRAM_SIZE)
         for (dirDumps in iwramDumpsByDir()) {
             var prevStepDump: DumpEntry? = null
             for (entry in dirDumps) {
                 val f = entry.file
-                val iw = f.readBytes()
-                val ew = File(f.path.replace(".iwram.bin", ".ewram.bin")).readBytes()
+                readInto(f, iw)
+                var ew: ByteArray? = null
                 for (c in 0 until 12) {
                     val o = SOUND_INFO + 0x50 + c * 0x40
                     // Off, or a CGB channel.
                     if (iw[o].toInt() == 0 || iw[o + 1].toInt() and 7 != 0) continue
                     val track = u32(iw, o + 0x2C)
                     if (track == 0) continue
-                    val (tb, to) = mem(iw, ew, rom, track)
-                    val (wb, wo) = mem(iw, ew, rom, u32(iw, o + 0x24))
+                    val waveAddr = u32(iw, o + 0x24)
+                    if ((track ushr 24 == 2 || waveAddr ushr 24 == 2) && ew == null) {
+                        ew = readEwram(f)
+                    }
+                    val tb: ByteArray
+                    val to: Int
+                    when (track ushr 24) {
+                        3 -> {
+                            tb = iw
+                            to = track - IWRAM
+                        }
+                        2 -> {
+                            tb = ew!!
+                            to = track - EWRAM
+                        }
+                        else -> {
+                            tb = rom
+                            to = track - ROM
+                        }
+                    }
+                    val wb: ByteArray
+                    val wo: Int
+                    when (waveAddr ushr 24) {
+                        3 -> {
+                            wb = iw
+                            wo = waveAddr - IWRAM
+                        }
+                        2 -> {
+                            wb = ew!!
+                            wo = waveAddr - EWRAM
+                        }
+                        else -> {
+                            wb = rom
+                            wo = waveAddr - ROM
+                        }
+                    }
                     val key = maxOf(0, (iw[o + 8].toInt() and 0xFF) + tb[to + 8])
                     val waveFreq = u32(wb, wo + 4)
                     val fine = tb[to + 9].toInt() and 0xFF
@@ -118,25 +154,37 @@ class M4aPitchTest {
         var checked = 0
         // midiKeyToCgbFreq is pure in (channel number, key, fine adjust): see the DirectSound test.
         val seen = HashSet<Long>()
-        for (entry in iwramDumpsByDir().flatten()) {
-            val f = entry.file
-            val iw = f.readBytes()
-            val ew = File(f.path.replace(".iwram.bin", ".ewram.bin")).readBytes()
-            for (c in 0 until 4) {
-                val o = CGB_CHANS + c * 0x40
-                val track = u32(iw, o + 0x2C)
-                if (iw[o].toInt() == 0 || track == 0) continue
-                val (tb, to) = if (track ushr 24 == 3) iw to track - IWRAM else ew to track - EWRAM
-                val key = maxOf(0, (iw[o + 8].toInt() and 0xFF) + tb[to + 8])
-                val fine = tb[to + 9].toInt() and 0xFF
-                val want = u32(iw, o + 0x20)
-                val id = (want.toLong() and 0xFFFFFFFFL) or (key.toLong() shl 32) or
-                    (fine.toLong() shl 44) or ((c + 1).toLong() shl 52)
-                if (seen.add(id)) {
-                    val got = M4aPitch.midiKeyToCgbFreq(c + 1, key, fine)
-                    assertEquals(want, got, "${f.path} CGB channel ${c + 1}")
+        val iw = ByteArray(IWRAM_SIZE)
+        for (dirDumps in iwramDumpsByDir()) {
+            for (entry in dirDumps) {
+                val f = entry.file
+                readInto(f, iw)
+                var ew: ByteArray? = null
+                for (c in 0 until 4) {
+                    val o = CGB_CHANS + c * 0x40
+                    val track = u32(iw, o + 0x2C)
+                    if (iw[o].toInt() == 0 || track == 0) continue
+                    val tb: ByteArray
+                    val to: Int
+                    if (track ushr 24 == 3) {
+                        tb = iw
+                        to = track - IWRAM
+                    } else {
+                        val loadedEw = ew ?: readEwram(f).also { ew = it }
+                        tb = loadedEw
+                        to = track - EWRAM
+                    }
+                    val key = maxOf(0, (iw[o + 8].toInt() and 0xFF) + tb[to + 8])
+                    val fine = tb[to + 9].toInt() and 0xFF
+                    val want = u32(iw, o + 0x20)
+                    val id = (want.toLong() and 0xFFFFFFFFL) or (key.toLong() shl 32) or
+                        (fine.toLong() shl 44) or ((c + 1).toLong() shl 52)
+                    if (seen.add(id)) {
+                        val got = M4aPitch.midiKeyToCgbFreq(c + 1, key, fine)
+                        assertEquals(want, got, "${f.path} CGB channel ${c + 1}")
+                    }
+                    checked++
                 }
-                checked++
             }
         }
         assertTrue(checked > 100, "checked $checked CGB channels")
@@ -254,6 +302,20 @@ class M4aPitchTest {
         assertEquals(M4aPitch.midiKeyToFreq(w, 178, 255), M4aPitch.midiKeyToFreq(w, 255, 0))
     }
 
+    private fun readInto(file: File, dst: ByteArray) {
+        FileInputStream(file).use { input ->
+            var off = 0
+            while (off < dst.size) {
+                val n = input.read(dst, off, dst.size - off)
+                if (n <= 0) break
+                off += n
+            }
+        }
+    }
+
+    private fun readEwram(iwramFile: File): ByteArray =
+        File(iwramFile.path.replace(".iwram.bin", ".ewram.bin")).readBytes()
+
     private fun u32(b: ByteArray, o: Int): Int =
         (b[o].toInt() and 0xFF) or ((b[o + 1].toInt() and 0xFF) shl 8) or
             ((b[o + 2].toInt() and 0xFF) shl 16) or ((b[o + 3].toInt() and 0xFF) shl 24)
@@ -263,6 +325,7 @@ class M4aPitchTest {
         const val ROM = 0x08000000
         const val IWRAM = 0x03000000
         const val EWRAM = 0x02000000
+        const val IWRAM_SIZE = 0x8000
         const val SCALE_TABLE = 0x08207220 - ROM // gScaleTable
         const val FREQ_TABLE = 0x082072D4 - ROM // gFreqTable
         const val CGB_SCALE_TABLE = 0x0820731C - ROM // gCgbScaleTable

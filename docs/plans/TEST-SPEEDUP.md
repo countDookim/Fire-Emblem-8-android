@@ -149,3 +149,77 @@ How to revert: delete `~/.gradle/gradle.properties`; use the old command.
 
 - Profiling WorldMapFaceTest (23 s) and AppRomPathTest's whole-ROM case (17 s) needs test runs,
   which the owner deferred.
+
+---
+
+## Date: 2026-11-30
+
+Owner request: "make the full test suit shorter somehow, or just add a way to test stuff
+individually so you don't have to run the full suit every time".
+
+### Before (measured 2026-11-30 on master XMLs: 439 files, 1,353 tests, 2,290.8 s summed CPU time)
+
+- Top bottlenecks: `TitleSlotSelectDrawDifferentialTest` (297.90 s), `M4aPitchTest` (279.73 s),
+  `SaveDrawEffectsDifferentialTest` (257.28 s), `M4aChannelTest` (135.73 s),
+  `PrologueEndingWireTest` (80.04 s), `M4aTrackTest` (60.72 s),
+  `SaveMenuSlotFlipDifferentialTest` (37.80 s), `BmxFadeDifferentialTest` (36.08 s).
+
+### Change 5: file-backed `WatchTrace` + per-`Run` watch cache (`gba/testkit`)
+
+- **What changed:** `WatchTrace.fromFile` memory-maps `<name>.watch.bin` read-only via `FileChannel.map`
+  (closing the `FileChannel` immediately so 0 OS FDs stay open and 0 Java heap bytes are used), and
+  `ReferenceData.Run.watch(name)` caches `WatchTrace` instances in a `ConcurrentHashMap`. Keeps the
+  existing public `ByteArray` constructor and thread-safe `ByteBuffer.get(index, dst, 0, len)` reads.
+- **Why no assertion is lost:** Reads identical bytes from the same `.watch.bin` files without
+  re-reading 169–204 MB files inside per-frame loops.
+- **How to revert:** Restore `data: ByteArray` backing in `WatchTrace.kt` and uncached
+  `File(dir, "$name.watch.bin").readBytes()` in `ReferenceData.kt`.
+
+### Change 6: `ProcArrayDump.romNames()` cache & EWRAM read deduplication
+
+- **What changed:** `ProcArrayDump.kt` caches the parsed `fireemblem8.nm.txt` address/name maps keyed
+  by file path + mtime + length, gives `ProcArrayDump.find(String)` O(1) lookup (preserving
+  first-entry order on collisions), and builds `live` without allocating `Proc` objects for empty
+  slots. `TitleSlotSelectDrawDifferentialTest.kt` caches `romNames()` per instance and reuses each
+  step's decoded `ProcArrayDump` and previous step's `iwram`/`ProcScr_SaveMenu` instead of
+  re-reading EWRAM 4 times per frame.
+- **Why no assertion is lost:** Immutable symbol maps and identical per-frame dump bytes.
+- **How to revert:** Remove `CachedNames` cache in `ProcArrayDump.kt` and per-step reuse in
+  `TitleSlotSelectDrawDifferentialTest.kt`.
+
+### Change 7: lazy EWRAM & buffer reuse in `M4aPitchTest`, `M4aChannelTest`, `M4aTrackTest`
+
+- **What changed:** Reuse one `ByteArray(0x8000)` (`0x2A68` prefix in `M4aTrackTest`) via
+  `FileInputStream` instead of allocating 32,934 `.iwram.bin` byte arrays per test; load
+  `.ewram.bin` lazily only when a channel/track address targets `0x02xxxxxx`; pack track keys in
+  `M4aTrackTest` into `TrackKey(Long, Long, Int)` instead of `String(CharArray(17))`.
+- **Why no assertion is lost:** All 32,934 `.iwram.bin` dumps and active channels/tracks are checked
+  with identical keys, assertions, and threshold counts; EWRAM is still loaded on demand if ever
+  referenced.
+- **How to revert:** Restore `readBytes()` and eager `.ewram.bin` reads in those three files.
+
+### Change 8: subsystem test suites (`-Pfe8.suite=`) and `./tools/test.sh`
+
+- **What changed:** Added `-Pfe8.suite=<name[,name...]>` in `testing/build.gradle.kts` (`audio`,
+  `savemenu`, `tutorial`, `battle-anim`, `events`, `enemy-phase`, `player-phase`, `worldmap`,
+  `boot`, `alloc`) and [`tools/test.sh`](../../tools/test.sh) (`--list`, `unit`, `<suite>`, `full`, or
+  one/more class/pattern names auto-routing to their owning Gradle module tasks).
+- **How to revert:** Remove `testSuites`/`suiteProp` handling in `testing/build.gradle.kts` and
+  delete `tools/test.sh`.
+
+### Results (measured 2026-11-30: `./gradlew :testing:test --rerun :testing:serialTest --rerun jvmTest --continue`)
+
+- **Total tests:** `1,444` across `465` XML files (`0` failures, `0` skipped — identical coverage).
+- **Summed test CPU time:** `2,290.8 s` → **`636.3 s`** (**3.6x / 72.2% reduction**, saving `1,654.5 s`).
+- **Full suite wall time (with parallel forks + serialTest):** **`4m 56s`**; targeted runs:
+  - `./tools/test.sh unit`: **`22.9 s`** (205 library & `:game` unit tests)
+  - `./tools/test.sh MapAnimInfoBoxEdgeTest`: **`6.3 s`**
+- **Key class comparisons (before → after):**
+  - `TitleSlotSelectDrawDifferentialTest`: `297.90 s` → **`1.11 s`** (`268x`)
+  - `SaveDrawEffectsDifferentialTest`: `257.28 s` → **`0.29 s`** (`887x`)
+  - `PrologueEndingWireTest`: `80.04 s` → **`0.47 s`** (`170x`)
+  - `M4aPitchTest`: `279.73 s` → **`9.93 s`** (`28x`)
+  - `SaveMenuSlotFlipDifferentialTest`: `37.80 s` → **`0.08 s`** (`472x`)
+  - `BmxFadeDifferentialTest`: `36.08 s` → **`0.73 s`** (`49x`)
+  - `M4aTrackTest`: `60.72 s` → **`0.40 s`** (`152x`)
+  - `M4aChannelTest`: `135.73 s` → **`40.83 s`** (`3.3x`)

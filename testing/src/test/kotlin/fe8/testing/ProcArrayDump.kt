@@ -48,8 +48,20 @@ class ProcArrayDump private constructor(
         fun u32(field: Int): Int = u16(field) or (u16(field + 2) shl 16)
     }
 
+    private fun slotScriptAt(slot: Int): Int {
+        val o = base + slot * PROC_SIZE
+        return (mem[o].toInt() and 0xFF) or
+            ((mem[o + 1].toInt() and 0xFF) shl 8) or
+            ((mem[o + 2].toInt() and 0xFF) shl 16) or
+            ((mem[o + 3].toInt() and 0xFF) shl 24)
+    }
+
     /** The slots in use (script pointer non-zero), in array order. */
-    val live: List<Proc> = (0 until SLOTS).map { Proc(it) }.filter { it.script != 0 }
+    val live: List<Proc> = buildList {
+        for (slot in 0 until SLOTS) {
+            if (slotScriptAt(slot) != 0) add(Proc(slot))
+        }
+    }
 
     /** Live procs running the script at ROM address [script]. */
     fun findAll(script: Int): List<Proc> = live.filter { it.script == script }
@@ -59,8 +71,12 @@ class ProcArrayDump private constructor(
 
     /** The first live proc whose script is the decomp symbol [name]; needs the name table. */
     fun find(name: String): Proc? {
-        val address = names.entries.firstOrNull { it.value == name }?.key
-            ?: error("symbol '$name' not in the ROM name table")
+        val cached = cachedNames
+        val address = if (cached != null && names === cached.byAddress) {
+            cached.byName[name]
+        } else {
+            names.entries.firstOrNull { it.value == name }?.key
+        } ?: error("symbol '$name' not in the ROM name table")
         return find(address)
     }
 
@@ -96,13 +112,30 @@ class ProcArrayDump private constructor(
             return ofSlice(trace.step(step), names)
         }
 
+        private class CachedNames(
+            val key: String,
+            val byAddress: Map<Int, String>,
+            val byName: Map<String, Int>,
+        )
+
+        @Volatile
+        private var cachedNames: CachedNames? = null
+
         /**
          * ROM address to decomp symbol from the nm file named by the `fe8.nm` property or `FE8_NM_FILE`
          * environment variable (else `$FE8_ASSETS/fireemblem8.nm.txt`); empty if none is present.
+         * Cached per file path + mtime + length inside the test worker JVM.
          */
         fun romNames(): Map<Int, String> {
             val file = nmFile() ?: return emptyMap()
-            return Symbols(file.readLines()).romNamesByAddress()
+            val key = "${file.absolutePath}|${file.lastModified()}|${file.length()}"
+            val existing = cachedNames
+            if (existing != null && existing.key == key) return existing.byAddress
+            val byAddress = Symbols(file.readLines()).romNamesByAddress()
+            val byName = HashMap<String, Int>(byAddress.size)
+            for ((addr, name) in byAddress) byName.putIfAbsent(name, addr)
+            cachedNames = CachedNames(key, byAddress, byName)
+            return byAddress
         }
 
         /**

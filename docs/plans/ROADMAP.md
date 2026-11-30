@@ -86,7 +86,7 @@ remain in scope. The pace depends on captures.
 
 ## User-report issues
 
-#4 closed 11-11; #5, #6, #7 closed 2026-11-24 after the owner confirmed D-13..D-22 on 0.1.852/0.1.856. #8 (0.1.868), #9 (app icon), #10 (0.1.892) and #11 (0.1.938) open.
+#4 closed 11-11; #5, #6, #7 closed 2026-11-24 after the owner confirmed D-13..D-22 on 0.1.852/0.1.856. #8 (0.1.868), #9 (app icon), #10 (0.1.892) and #11 (0.1.938) were deleted on GitHub (2026-11-30) after all items below were recorded.
 What they reported and is still missing, and where it is tracked:
 
 | Reported in | Missing | Task |

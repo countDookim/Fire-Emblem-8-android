@@ -3,6 +3,7 @@ package gba.testkit
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Read access to the mGBA reference data produced by `mgba-harness` (in the ROM repo; the harness
@@ -75,17 +76,19 @@ public class ReferenceData(
             }
         }
 
+        /** Cached mapped watches by name so repeated lookups inside frame loops stay zero-cost. */
+        private val watches = ConcurrentHashMap<String, WatchTrace>()
+
         /** True if the run traces a watch called [name] (`watches.txt`). */
         public fun hasWatch(name: String): Boolean = name in watchSpecs
 
         /** Loads the per-step trace of watch [name] (`watches.txt` + `<name>.watch.bin`). */
-        public fun watch(name: String): WatchTrace {
+        public fun watch(name: String): WatchTrace = watches.computeIfAbsent(name) {
             val spec = requireNotNull(watchSpecs[name]) { "no watch $name in run ${this.name}" }
             val address = spec[1].toLong(16).toInt()
             val length = spec[2].toInt()
             val firstStep = spec[3].toInt()
-            val watchBytes = File(dir, "$name.watch.bin").readBytes()
-            return WatchTrace(name, address, length, firstStep, watchBytes)
+            WatchTrace.fromFile(name, address, length, firstStep, File(dir, "$name.watch.bin"))
         }
 
         /** True when the run was made with `--audio`. */

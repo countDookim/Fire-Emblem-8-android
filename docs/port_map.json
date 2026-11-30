@@ -8,8 +8,8 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 1535,
-    "implemented_unverified": 162
+    "verified": 1534,
+    "implemented_unverified": 163
   },
   "functions": {
     "APProc_Create": {
@@ -11902,7 +11902,7 @@
       "decomp_file": "src/bmunit.c",
       "system": "battle_map",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt",
       "status": "implemented",
       "tests": []
     },
@@ -13697,10 +13697,8 @@
       "system": "audio",
       "in_scope": true,
       "kotlin_file": "gba/audio/src/commonMain/kotlin/gba/audio/M4aTrack.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.M4aTrackTest#volume and pitch of every settled track match the reference RAM dumps"
-      ]
+      "status": "implemented",
+      "tests": []
     },
     "TryAddRescuedUnitToTakeTargetList": {
       "decomp_file": "src/bmtarget.c",

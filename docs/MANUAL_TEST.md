@@ -18,20 +18,16 @@ Items are removed from this page once the owner confirms them; the history is in
 
 ## 1. Test now
 
-Nothing new needs device testing on `0.1.939` (`ee71c24`) yet: it only adds the internal save-menu
-zero-allocation cleanup (`PC-4`, optional quick post-chapter save-menu sanity check) and the Easy-tutorial
-flashing cursor (`PC-10s`, wait until `PC-10y` fixes the black tutorial popups and `PC-10` finishes
-Easy mode). Next device check will be announced once `D-25..D-27`, `PC-10y`, or `EP-35b` land.
+Install the next CI APK built after commit `f86b6953` (Wait until `Latest APK` above updates past `0.1.939`), then test these four fixes from issue `#11`:
+
+- **D-25 (Restart Chapter confirm box):** From the title menu with a suspend save + completed slot, choose `Restart Chapter` and pick a save slot. Check that the full two-line `MSG_882` confirm help box renders completely without truncating either line.
+- **D-26 (Save menu after difficulty select):** Choose `New Game`, pick a difficulty (`Normal`), and confirm (`A`). Check that the save-slot menu fades in visibly (BG tiles, sub-box text, chapter titles, and slot palettes all render instead of a black screen).
+- **D-27 (Hard New Game startup):** Choose `New Game`, select the highest difficulty (`Hard`), pick a free save slot (or overwrite an existing slot with confirm), and advance into the Prologue. Check that the Prologue starts cleanly (Note: if `PC-11l` copy/erase cursor movement is still open, selecting an occupied slot opens the confirm prompt defaulting to Cancel—use `Left, A` to overwrite or pick an empty slot).
+- **PC-10y (Easy tutorial popups):** Choose `New Game`, pick `Easy`, advance past the Prologue opening to the first tutorial turn. Check that tutorial dialog boxes (`BoxDialogue`) render visibly with yellow box frames, palettes, and text instead of black popups (note full Easy scripting `PC-10` remains open).
 
 ## 2. Open bugs (no fix yet)
 
-- **D-25 (found 11-30, 0.1.938, issue #11):** Restart Chapter → selecting a save slot opens the confirm
-  help box (`MSG_882`) with both lines truncated after ~6–7 characters.
-- **D-26 (found 11-30, 0.1.938, issue #11):** Title menu New Game → after selecting difficulty, the save
-  menu renders completely black (inputs still work; `SaveMenu_ReloadScreenFormDifficulty` graphics reload
-  is unwired).
-- **D-27 (found 11-30, 0.1.938, issue #11):** Title menu New Game → selecting the highest difficulty
-  (Hard) fails to start the game.
+_(none)_
 
 ## 3. Known gaps (not bugs)
 
@@ -57,9 +53,7 @@ Retest these only when a change to them is announced.
   - Idling on the title replays the opening instead of the class showcase (BA-reel-inv, after M6-G).
   - The chapter intro's closing sound-effect fade is missing.
   - World-map node icons are missing.
-  - Difficulty selection opens on New Game, though Easy tutorial popups render black (`PC-10y`,
-    `Fe8Boot.boxDialogue` graphics/palette hooks unwired), Easy tutorial scripting (`PC-10`) is still open,
-    and Hard mode cannot start yet (`D-27` / `PORT-hard1`).
+  - Difficulty selection opens on New Game: `D-26` (save-menu graphics reload), `D-27` (Hard startup into Prologue), and `PC-10y` (Easy tutorial popup rendering) now have fixes pending confirmation above; Easy tutorial scripting (`PC-10`) and Hard autolevel/capture verification (`PC-9cap`/`PORT-hard1`) remain open.
   - Title menu Copy Save cannot move the slot cursor to a destination and Erase Save does nothing yet
     (unwired loop arms `PC-11l` / `PC-11m`).
 - **Popups:** only the Rapier item popup is confirmed; the other branches are low priority (D09-3).

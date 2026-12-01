@@ -45,7 +45,10 @@ public class EventTextTalkHost(
     private val resumeMapDisp: () -> Unit = {},
     /** `ChangeUnitSpritePalette(id)`; the default does nothing. */
     private val changeSpritePalette: (Int) -> Unit = {},
-    /** The ported box dialogue; null: the box dialogue members throw `not ported`. */
+    /**
+     * The ported box dialogue; null: [boxDialogueSize] and [startBoxDialogue] throw `not ported`,
+     * [boxDialogueExists] is false and [endBoxDialogue] is a no-op.
+     */
     private val boxDialogue: BoxDialogue? = null,
     private val stringFromIndex: (Int) -> Int,
 ) : EventTextHost {
@@ -90,16 +93,10 @@ public class EventTextTalkHost(
         cgText.endCgText()
     }
 
-    /**
-     * Transcribed from src/helpbox.c: sub_808BB74 (not verified: none of its five procs
-     * `gProcScr_BoxDialogue`, `ProcScr_TalkBoxIdle`, `ProcScr_MergeBoxDialogue`,
-     * `ProcScr_BoxDialogueDrawTextExt`, `gUnknown_08A01800` exists in `f3706..3722` or
-     * `f4894..4912` of `ram_trace_prologue_clear` or anywhere in `PC-cap1` `f10297..25580`)
-     *
-     * Stand-in until M6-E: the box dialogue is not ported, so none of those procs can exist and
-     * there is nothing to end.
-     */
-    override fun endBoxDialogue() {}
+    /** `sub_808BB74()`: ends every running box dialogue proc (no-op without a [boxDialogue]). */
+    override fun endBoxDialogue() {
+        boxDialogue?.sub808BB74()
+    }
 
     /** `ChangeUnitSpritePalette(id)`: `UnitSprites.changeUnitSpritePalette` when wired. */
     override fun changeUnitSpritePalette(id: Int) {
@@ -214,8 +211,9 @@ public class EventTextTalkHost(
     /** `CgTextExists`: whether CG text is running. */
     override fun cgTextExists(): Boolean = cgText.cgTextExists()
 
-    /** Stand-in (M6-E): the box dialogue is not ported, so none exists. */
-    override fun boxDialogueExists(): Boolean = false
+    /** `Proc_Find(gProcScr_BoxDialogue) != null`. */
+    override fun boxDialogueExists(): Boolean =
+        boxDialogue != null && procs.find(boxDialogue.script) != null
 
     /** `GetTalkChoiceResult` ([Talk.getTalkChoiceResult]). */
     override fun talkChoiceResult(): Int = talk.getTalkChoiceResult()
@@ -298,10 +296,14 @@ public class EventTextTalkHost(
         return box.getBoxDialogueSize(msg)
     }
 
-    /** `sub_808AA04(x, y, msg, null)`; throws `not ported` without a [boxDialogue]. */
+    /**
+     * `sub_808AA04(x, y, msg, null)` then `SetDialogueBoxConfig(flags)`; throws `not ported`
+     * without a [boxDialogue].
+     */
     override fun startBoxDialogue(x: Int, y: Int, msg: Int, flags: Int) {
         val box = boxDialogue ?: throw NotImplementedError("not ported: sub_808AA04")
         box.startBoxDialogue(x, y, msg)
+        box.setDialogueBoxConfig(flags)
     }
 
     private companion object {

@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 714 across 109 decomp files (missing reason: 0).
+Total entries: 712 across 109 decomp files (missing reason: 0).
 
 ## src/bmunit.c (34)
 
@@ -486,23 +486,6 @@ Total entries: 714 across 109 decomp files (missing reason: 0).
 | `SetFaceDisplayBits` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | independently of refresh |
 | `EndFaceById` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapFace.kt` | checked through the faded-out faces of [handleWmFaceFade] |
 
-## src/helpbox.c (12)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `sub_808BB74` | `game/src/commonMain/kotlin/fe8/game/event/EventTextTalkHost.kt` | none of its five procs `gProcScr_BoxDialogue`, `ProcScr_TalkBoxIdle`, `ProcScr_MergeBoxDialogue`, `ProcScr_BoxDialogueDrawTextExt`, `gUnknown_08A01800` exists in `f3706..3722` or `f4894..4912` of `ram_trace_prologue_clear` or anywhere in `PC-cap1` `f10297..25580` |
-| `sub_808BB74` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | the capture window ends the box through `sub_808A8AC`, never through this function |
-| `sub_808B0D4` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | the config bit 2 arm is not run |
-| `sub_808B0F8` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | the config bit 2 arm is not run |
-| `sub_808B11C` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | only reached by `[NL2]` and the page codes, which the captured message does not contain |
-| `sub_808B788` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | the `[LoadOverworldFaces]` and config bit 1 `[X]` paths are not run by the capture |
-| `sub_808A530` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | no VRAM dump of the scroll in the capture |
-| `sub_808B804` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | label 5 is not run |
-| `sub_808B870` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | label 6 is not run |
-| `gProcScr_HelpBoxTextScroll` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the proc's step, string offset and strip counts match the capture |
-| `ProcScr_HelpBoxIntro` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the script position matches the capture every frame |
-| `ResetHelpBoxInitSize` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the shared help box differential tests compare the box size only through the drawn tiles |
-
 ## src/chapterintrofx.c (11)
 
 | Function | Kotlin file | Reason |
@@ -535,21 +518,21 @@ Total entries: 714 across 109 decomp files (missing reason: 0).
 | `AiGetTerrainCombatPositionScoreComponent` | `game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt` | only one candidate tile (5, 5) reaches the target, so terrain score differences between tiles are never tested against captured output |
 | `AiGetFriendZoneCombatPositionScoreComponent` | `game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt` | only one candidate tile (5, 5) reaches the target, so friend zone position score differences between tiles are never tested against captured output |
 
-## src/eventscr.c (11)
+## src/helpbox.c (11)
 
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
-| `Event13_BgmFadeIn` | `game/src/commonMain/kotlin/fe8/game/event/EventBgm.kt` | `Sound_FadeOutBGM(2)` leaves no state a trace shows without an audio player; only the dispatch and the yield are checked in WorldMapEventHostTest |
-| `Event37_GiveItem` | `game/src/commonMain/kotlin/fe8/game/event/EventGiveItem.kt` | inventory/gold effects and popups not trace-compared |
-| `Event2A_MoveToChapter` | `game/src/commonMain/kotlin/fe8/game/event/EventMoveToChapter.kt` | only EVSUBCMD_MNC2 with non-negative chapter argument runs in PC-cap1 f9424; MNTS, MNCH, MNC3, MNC4 and the negative chapter slot-2 fallback never run in captures |
-| `Event00_NULL` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | not in the prologue |
-| `Event04_CheckRandom` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | not in the prologue |
-| `Event06_SlotOperation` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | PC-cap1 `f10534`, `f13201` and `f16310` (Chapter1ScriptCoreDifferentialTest) run only SADD with slot 0 as second source, so it proves the destination and first-source indices but not the operator; a broken SADD (`a - b`, `a or b`) and every other operator survive |
-| `Event10_ModifyEvBit` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | only args 0 and 1 are traced; the skipping branch and args 2-4 survive breaks |
-| `Event0F_CounterOps` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | not in the prologue |
-| `sub_800E290` | `game/src/commonMain/kotlin/fe8/game/event/EventText.kt` | no CG text in any trace |
-| `sub_800E31C` | `game/src/commonMain/kotlin/fe8/game/event/EventText.kt` | no box dialogue in any trace |
-| `Event2B_ConfigLoadUnit` | `game/src/commonMain/kotlin/fe8/game/event/EventUnitLoads.kt` | test restates C semantics; no trace comparison yet |
+| `sub_808BB74` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | the capture window ends the box through `sub_808A8AC`, never through this function |
+| `sub_808B0D4` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | the config bit 2 arm is not run |
+| `sub_808B0F8` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | the config bit 2 arm is not run |
+| `sub_808B11C` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | only reached by `[NL2]` and the page codes, which the captured message does not contain |
+| `sub_808B788` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | the `[LoadOverworldFaces]` and config bit 1 `[X]` paths are not run by the capture |
+| `sub_808A530` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | no VRAM dump of the scroll in the capture |
+| `sub_808B804` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | label 5 is not run |
+| `sub_808B870` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | label 6 is not run |
+| `gProcScr_HelpBoxTextScroll` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the proc's step, string offset and strip counts match the capture |
+| `ProcScr_HelpBoxIntro` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the script position matches the capture every frame |
+| `ResetHelpBoxInitSize` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the shared help box differential tests compare the box size only through the drawn tiles |
 
 ## src/worldmap_main.c (11)
 
@@ -581,6 +564,21 @@ Total entries: 714 across 109 decomp files (missing reason: 0).
 | `ResetMapPaletteAnimations` | `game/src/commonMain/kotlin/fe8/game/bm/MapAnimations.kt` | no trace exercises resetting map palette animations |
 | `IsFirstPlaythrough` | `game/src/commonMain/kotlin/fe8/game/bm/Mu.kt` | it only matters with A held during a walk, which no capture has |
 | `ChapterChangeUnitCleanup` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | f9443 -> f9444 in `ram_trace_prologue_end` only exercises healing Seth/Eirika to maxHP and setting `US_HIDDEN \| US_NOT_DEPLOYED`; unexercised branches: phantom clearing, non-empty green/red unit clearing, non-zero status/torch/barrier/rescue/supportBits clearing, `US_NOT_DEPLOYED` -> `US_BIT21` preservation, keeping `US_DEAD \| US_GROWTH_BOOST \| US_SOLOANIM_* \| US_BIT16 \| US_BIT20 \| US_BIT21 \| US_BIT25 \| US_BIT26`, `CA_SUPPLY` dead-bit clear, and clearing `PLAY_FLAG_PREPSCREEN` |
+
+## src/eventscr.c (10)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `Event13_BgmFadeIn` | `game/src/commonMain/kotlin/fe8/game/event/EventBgm.kt` | `Sound_FadeOutBGM(2)` leaves no state a trace shows without an audio player; only the dispatch and the yield are checked in WorldMapEventHostTest |
+| `Event37_GiveItem` | `game/src/commonMain/kotlin/fe8/game/event/EventGiveItem.kt` | inventory/gold effects and popups not trace-compared |
+| `Event2A_MoveToChapter` | `game/src/commonMain/kotlin/fe8/game/event/EventMoveToChapter.kt` | only EVSUBCMD_MNC2 with non-negative chapter argument runs in PC-cap1 f9424; MNTS, MNCH, MNC3, MNC4 and the negative chapter slot-2 fallback never run in captures |
+| `Event00_NULL` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | not in the prologue |
+| `Event04_CheckRandom` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | not in the prologue |
+| `Event06_SlotOperation` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | PC-cap1 `f10534`, `f13201` and `f16310` (Chapter1ScriptCoreDifferentialTest) run only SADD with slot 0 as second source, so it proves the destination and first-source indices but not the operator; a broken SADD (`a - b`, `a or b`) and every other operator survive |
+| `Event10_ModifyEvBit` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | only args 0 and 1 are traced; the skipping branch and args 2-4 survive breaks |
+| `Event0F_CounterOps` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | not in the prologue |
+| `sub_800E290` | `game/src/commonMain/kotlin/fe8/game/event/EventText.kt` | no CG text in any trace |
+| `Event2B_ConfigLoadUnit` | `game/src/commonMain/kotlin/fe8/game/event/EventUnitLoads.kt` | test restates C semantics; no trace comparison yet |
 
 ## src/hardware.c (10)
 

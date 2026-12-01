@@ -36,7 +36,6 @@ import fe8.game.event.EventScrCore
 import fe8.game.event.EventScrHooks
 import fe8.game.event.EventState
 import fe8.game.event.EventText
-import fe8.game.event.EventTextHost
 import fe8.game.event.EventTextTalkHost
 import fe8.game.event.ScriptMemory
 import fe8.game.flags.Fe8EventFlags
@@ -505,9 +504,10 @@ class EasyTutorialMenuOverrideDifferentialTest {
                 b.hooks.startTalkWaitForInput = { p, _, _ ->
                     engine.startBlocking(waitScript, p)
                 }
-                b.hooks.textDisplaySpeed = { playSt.textSpeed }
+                b.hooks.textDisplaySpeed = scene::textDisplaySpeed
                 b.hooks.gameClock = { clock }
-                b.hooks.applyPalette = { src, palId -> scene.applyPalette(src, palId) }
+                b.hooks.decompress = scene::decompressToVram
+                b.hooks.applyPalette = scene::applyPalette
             }
             val chapters = ChapterData(rom)
             val gfx = ChapterMapGfx(
@@ -517,21 +517,13 @@ class EasyTutorialMenuOverrideDifferentialTest {
                 resetIconGraphics = { ItemIcon.resetIconGraphics(iconTable, iconGfxTable) },
                 loadIconPalettes = { ItemIcon.loadIconPalettes(hw, rom, it) },
             )
-            val baseHost = EventTextTalkHost(
+            val textHost = EventTextTalkHost(
                 engine, scene.talk, scene.bubble, scene.face, scene, scene,
                 readTextSpeed = { playSt.textSpeed },
                 writeTextSpeed = { playSt.textSpeed = it },
                 stringFromIndex = scene::stringFromIndex,
                 boxDialogue = box,
             )
-            val textHost = object : EventTextHost by baseHost {
-                override fun boxDialogueExists(): Boolean = engine.find(box.script) != null
-                override fun endBoxDialogue() { box.sub808BB74() }
-                override fun startBoxDialogue(x: Int, y: Int, msg: Int, flags: Int) {
-                    box.startBoxDialogue(x, y, msg)
-                    box.setDialogueBoxConfig(flags)
-                }
-            }
             val eventText = EventText(eventState, mem, textHost)
             val eventHooks = object : EventEngineHooks {
                 override fun blendY(): Int = hw.lcd.blendY

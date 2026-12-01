@@ -10,14 +10,14 @@ one, else `-`) and the comment sentence. The plan reference is a row id or miles
 same comment; `unassigned` means the comment names none. Regenerate with
 `python3 tools/standins.py --write`; CI runs `--check`. Do not edit by hand.
 
-Total entries: 263 across 62 Kotlin files.
+Total entries: 261 across 61 Kotlin files.
 
 | Plan reference | Entries |
 | --- | --- |
 | M6-B | 13 |
 | M6-C | 5 |
 | M6-D | 12 |
-| M6-E | 38 |
+| M6-E | 37 |
 | M6-F | 16 |
 | M6-G | 5 |
 | M6-H | 44 |
@@ -34,7 +34,7 @@ Total entries: 263 across 62 Kotlin files.
 | IS-2 | 1 |
 | PC-11 | 1 |
 | PC-4f | 1 |
-| PC-cap1 | 2 |
+| PC-cap1 | 1 |
 | PP-10 | 1 |
 | PP-17 | 1 |
 | PP-4 | 1 |
@@ -86,7 +86,7 @@ Total entries: 263 across 62 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/bm/PhaseStartEnd.kt` | `terrainHealDisplay` | `gProcScr_TerrainHealDisplay`: [terrainHealDisplayInit], then the stand-in (M6-D) end. |
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `displayDangerZone` | Stand-in until M6-D for `PlayerPhase_DisplayDangerZone` (label 12: the danger zone, `GenerateDangerZoneRange`, reached when the resume finds no active unit). |
 
-## M6-E (38)
+## M6-E (37)
 
 | Kotlin file | Declaration | Stand-in |
 | --- | --- | --- |
@@ -123,7 +123,6 @@ Total entries: 263 across 62 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/event/EventTextBg.kt` | `displayCg` | Stand-in until M6-E for the `EVSUBCMD_0x1A22` case (text type 2): `DisplayCGfx( gBG3TilemapBuffer, ...)` shows CG picture [bgIndex] on BG3, then BG3 and palette sync. |
 | `game/src/commonMain/kotlin/fe8/game/event/EventTextBg.kt` | `event21TextBg` | The background fade procs are host stand-ins (M6-E). |
 | `game/src/commonMain/kotlin/fe8/game/event/EventTextBg.kt` | `startBackgroundFade` | Stand-in until M6-E for `Proc_StartBlocking(gUnknown_08591E00/E58/EB0, proc)` with the fields set as `Event21_TextBg` does (`sub_800EA84` ... |
-| `game/src/commonMain/kotlin/fe8/game/event/EventTextTalkHost.kt` | `boxDialogueExists` | Stand-in (M6-E): the box dialogue is not ported, so none exists. |
 | `game/src/commonMain/kotlin/fe8/game/event/ReleaseEventStubs.kt` | `ReleaseEventStubs` | Stand-in until M6-E: not ports; no-op event commands that let a script run past commands whose handlers are not ported yet (text, fades, unit loads, ASMC and so on), as the skip mode of the beginni... |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/PostSaveMenu.kt` | `standInSelection` | Stand-in until M6-E for the player's choice on the save menu: picks the first usable entry in this order (not checked against the interactive menu code): 1. |
 | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | `TalkScene` | Stand-ins until M6-E (no behaviour is invented; each is a no-op or the smallest working substitute): - talk choices (`StartTalkChoice`), `[G]` numbers (`NumberToStringAscii`) and the tactician name... |
@@ -353,11 +352,10 @@ Total entries: 263 across 62 Kotlin files.
 | --- | --- | --- |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuPostChapter.kt` | `getChapterIndexOnWmNode` | Stand-in (PC-4f) until ported. |
 
-## PC-cap1 (2)
+## PC-cap1 (1)
 
 | Kotlin file | Declaration | Stand-in |
 | --- | --- | --- |
-| `game/src/commonMain/kotlin/fe8/game/event/EventTextTalkHost.kt` | `endBoxDialogue` | Transcribed from src/helpbox.c: sub_808BB74 (not verified: none of its five procs `gProcScr_BoxDialogue`, `ProcScr_TalkBoxIdle`, `ProcScr_MergeBoxDialogue`, `ProcScr_BoxDialogueDrawTextExt`, `gUnkn... |
 | `game/src/commonMain/kotlin/fe8/game/event/EventUnitState.kt` | `event34MessWithUnitState` | The death fade itself (`MU_StartDeathFade`, `PalFade`) is [EventUnitStateHooks], not compared there; `Chapter1MoveUnitKillDifferentialTest` runs it per frame `f15526..15558` with the real `StartMu`... |
 
 ## PP-10 (1)
@@ -424,7 +422,7 @@ Total entries: 263 across 62 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuStart.kt` | `saveMenuLoadExtraMenuGraphics` | Partially ported from src/savemenu.c: SaveMenu_LoadExtraMenuGraphics (verified: the fresh-start branch (`main_sel_bitfile` 0x100) and the main loop label at f943 of the title runs; not verified: th... |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveSlotData.kt` | `biosPlaySt` | Stand-in for the BIOS bytes `IsGameNotFirstChapter` reads: a non-zero `chapterIndex`. |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveSlotData.kt` | `saveMenuInitSaveSlotData` | The port passes [biosPlaySt], a stand-in `PlaySt` that gives that answer, so bit 0 of `unk_3a` is always set for a valid game slot. |
-| `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | `BoxDialogue` | Stand-ins ([Hooks]): the graphics loading and the special-prefix substitution; the box frame ([sub808ACFC]), the box size ([drawBoxDialogueText]), [mergeScript] and the teardown ([sub808A9F0]) and... |
+| `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | `BoxDialogue` | Stand-in ([Hooks]): the special-prefix substitution (`stringInsertSpecialPrefix`, deferred to `PC-11b2d`); the graphics/palette/sound/wait/face hooks are wired by `Fe8Boot`, and the box frame ([sub... |
 | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | `drawBoxDialogueText` | Partially ported from src/helpbox.c: DrawBoxDialogueText (verified for config 0x110 by the merge proc fields of `BoxDialogueMergeDifferentialTest`; the config bit 0 arm and the special-prefix subst... |
 | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | `sub808B928` | Partially ported from src/helpbox.c: sub_808B928 (the config 0x110 arm; the config bit 0 arm colours and the `StringInsertSpecialPrefixByCtrl` substitution, a [Hooks] stand-in, are not exercised) |
 | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | `drawExtInfoLabels` | Stand-in (PC-11cap2): draws nothing; no capture runs these (a CAP row, PC-11cap2, is needed). |

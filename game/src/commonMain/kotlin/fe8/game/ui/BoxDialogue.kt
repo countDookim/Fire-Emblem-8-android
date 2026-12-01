@@ -115,8 +115,9 @@ public class BoxDialogueState {
  * The dialogue box of the tutorial text (`src/helpbox.c`, `PC-11b2`): [startBoxDialogue]
  * (`sub_808AA04`) starts `gProcScr_BoxDialogue` and the box size comes from [getBoxDialogueSize].
  *
- * Stand-ins ([Hooks]): the graphics loading and the special-prefix substitution; the box frame
- * ([sub808ACFC]), the box size ([drawBoxDialogueText]), [mergeScript] and the teardown
+ * Stand-in ([Hooks]): the special-prefix substitution (`stringInsertSpecialPrefix`, deferred to
+ * `PC-11b2d`); the graphics/palette/sound/wait/face hooks are wired by `Fe8Boot`, and the box
+ * frame ([sub808ACFC]), the box size ([drawBoxDialogueText]), [mergeScript] and the teardown
  * ([sub808A9F0]) and the text proc (`ProcScr_BoxDialogueDrawTextExt`) are ported.
  *
  * @param engine proc scheduler running the box procs
@@ -431,9 +432,9 @@ public class BoxDialogue(
      * Loads the box graphics at [vramDst] (0: the default `0x06013000`) and palette [padIdx]
      * (negative: 5), claims the sprite text strips and sets `gBoxDialogueConf.unk_40`.
      *
-     * Partially ported from src/helpbox.c: InitBoxDialogue (the config 0x110 path of the Easy
-     * tutorial box is verified: font, strips, `unk_40`, palette; the graphics destinations, the
-     * open sound, config bits 0x20 and 1 (the `Pal_Text` arm) are not)
+     * Partially ported from src/helpbox.c: InitBoxDialogue (the config 0x110 / 0x10 yellow box
+     * path is verified: font, strips, `unk_40`, yellow box graphics destinations and palette; the
+     * help box graphics, the open sound, config bits 0x20 and 1 (the `Pal_Text` arm) are not)
      */
     public fun initBoxDialogue(vramDst: Int, padIdx: Int) {
         val dst = if (vramDst == 0) DEFAULT_VRAM else vramDst

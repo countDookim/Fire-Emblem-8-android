@@ -234,7 +234,9 @@ public class EventText(
     }
 
     /**
-     * Transcribed from src/eventscr.c: sub_800E31C (not verified: no box dialogue in any trace)
+     * Partially ported from src/eventscr.c: sub_800E31C (verified for `(0xFF, 0xFF)` centered
+     * tutorial box `0x110` at `f18230` and explicit coordinates at `f22448`; single-axis `0xFF`
+     * centering and `EV_STATE_0020`/`EV_STATE_0040` flag bits `0x80`/`0x08` are not exercised)
      *
      * Starts a box dialogue for message [msg]. Slot 0xB holds its x and y (one byte each, from
      * two halfwords); 0xFF on one axis centres the box on that axis from its measured size

@@ -1005,19 +1005,32 @@ public class Fe8Boot(
 
     /**
      * The ported box dialogue (`sub_808AA04`, `GetBoxDialogueSize`) over the [scene] text system.
-     * The ported callees are wired; the box graphics decompression and palette, the control-code
-     * prefix substitution and the sounds stay the no-op defaults of [BoxDialogue.Hooks].
+     * The control-code prefix substitution (`stringInsertSpecialPrefix`, `PC-11b2d`) stays the
+     * no-op default of [BoxDialogue.Hooks].
      */
     private fun boxDialogue(scene: TalkScene): BoxDialogue =
         BoxDialogue(
             engine, scene.text, scene.messages, newKeys = { keys.newKeys }, view = rom,
             layers = loop.sprites,
         ).also { box ->
+            box.hooks.decompress = scene::decompressToVram
+            box.hooks.applyPalette = scene::applyPalette
             box.hooks.clearAllTalkFlags = scene.talk::clearAllTalkFlags
+            box.hooks.playOpenSound = { control.sound.playSoundEffect(SONG_BOX_OPEN) }
             box.hooks.startTalkWaitForInput = { p, x, y -> scene.talk.startTalkWaitForInput(p, x, y) }
-            box.hooks.textDisplaySpeed = { control.playSt.textSpeed }
+            box.hooks.textDisplaySpeed = scene::textDisplaySpeed
             box.hooks.gameClock = { clock.frames.toInt() }
             box.hooks.playSound = { control.sound.playSoundEffect(it) }
+            box.hooks.setFaceTalkBit = { set ->
+                scene.face.gFaces[0]?.let { face ->
+                    val bits = scene.face.getFaceDisplayBits(face)
+                    scene.face.setFaceDisplayBits(
+                        face,
+                        if (set) bits or FACE_DISP_TALK_1 else bits and FACE_DISP_TALK_1.inv(),
+                    )
+                }
+            }
+            box.hooks.playCloseSound = { control.sound.playSoundEffect(SONG_BOX_CLOSE) }
         }
 
     /**
@@ -2047,3 +2060,10 @@ private const val LEGACY_FRAME_IMAGES = 0x085B6460
 
 /** `sLegacyUiFramePaletteLookup`. */
 private const val LEGACY_FRAME_PALETTES = 0x085B6440
+
+/** `FACE_DISP_TALK_1` (`include/face.h`): mouth-moving display bit of a face proc. */
+private const val FACE_DISP_TALK_1 = 1 shl 4
+
+/** `SONG_2E6` and `SONG_2E7` (`include/constants/songs.h`): box dialogue open/close SFX. */
+private const val SONG_BOX_OPEN = 0x2E6
+private const val SONG_BOX_CLOSE = 0x2E7

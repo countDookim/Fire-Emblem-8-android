@@ -4,12 +4,15 @@ import fe8.game.Fe8Boot
 import fe8.game.GameControl
 import fe8.game.RomView
 import fe8.game.savemenu.SaveMenuState
+import fe8.game.ui.HelpBox
+import fe8.game.ui.HelpBoxState
 import gba.core.sram.SaveStorage
 import gba.testkit.AllocationMeter
 import gba.testkit.GbaMem
 import gba.testkit.ReferenceData
 import gbafe.core.rng.RngService
 import gbafe.proc.Proc
+import gbafe.render.OamBuffer
 import java.io.File
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -257,6 +260,58 @@ class TitleMenuWireTest {
     }
 
     @Test
+    fun `restart chapter confirm box MSG_882 OBJ VRAM and OAM match ram_trace_title_continue f1154`() {
+        assumeTrue(available(), "reference data / ROM / decomp nm file")
+        val names = ProcArrayDump.romNames()
+        val s = start("ram_trace_title_continue")
+        runTo(s, 1154)
+        checkMenu(s, 1154, names, "confirm box")
+
+        val hw = s.boot.ui.env.hardware
+        val vram1154 = s.run.region("f01154", "vram")
+        val objBase = OBJ_VRAM + HelpBox.OBJCHR_SAVEMENU_SLOTSEL_HELPBOX * HelpBox.TILE_SIZE_4BPP
+        val boxVramBytes = HELP_BOX_TILES * HelpBox.TILE_SIZE_4BPP
+        assertArrayEquals(
+            vram1154.copyOfRange(objBase, objBase + boxVramBytes),
+            hw.vram.copyOfRange(objBase, objBase + boxVramBytes),
+            "OBJ VRAM 0x200..0x2BF (box tiles and MSG_882 text strips) at f1154",
+        )
+
+        val ew1154 = s.run.region("f01154", "ewram")
+        val palBank = HelpBox.OBJPAL_SAVEMENU_SLOTSEL_HELPBOX + 0x10
+        for (i in 0 until 16) {
+            val idx = palBank * 16 + i
+            val want = (ew1154[GPALETTE_BUFFER - GbaMem.EWRAM + idx * 2].toInt() and 0xFF) or
+                ((ew1154[GPALETTE_BUFFER - GbaMem.EWRAM + idx * 2 + 1].toInt() and 0xFF) shl 8)
+            assertEquals(want, hw.palette[idx].toInt() and 0xFFFF, "gPaletteBuffer[$idx] f1154")
+        }
+
+        val oam1154 = s.run.region("f01154", "oam")
+        fun isBoxAttr(a2: Int) = (a2 and 0xF000) == 0x9000 && (a2 and 0x3FF) in 0x200..0x2BF
+        fun u16(buf: ByteArray, off: Int) =
+            (buf[off].toInt() and 0xFF) or ((buf[off + 1].toInt() and 0xFF) shl 8)
+        val wantOam = (0 until OamBuffer.OBJ_COUNT).map {
+            listOf(u16(oam1154, it * 8), u16(oam1154, it * 8 + 2), u16(oam1154, it * 8 + 4))
+        }.filter { isBoxAttr(it[2]) }
+        val oam = s.boot.loop.oam
+        val gotOam = (0 until oam.hiPut / 4).map {
+            listOf(
+                oam.buffer[it * 4].toInt() and 0xFFFF,
+                oam.buffer[it * 4 + 1].toInt() and 0xFFFF,
+                oam.buffer[it * 4 + 2].toInt() and 0xFFFF,
+            )
+        }.filter { isBoxAttr(it[2]) }
+        assertEquals(wantOam, gotOam, "hardware OAM box objects for MSG_882 at f1154")
+
+        val hb = s.boot.engine.procs
+            .first { it.script?.name == "gProcScr_HelpBox" }
+            .state as HelpBoxState
+        assertEquals(128, hb.wBox, "help box width at f1154")
+        assertEquals(32, hb.hBox, "help box height at f1154")
+        assertEquals(MSG_882, hb.msgId, "help box msgId at f1154")
+    }
+
+    @Test
     fun `new game difficulty select in Fe8Boot reloads non-blank save menu matching ram_trace_newgame`() {
         assumeTrue(available(), "reference data / ROM / decomp nm file")
         val s = start("ram_trace_newgame", "s01128")
@@ -315,6 +370,9 @@ class TitleMenuWireTest {
 
     private companion object {
         const val FADE_IN_CAPTURE_FRAME = 944
+        const val OBJ_VRAM = 0x10000
+        const val HELP_BOX_TILES = 0xC0
+        const val MSG_882 = 0x882
         const val PLAY_ST_SIZE = 0x4C
         const val GPLAYST = 0x0202BCF0
         const val GPALETTE_BUFFER = 0x020228A8

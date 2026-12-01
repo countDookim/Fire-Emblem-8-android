@@ -1969,6 +1969,7 @@ public class Fe8Boot(
             hw.lcd.setBlendBackdropA(1)
         }
         gmData.init() // AgbMain: GmDataInit() after SetInterrupt_LCDVBlank, before StartGame
+        if (rom.isWholeRom) talkScene.text.resetText() // AgbMain: ResetText()
         control.startGame()
     }
 

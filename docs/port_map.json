@@ -3693,6 +3693,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventText.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialBoxDialogueDifferentialTest#first box event host wiring matches f18229 to f18386 VRAM palette and OAM",
         "fe8.testing.EventTextDifferentialTest#the first talk is started waited for and ended by the event text commands"
       ]
     },
@@ -3704,6 +3705,7 @@
       "status": "verified",
       "tests": [
         "fe8.testing.CutsceneStartSkipDifferentialTest#skipping ends the talk tree and the faces when the engine reaches the text wait",
+        "fe8.testing.EasyTutorialBoxDialogueDifferentialTest#first box event host wiring matches f18229 to f18386 VRAM palette and OAM",
         "fe8.testing.EventTextDifferentialTest#the first talk is started waited for and ended by the event text commands"
       ]
     },
@@ -3725,6 +3727,7 @@
       "status": "verified",
       "tests": [
         "fe8.testing.CutsceneStartSkipDifferentialTest#skipping ends the talk tree and the faces when the engine reaches the text wait",
+        "fe8.testing.EasyTutorialBoxDialogueDifferentialTest#first box event host wiring matches f18229 to f18386 VRAM palette and OAM",
         "fe8.testing.EventTextDifferentialTest#the first talk is started waited for and ended by the event text commands"
       ]
     },
@@ -15598,6 +15601,7 @@
       "status": "verified",
       "tests": [
         "fe8.testing.BoxDialogueMergeDifferentialTest#box and merge procs run f18230 to f18385 like the capture",
+        "fe8.testing.EasyTutorialBoxDialogueDifferentialTest#first box event host wiring matches f18229 to f18386 VRAM palette and OAM",
         "fe8.testing.EasyTutorialBoxDialogueDifferentialTest#third box proc tree matches f18810 to f18983"
       ]
     },

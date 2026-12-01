@@ -3,6 +3,7 @@ package fe8.testing
 import fe8.game.RomView
 import fe8.game.bm.BmSt
 import fe8.game.bm.ChapterData
+import fe8.game.bm.ChapterMapGfx
 import fe8.game.bm.ChapterTitle
 import fe8.game.bm.PlaySt
 import fe8.game.flags.Fe8EventFlags
@@ -76,10 +77,36 @@ class NewGameSaveMenuWireTest {
         val rng = RngService()
         val host = object : TextHost {
             override fun language(): Int = 1
-            override fun applyTextPalette(talk: Boolean, palid: Int) = Unit
-            override fun readVram32(addr: Int): Int = 0
-            override fun writeVram32(addr: Int, value: Int) = Unit
-            override fun clearVram(dest: Int, byteCount: Int) = Unit
+
+            override fun applyTextPalette(talk: Boolean, palid: Int) {
+                val palAddr = PAL_TEXT + if (talk) 0x20 else 0
+                val base = palid * 16
+                for (i in 0 until 16) {
+                    hw.palette[base + i] = rom.u16(palAddr + 2 * i).toShort()
+                }
+                hw.palette[base] = 0
+                hw.enablePaletteSync()
+            }
+
+            override fun readVram32(addr: Int): Int {
+                val offset = addr - VRAM_BASE
+                return (hw.vram[offset].toInt() and 0xFF) or
+                    ((hw.vram[offset + 1].toInt() and 0xFF) shl 8) or
+                    ((hw.vram[offset + 2].toInt() and 0xFF) shl 16) or
+                    ((hw.vram[offset + 3].toInt() and 0xFF) shl 24)
+            }
+
+            override fun writeVram32(addr: Int, value: Int) {
+                val offset = addr - VRAM_BASE
+                for (k in 0..3) {
+                    hw.vram[offset + k] = (value shr (8 * k)).toByte()
+                }
+            }
+
+            override fun clearVram(dest: Int, byteCount: Int) {
+                val offset = dest - VRAM_BASE
+                hw.vram.fill(0, offset, offset + byteCount)
+            }
         }
         val sram = CartSram().also { it.copyIn(run.sram("s01128")) }
         val saveLib = BmSaveLib(sram).also { it.sramInit() }
@@ -93,6 +120,8 @@ class NewGameSaveMenuWireTest {
         val flags = Fe8EventFlags.create()
         flags.copyIn(run.region("r01129", "iwram"), GFLAGS - IWRAM)
         val convoy = ew.copyOfRange(GCONVOY - EWRAM, GCONVOY - EWRAM + 200)
+        val chapterData = ChapterData(rom)
+        val chapterMapGfx = ChapterMapGfx(rom, chapterData, hw, playSt)
         val huffmanRoot = u32(romBytes, 0x0815D488 - 0x08000000) and 0x01FFFFFF
         val deps = SaveMenuAssembly.Deps(
             engine = engine,
@@ -111,7 +140,7 @@ class NewGameSaveMenuWireTest {
             saveLib = saveLib,
             archivedFade = ArchivedPaletteFade(PaletteFade(hw, engine), hw, engine),
             chapterTitle = ChapterTitle(
-                rom, hw, ChapterData(rom),
+                rom, hw, chapterData,
                 getPlayChapterId = { error("not run") },
                 getNextUnclearedNode = { error("not run") },
             ),
@@ -122,7 +151,7 @@ class NewGameSaveMenuWireTest {
                 0x0815D48C - 0x08000000,
             ),
             lcg = rng.lcg,
-            loadObjUiGfx = {},
+            loadObjUiGfx = chapterMapGfx::loadObjUiGfx,
             clock = { 0 },
             setNextGameActionId = {},
             writeGameSave = { error("WriteGameSave is not part of the new game path") },
@@ -139,16 +168,25 @@ class NewGameSaveMenuWireTest {
         assertTrue(wired.saveMenu.hooks.saveSlotSelectLoop === built.menu.hooks.saveSlotSelectLoop)
 
         // ProcScr_SaveMenu from the Proc_Goto at f964 (cursor of the main loop).
+        run.region("f00962", "vram").copyInto(hw.vram)
+        hw.lcd.readFrom(run.region("r00963", "iwram"), GLCD_CONTROL - IWRAM)
+        for (bg in 0..3) hw.setMapDataOffset(bg, 0x6000 + bg * 0x800)
+        val ew963 = run.region("r00963", "ewram")
+        for (bg in 2..3) {
+            val tmOff = BG0_TILEMAP - EWRAM + bg * 0x800
+            val buf = hw.mapBuffer(bg)
+            for (i in buf.indices) buf[i] = u16(ew963, tmOff + i * 2).toShort()
+        }
         var frame = 0
         val menu = engine.start(wired.saveMenu.script, 3)
         val state = menu.state as SaveMenuState
-        val start = ProcArrayDump.ofEwram(run.region("r00963", "ewram"), names)
-            .find("ProcScr_SaveMenu")!!
+        val start = ProcArrayDump.ofEwram(ew963, names).find("ProcScr_SaveMenu")!!
         state.difficulty = start.u8(0x2A)
         state.jumpLabel = start.u8(0x2E)
         state.unk2f = start.u8(0x2F)
         state.unk3d = start.u8(0x3D)
         state.scrollCnt = start.u8(0x29)
+        for (i in 0 until 4) built.slotData.saveMenuInitSaveSlotData(i, state.slots)
         state.savedraw = engine.start(
             ProcScript("ProcScr_savedraw", listOf(block())) { SaveDrawProc() }, menu,
         )
@@ -164,8 +202,16 @@ class NewGameSaveMenuWireTest {
             layers.clear() // the per-frame sprite reset
             engine.run(engine.root(3))
             engine.run(engine.root(4))
+            hw.flushBackgrounds()
         }
         assertTrue(frameInSlotSelect in 1100..1120, "slot select reached at f$frameInSlotSelect")
+        assertTrue(hw.palette.any { it.toInt() != 0 }, "save menu palette non-blank")
+        assertEquals(0x1F00, hw.lcd.dispcnt and 0x1F00, "all BG and OBJ layers enabled")
+        assertArrayEquals(
+            run.region("f01100", "vram"),
+            hw.vram,
+            "full 96 KiB VRAM matches f01100 after DifficultyMenu + reload",
+        )
         val cap = ProcArrayDump.ofEwram(run.region("r01129", "ewram"), names)
             .find("ProcScr_SaveMenu")!!
         assertEquals(cap.u8(0x2A), state.difficulty, "difficulty chosen as the capture")
@@ -197,10 +243,17 @@ class NewGameSaveMenuWireTest {
         const val RUN = "ram_trace_newgame"
         const val EWRAM = 0x02000000
         const val IWRAM = 0x03000000
+        const val VRAM_BASE = 0x06000000
+        const val PAL_TEXT = 0x0859EF00
+        const val BG0_TILEMAP = 0x02022CA8
         const val GPLAYST = 0x0202BCF0
         const val GCONVOY = 0x0203A81C
         const val GFLAGS = 0x03005250
+        const val GLCD_CONTROL = 0x03003080
         const val COMPARE = 0x400
+
+        fun u16(b: ByteArray, o: Int): Int =
+            (b[o].toInt() and 0xFF) or ((b[o + 1].toInt() and 0xFF) shl 8)
 
         fun u32(b: ByteArray, o: Int): Int =
             (b[o].toInt() and 0xFF) or ((b[o + 1].toInt() and 0xFF) shl 8) or

@@ -100,6 +100,8 @@ public object SaveMenuAssembly {
         public val slotData: SaveSlotData,
         /** `PostSaveMenuHandler`, whose load effects [wireNewGame] connects. */
         public val postSaveMenu: PostSaveMenu,
+        /** Save menu screen graphics loader (`SaveMenu_InitScreen` and difficulty reload). */
+        public val screen: SaveMenuScreen,
     )
 
     /** Builds and fully wires the post-chapter save menu on [d]. */
@@ -142,7 +144,7 @@ public object SaveMenuAssembly {
             it.hooks.writeGameSave = d.writeGameSave
         }
         menu.wireSelectLoop(loop)
-        return Result(menu, lifecycle, slots, effects, flip, loop, slotData, postSaveMenu)
+        return Result(menu, lifecycle, slots, effects, flip, loop, slotData, postSaveMenu, screen)
     }
 
     /** What [wireNewGame] built. */
@@ -168,9 +170,10 @@ public object SaveMenuAssembly {
      * [DifficultyMenu] with [DifficultyMenuSprites] reading [keys], whose choice is written back
      * through [SaveMenuPostChapter.saveMenuSetDifficultyChoice]. `SameMenu_CtrlLoop`,
      * `SaveMenuScrollSlot`, `SaveMenuSlotSelDrawSprite` and `SaveMenuModifySaveSlot` are wired
-     * through [SaveMenuMainLoop] (`PC-11c`); the remaining setup/graphics callbacks
-     * (`SaveMenu_Init`, `SaveMenu_ReloadScreenFormDifficulty` graphics reload, ...) stay in
-     * [SaveMenuNewGame.Hooks] for the remaining `PC-11` tasks.
+     * through [SaveMenuMainLoop] (`PC-11c`); `SaveMenu_ReloadScreenFormDifficulty` graphics reload
+     * is wired to [Result.screen]'s [SaveMenuScreen.reloadScreenGraphics]; the remaining setup
+     * callbacks (`SaveMenu_Init`, ...) stay in [SaveMenuNewGame.Hooks] for the remaining `PC-11`
+     * tasks.
      *
      * @param d the deps [assemble] was called with
      * @param ram `gPlaySt`, flags and convoy that `WriteNewGameSave` initialises
@@ -206,6 +209,7 @@ public object SaveMenuAssembly {
         difficulty.wireSprites(sprites)
         bridge.hooks.newNewGameDifficultySelect =
             ProcFunc { difficulty.newNewGameDifficultySelect(it) }
+        bridge.hooks.reloadScreenGraphics = ProcFunc { result.screen.reloadScreenGraphics(it) }
         val mainLoop = SaveMenuMainLoop(d.engine, keys, d.saveLib)
         mainLoop.hooks.playSoundEffect = d.playSoundEffect
         mainLoop.hooks.startBgmVolumeChange = startBgmVolumeChange

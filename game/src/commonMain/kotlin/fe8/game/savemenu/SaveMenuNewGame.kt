@@ -49,7 +49,7 @@ public class SaveMenuNewGame(
         public var newNewGameDifficultySelect: ProcFunc = ProcFunc { },
         /**
          * Graphics reload of `SaveMenu_ReloadScreenFormDifficulty` (`ResetTextFont` through
-         * `SaveMenuInitSlotPalette`, not verified here).
+         * `SaveMenuInitSlotPalette`); wired by [SaveMenuAssembly.wireNewGame].
          */
         public var reloadScreenGraphics: ProcFunc = ProcFunc { },
         /** `PostSaveMenuHandler(proc)`; wire [SaveMenuPostChapter.hooks]' handler. */
@@ -234,9 +234,10 @@ public class SaveMenuNewGame(
      * graphics, unblocks the save draw procs, and (unless the choice was cancelled) points the
      * menu at the slot select with its menu offset.
      *
-     * Transcribed from src/savemenu.c: SaveMenu_ReloadScreenFormDifficulty (not verified: the
-     * graphics reload is the [Hooks.reloadScreenGraphics] hook; only the surrounding logic is
-     * tested)
+     * Partially ported from src/savemenu.c: SaveMenu_ReloadScreenFormDifficulty (verified:
+     * difficulty 1 reload at `r01089..r01098`, `f01100` VRAM/palettes/tilemaps, and `r01116` in
+     * `NewGameSaveMenuDifferentialTest`; not verified: the `difficulty == 3` cancel branch,
+     * unexercised in `ram_trace_newgame`)
      */
     public fun saveMenuReloadScreenFormDifficulty(proc: Proc) {
         val state = proc.state as SaveMenuState

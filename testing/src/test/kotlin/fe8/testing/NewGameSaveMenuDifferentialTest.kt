@@ -1,13 +1,21 @@
 package fe8.testing
 
+import fe8.game.RomView
 import fe8.game.bm.BmSt
+import fe8.game.bm.ChapterData
+import fe8.game.bm.ChapterMapGfx
+import fe8.game.bm.ChapterTitle
 import fe8.game.bm.PlaySt
 import fe8.game.flags.Fe8EventFlags
 import fe8.game.save.BmSaveLib
 import fe8.game.save.NewGameRam
+import fe8.game.savemenu.SaveDrawLifecycle
 import fe8.game.savemenu.SaveMenuNewGame
 import fe8.game.savemenu.SaveMenuPostChapter
+import fe8.game.savemenu.SaveMenuScreen
 import fe8.game.savemenu.SaveMenuState
+import fe8.game.savemenu.SaveSlotData
+import fe8.game.text.Fe8Text
 import fe8.game.worldmap.GmData
 import gba.core.VerifiesPort
 import gba.core.sram.CartSram
@@ -17,14 +25,23 @@ import gbafe.proc.Proc
 import gbafe.proc.ProcEngine
 import gbafe.proc.ProcFunc
 import gbafe.proc.ProcScript
+import gbafe.proc.ProcScripts.block
 import gbafe.proc.ProcScripts.end
+import gbafe.proc.ProcScripts.mark
 import gbafe.proc.ProcScripts.repeat
 import gbafe.render.ArchivedPaletteFade
 import gbafe.render.BgHardware
 import gbafe.render.LcdControl
+import gbafe.render.OamBuffer
 import gbafe.render.PaletteFade
+import gbafe.text.Font
+import gbafe.text.Text
+import gbafe.text.TextHost
+import gbafe.text.TextSystem
+import java.io.File
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 
@@ -36,6 +53,10 @@ import org.junit.jupiter.api.Test
  */
 class NewGameSaveMenuDifferentialTest {
     private val ref = ReferenceData.fromEnvironment()
+    private val romFile = File(
+        System.getProperty("fe8.assets") ?: System.getenv("FE8_ASSETS") ?: ".assets",
+        "baserom.gba",
+    )
 
     private class Rig(val run: ReferenceData.Run, val sram: CartSram = CartSram()) {
         val engine = ProcEngine()
@@ -219,15 +240,217 @@ class NewGameSaveMenuDifferentialTest {
         assertEquals(atLabel, menu.scrCur, "cursor at the new game label")
     }
 
+    @Test
+    @VerifiesPort("SaveMenu_ReloadScreenFormDifficulty")
+    fun `reload screen from difficulty restores graphics, palettes, tilemaps and unblocks savedraw`() {
+        assumeTrue(romFile.isFile, "baserom.gba not present")
+        val r = rig()
+        val names = ProcArrayDump.romNames()
+        val romBytes = romFile.readBytes()
+        val rom = RomView.ofRom(romBytes)
+        val oam = OamBuffer()
+        val chapterData = ChapterData(rom)
+        val chapterTitle = ChapterTitle(
+            rom,
+            r.hardware,
+            chapterData,
+            getPlayChapterId = { error("not run") },
+            getNextUnclearedNode = { error("not run") },
+        )
+        val slotData = SaveSlotData(r.lib, chapterTitle, r.hardware, rom)
+        val chapterMapGfx = ChapterMapGfx(rom, chapterData, r.hardware, r.playSt)
+        val textHost = object : TextHost {
+            override fun language(): Int = 1
+
+            override fun applyTextPalette(talk: Boolean, palid: Int) {
+                val palAddr = PAL_TEXT + if (talk) 0x20 else 0
+                val base = palid * 16
+                for (i in 0 until 16) {
+                    r.hardware.palette[base + i] = rom.u16(palAddr + 2 * i).toShort()
+                }
+                r.hardware.palette[base] = 0
+                r.hardware.enablePaletteSync()
+            }
+
+            override fun readVram32(addr: Int): Int {
+                val offset = addr - VRAM_BASE
+                return (r.hardware.vram[offset].toInt() and 0xFF) or
+                    ((r.hardware.vram[offset + 1].toInt() and 0xFF) shl 8) or
+                    ((r.hardware.vram[offset + 2].toInt() and 0xFF) shl 16) or
+                    ((r.hardware.vram[offset + 3].toInt() and 0xFF) shl 24)
+            }
+
+            override fun writeVram32(addr: Int, value: Int) {
+                val offset = addr - VRAM_BASE
+                for (k in 0..3) {
+                    r.hardware.vram[offset + k] = (value shr (8 * k)).toByte()
+                }
+            }
+
+            override fun clearVram(dest: Int, byteCount: Int) {
+                val offset = dest - VRAM_BASE
+                r.hardware.vram.fill(0, offset, offset + byteCount)
+            }
+        }
+        val text = TextSystem(romBytes, textHost, Fe8Text.CONFIG)
+        val screen = SaveMenuScreen(
+            rom,
+            r.hardware,
+            oam,
+            r.playSt,
+            text,
+            chapterTitle,
+            slotData,
+            startSaveDraw = { null },
+            loadObjUiGfx = chapterMapGfx::loadObjUiGfx,
+        )
+        r.bridge.hooks.reloadScreenGraphics = ProcFunc { screen.reloadScreenGraphics(it) }
+
+        val ew1088 = r.ewram(1088)
+        val iw1088 = r.iwram(1088)
+        val vr1020 = r.run.region("f01020", "vram")
+        text.resetText()
+        vr1020.copyInto(r.hardware.vram)
+        for (c in 0 until 512) {
+            r.hardware.palette[c] = u16(ew1088, GPALETTE_BUFFER - EWRAM + c * 2).toShort()
+        }
+        for (bg in 0..3) {
+            val tmOff = BG0_TILEMAP - EWRAM + bg * 0x800
+            val buf = r.hardware.mapBuffer(bg)
+            for (i in buf.indices) {
+                buf[i] = u16(ew1088, tmOff + i * 2).toShort()
+            }
+            r.hardware.setMapDataOffset(bg, 0x6000 + bg * 0x800)
+        }
+        r.hardware.lcd.readFrom(iw1088, GLCD_CONTROL - IWRAM)
+        r.playSt.decode(ew1088, GPLAYST - EWRAM)
+        r.sram.copyIn(r.run.sram("s01128"))
+        r.lib.sramInit()
+
+        val menu = r.engine.start(r.bridge.script, 3)
+        val state = menu.state as SaveMenuState
+        val cap1088 = capSaveMenu(r, 1088, names)!!
+        state.difficulty = cap1088.u8(0x2A)
+        state.susSlot = cap1088.u8(0x2C)
+        state.jumpLabel = cap1088.u8(0x2E)
+        state.unk2f = cap1088.u8(0x2F)
+        for (i in 0 until 4) slotData.saveMenuInitSaveSlotData(i, state.slots)
+        assertEquals((0 until 3).map { cap1088.u8(0x37 + it) }, state.slots.chapterIdx.toList())
+
+        val blockedSaveDraw = r.engine.start(
+            ProcScript("blockedSaveDraw", listOf(mark(SaveDrawLifecycle.PROC_MARK_SAVEDRAW), block())),
+            3,
+        )
+        val blockedMarkD = r.engine.start(
+            ProcScript("blockedMarkD", listOf(mark(PROC_MARK_D), block())),
+            3,
+        )
+        blockedSaveDraw.lockCnt = 1
+        blockedMarkD.lockCnt = 1
+
+        r.bridge.saveMenuReloadScreenFormDifficulty(menu)
+        r.hardware.flushBackgrounds()
+
+        assertEquals(0, blockedSaveDraw.lockCnt, "PROC_MARK_SAVEDRAW unblocked")
+        assertEquals(0, blockedMarkD.lockCnt, "PROC_MARK_D unblocked")
+
+        val ew1098 = r.ewram(1098)
+        val ew1116 = r.ewram(1116)
+        val ew1120 = r.ewram(1120)
+        val cap1098 = capSaveMenu(r, 1098, names)!!
+        val cap1116 = capSaveMenu(r, 1116, names)!!
+        assertEquals(cap1098.u8(0x2E), state.jumpLabel, "jump_label at r01098")
+        assertEquals(cap1098.u8(0x2F), state.unk2f, "unk_2f at r01098")
+        assertEquals(cap1116.u8(0x2E), state.jumpLabel, "jump_label at r01116")
+        assertEquals(cap1116.u8(0x2F), state.unk2f, "unk_2f at r01116")
+
+        for (bg in 0..3) {
+            val tmOff = BG0_TILEMAP - EWRAM + bg * 0x800
+            val actual = r.hardware.mapBuffer(bg).map { it.toInt() and 0xFFFF }
+            assertEquals(
+                (0 until 0x400).map { u16(ew1098, tmOff + it * 2) },
+                actual,
+                "BG$bg tilemap at r01098",
+            )
+            assertEquals(
+                (0 until 0x400).map { u16(ew1120, tmOff + it * 2) },
+                actual,
+                "BG$bg tilemap at r01120",
+            )
+        }
+
+        // All 512 palette entries match r01098 (before fade-in scales them) and r01116/r01120
+        // (outside the two cursor/slot highlight indices cycled by SaveDrawEffects).
+        for (c in 0 until 512) {
+            assertEquals(
+                u16(ew1098, GPALETTE_BUFFER - EWRAM + c * 2),
+                r.hardware.palette[c].toInt() and 0xFFFF,
+                "gPaletteBuffer[$c] at r01098",
+            )
+            if (c != PAL_CURSOR_CYCLE_IDX && c != PAL_SLOT_CYCLE_IDX) {
+                assertEquals(
+                    u16(ew1116, GPALETTE_BUFFER - EWRAM + c * 2),
+                    r.hardware.palette[c].toInt() and 0xFFFF,
+                    "gPaletteBuffer[$c] at r01116",
+                )
+            }
+        }
+
+        assertSame(screen.subBoxFont, text.activeFont, "gActiveFont")
+        val fontBytes = ByteArray(Font.SIZE).also { screen.subBoxFont.serialize(it) }
+        assertArrayEquals(
+            ew1098.copyOfRange(
+                GSAVEMENU_SUBBOX_FONT - EWRAM,
+                GSAVEMENU_SUBBOX_FONT - EWRAM + Font.SIZE - 1,
+            ),
+            fontBytes.copyOfRange(0, Font.SIZE - 1),
+            "gSaveMenuSubBoxFont at r01098",
+        )
+        val textBytes = ByteArray(Text.SIZE).also { screen.subBoxText.serialize(it) }
+        assertArrayEquals(
+            ew1098.copyOfRange(GSAVEMENU_SUBBOX_TEXT - EWRAM, GSAVEMENU_SUBBOX_TEXT - EWRAM + Text.SIZE),
+            textBytes,
+            "gSaveMenuSubBoxText at r01098",
+        )
+        assertEquals(u16(ew1098, GCHAPTER_TITLE_FX_ST - EWRAM), chapterTitle.chrBg, "chr_bg")
+        assertEquals(u16(ew1098, GCHAPTER_TITLE_FX_ST - EWRAM + 2), chapterTitle.chrStr, "chr_str")
+
+        // VRAM matches f01100 outside 0x1280..0x2180 (where DifficultyMenu wrote selection-1
+        // description tiles at f1030 after the f01020 seed).
+        val vr1100 = r.run.region("f01100", "vram")
+        assertArrayEquals(
+            vr1100.copyOfRange(0, STALE_DESC_VRAM_START),
+            r.hardware.vram.copyOfRange(0, STALE_DESC_VRAM_START),
+            "VRAM 0x0000..0x1280 at f01100",
+        )
+        assertArrayEquals(
+            vr1100.copyOfRange(STALE_DESC_VRAM_END, vr1100.size),
+            r.hardware.vram.copyOfRange(STALE_DESC_VRAM_END, r.hardware.vram.size),
+            "VRAM 0x2180..0x18000 at f01100",
+        )
+    }
+
     private companion object {
         const val RUN = "ram_trace_newgame"
         const val EWRAM = 0x02000000
         const val IWRAM = 0x03000000
+        const val VRAM_BASE = 0x06000000
+        const val PAL_TEXT = 0x0859EF00
+        const val GSAVEMENU_SUBBOX_FONT = 0x02000920
+        const val GSAVEMENU_SUBBOX_TEXT = 0x02000938
+        const val GPALETTE_BUFFER = 0x020228A8
+        const val BG0_TILEMAP = 0x02022CA8
         const val GPLAYST = 0x0202BCF0
         const val GCONVOY = 0x0203A81C
+        const val GCHAPTER_TITLE_FX_ST = 0x0203E78C
         const val GFLAGS = 0x03005250
         const val GLCD_CONTROL = 0x03003080
         const val RELOAD_LAG = 9
+        const val PROC_MARK_D = 13
+        const val PAL_CURSOR_CYCLE_IDX = 0x111
+        const val PAL_SLOT_CYCLE_IDX = 0x1A1
+        const val STALE_DESC_VRAM_START = 0x1280
+        const val STALE_DESC_VRAM_END = 0x2180
 
         // The stand-in ends one frame before the real child (f1088) as the parent resumes a frame
         // after the child breaks (the real DifficultyMenu proc ends in its own post-fade step).
@@ -236,5 +459,9 @@ class NewGameSaveMenuDifferentialTest {
         const val SRAM_SIZE = 0x8000
         val GAME0_START = fe8.game.save.Fe8SramLayout.GAME0_OFFSET
         const val GAME0_COMPARE = 0x400
+
+        fun u8(bytes: ByteArray, offset: Int): Int = bytes[offset].toInt() and 0xFF
+        fun u16(bytes: ByteArray, offset: Int): Int =
+            u8(bytes, offset) or (u8(bytes, offset + 1) shl 8)
     }
 }

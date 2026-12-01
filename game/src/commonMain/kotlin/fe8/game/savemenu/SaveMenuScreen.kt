@@ -67,40 +67,7 @@ public class SaveMenuScreen(
     public fun saveMenuInitScreen(proc: Proc) {
         val state = proc.state as SaveMenuState
 
-        text.resetTextFont()
-
-        UiFrame.loadUiFrameGraphics(hardware, rom, playSt.windowColor)
-        loadObjUiGfx()
-
-        val bg3Tiles = hardware.tileDataOffset(3)
-        applyPalettes(PAL_SAVE_MENU_BG, OBJPAL_SAVEMENU_TITLEBG, SAVE_MENU_BG_PAL_COUNT)
-        rom.decompressInto(IMG_SAVE_MENU_BG, hardware.vram, bg3Tiles)
-        applyRomTsa(hardware.mapBuffer(3), TSA_SAVE_MENU_BG, BG3_TILE_BASE)
-
-        applyPalettes(PAL_MAIN_MENU_BG_FOG, BGPAL_SAVEMENU_BGFOG, 1)
-        rom.decompressInto(
-            IMG_MAIN_MENU_BG_FOG,
-            hardware.vram,
-            bg3Tiles + BGCHR_SAVEMENU_BGFOG * TILE_SIZE_4BPP,
-        )
-        rom.decompressInto(TSA_MAIN_MENU_BG_FOG, genericBuffer, 0)
-        BgTilemap.applyTsa(hardware.mapBuffer(2), 0, genericBuffer, 0, BG2_TILE_BASE)
-
-        rom.decompressInto(
-            IMG_SAVE_SCREEN_SPRITES,
-            hardware.vram,
-            OBJ_VRAM_OFFSET + OBJCHR_SAVEMENU_SPRITES * TILE_SIZE_4BPP,
-        )
-        applyPalettes(PAL_SAVE_SCREEN_SPRITES, OBJPAL_SAVEMENU_SPRITES + 0x10, SPRITE_PAL_COUNT)
-
-        applyPalettes(PAL_08A295B4, BG_PAL_2, 1)
-        saveMenuCopyPalette(
-            hardware.palette,
-            PAL_OBJ_2_BANK * PALETTE_BANK_COLORS,
-            hardware.palette,
-            PAL_OBJ_1_BANK * PALETTE_BANK_COLORS,
-            1,
-        )
+        loadBaseScreenGraphics()
         loadPaletteWords(PAL_08A2C23C, scratchCopySrc, COPY_PALETTE_BANKS)
         saveMenuCopyPalette(scratchCopySrc, 0, endingTmScratchA, 0, COPY_PALETTE_BANKS)
 
@@ -143,6 +110,60 @@ public class SaveMenuScreen(
         hardware.enablePaletteSync()
         saveMenuPutChapterTitle(state)
         state.savedraw = startSaveDraw(proc)
+    }
+
+    /**
+     * Reloads the save menu BG/OBJ graphics, palettes, main-choice OBJ tiles, sub-box text,
+     * chapter titles and slot palettes for `SaveMenu_ReloadScreenFormDifficulty` (`src/savemenu.c`).
+     */
+    public fun reloadScreenGraphics(proc: Proc) {
+        val state = proc.state as SaveMenuState
+        loadBaseScreenGraphics()
+        rom.decompressInto(
+            IMG_GAME_MAIN_MENU_OBJS,
+            hardware.vram,
+            OBJ_VRAM_OFFSET + OBJCHR_SAVEMENU_MAINCHOICE_STR * TILE_SIZE_4BPP,
+        )
+        saveMenuInitSubBoxText()
+        saveMenuPutChapterTitle(state)
+        slotData.saveMenuInitSlotPalette(state.susSlot)
+    }
+
+    private fun loadBaseScreenGraphics() {
+        text.resetTextFont()
+
+        UiFrame.loadUiFrameGraphics(hardware, rom, playSt.windowColor)
+        loadObjUiGfx()
+
+        val bg3Tiles = hardware.tileDataOffset(3)
+        applyPalettes(PAL_SAVE_MENU_BG, OBJPAL_SAVEMENU_TITLEBG, SAVE_MENU_BG_PAL_COUNT)
+        rom.decompressInto(IMG_SAVE_MENU_BG, hardware.vram, bg3Tiles)
+        applyRomTsa(hardware.mapBuffer(3), TSA_SAVE_MENU_BG, BG3_TILE_BASE)
+
+        applyPalettes(PAL_MAIN_MENU_BG_FOG, BGPAL_SAVEMENU_BGFOG, 1)
+        rom.decompressInto(
+            IMG_MAIN_MENU_BG_FOG,
+            hardware.vram,
+            bg3Tiles + BGCHR_SAVEMENU_BGFOG * TILE_SIZE_4BPP,
+        )
+        rom.decompressInto(TSA_MAIN_MENU_BG_FOG, genericBuffer, 0)
+        BgTilemap.applyTsa(hardware.mapBuffer(2), 0, genericBuffer, 0, BG2_TILE_BASE)
+
+        rom.decompressInto(
+            IMG_SAVE_SCREEN_SPRITES,
+            hardware.vram,
+            OBJ_VRAM_OFFSET + OBJCHR_SAVEMENU_SPRITES * TILE_SIZE_4BPP,
+        )
+        applyPalettes(PAL_SAVE_SCREEN_SPRITES, OBJPAL_SAVEMENU_SPRITES + 0x10, SPRITE_PAL_COUNT)
+
+        applyPalettes(PAL_08A295B4, BG_PAL_2, 1)
+        saveMenuCopyPalette(
+            hardware.palette,
+            PAL_OBJ_2_BANK * PALETTE_BANK_COLORS,
+            hardware.palette,
+            PAL_OBJ_1_BANK * PALETTE_BANK_COLORS,
+            1,
+        )
     }
 
     /**
@@ -258,6 +279,12 @@ public class SaveMenuScreen(
 
         /** `OBJCHR_SAVEMENU_TITLEGFX` (`include/savemenu.h`). */
         public const val OBJCHR_SAVEMENU_TITLEGFX: Int = 0x340
+
+        /** `OBJCHR_SAVEMENU_MAINCHOICE_STR` (`include/savemenu.h`). */
+        public const val OBJCHR_SAVEMENU_MAINCHOICE_STR: Int = 0x200
+
+        /** `Img_GameMainMenuObjs` (`data/data_A21658.s`). */
+        public const val IMG_GAME_MAIN_MENU_OBJS: Int = 0x08A2812C
 
         /** `Img_SaveMenuBG` (`data/data_A21658.s`). */
         public const val IMG_SAVE_MENU_BG: Int = 0x08A21658

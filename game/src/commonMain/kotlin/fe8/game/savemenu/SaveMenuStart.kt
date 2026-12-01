@@ -134,11 +134,11 @@ public class SaveMenuStart(
         const val TEXT_SPEED = 2
 
         /** `Img_GameMainMenuObjs` (ROM). */
-        const val IMG_GAME_MAIN_MENU_OBJS = 0x08A2812C
+        const val IMG_GAME_MAIN_MENU_OBJS = SaveMenuScreen.IMG_GAME_MAIN_MENU_OBJS
         const val OBJ_VRAM_OFFSET = 0x10000
 
         /** `OBJCHR_SAVEMENU_MAINCHOICE_STR` (0x200 tiles of 0x20 bytes). */
-        const val CHOICE_STR_OFFSET = 0x200 * 0x20
+        const val CHOICE_STR_OFFSET = SaveMenuScreen.OBJCHR_SAVEMENU_MAINCHOICE_STR * 0x20
         const val MENU_X_OFFSET = 0xDC
         const val SCROLL_FRAMES = 0xE
         const val SCROLL_DIVISOR = 0xC4

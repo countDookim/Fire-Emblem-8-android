@@ -46,9 +46,9 @@ class TitleMenuWireTest {
     private fun available() = ref.available && File(assets, "baserom.gba").isFile &&
         ProcArrayDump.romNames().isNotEmpty()
 
-    private fun start(name: String): Session {
+    private fun start(name: String, sramName: String = "s01000"): Session {
         val run = ref.run(name)
-        val save = run.sram("s01000")
+        val save = run.sram(sramName)
         val storage = object : SaveStorage {
             override fun load(dest: ByteArray): Boolean {
                 save.copyInto(dest)
@@ -231,6 +231,9 @@ class TitleMenuWireTest {
         press(B_KEY)
         repeat(SCROLL_FRAMES) { step(s) }
         assertEquals(2, label(), "B cancels the difficulty select")
+        val hw = s.boot.ui.env.hardware
+        assertTrue(hw.palette.any { it.toInt() != 0 }, "palette non-blank after difficulty cancel")
+        assertEquals(0x1F00, hw.lcd.dispcnt and 0x1F00, "layers enabled after difficulty cancel")
         press(DOWN) // Extras
         press(A_KEY)
         repeat(SCROLL_FRAMES) { step(s) }
@@ -251,6 +254,40 @@ class TitleMenuWireTest {
         }
         val label = (menu(s)!!.state as SaveMenuState).jumpLabel
         assertEquals(2, label, "$what: B reaches the main list")
+    }
+
+    @Test
+    fun `new game difficulty select in Fe8Boot reloads non-blank save menu matching ram_trace_newgame`() {
+        assumeTrue(available(), "reference data / ROM / decomp nm file")
+        val s = start("ram_trace_newgame", "s01128")
+        s.boot.gpuFrame
+        runTo(s, 1116)
+        s.boot.pack()
+        s.boot.render()
+        val m = menu(s)
+        assertTrue(m != null, "ProcScr_SaveMenu alive after difficulty select")
+        val state = m!!.state as SaveMenuState
+        assertEquals(1, state.difficulty, "selected Normal difficulty")
+        assertEquals(5, state.jumpLabel, "PL_SAVEMENU_SAVE_SLOT_SEL")
+        assertEquals(0xDC, state.unk2f, "slot select x offset")
+        assertTrue("ProcScr_NewGameDifficultySelect" !in live(s), "difficulty select ended")
+        val hw = s.boot.ui.env.hardware
+        assertEquals(0x1F00, hw.lcd.dispcnt and 0x1F00, "BG0..3 and OBJ enabled")
+        assertTrue(hw.palette.any { it.toInt() != 0 }, "palette non-blank")
+        assertTrue(s.boot.screen.pixels.any { it and 0xFFFFFF != 0 }, "rendered frame non-blank")
+
+        val ew1098 = s.run.region("r01098", "ewram")
+        for (c in 0 until 512) {
+            if (c == PAL_CURSOR_CYCLE_IDX || c == PAL_SLOT_CYCLE_IDX) continue
+            val want = (ew1098[GPALETTE_BUFFER - GbaMem.EWRAM + c * 2].toInt() and 0xFF) or
+                ((ew1098[GPALETTE_BUFFER - GbaMem.EWRAM + c * 2 + 1].toInt() and 0xFF) shl 8)
+            assertEquals(want, hw.palette[c].toInt() and 0xFFFF, "gPaletteBuffer[$c]")
+        }
+        assertArrayEquals(
+            s.run.region("f01100", "vram"),
+            hw.vram,
+            "live Fe8Boot VRAM matches f01100 after difficulty select",
+        )
     }
 
     @Test
@@ -280,6 +317,9 @@ class TitleMenuWireTest {
         const val FADE_IN_CAPTURE_FRAME = 944
         const val PLAY_ST_SIZE = 0x4C
         const val GPLAYST = 0x0202BCF0
+        const val GPALETTE_BUFFER = 0x020228A8
+        const val PAL_CURSOR_CYCLE_IDX = 0x111
+        const val PAL_SLOT_CYCLE_IDX = 0x1A1
         const val SRAM_SIZE = 0x8000
         val MAGIC_OFFSETS = intArrayOf(0x94, 0xA4)
         const val DOWN = 0x80

@@ -27,8 +27,7 @@ Extensive modding scope, separate vanilla tests and replaceable camera/controls/
 
 ## In progress
 
-- `PC-10u` (`wip/PC-10u`, flash): verify `PC-10cap2` `ram_trace_easy_attack_forecast_inputs` (Attack-only menu, weapon select, `BKSEL` slide-in `A` mask, `Tutorial7` box, live forecast).
-- `PC-10cap3` (ROM repo, flash): capture `ram_trace_easy_wrong_unit_select` (Seth selected on Turns 1..3).
+- `PC-10v` (`wip/PC-10v`, flash): port `Event38_ChangeActiveUnit` (`0x38`) + `PlayerPhase.clearActiveUnit`, wire in `Fe8Boot`, and verify Turns 1..3 wrong-unit fail & recovery against `PC-10cap3` (`ram_trace_easy_wrong_unit_select`).
 
 ## Current state
 

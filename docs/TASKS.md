@@ -93,9 +93,7 @@ enemy-phase scanline banner (`D12-2`), Ch1 unit-menu event checks (`EP-35b`), an
 
 | ID | Kind | Task | Acceptance | Deps | Status |
 |---|---|---|---|---|---|
-| PC-10u | PORT | Verify Attack-only menu, weapon list and forecast `IGNORE_KEYS` & override branches (`GetForceDisabledMenuItems`, `OverriddenMenuSelected` if reached) against `PC-10cap2` | Per-frame ignore mask, cursor and menu state match `PC-10cap2` | PC-10cap2 | claimed 2026-12-02 Antigravity |
-| PC-10cap3 | CAP | Pick a non-forced unit (Seth) at each ONSELECT tutorial step (turns 1..3): `EventScr_Tutorial_Exec0` fail branch (`CHECK_ACTIVE`, `SET_ACTIVE`, `CURSOR_FLASHING_CHAR`, hint box, re-queue ONSELECT) | Run published; queue, cursor, active unit, box per frame | PC-cap3 | claimed 2026-12-02 Antigravity |
-| PC-10v | PORT | Verify `EventScr_Tutorial_Exec0` wrong-unit fail branch (`Event2E_CheckAt` false, `SET_ACTIVE`, `CURSOR_FLASHING_CHAR`, hint box, re-queue ONSELECT) against `PC-10cap3` | Queue, active unit, flashing cursor and hint box per frame match `PC-10cap3` | PC-10cap3 | blocked: needs PC-10cap3 |
+| PC-10v | PORT | Verify `EventScr_Tutorial_Exec0` wrong-unit fail branch (`Event2E_CheckAt` false, `SET_ACTIVE`, `CURSOR_FLASHING_CHAR`, hint box, re-queue ONSELECT) against `PC-10cap3` | Queue, active unit, flashing cursor and hint box per frame match `PC-10cap3` | PC-10cap3 | claimed 2026-12-02 Antigravity |
 | PC-10 | WIRE | Easy tutorial end-to-end integration through `Fe8Boot(realTitleMenu = true)` | Forced controls & tutorial replay match `PC-cap3`; 0 B/frame steady alloc; `MANUAL_TEST` | PC-9, PC-10q, PC-10t, PC-10u, PC-10v, PC-10w, PC-10x | blocked: waits on tutorial CAP/PORT deps |
 | PC-11b2-cap | CAP | `BoxDialogue` scroll VRAM dumps (`sub_808A530`), `[Yes]`/`[No]` choice box (`sub_808AF90`), and special-prefix control code (`StringInsertSpecialPrefixByCtrl`) | Per-step VRAM, choice cursor/result and rendered prefix tiles | PC-11b2a | todo |
 | PC-11b2d | PORT | Remaining `BoxDialogue` text branches (`[Yes]`/`[No]` choice, `StringInsertSpecialPrefixByCtrl`, scroll VRAM `sub_808A530`, ≤ 8 functions; split via INV if > 8) | Scroll VRAM, `[Yes]`/`[No]` selection and prefix substitution match `PC-11b2-cap` | PC-11b2-cap | blocked: needs PC-11b2-cap |
@@ -367,6 +365,8 @@ Extensive data and executable logic mods ([ADR 0016](decisions/0016-faithful-van
 Readability remains owner-paused until ~2026-11-17 (HANDOFF).
 
 ## Done
+
+- **Antigravity 2026-12-02 (22:34Z):** PC-10u (`EasyTutorialAttackForecastInputsDifferentialTest` 2 ok over `ram_trace_easy_attack_forecast_inputs`: Attack-only/weapon menu `B`/`START`/`R`/`UP`/`DOWN`/`A`, `BKSEL` right-side slide-in `A` mask `0x010B`, `Tutorial7` `R`/`LEFT`/`RIGHT`/`START`, live forecast D-pad/masks/`A`; fixed `PlayerPhaseWiring` `select.hooks.eventEngineExists`; upgraded `EventEngineExists` `Ported` & `TargetSelection_HandleMoveInput` `Partially ported`; 5 break-checks; `UNVERIFIED` `701 -> 699`). PC-10cap3 (`Fire-Emblem-8-rom` `8a622bf` / `assets-8a622bf`: `ram_trace_easy_wrong_unit_select` `f18490..26780`, 0 overlap mismatches, 24 `calls.txt` entries across Seth selection fails & recoveries on Turns 1..3 + Turn 2 `ignkeys=0x03FE`, registered in `M4aRuns.kt`; unblocks `PC-10v`).
 
 - **Antigravity 2026-12-02 (21:59Z):** PC-10t (`EasyTutorialForcedInputsDifferentialTest` 4 ok over `ram_trace_easy_forced_inputs`: Box 1/2 `R`/`LEFT`/`B`/`RIGHT`/`START`, `gKeyStatusIgnoredSt = 0x010A` + free D-pad at forced-dest idle, Wait-only `sProc_Menu` `B`/`START`/`R`/`UP`/`DOWN`/`A`; upgraded `sub_808BB74` `Ported` & `EventEngine_CanStartSkip` `Partially ported`; 6 break-checks; `UNVERIFIED` `703 -> 701`). PC-10cap2 (`Fire-Emblem-8-rom` `fdbb137` / `assets-fdbb137`: `ram_trace_easy_attack_forecast_inputs` `f22435..22930`, 0 mismatches on prefix `665` watch comparisons; unblocks `PC-10u`).
 

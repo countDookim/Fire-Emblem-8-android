@@ -518,7 +518,7 @@ class EasyTutorialBoxDialogueDifferentialTest {
             )
             assertEquals(
                 d.find("gUnknown_08A01800") != null,
-                engine.count(box.unknown08A01800Script) == 1,
+                engine.count(box.textDelayScript) == 1,
                 "gUnknown_08A01800 at f$step",
             )
             val merge = d.find("ProcScr_MergeBoxDialogue")
@@ -546,14 +546,14 @@ class EasyTutorialBoxDialogueDifferentialTest {
                     // the drawn prefix of the page is shorter than what the finished call drew.
                     val cap = textRow.u32(0x2C) - textBase
                     assertTrue(cap in 1 until t.strPos, "mid-call str $cap < ${t.strPos} at f$step")
-                    assertEquals(textRow.u16(0x4E), t.unk4e, "unk_4e at f$step")
+                    assertEquals(textRow.u16(0x4E), t.charsPerStep, "unk_4e at f$step")
                     textFrames++
                     skipRest = true
                 }
                 if (!skipRest) assertEquals(textRow.u32(0x2C) - textBase, t.strPos, "str at f$step")
                 if (!skipRest) {
                     assertEquals(textRow.u16(0x48), t.currentLine, "current_line at f$step")
-                    assertEquals(textRow.u16(0x4E), t.unk4e, "unk_4e at f$step")
+                    assertEquals(textRow.u16(0x4E), t.charsPerStep, "unk_4e at f$step")
                     // x_offset is stale memory on the first frame (the state is not cleared at
                     // start).
                     if (textFrames > 0 && step !in lagFrames) {

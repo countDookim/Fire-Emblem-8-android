@@ -73,8 +73,8 @@ class BoxDialogueStartDifferentialTest {
         assertEquals(row.u32(0x2C), s.x, "x")
         assertEquals(row.u32(0x30), s.y, "y")
         assertEquals(row.u16(0x34), s.msg, "msg")
-        assertEquals(row.u8(0x38), s.unk38, "unk_38")
-        assertEquals(row.u8(0x40), s.padIdx, "pad_idx")
+        assertEquals(row.u8(0x38), s.useTextSpeed, "unk_38")
+        assertEquals(row.u8(0x40), s.palIdx, "pad_idx")
         assertEquals(row.u32(0x14), 3, "parent root of the capture")
         assertEquals(1, engine.count(box.talkBoxIdleScript))
         box.startBoxDialogue(1, 2, 3)
@@ -127,7 +127,7 @@ class BoxDialogueStartDifferentialTest {
             assertEquals(ewram[o + 4].toInt() and 0xFF, t.tileWidth, "text $i tile_width")
             assertEquals(ewram[o + 5].toInt() and 0xFF, if (t.dbEnabled) 1 else 0, "text $i db")
         }
-        assertEquals(u16(ewram, CONF + 0x40), box.unk40, "unk_40")
+        assertEquals(u16(ewram, CONF + 0x40), box.oam2Base, "unk_40")
         assertEquals(0x15, paletteBank, "palette bank")
         val base = PALETTE + 0x15 * 0x20
         for (i in 0 until 0x20) assertEquals(ewram[base + i], palette[i], "palette byte $i")

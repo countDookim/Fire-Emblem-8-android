@@ -19,113 +19,156 @@ import gbafe.text.MsgStrings
 import gbafe.text.Text
 import gbafe.text.TextSystem
 
-/** Per-proc state of `gUnknown_08A01800`: the box text size handed to the text proc. */
-public class BoxDialogue8A01800State {
-    /** `unk_2c`: the text column (box width divided by 8). */
-    public var unk2c: Int = 0
+/**
+ * Per-proc state of `gUnknown_08A01800` (`struct HelpBox8A01800Proc` in `include/helpbox.h`):
+ * holds the box text grid dimensions and message ID during the 6-frame open delay before
+ * starting `ProcScr_BoxDialogueDrawTextExt`.
+ */
+public class BoxDialogueTextDelayState {
+    /** `unk_2c` in the decomp: text width in 8-pixel tile columns (`width / 8`). */
+    public var textColumns: Int = 0
 
-    /** `unk_30`: the text row count, 0 to 5. */
-    public var unk30: Int = 0
+    /** `unk_30` in the decomp: text line count clamped to `0..5` (`height / 16`). */
+    public var textRows: Int = 0
 
-    /** `unk_5c`: the message id. */
+    /** `unk_5c` in the decomp: message ID displayed inside the box. */
     public var msgId: Int = 0
 }
 
 /**
- * Per-proc state of `ProcScr_BoxDialogueDrawTextExt`: `struct ProcBoxDialogueDrawTextExt`, its
- * offsets placed by the capture of `ram_trace_newgame_easy` (`str` +0x2C, `unk_30` +0x30, the
- * five texts +0x34, `current_line` +0x48, `unk_4a`/`4c`/`4e` +0x4A.., `unk_50`/`51` +0x50,
- * `x_offset` +0x52, `unk_54`..`57` +0x54, `timer` +0x58, `unk_59` +0x59).
+ * Per-proc state of `ProcScr_BoxDialogueDrawTextExt` (`struct ProcBoxDialogueDrawTextExt` in
+ * `include/helpbox.h`); offsets verified from `ram_trace_newgame_easy` (`str` +0x2C, `unk_30`
+ * +0x30, `texts` +0x34, `current_line` +0x48, `unk_4a`/`4c`/`4e` +0x4A..0x4E, `unk_50`/`51`
+ * +0x50..0x51, `x_offset` +0x52, `unk_54`..`57` +0x54..0x57, `timer` +0x58, `unk_59` +0x59).
  */
 public class BoxDialogueTextState {
-    /** `str`: the message bytes (with [strPos] as the pointer into them). */
+    /** `str` in the decomp: message byte buffer (indexed by [strPos]). */
     public var str: ByteArray = ByteArray(0)
 
-    /** The offset of `str` inside [str]. */
+    /** Byte offset of the current `str` read cursor inside [str]. */
     public var strPos: Int = 0
 
-    /** `unk_30`: the font the text is drawn with. */
+    /** `unk_30` in the decomp: sprite [Font] used to render the dialogue lines. */
     public var font: Font? = null
 
-    /** `texts`: the strips of the lines. */
+    /** `texts` in the decomp: sprite [Text] strips for up to 5 visible lines. */
     public var texts: List<Text> = emptyList()
 
-    /** `current_line`. */
+    /** `current_line` in the decomp: zero-based active strip index (`0..textRows - 1`). */
     public var currentLine: Int = 0
 
-    /** `unk_4a`: the frames left until the next character. */
-    public var unk4a: Int = 0
+    /** `unk_4a` in the decomp: frames remaining until the next character or pause ends. */
+    public var charDelayFrames: Int = 0
 
-    /** `unk_4c`: the frames between characters (the text speed). */
-    public var unk4c: Int = 0
+    /**
+     * `unk_4c` in the decomp: frames between printed characters (`GetTextDisplaySpeed()`, or `0`
+     * for instant print).
+     */
+    public var framesPerChar: Int = 0
 
-    /** `unk_4e`: the characters drawn per step. */
-    public var unk4e: Int = 0
+    /**
+     * `unk_4e` in the decomp: maximum characters drawn per step (`1` when timed, `0x80` when
+     * instant).
+     */
+    public var charsPerStep: Int = 0
 
-    /** `unk_50` and `unk_51`: the box position minus 8. */
-    public var unk50: Int = 0
-    /** `unk_51`. */
-    public var unk51: Int = 0
+    /**
+     * `unk_50` in the decomp: outer top-left X coordinate (`xBox - 8`, truncated to `u8`), stored
+     * by `sub_808B09C` and not read elsewhere.
+     */
+    public var boxOriginX: Int = 0
 
-    /** `x_offset`: the width of the current line up to its first `[A]` or `[X]` plus 2. */
+    /**
+     * `unk_51` in the decomp: outer top-left Y coordinate (`yBox - 8`, truncated to `u8`), stored
+     * by `sub_808B09C` and not read elsewhere.
+     */
+    public var boxOriginY: Int = 0
+
+    /**
+     * `x_offset` in the decomp: pixel width of the current line up to its first `[A]` or `[X]`
+     * plus 2, used to place the blocking wait-for-input prompt sprite.
+     */
     public var xOffset: Int = 0
 
-    /** `unk_54` and `unk_55`: the text columns and rows; `unk_56` and `unk_57`: the next size. */
-    public var unk54: Int = 0
-    /** `unk_55`. */
-    public var unk55: Int = 0
-    /** `unk_56`. */
-    public var unk56: Int = 0
-    /** `unk_57`. */
-    public var unk57: Int = 0
+    /**
+     * `unk_54` in the decomp: text width in 8-pixel tile columns (and temporarily stores the
+     * previous box width in pixels during a 2-frame page resize).
+     */
+    public var textColumns: Int = 0
 
-    /** `timer` (+0x58). */
+    /**
+     * `unk_55` in the decomp: visible text line count (and temporarily stores the previous box
+     * height in pixels during a 2-frame page resize).
+     */
+    public var textRows: Int = 0
+
+    /**
+     * `unk_56` in the decomp: target inner box width in pixels for the next page during a
+     * 2-frame page resize.
+     */
+    public var nextPageWidth: Int = 0
+
+    /**
+     * `unk_57` in the decomp: target inner box height in pixels for the next page during a
+     * 2-frame page resize.
+     */
+    public var nextPageHeight: Int = 0
+
+    /** `timer` (+0x58) in the decomp: frame counter for 16-frame scroll and 2-frame resize. */
     public var timer: Int = 0
 
-    /** `unk_59`: 1 while the red colour is toggled on. */
-    public var unk59: Int = 0
+    /** `unk_59` in the decomp: `1` while `[ToggleRed]` (`0x80 0x21`) is toggled on, else `0`. */
+    public var isRedTextActive: Int = 0
 }
 
 /**
- * Per-proc state of `gProcScr_BoxDialogue`: `struct ProcBoxDialogue` (`x` at `+0x2C`, `y` at
- * `+0x30`, `msg` at `+0x34`, `unk_38` at `+0x38`, `unk_3c` at `+0x3C`, `pad_idx` at `+0x40`,
- * placed by the capture of `ram_trace_newgame_easy` f18230: the pointer `unk_3c` cannot share
- * `+0x3C` with the byte `pad_idx`, and `+0x40` holds `0xFF` there).
+ * Per-proc state of `gProcScr_BoxDialogue` (`struct ProcBoxDialogue` in `include/helpbox.h`:
+ * `x` +0x2C, `y` +0x30, `msg` +0x34, `unk_38` +0x38, `unk_3c` +0x3C, `pad_idx` +0x40, verified by
+ * `ram_trace_newgame_easy` f18230).
  */
 public class BoxDialogueState {
-    /** `x` and `y`: the box position. */
+    /** `x` in the decomp: initial box screen X position in pixels. */
     public var x: Int = 0
-    /** `y`. */
+
+    /** `y` in the decomp: initial box screen Y position in pixels. */
     public var y: Int = 0
 
-    /** `msg`: the message id shown. */
+    /** `msg` in the decomp: message ID shown in the box. */
     public var msg: Int = 0
 
-    /** `unk_38`: set to 1 by the start function. */
-    public var unk38: Int = 0
+    /**
+     * `unk_38` in the decomp: set to `1` by [BoxDialogue.startBoxDialogue] (`sub_808AA04`); when
+     * non-zero, `sub_808B904` prints at the player's text speed rather than instantly (`0x80`
+     * chars/step).
+     */
+    public var useTextSpeed: Int = 0
 
-    /** `pad_idx`: the palette index, `0xFF` for the default. */
-    public var padIdx: Int = 0
+    /** `pad_idx` in the decomp: OBJ palette bank index (`0xFF` for the default bank 5). */
+    public var palIdx: Int = 0
 
-    /** `unk_3c`: the VRAM destination of the box graphics (0: default). */
+    /**
+     * `unk_3c` in the decomp: OBJ VRAM destination address for box graphics (`0` for the default
+     * `0x06013000`).
+     */
     public var vramDst: Int = 0
 }
 
 /**
- * The dialogue box of the tutorial text (`src/helpbox.c`, `PC-11b2`): [startBoxDialogue]
- * (`sub_808AA04`) starts `gProcScr_BoxDialogue` and the box size comes from [getBoxDialogueSize].
+ * The floating dialogue/tutorial box system (`src/helpbox.c`, `PC-11b2`): [startBoxDialogue]
+ * (`sub_808AA04`) starts `gProcScr_BoxDialogue` and [getBoxDialogueSize] measures the inner box
+ * dimensions from the message control codes and talk font glyphs.
  *
- * Stand-in ([Hooks]): the special-prefix substitution (`stringInsertSpecialPrefix`, deferred to
- * `PC-11b2d`); the graphics/palette/sound/wait/face hooks are wired by `Fe8Boot`, and the box
- * frame ([sub808ACFC]), the box size ([drawBoxDialogueText]), [mergeScript] and the teardown
- * ([sub808A9F0]) and the text proc (`ProcScr_BoxDialogueDrawTextExt`) are ported.
+ * Stand-in ([Hooks]): `stringInsertSpecialPrefix` (deferred to `PC-11b2d`); graphics, palette,
+ * sound, wait-for-input, and portrait talk-bit hooks are wired by `Fe8Boot`. The box frame
+ * ([drawBoxDialogueFrame]), sizing ([drawBoxDialogueText]), [mergeScript], teardown
+ * ([closeBoxDialogue]), and text interpreter (`ProcScr_BoxDialogueDrawTextExt`) are ported.
  *
  * @param engine proc scheduler running the box procs
- * @param textSystem text system whose active font measures the characters
- * @param messages the message table read for the box text
+ * @param textSystem text system whose active font measures and renders glyphs
+ * @param messages message table read for the box text
  * @param newKeys `gKeyStatusPtr->newKeys`
  * @param view ROM view holding the `gObject_*` sprite shapes of the box frame
- * @param layers sprite layer lists receiving the frame (layer 2)
+ * @param layers sprite layer lists receiving the box frame (OAM layer 2)
  */
 public class BoxDialogue(
     private val engine: ProcEngine,
@@ -135,66 +178,74 @@ public class BoxDialogue(
     private val view: RomView? = null,
     private val layers: SpriteLayers = SpriteLayers(),
 ) {
-    /** The callees of the box procs that are not ported (no-ops until ported). */
+    /** External engine/hardware callees of the box procs (no-ops until wired by the host). */
     public class Hooks {
-        /** `Decompress(src, dst)` of a box graphic: ROM address, VRAM address. */
+        /** `Decompress(src, dst)` of box tiles: ROM address, OBJ VRAM address. */
         public var decompress: (Int, Int) -> Unit = { _, _ -> }
 
-        /** `ApplyPalette(src, palId)`: ROM address of 16 colours, palette bank. */
+        /**
+         * `ApplyPalette(src, palId)`: ROM address of 16 colors, palette bank (`0x10..0x1F` OBJ).
+         */
         public var applyPalette: (Int, Int) -> Unit = { _, _ -> }
 
         /** `ClearAllTalkFlags()`. */
         public var clearAllTalkFlags: () -> Unit = {}
 
-        /** `PlaySoundEffect(SONG_2E6)`: the box opening sound. */
+        /** `PlaySoundEffect(SONG_2E6)`: yellow tutorial box opening sound. */
         public var playOpenSound: () -> Unit = {}
 
-        /** `StringInsertSpecialPrefixByCtrl()`: substitutes the control-code prefixes. */
+        /** `StringInsertSpecialPrefixByCtrl()`: expands special control-code prefixes. */
         public var stringInsertSpecialPrefix: (message: ByteArray) -> ByteArray = { it.copyOf() }
 
-        /** `PlaySoundEffect(songId)` of the text procs: `SONG_2E5` or `SONG_6E` per character. */
+        /** `PlaySoundEffect(songId)`: `SONG_2E5` (yellow) or `SONG_6E` (help) per character. */
         public var playSound: (songId: Int) -> Unit = {}
 
-        /** `GetTextDisplaySpeed()`. */
+        /** `GetTextDisplaySpeed()`: frames per printed character for the current option. */
         public var textDisplaySpeed: () -> Int = { 0 }
 
-        /** `GetGameClock()`. */
+        /** `GetGameClock()`: frame counter, used to play blip SFX every other frame at speed 1. */
         public var gameClock: () -> Int = { 0 }
 
         /**
          * `StartTalkWaitForInput(proc, x, y)`: starts the blocking press-a-key arrow child of
-         * [proc] at pixel (x, y); see `Talk.startTalkWaitForInput`.
+         * [proc] at pixel `(x, y)`; see `Talk.startTalkWaitForInput`.
          */
         public var startTalkWaitForInput: (proc: Proc, x: Int, y: Int) -> Unit = { _, _, _ -> }
 
-        /** `SetFaceDisplayBitsById(0, GetFaceDisplayBitsById(0) & ~0x10 or | 0x10)`: [set]. */
+        /** `SetFaceDisplayBitsById(0, ...)` toggling `FACE_DISP_TALK_1` (`0x10`) for [set]. */
         public var setFaceTalkBit: (set: Boolean) -> Unit = {}
 
-        /** `PlaySoundEffect(SONG_2E7)`. */
+        /** `PlaySoundEffect(SONG_2E7)`: yellow tutorial box closing sound. */
         public var playCloseSound: () -> Unit = {}
 
-        /** Observer of every [BoxDialogue.sub808ACFC] call: x, y, width, height (tests). */
+        /** Observer of every [drawBoxDialogueFrame] call: x, y, width, height (tests). */
         public var frameDrawn: ((Int, Int, Int, Int) -> Unit)? = null
     }
 
-    /** The not-yet-ported callees. */
+    /** Callbacks wired by `Fe8Boot` or differential tests. */
     public val hooks: Hooks = Hooks()
 
-    /** `gBoxDialogueConf.unk_42`: the dialogue box config bits. */
+    /**
+     * `gBoxDialogueConf.unk_42` in the decomp: 16-bit config flags (see `CONFIG_*` constants;
+     * when `CONFIG_CG_TEXT` is set, the high byte holds the strip count).
+     */
     private var config: Int = 0
 
-    /** `gBoxDialogueConf.font`. */
+    /** `gBoxDialogueConf.font`: sprite text font shared by all lines of the box. */
     public val font: Font = Font()
 
-    /** `gBoxDialogueConf.texts`. */
+    /** `gBoxDialogueConf.texts`: up to 5 sprite text strips (3 for help box, 5 for yellow box). */
     public val texts: List<Text> = List(TEXT_COUNT) { Text() }
 
-    /** `gBoxDialogueConf.unk_40`: tile number of the box font plus its palette. */
-    public var unk40: Int = 0
+    /**
+     * `gBoxDialogueConf.unk_40` in the decomp: base OAM2 attribute (OBJ VRAM tile number in bits
+     * 0..9 and OBJ palette bank in bits 12..15).
+     */
+    public var oam2Base: Int = 0
         private set
 
     /**
-     * Sets the dialogue box config.
+     * Updates the dialogue box config flags (`gBoxDialogueConf.unk_42`, masked to 16 bits).
      *
      * Ported from src/helpbox.c: SetDialogueBoxConfig
      */
@@ -203,20 +254,21 @@ public class BoxDialogue(
     }
 
     /**
-     * Returns the dialogue box config.
+     * Returns the current dialogue box config flags (`gBoxDialogueConf.unk_42`).
      *
      * Ported from src/helpbox.c: GetDialogueBoxConfig
      */
     public fun getDialogueBoxConfig(): Int = config
 
-    /** `ProcScr_TalkBoxIdle`: blocks until ended. */
+    /** `ProcScr_TalkBoxIdle`: companion blocking proc ended when the closing animation finishes. */
     public val talkBoxIdleScript: ProcScript = ProcScript(
         "ProcScr_TalkBoxIdle",
         listOf(block(), end()),
     )
 
     /**
-     * `gProcScr_BoxDialogue`: draws the box, waits for B or START, then plays the close sound.
+     * `gProcScr_BoxDialogue`: initializes box graphics, polls B/START to close, and plays the
+     * close sound on teardown.
      *
      * Ported from src/helpbox.c: gProcScr_BoxDialogue (the script position of every frame from
      * f18230 to the end at f18384 is verified, `BoxDialogueMergeDifferentialTest`; the jump to
@@ -226,15 +278,15 @@ public class BoxDialogue(
         "gProcScr_BoxDialogue",
         listOf(
             sleep(0),
-            call(ProcFunc { sub808A848(it) }),
+            call(ProcFunc { onBoxDialogueStart(it) }),
             label(0),
-            repeat(ProcFunc { sub808A87C(it) }),
+            repeat(ProcFunc { waitForCloseInput(it) }),
             label(1),
             block(),
             label(3),
             sleep(6),
             label(2),
-            call(ProcFunc { sub808A8AC() }),
+            call(ProcFunc { onBoxDialogueClose() }),
             sleep(10),
             end(),
         ),
@@ -242,7 +294,8 @@ public class BoxDialogue(
     )
 
     /**
-     * `ProcScr_BoxDialogueDrawTextExt`: draws the message character by character.
+     * `ProcScr_BoxDialogueDrawTextExt`: interprets and renders the box message character by
+     * character, handling pauses, page breaks, scrolling, and page resizes.
      *
      * Ported from src/helpbox.c: ProcScr_BoxDialogueDrawTextExt (the script position of every
      * frame f18238..f18385 is verified, `BoxDialogueMergeDifferentialTest`: the labels 0, 4 and
@@ -252,47 +305,48 @@ public class BoxDialogue(
         "ProcScr_BoxDialogueDrawTextExt",
         listOf(
             sleep(0),
-            call(ProcFunc { sub808B09C(it) }),
+            call(ProcFunc { initTextInterpreter(it) }),
             label(0),
             repeat(ProcFunc { boxDialogueInterpreterMain(it) }),
             goto(2),
             label(1),
-            repeat(ProcFunc { sub808B788(it) }),
+            repeat(ProcFunc { resumeAfterTalkLock(it) }),
             label(4),
-            repeat(ProcFunc { sub808B7B8(it) }),
+            repeat(ProcFunc { scrollBoxTextStep(it) }),
             goto(0),
             label(5),
-            repeat(ProcFunc { sub808B7B8(it) }),
-            call(ProcFunc { sub808B804(it) }),
+            repeat(ProcFunc { scrollBoxTextStep(it) }),
+            call(ProcFunc { advanceScrollLine(it) }),
             goto(0),
             label(6),
-            repeat(ProcFunc { sub808B870(it) }),
+            repeat(ProcFunc { interpolatePageResize(it) }),
             goto(0),
             label(2),
-            call(ProcFunc { sub808B844(it) }),
+            call(ProcFunc { onTextInterpreterDone(it) }),
             end(),
         ),
         newState = { BoxDialogueTextState() },
     )
 
     /**
-     * `gUnknown_08A01800`: waits six frames, then starts the text proc ([sub808B928]).
+     * `gUnknown_08A01800` in the decomp: waits 6 frames while the box opens, then starts the text
+     * proc via [startTextProc] (`sub_808B928`).
      *
      * Ported from src/helpbox.c: gUnknown_08A01800
      */
-    public val unknown08A01800Script: ProcScript = ProcScript(
+    public val textDelayScript: ProcScript = ProcScript(
         "gUnknown_08A01800",
         listOf(
             sleep(6),
-            call(ProcFunc { sub808B928(it) }),
+            call(ProcFunc { startTextProc(it) }),
             end(),
         ),
-        newState = { BoxDialogue8A01800State() },
+        newState = { BoxDialogueTextDelayState() },
     )
 
     /**
-     * `ProcScr_MergeBoxDialogue`: grows the box frame until [sub808A9F0] breaks it, then shrinks
-     * it again and ends the idle proc.
+     * `ProcScr_MergeBoxDialogue`: grows the box frame until [closeBoxDialogue] (`sub_808A9F0`)
+     * breaks it, then shrinks it again and ends `ProcScr_TalkBoxIdle`.
      *
      * Ported from src/helpbox.c: ProcScr_MergeBoxDialogue (verified by the script position of
      * every frame f18231..f18378)
@@ -309,138 +363,162 @@ public class BoxDialogue(
     )
 
     /**
-     * Draws the frame of the box interpolated by [method] at the proc's timer.
+     * Computes the box frame's interpolated width and height using [method] at the proc's current
+     * timer, updates `xBox`/`yBox`, and draws the frame sprites (`sub_808A8E4` in the decomp).
      *
      * Ported from src/helpbox.c: sub_808A8E4
      */
-    public fun sub808A8E4(proc: Proc, method: Int) {
-        val s = proc.state as HelpBoxState
-        val x = s.xBoxFinal
-        val y = s.yBoxFinal
-        val w = Interpolate.interpolate(method, s.wBoxInit, s.wBoxFinal, s.timer, s.timerMax)
-        val h = Interpolate.interpolate(method, s.hBoxInit, s.hBoxFinal, s.timer, s.timerMax)
-        s.xBox = x
-        s.yBox = y
-        sub808ACFC(x, y, w, h)
+    public fun drawInterpolatedBoxFrame(proc: Proc, method: Int) {
+        val state = proc.state as HelpBoxState
+        val boxX = state.xBoxFinal
+        val boxY = state.yBoxFinal
+        val width = Interpolate.interpolate(
+            method,
+            state.wBoxInit,
+            state.wBoxFinal,
+            state.timer,
+            state.timerMax,
+        )
+        val height = Interpolate.interpolate(
+            method,
+            state.hBoxInit,
+            state.hBoxFinal,
+            state.timer,
+            state.timerMax,
+        )
+        state.xBox = boxX
+        state.yBox = boxY
+        drawBoxDialogueFrame(boxX, boxY, width, height)
     }
 
     /**
-     * Opening step of the merge proc: draws the frame and advances the timer up to its maximum.
+     * Opening step of `ProcScr_MergeBoxDialogue`: draws the growing box with reverse-cubic
+     * easing (`INTERPOLATE_RCUBIC`) and advances `timer` up to `timerMax`.
      *
      * Ported from src/helpbox.c: MergeBoxDialogue1
      */
     public fun mergeBoxDialogue1(proc: Proc) {
-        val s = proc.state as HelpBoxState
-        sub808A8E4(proc, Interpolate.RCUBIC)
-        if (s.timer < s.timerMax) s.timer++
+        val state = proc.state as HelpBoxState
+        drawInterpolatedBoxFrame(proc, Interpolate.RCUBIC)
+        if (state.timer < state.timerMax) state.timer++
     }
 
     /**
-     * Starts the closing step: the box shrinks from the base size over a third of the time.
+     * Transition step when closing `ProcScr_MergeBoxDialogue`: resets initial dimensions to 32x16
+     * and sets the closing duration to one-third of `timerMax`.
      *
      * Ported from src/helpbox.c: MergeBoxDialogue2
      */
     public fun mergeBoxDialogue2(proc: Proc) {
-        val s = proc.state as HelpBoxState
-        s.resetHelpBoxInitSize()
-        s.timerMax /= 3
-        s.timer = s.timerMax
+        val state = proc.state as HelpBoxState
+        state.resetHelpBoxInitSize()
+        state.timerMax /= 3
+        state.timer = state.timerMax
     }
 
     /**
-     * Closing step of the merge proc: draws the shrinking frame; when the timer runs out, ends
-     * the proc's step and the idle proc.
+     * Closing step of `ProcScr_MergeBoxDialogue`: draws the shrinking box linearly; once `timer`
+     * drops below 0, breaks the merge proc and ends `ProcScr_TalkBoxIdle`.
      *
      * Ported from src/helpbox.c: MergeBoxDialogue3
      */
     public fun mergeBoxDialogue3(proc: Proc) {
-        val s = proc.state as HelpBoxState
-        sub808A8E4(proc, Interpolate.LINEAR)
-        s.timer--
-        if (s.timer < 0) {
+        val state = proc.state as HelpBoxState
+        drawInterpolatedBoxFrame(proc, Interpolate.LINEAR)
+        state.timer--
+        if (state.timer < 0) {
             engine.breakProc(proc)
             engine.endEach(talkBoxIdleScript)
         }
     }
 
     /**
-     * Clears the box text strips, ends the text procs and starts closing the merge procs.
+     * Clears the box text strips, ends the text procs, and breaks `ProcScr_MergeBoxDialogue` into
+     * its closing animation (`sub_808A9F0` in the decomp).
      *
      * Ported from src/helpbox.c: sub_808A9F0
      */
-    public fun sub808A9F0() {
-        sub808BAA4()
+    public fun closeBoxDialogue() {
+        clearBoxTextAndStopProcs()
         engine.breakEach(mergeScript)
     }
 
     /**
-     * Clears the box text strips (config bit 0: [getDialogueBoxConfig] ushr 8 of them, else the
-     * three or five of the yellow box) and ends the text procs.
+     * Clears the box text strips (in `CONFIG_CG_TEXT` mode, `config ushr 8` strips with fill 0;
+     * otherwise 3 help strips or 5 yellow strips with color-4 fill) and ends the text procs
+     * (`sub_808BAA4` in the decomp).
      *
      * Partially ported from src/helpbox.c: sub_808BAA4 (verified for config 0x110 through the
      * strips 0, 1 and 4 of the `f18550` VRAM dump; the strips 2 and 3 are overwritten there, and
      * the config bit 0 arm is not run)
      */
-    public fun sub808BAA4() {
+    public fun clearBoxTextAndStopProcs() {
         textSystem.setTextFont(font)
-        if (getDialogueBoxConfig() and 1 == 0) {
-            for (i in 0..2) textSystem.spriteTextDrawBackground(texts[i])
-            if (getDialogueBoxConfig() and 0x10 != 0 && getDialogueBoxConfig() and 0x20 == 0) {
+        if (getDialogueBoxConfig() and CONFIG_CG_TEXT == 0) {
+            for (i in 0 until STANDARD_STRIP_COUNT) {
+                textSystem.spriteTextDrawBackground(texts[i])
+            }
+            if (hasFiveTextStrips()) {
                 textSystem.spriteTextDrawBackground(texts[3])
                 textSystem.spriteTextDrawBackground(texts[4])
             }
         } else {
-            for (i in 0 until (getDialogueBoxConfig() ushr 8 and 0xFF)) {
+            val stripCount = getDialogueBoxConfig() ushr 8 and 0xFF
+            for (i in 0 until stripCount) {
                 textSystem.spriteTextDrawBackgroundExt(texts[i], 0)
             }
         }
         engine.endEach(drawTextExtScript)
-        engine.endEach(unknown08A01800Script)
+        engine.endEach(textDelayScript)
         textSystem.setTextFont(null)
     }
 
     /**
-     * Ends every box dialogue proc.
+     * Immediately ends every active box-dialogue proc (`sub_808BB74` in the decomp), called by
+     * `EventEngine_OnEnd` and event teardown opcodes.
      *
      * Transcribed from src/helpbox.c: sub_808BB74 (not verified: the capture window ends the
      * box through `sub_808A8AC`, never through this function)
      */
-    public fun sub808BB74() {
+    public fun endAllBoxDialogues() {
         engine.endEach(script)
         engine.endEach(talkBoxIdleScript)
         engine.endEach(mergeScript)
         engine.endEach(drawTextExtScript)
-        engine.endEach(unknown08A01800Script)
+        engine.endEach(textDelayScript)
     }
 
     /**
-     * Initialises the box graphics and draws the text.
+     * Start callback of `gProcScr_BoxDialogue`: loads box graphics/palette and kicks off text
+     * layout and opening animation (`sub_808A848` in the decomp).
      *
      * Partially ported from src/helpbox.c: sub_808A848 (the `pad_idx != 0xFF` arm is not exercised)
      */
-    public fun sub808A848(proc: Proc) {
-        val s = proc.state as BoxDialogueState
-        if (s.padIdx == 0xFF) {
+    public fun onBoxDialogueStart(proc: Proc) {
+        val state = proc.state as BoxDialogueState
+        if (state.palIdx == DEFAULT_PAL_SENTINEL) {
             initBoxDialogue(0, -1)
         } else {
-            initBoxDialogue(s.vramDst, s.padIdx)
+            initBoxDialogue(state.vramDst, state.palIdx)
         }
-        drawBoxDialogueText(s.x, s.y, s.msg)
+        drawBoxDialogueText(state.x, state.y, state.msg)
     }
 
     /**
-     * Loads the box graphics at [vramDst] (0: the default `0x06013000`) and palette [padIdx]
-     * (negative: 5), claims the sprite text strips and sets `gBoxDialogueConf.unk_40`.
+     * Decompresses the help or yellow box frame graphics at [vramDst] (`0` selects default
+     * `0x06013000`), applies the palette at [palIdx] (negative selects bank 5), allocates sprite
+     * text strips, computes [oam2Base], and plays `SONG_2E6` for yellow tutorial boxes.
      *
      * Partially ported from src/helpbox.c: InitBoxDialogue (the config 0x110 / 0x10 yellow box
      * path is verified: font, strips, `unk_40`, yellow box graphics destinations and palette; the
      * help box graphics, the open sound, config bits 0x20 and 1 (the `Pal_Text` arm) are not)
      */
-    public fun initBoxDialogue(vramDst: Int, padIdx: Int) {
+    public fun initBoxDialogue(vramDst: Int, palIdx: Int) {
         val dst = if (vramDst == 0) DEFAULT_VRAM else vramDst
-        val pad = (if (padIdx < 0) 5 else padIdx).and(0xF) + 0x10
-        val yellow = getDialogueBoxConfig() and 0x10 != 0
-        if (yellow) {
+        // OBJ palettes sit at banks 0x10..0x1F in ApplyPalette; negative selects bank 5.
+        val objPalBank = (if (palIdx < 0) DEFAULT_PAL_BANK else palIdx).and(0xF) + OBJ_PAL_OFFSET
+        val isYellow = getDialogueBoxConfig() and CONFIG_YELLOW_BOX != 0
+        if (isYellow) {
             hooks.decompress(G_GFX_YELLOW_TEXT_BOX, dst + 0x360)
             hooks.decompress(G_GFX_YELLOW_TEXT_BOX2, dst + 0x760)
             hooks.decompress(G_GFX_YELLOW_TEXT_BOX3, dst + 0xB60)
@@ -454,55 +532,64 @@ public class BoxDialogue(
             hooks.decompress(G_GFX_HELP_TEXT_BOX5, dst + 0x1360)
         }
         hooks.clearAllTalkFlags()
-        if (getDialogueBoxConfig() and 1 == 0) {
-            textSystem.initSpriteTextFont(font, dst, pad)
-            for (i in 0..2) textSystem.initSpriteText(texts[i])
-            if (yellow && getDialogueBoxConfig() and 0x20 == 0) {
+        if (getDialogueBoxConfig() and CONFIG_CG_TEXT == 0) {
+            textSystem.initSpriteTextFont(font, dst, objPalBank)
+            for (i in 0 until STANDARD_STRIP_COUNT) textSystem.initSpriteText(texts[i])
+            if (hasFiveTextStrips()) {
                 textSystem.initSpriteText(texts[3])
                 textSystem.initSpriteText(texts[4])
             }
             textSystem.setTextFont(null)
-            hooks.applyPalette(if (yellow) G_PAL_YELLOW_TEXT_BOX else G_PAL_HELP_TEXT_BOX, pad)
+            hooks.applyPalette(
+                if (isYellow) G_PAL_YELLOW_TEXT_BOX else G_PAL_HELP_TEXT_BOX,
+                objPalBank,
+            )
         } else {
-            textSystem.initSpriteTextFont(font, dst, pad)
-            for (i in 0 until (getDialogueBoxConfig() ushr 8 and 0xFF)) {
+            textSystem.initSpriteTextFont(font, dst, objPalBank)
+            val stripCount = getDialogueBoxConfig() ushr 8 and 0xFF
+            for (i in 0 until stripCount) {
                 textSystem.initSpriteText(texts[i])
             }
             textSystem.setTextFont(null)
-            hooks.applyPalette(PAL_TEXT, pad)
+            hooks.applyPalette(PAL_TEXT, objPalBank)
         }
-        unk40 = (((dst shl 17) ushr 22) + (pad and 0xF) * 0x1000) and 0xFFFF
-        if (yellow) hooks.playOpenSound()
+        // `(dst shl 17) ushr 22` extracts the 10-bit OBJ tile index (relative to 0x06010000);
+        // `(objPalBank and 0xF) * 0x1000` sets OAM2 bits 12..15.
+        oam2Base = (((dst shl 17) ushr 22) + (objPalBank and 0xF) * 0x1000) and 0xFFFF
+        if (isYellow) hooks.playOpenSound()
     }
 
     /**
-     * Jumps to label 2 when B or START is pressed, unless the config has bit 1 or 7 set.
+     * Repeat callback of `gProcScr_BoxDialogue`: jumps to label 2 to close the box when B or
+     * START is pressed, unless [CONFIG_KEEP_OPEN] (`0x02`) or [CONFIG_LOCK_CLOSE_INPUT] (`0x80`)
+     * is set (`sub_808A87C` in the decomp).
      *
      * Partially ported from src/helpbox.c: sub_808A87C (the not-pressed wait is verified; the
      * config 0x82 early return and the B/START arm are not exercised: no press in the window)
      */
-    public fun sub808A87C(proc: Proc) {
-        if (getDialogueBoxConfig() and 0x82 != 0) return
+    public fun waitForCloseInput(proc: Proc) {
+        if (getDialogueBoxConfig() and (CONFIG_KEEP_OPEN or CONFIG_LOCK_CLOSE_INPUT) != 0) return
         if (newKeys() and (KEY_B or KEY_START) != 0) engine.goto(proc, 2)
     }
 
     /**
-     * Plays the close sound if the config has bit 4 set, selects the system glyphs and runs
-     * `sub_808A9F0`.
+     * Label 2 close handler of `gProcScr_BoxDialogue`: plays the yellow box close SFX if
+     * [CONFIG_YELLOW_BOX] (`0x10`) is set, restores `TEXT_GLYPHS_SYSTEM`, and begins shrinking the
+     * frame (`sub_808A8AC` in the decomp).
      *
      * Ported from src/helpbox.c: sub_808A8AC (verified at f18373 of `ram_trace_newgame_easy`: the
      * close sound once for config 0x110 and `sub_808A9F0` running; the glyph set is not compared)
      */
-    public fun sub808A8AC() {
-        if (getDialogueBoxConfig() and 0x10 != 0) hooks.playCloseSound()
+    public fun onBoxDialogueClose() {
+        if (getDialogueBoxConfig() and CONFIG_YELLOW_BOX != 0) hooks.playCloseSound()
         textSystem.setTextFontGlyphs(TextSystem.GLYPHS_SYSTEM)
-        sub808A9F0()
+        closeBoxDialogue()
     }
 
     /**
-     * Ends every box dialogue, clears the config and starts the box proc at ([x], [y]) for message
-     * [msgId], with its `ProcScr_TalkBoxIdle` companion; with [parent] the box blocks it,
-     * otherwise it starts in tree 3.
+     * Ends any existing `gProcScr_BoxDialogue`, resets the box config to `0`, starts
+     * `gProcScr_BoxDialogue` (blocking [parent] if non-null, else on `PROC_TREE_3`) at
+     * `([x], [y])` for [msgId], and starts `ProcScr_TalkBoxIdle` (`sub_808AA04` in the decomp).
      *
      * Ported from src/helpbox.c: sub_808AA04
      */
@@ -514,12 +601,12 @@ public class BoxDialogue(
         } else {
             engine.startBlocking(script, parent)!!
         }
-        val s = proc.state as BoxDialogueState
-        s.x = x
-        s.y = y
-        s.msg = msgId
-        s.padIdx = 0xFF
-        s.unk38 = 1
+        val state = proc.state as BoxDialogueState
+        state.x = x
+        state.y = y
+        state.msg = msgId
+        state.palIdx = DEFAULT_PAL_SENTINEL
+        state.useTextSpeed = 1
         engine.start(talkBoxIdleScript, 0)
         return proc
     }
@@ -532,8 +619,9 @@ public class BoxDialogue(
     private val gObject8x8 by lazy { rom.objN(HelpBox.G_OBJECT_8X8) }
 
     /**
-     * Starts the merge proc for message [msg] at ([x], [y]): sizes the box from the message,
-     * places its final position and starts the text proc.
+     * Starts `ProcScr_MergeBoxDialogue` for message [msg] at `([x], [y])`: measures the message
+     * under talk glyphs, sets final dimensions and clamped/centered position, clears old text,
+     * and schedules text drawing 6 frames later.
      *
      * Partially ported from src/helpbox.c: DrawBoxDialogueText (verified for config 0x110 by the
      * merge proc fields of `BoxDialogueMergeDifferentialTest`; the config bit 0 arm and the
@@ -542,156 +630,208 @@ public class BoxDialogue(
     public fun drawBoxDialogueText(x: Int, y: Int, msg: Int) {
         engine.endEach(mergeScript)
         val proc = engine.start(mergeScript, TREE)
-        val s = proc.state as HelpBoxState
-        s.xBoxInit = x
-        s.yBoxInit = y
-        s.resetHelpBoxInitSize()
-        s.info = null
-        s.timer = 0
-        s.timerMax = if (getDialogueBoxConfig() and 1 != 0) 0 else 12
-        s.item = 0
-        s.msgId = msg
+        val state = proc.state as HelpBoxState
+        state.xBoxInit = x
+        state.yBoxInit = y
+        state.resetHelpBoxInitSize()
+        state.info = null
+        state.timer = 0
+        state.timerMax = if (getDialogueBoxConfig() and CONFIG_CG_TEXT != 0) 0 else OPEN_ANIM_FRAMES
+        state.item = 0
+        state.msgId = msg
         textSystem.setTextFontGlyphs(TextSystem.GLYPHS_TALK)
         val str = hooks.stringInsertSpecialPrefix(messages.getStringFromIndex(msg))
         val (wInner, hInner) = getBoxDialogueSize(str, 0)
         textSystem.setTextFontGlyphs(TextSystem.GLYPHS_SYSTEM)
-        setBoxDialogueSize(s, wInner, hInner)
-        var px = x
-        var py = y
-        if (getDialogueBoxConfig() and 0x100 != 0) {
-            px += (0xD8 - s.wBoxFinal) / 2
-            py += (0x90 - s.hBoxFinal) / 2
+        setBoxDialogueSize(state, wInner, hInner)
+        var boxX = x
+        var boxY = y
+        if (getDialogueBoxConfig() and CONFIG_CENTER_BOX != 0) {
+            boxX += (CENTER_BOUNDS_WIDTH - state.wBoxFinal) / 2
+            boxY += (CENTER_BOUNDS_HEIGHT - state.hBoxFinal) / 2
         }
-        sub808A7B0(s, px, py)
-        sub808BAA4()
-        sub808BA60(s.msgId, wInner, hInner)
+        placeBoxDialogue(state, boxX, boxY)
+        clearBoxTextAndStopProcs()
+        scheduleBoxDialogueText(state.msgId, wInner, hInner)
     }
 
     /**
-     * Sets the final box size: [w] rounded down to a multiple of 8 and [h].
+     * Sets the merge proc's final inner box size: [width] rounded down to an 8-pixel multiple
+     * (`& 0xF8`) and [height].
      *
      * Ported from src/helpbox.c: SetBoxDialogueSize (verified through the box size of the merge
      * proc)
      */
-    public fun setBoxDialogueSize(s: HelpBoxState, w: Int, h: Int) {
-        s.wBoxFinal = w and 0xF8
-        s.hBoxFinal = h
+    public fun setBoxDialogueSize(state: HelpBoxState, width: Int, height: Int) {
+        state.wBoxFinal = width and 0xF8
+        state.hBoxFinal = height
     }
 
     /**
-     * Sets the final box position from ([x], [y]), keeping the box on the screen unless the config
-     * has bit 6 set.
+     * Sets the final box position from `([x], [y])`, clamping to the 240x160 GBA screen unless
+     * [CONFIG_NO_SCREEN_CLAMP] (`0x40`) is set, and adding the 8px border offset in bordered mode
+     * (`sub_808A7B0` in the decomp).
      *
      * Partially ported from src/helpbox.c: sub_808A7B0 (verified for config 0x110, the width
      * clamp and the config bit 0 and 6 arms are not exercised)
      */
-    public fun sub808A7B0(s: HelpBoxState, x: Int, y: Int) {
-        val ySpan = s.hBoxFinal + 0x10
-        if (s.wBoxFinal >= 0xC0) s.wBoxFinal = 0xC0
-        val xSpan = s.wBoxFinal + 0x10
-        if (getDialogueBoxConfig() and 1 == 0) {
-            s.xBoxFinal = x
-            s.yBoxFinal = y + 8
-            if (getDialogueBoxConfig() and 0x40 == 0) {
-                if (s.xBoxFinal + xSpan > 0xF0) s.xBoxFinal = 0xF0 - xSpan
-                if (s.yBoxFinal + ySpan > 0xA0) s.yBoxFinal = 0xA0 - 8 - ySpan
+    public fun placeBoxDialogue(state: HelpBoxState, x: Int, y: Int) {
+        val ySpan = state.hBoxFinal + 0x10
+        if (state.wBoxFinal >= MAX_BOX_WIDTH) state.wBoxFinal = MAX_BOX_WIDTH
+        val xSpan = state.wBoxFinal + 0x10
+        if (getDialogueBoxConfig() and CONFIG_CG_TEXT == 0) {
+            state.xBoxFinal = x
+            state.yBoxFinal = y + 8
+            if (getDialogueBoxConfig() and CONFIG_NO_SCREEN_CLAMP == 0) {
+                if (state.xBoxFinal + xSpan > DISPLAY_WIDTH) {
+                    state.xBoxFinal = DISPLAY_WIDTH - xSpan
+                }
+                if (state.yBoxFinal + ySpan > DISPLAY_HEIGHT) {
+                    state.yBoxFinal = DISPLAY_HEIGHT - 8 - ySpan
+                }
             }
-            s.xBoxFinal += 8
+            state.xBoxFinal += 8
             return
         }
-        s.xBoxFinal = x
-        s.yBoxFinal = y
+        state.xBoxFinal = x
+        state.yBoxFinal = y
     }
 
     /**
-     * Starts the proc that begins the text six frames later, with the text size in [x] and [y]
-     * (pixels) of message [msgId].
+     * Starts `gUnknown_08A01800` ([textDelayScript]) to launch text printing 6 frames later,
+     * storing [msgId], tile columns (`widthPx / 8`), and line count (`heightPx / 16` clamped to
+     * `0..5`) (`sub_808BA60` in the decomp).
      *
      * Partially ported from src/helpbox.c: sub_808BA60 (verified for a size of two lines; the
      * clamps to 0 and 5 lines are not exercised)
      */
-    public fun sub808BA60(msgId: Int, x: Int, y: Int) {
-        val proc = engine.start(unknown08A01800Script, TREE)
-        val s = proc.state as BoxDialogue8A01800State
-        s.msgId = msgId
-        s.unk2c = x / 8
-        s.unk30 = (y / 16).coerceIn(0, 5)
+    public fun scheduleBoxDialogueText(msgId: Int, widthPx: Int, heightPx: Int) {
+        val proc = engine.start(textDelayScript, TREE)
+        val state = proc.state as BoxDialogueTextDelayState
+        state.msgId = msgId
+        state.textColumns = widthPx / 8
+        state.textRows = (heightPx / 16).coerceIn(0, MAX_TEXT_ROWS)
     }
 
     /**
-     * Puts the box frame of size [width] x [height] at ([x], [y]) on sprite layer 2: the filled
-     * middle, the top and bottom edges, the sides and the corners.
+     * Emits OAM sprites on layer 2 for the box frame of inner size [width] x [height] at
+     * `([x], [y])`: the tiled interior, top/bottom edges, left/right sides, and four 8x8 corners
+     * (or only 32x16 interior tiles when [CONFIG_CG_TEXT] is set) (`sub_808ACFC` in the decomp).
      *
      * Partially ported from src/helpbox.c: sub_808ACFC (verified for config 0x110 by the layer 2
      * sprites of every 10th frame from f18240 to f18370; the config bit 0 arm and the
      * not-yellow side sprites are not exercised)
      */
-    public fun sub808ACFC(x: Int, y: Int, width: Int, height: Int) {
+    public fun drawBoxDialogueFrame(x: Int, y: Int, width: Int, height: Int) {
         hooks.frameDrawn?.invoke(x, y, width, height)
-        val sp14 = height shr 5
-        val w = width.coerceIn(0x20, 0xC0)
-        val h = height.coerceIn(0x10, 0x50)
-        val base = unk40
-        fun rowY(j: Int): Int = minOf(0x10 * (j + 1), h) - 0x10
-        if (getDialogueBoxConfig() and 1 == 0) {
-            val spriteHeight = (h + 0xF) / 0x10
-            val spriteWidth = (w + 7) / 8 + 1
-            var i = 0
-            while (i < spriteWidth - 4) {
-                for (j in spriteHeight downTo 0) {
-                    layers.put(L, x + 8 * i, y + rowY(j), gObject32x16, base + i + j * 0x40)
+        // Row index where the yellow box uses the special right-border tile 0x7E.
+        val yellowRightMarkerRow = height shr 5
+        val clampedWidth = width.coerceIn(MIN_BOX_WIDTH, MAX_BOX_WIDTH)
+        val clampedHeight = height.coerceIn(MIN_BOX_HEIGHT, MAX_BOX_HEIGHT)
+        val base = oam2Base
+        fun rowY(row: Int): Int = minOf(0x10 * (row + 1), clampedHeight) - 0x10
+        if (getDialogueBoxConfig() and CONFIG_CG_TEXT == 0) {
+            val spriteHeight = (clampedHeight + 0xF) / 0x10
+            val spriteWidth = (clampedWidth + 7) / 8 + 1
+            var col = 0
+            while (col < spriteWidth - 4) {
+                for (row in spriteHeight downTo 0) {
+                    val oam2 = base + col + row * TILE_ROW_STRIDE
+                    layers.put(BOX_SPRITE_LAYER, x + 8 * col, y + rowY(row), gObject32x16, oam2)
                 }
-                i += 4
+                col += 4
             }
-            while (i < spriteWidth) {
-                for (j in spriteHeight downTo 0) {
-                    val obj = if (i < spriteWidth - 2) gObject16x16 else gObject8x16
-                    layers.put(L, x + 8 * i, y + rowY(j), obj, base + i + j * 0x40)
+            while (col < spriteWidth) {
+                for (row in spriteHeight downTo 0) {
+                    val obj = if (col < spriteWidth - 2) gObject16x16 else gObject8x16
+                    val oam2 = base + col + row * TILE_ROW_STRIDE
+                    layers.put(BOX_SPRITE_LAYER, x + 8 * col, y + rowY(row), obj, oam2)
                 }
-                if (i < spriteWidth - 2) i += 1
-                i += 1
+                if (col < spriteWidth - 2) col += 1
+                col += 1
             }
-            i = 0
-            while (i < spriteWidth) {
-                val l = 8 * i
-                if (i < spriteWidth - 2) {
-                    val top = base + 0x1B + (if ((i + 6) % 10 == 0) 2 else 0)
-                    val bottom = base + 0x3B + (if ((i + 6) % 8 == 0) 2 else 0)
-                    layers.put(L, x + l, y - 8, gObject16x8, top)
-                    layers.put(L, x + l, y + h, gObject16x8, bottom)
-                    i += 1
+            col = 0
+            while (col < spriteWidth) {
+                val xOffset = 8 * col
+                if (col < spriteWidth - 2) {
+                    // Periodic border detail tiles at columns `(col + 6) % 10 == 0` / `% 8 == 0`.
+                    val top = base + TILE_TOP_EDGE + (if ((col + 6) % 10 == 0) 2 else 0)
+                    val bottom = base + TILE_BOTTOM_EDGE + (if ((col + 6) % 8 == 0) 2 else 0)
+                    layers.put(BOX_SPRITE_LAYER, x + xOffset, y - 8, gObject16x8, top)
+                    layers.put(
+                        BOX_SPRITE_LAYER,
+                        x + xOffset,
+                        y + clampedHeight,
+                        gObject16x8,
+                        bottom,
+                    )
+                    col += 1
                 } else {
-                    layers.put(L, x + l, y - 8, gObject8x8, base + 0x1B)
-                    layers.put(L, x + l, y + h, gObject8x8, base + 0x3B)
+                    layers.put(
+                        BOX_SPRITE_LAYER,
+                        x + xOffset,
+                        y - 8,
+                        gObject8x8,
+                        base + TILE_TOP_EDGE,
+                    )
+                    layers.put(
+                        BOX_SPRITE_LAYER,
+                        x + xOffset,
+                        y + clampedHeight,
+                        gObject8x8,
+                        base + TILE_BOTTOM_EDGE,
+                    )
                 }
-                i += 1
+                col += 1
             }
-            val yellow = getDialogueBoxConfig() and 0x10 != 0
-            for (j in spriteHeight downTo 0) {
-                val k = rowY(j)
-                val left = if (yellow) base + (if (j and 1 != 0) 0x7F else 0x5F) else base + 0x5F
-                val right = if (yellow) base + (if (j == sp14) 0x7E else 0x1F) else base + 0x1F
-                layers.put(L, x - 8, y + k, gObject8x16, left)
-                layers.put(L, x + 8 * i, y + k, gObject8x16, right)
+            val rightEdgeX = x + 8 * col
+            val isYellow = getDialogueBoxConfig() and CONFIG_YELLOW_BOX != 0
+            for (row in spriteHeight downTo 0) {
+                val yOffset = rowY(row)
+                val leftTile = if (isYellow && row and 1 != 0) {
+                    TILE_YELLOW_LEFT_ALT
+                } else {
+                    TILE_LEFT_EDGE
+                }
+                val rightTile = if (isYellow && row == yellowRightMarkerRow) {
+                    TILE_YELLOW_RIGHT_ALT
+                } else {
+                    TILE_RIGHT_EDGE
+                }
+                layers.put(BOX_SPRITE_LAYER, x - 8, y + yOffset, gObject8x16, base + leftTile)
+                layers.put(BOX_SPRITE_LAYER, rightEdgeX, y + yOffset, gObject8x16, base + rightTile)
             }
-            layers.put(L, x - 8, y - 8, gObject8x8, base + 0x5B)
-            layers.put(L, x + 8 * i, y - 8, gObject8x8, base + 0x5C)
-            layers.put(L, x - 8, y + h, gObject8x8, base + 0x5D)
-            layers.put(L, x + 8 * i, y + h, gObject8x8, base + 0x5E)
+            layers.put(BOX_SPRITE_LAYER, x - 8, y - 8, gObject8x8, base + TILE_CORNER_TL)
+            layers.put(BOX_SPRITE_LAYER, rightEdgeX, y - 8, gObject8x8, base + TILE_CORNER_TR)
+            layers.put(
+                BOX_SPRITE_LAYER,
+                x - 8,
+                y + clampedHeight,
+                gObject8x8,
+                base + TILE_CORNER_BL,
+            )
+            layers.put(
+                BOX_SPRITE_LAYER,
+                rightEdgeX,
+                y + clampedHeight,
+                gObject8x8,
+                base + TILE_CORNER_BR,
+            )
         } else {
-            val spriteWidth = (w + 0x1F) / 0x20
+            val spriteWidth = (clampedWidth + 0x1F) / 0x20
             val spriteHeight = getDialogueBoxConfig() / 0x100 - 1
-            for (i in spriteWidth - 1 downTo 0) {
-                for (j in spriteHeight downTo 0) {
-                    layers.put(L, x + 0x20 * i, y + 0x10 * j, gObject32x16, base + 4 * i + j * 0x40)
+            for (col in spriteWidth - 1 downTo 0) {
+                for (row in spriteHeight downTo 0) {
+                    val oam2 = base + 4 * col + row * TILE_ROW_STRIDE
+                    layers.put(BOX_SPRITE_LAYER, x + 0x20 * col, y + 0x10 * row, gObject32x16, oam2)
                 }
             }
         }
     }
 
     /**
-     * Measures message [msg]: returns the (width, height) of its text box by scanning the control
-     * codes and the glyph widths of the active font.
+     * Measures message [msg]: returns the `(width, height)` in pixels of its text box by scanning
+     * control codes and glyph widths under the active font.
      *
      * Partially ported from src/helpbox.c: GetBoxDialogueSize (the box size of the tutorial
      * message is verified through `DrawBoxDialogueText`: glyph widths, [NL], the `0x80` skip and
@@ -700,129 +840,139 @@ public class BoxDialogue(
     public fun getBoxDialogueSize(msg: Int): Pair<Int, Int> =
         getBoxDialogueSize(messages.getStringFromIndex(msg), 0)
 
-    /** [getBoxDialogueSize] over the string at [start] of [str]. */
+    /** Measures the box `(width, height)` in pixels of [str] starting at byte offset [start]. */
     public fun getBoxDialogueSize(str: ByteArray, start: Int): Pair<Int, Int> {
         val charWidth = IntArray(1)
-        var w = 0
-        var h = 16
-        var wOut = 0
-        var hOut = 0
+        var lineWidth = 0
+        var pageHeight = 16
+        var maxWidth = 0
+        var maxHeight = 0
         var i = start
         loop@ while (true) {
             when (str[i].toInt() and 0xFF) {
-                0x12, 0x13, 0x14, 0x00 -> {
-                    if (wOut < w) wOut = w
-                    if (hOut < h) hOut = h
+                CHFE_L_NORMAL_PRINT, CHFE_L_FAST_PRINT, CHFE_L_CLOSE_SPEECH_FAST, CHFE_L_X -> {
+                    if (maxWidth < lineWidth) maxWidth = lineWidth
+                    if (maxHeight < pageHeight) maxHeight = pageHeight
                     break@loop
                 }
-                0x80 -> i += 2
-                0x01 -> {
-                    h += 16
-                    if (wOut < w) wOut = w
-                    w = 0
+                EXT_CTRL_PREFIX -> i += 2
+                CHFE_L_NL -> {
+                    pageHeight += 16
+                    if (maxWidth < lineWidth) maxWidth = lineWidth
+                    lineWidth = 0
                     i++
                 }
-                0x18, 0x19 -> {
-                    w = 0
+                CHFE_L_YES, CHFE_L_NO -> {
+                    lineWidth = 0
                     i++
                 }
-                0x04, 0x05, 0x06, 0x07 -> i++
-                0x02 -> {
+                CHFE_L_PAUSE8, CHFE_L_PAUSE16, CHFE_L_PAUSE32, CHFE_L_PAUSE64 -> i++
+                CHFE_L_2NL -> {
                     i++
-                    if (hOut < h) hOut = h
-                    h = 0
-                    if (wOut < w) wOut = w
-                    w = 0
+                    if (maxHeight < pageHeight) maxHeight = pageHeight
+                    pageHeight = 0
+                    if (maxWidth < lineWidth) maxWidth = lineWidth
+                    lineWidth = 0
                 }
-                0x03 -> {
+                CHFE_L_A -> {
                     i++
-                    if (hOut < h) hOut = h
-                    h = 0
-                    if (wOut < w + 8) wOut = w + 8
-                    w = 0
+                    if (maxHeight < pageHeight) maxHeight = pageHeight
+                    pageHeight = 0
+                    // Reserve 8px for the trailing press-A prompt arrow.
+                    if (maxWidth < lineWidth + 8) maxWidth = lineWidth + 8
+                    lineWidth = 0
                 }
                 else -> {
                     i = textSystem.getCharTextLen(str, i, charWidth)
-                    w += charWidth[0]
+                    lineWidth += charWidth[0]
                 }
             }
         }
-        return Pair(wOut, hOut)
+        return Pair(maxWidth, maxHeight)
     }
 
     /**
-     * Whether the box proc exists and has `unk_38` clear (the text then waits per character).
+     * Returns true if no `gProcScr_BoxDialogue` proc exists or if
+     * [BoxDialogueState.useTextSpeed] (`unk_38`) is non-zero (meaning text prints at the player's
+     * speed rather than 0x80 chars/step) (`sub_808B904` in the decomp).
      *
      * Ported from src/helpbox.c: sub_808B904 (returns true where C returns 1)
      */
-    public fun sub808B904(): Boolean {
+    public fun shouldUseTextSpeed(): Boolean {
         val proc = engine.find(script) ?: return true
-        return (proc.state as BoxDialogueState).unk38 != 0
+        return (proc.state as BoxDialogueState).useTextSpeed != 0
     }
 
     /**
-     * Starts the text proc ([drawTextExtScript]) for the message of [proc]: sets the strip
-     * colours, then the text speed and characters per step.
+     * Callback of `gUnknown_08A01800` ([textDelayScript]): configures strip text colors, starts
+     * `ProcScr_BoxDialogueDrawTextExt`, expands special prefixes on the message, and sets the
+     * typewriter speed (`sub_808B928` in the decomp).
      *
      * Partially ported from src/helpbox.c: sub_808B928 (the config 0x110 arm; the config bit 0
      * arm colours and the `StringInsertSpecialPrefixByCtrl` substitution, a [Hooks] stand-in, are
      * not exercised)
      */
-    public fun sub808B928(proc: Proc) {
-        val s = proc.state as BoxDialogue8A01800State
+    public fun startTextProc(proc: Proc) {
+        val delayState = proc.state as BoxDialogueTextDelayState
         textSystem.setTextFont(font)
         textSystem.setTextFontGlyphs(TextSystem.GLYPHS_SYSTEM)
         textSystem.setTextFontGlyphs(TextSystem.GLYPHS_TALK)
-        if (getDialogueBoxConfig() and 1 == 0) {
-            for (i in 0..2) textSystem.setColor(texts[i], 6)
-            if (getDialogueBoxConfig() and 0x10 != 0 && getDialogueBoxConfig() and 0x20 == 0) {
-                textSystem.setColor(texts[3], 6)
-                textSystem.setColor(texts[4], 6)
+        if (getDialogueBoxConfig() and CONFIG_CG_TEXT == 0) {
+            for (i in 0 until STANDARD_STRIP_COUNT) {
+                textSystem.setColor(texts[i], TEXT_COLOR_BOX_DEFAULT)
+            }
+            if (hasFiveTextStrips()) {
+                textSystem.setColor(texts[3], TEXT_COLOR_BOX_DEFAULT)
+                textSystem.setColor(texts[4], TEXT_COLOR_BOX_DEFAULT)
             }
         } else {
-            for (i in 0 until (getDialogueBoxConfig() ushr 8 and 0xFF)) {
-                textSystem.setColor(texts[i], 0)
+            val stripCount = getDialogueBoxConfig() ushr 8 and 0xFF
+            for (i in 0 until stripCount) {
+                textSystem.setColor(texts[i], TEXT_COLOR_SYSTEM_WHITE)
             }
         }
         textSystem.setTextFont(null)
         engine.endEach(drawTextExtScript)
-        val other = engine.start(drawTextExtScript, TREE)
-        val t = other.state as BoxDialogueTextState
-        t.font = font
-        t.texts = texts
-        t.currentLine = 0
-        t.str = hooks.stringInsertSpecialPrefix(messages.getStringFromIndex(s.msgId))
-        t.strPos = 0
-        t.unk54 = s.unk2c
-        t.unk55 = s.unk30
-        if (sub808B904()) {
-            t.unk4c = hooks.textDisplaySpeed()
-            t.unk4e = if (t.unk4c != 0) 1 else 0x80
+        val textProc = engine.start(drawTextExtScript, TREE)
+        val textState = textProc.state as BoxDialogueTextState
+        textState.font = font
+        textState.texts = texts
+        textState.currentLine = 0
+        val rawMsg = messages.getStringFromIndex(delayState.msgId)
+        textState.str = hooks.stringInsertSpecialPrefix(rawMsg)
+        textState.strPos = 0
+        textState.textColumns = delayState.textColumns
+        textState.textRows = delayState.textRows
+        if (shouldUseTextSpeed()) {
+            textState.framesPerChar = hooks.textDisplaySpeed()
+            textState.charsPerStep = if (textState.framesPerChar != 0) 1 else INSTANT_CHAR_BUDGET
         } else {
-            t.unk4c = 0
-            t.unk4e = 0x80
+            textState.framesPerChar = 0
+            textState.charsPerStep = INSTANT_CHAR_BUDGET
         }
-        t.unk4a = 0
+        textState.charDelayFrames = 0
     }
 
     /**
-     * Records the box position and the width of the first line of the text.
+     * Initialization callback of `ProcScr_BoxDialogueDrawTextExt`: records the outer box position
+     * (`xBox - 8`, `yBox - 8`) and measures the first line's pixel width for `[A]` prompt
+     * placement (`sub_808B09C` in the decomp).
      *
      * Partially ported from src/helpbox.c: sub_808B09C (the capture runs it once; `unk_50` and
      * `unk_51` are only stored)
      */
-    public fun sub808B09C(proc: Proc) {
-        val t = proc.state as BoxDialogueTextState
+    public fun initTextInterpreter(proc: Proc) {
+        val textState = proc.state as BoxDialogueTextState
         val merge = engine.find(mergeScript)!!.state as HelpBoxState
-        t.unk59 = 0
-        t.unk50 = (merge.xBox - 8) and 0xFF
-        t.unk51 = (merge.yBox - 8) and 0xFF
-        t.xOffset = dialogBoxGetGlyphLen(t.str, t.strPos)
+        textState.isRedTextActive = 0
+        textState.boxOriginX = (merge.xBox - 8) and 0xFF
+        textState.boxOriginY = (merge.yBox - 8) and 0xFF
+        textState.xOffset = dialogBoxGetGlyphLen(textState.str, textState.strPos)
     }
 
     /**
      * Returns the pixel width of the line at [start] of [str] up to its first `[A]` or `[X]`,
-     * plus 2 (0 when a line break or answer comes first).
+     * plus 2 (resetting to 0 when `[NL]`, `[Yes]`, or `[No]` precedes it).
      *
      * Partially ported from src/helpbox.c: DialogBoxGetGlyphLen (the `[A]` and `[X]` result and
      * the glyph widths are verified through `x_offset` of the capture; the `[Yes]`, `[No]` and
@@ -830,65 +980,78 @@ public class BoxDialogue(
      */
     public fun dialogBoxGetGlyphLen(str: ByteArray, start: Int): Int {
         val charWidth = IntArray(1)
-        var x = 0
+        var widthPx = 0
         var i = start
         textSystem.setTextFontGlyphs(TextSystem.GLYPHS_TALK)
         while (true) {
             when (str[i].toInt() and 0xFF) {
-                0x02, 0x04, 0x05, 0x06, 0x07, 0x12, 0x13, 0x14 -> i++
-                0x01, 0x18, 0x19 -> {
+                CHFE_L_2NL,
+                CHFE_L_PAUSE8,
+                CHFE_L_PAUSE16,
+                CHFE_L_PAUSE32,
+                CHFE_L_PAUSE64,
+                CHFE_L_NORMAL_PRINT,
+                CHFE_L_FAST_PRINT,
+                CHFE_L_CLOSE_SPEECH_FAST,
+                -> i++
+                CHFE_L_NL, CHFE_L_YES, CHFE_L_NO -> {
                     i++
-                    x = 0
+                    widthPx = 0
                 }
-                0x80 -> i += 2
-                0x00, 0x03 -> return x + 2
+                EXT_CTRL_PREFIX -> i += 2
+                CHFE_L_X, CHFE_L_A -> return widthPx + 2
                 else -> {
                     i = textSystem.getCharTextLen(str, i, charWidth)
-                    x += charWidth[0]
+                    widthPx += charWidth[0]
                 }
             }
         }
     }
 
     /**
-     * Clears the talking bit of face 0 when the config has bit 2 set.
+     * Clears the mouth-movement bit (`FACE_DISP_TALK_1`, `0x10`) of face slot 0 when
+     * [CONFIG_FACE_TALK] (`0x04`) is set (`sub_808B0D4` in the decomp).
      *
      * Transcribed from src/helpbox.c: sub_808B0D4 (not verified: the config bit 2 arm is not run)
      */
-    public fun sub808B0D4() {
-        if (getDialogueBoxConfig() and 4 != 0) hooks.setFaceTalkBit(false)
+    public fun stopFaceTalking() {
+        if (getDialogueBoxConfig() and CONFIG_FACE_TALK != 0) hooks.setFaceTalkBit(false)
     }
 
     /**
-     * Sets the talking bit of face 0 when the config has bit 2 set.
+     * Sets the mouth-movement bit (`FACE_DISP_TALK_1`, `0x10`) of face slot 0 when
+     * [CONFIG_FACE_TALK] (`0x04`) is set (`sub_808B0F8` in the decomp).
      *
      * Transcribed from src/helpbox.c: sub_808B0F8 (not verified: the config bit 2 arm is not run)
      */
-    public fun sub808B0F8() {
-        if (getDialogueBoxConfig() and 4 != 0) hooks.setFaceTalkBit(true)
+    public fun startFaceTalking() {
+        if (getDialogueBoxConfig() and CONFIG_FACE_TALK != 0) hooks.setFaceTalkBit(true)
     }
 
     /**
-     * Clears the text strips and restarts the page: timer and line 0.
+     * Clears the box text strips with color-4 fill and resets `timer` and `currentLine` to 0 for
+     * the next page (`sub_808B11C` in the decomp).
      *
      * Transcribed from src/helpbox.c: sub_808B11C (not verified: only reached by `[NL2]` and the
      * page codes, which the captured message does not contain)
      */
-    public fun sub808B11C(proc: Proc) {
-        val t = proc.state as BoxDialogueTextState
-        for (i in 0..2) textSystem.spriteTextDrawBackground(texts[i])
-        if (getDialogueBoxConfig() and 0x10 != 0 && getDialogueBoxConfig() and 0x20 == 0) {
+    public fun clearBoxTextAndResetCursor(proc: Proc) {
+        val textState = proc.state as BoxDialogueTextState
+        for (i in 0 until STANDARD_STRIP_COUNT) {
+            textSystem.spriteTextDrawBackground(texts[i])
+        }
+        if (hasFiveTextStrips()) {
             textSystem.spriteTextDrawBackground(texts[3])
             textSystem.spriteTextDrawBackground(texts[4])
         }
-        t.timer = 0
-        t.currentLine = 0
+        textState.timer = 0
+        textState.currentLine = 0
     }
 
     /**
-     * Draws the next characters of the text: up to `unk_4e` per call (all of them when a
-     * direction, A or B key is newly pressed and the config bit 3 is clear), interpreting the
-     * control codes.
+     * Main interpreter loop of `ProcScr_BoxDialogueDrawTextExt`: draws up to
+     * [BoxDialogueTextState.charsPerStep] characters per call (or `0x80` when A, B, or D-pad is
+     * pressed and [CONFIG_NO_FAST_FORWARD] is clear), processing dialogue control codes.
      *
      * Partially ported from src/helpbox.c: BoxDialogueInterpreter_Main (the arms run by the
      * capture: the draw, `[NL]`, `[A]`, `[X]` with the config bit 1 clear, `[ToggleRed]`; the
@@ -897,45 +1060,48 @@ public class BoxDialogue(
      * capture run, and `[Yes]` / `[No]` (`StartYesNoChoice`) are not ported)
      */
     public fun boxDialogueInterpreterMain(proc: Proc) {
-        val t = proc.state as BoxDialogueTextState
-        var count = t.unk4e
-        if (newKeys() and (KEY_A or KEY_B or KEY_DPAD) != 0 && getDialogueBoxConfig() and 8 == 0) {
-            count = 0x80
+        val textState = proc.state as BoxDialogueTextState
+        var charBudget = textState.charsPerStep
+        val fastForwardPressed = newKeys() and (KEY_A or KEY_B or KEY_DPAD) != 0
+        if (fastForwardPressed && getDialogueBoxConfig() and CONFIG_NO_FAST_FORWARD == 0) {
+            charBudget = INSTANT_CHAR_BUDGET
         } else {
-            t.unk4a--
-            if (t.unk4a > 0) return
-            t.unk4a = t.unk4c
+            textState.charDelayFrames--
+            if (textState.charDelayFrames > 0) return
+            textState.charDelayFrames = textState.framesPerChar
         }
-        sub808B0F8()
-        textSystem.setTextFont(t.font)
-        var i = 0
-        loop@ while (i < count) {
-            val c = t.str[t.strPos].toInt() and 0xFF
-            when (c) {
-                0x80 -> {
-                    t.strPos++
-                    val code = t.str[t.strPos].toInt() and 0xFF
-                    if (code == 0x21) {
-                        t.unk59 = (t.unk59 + 1) and 1
-                        t.strPos++
+        startFaceTalking()
+        textSystem.setTextFont(textState.font)
+        var drawnCount = 0
+        loop@ while (drawnCount < charBudget) {
+            val code = textState.str[textState.strPos].toInt() and 0xFF
+            when (code) {
+                EXT_CTRL_PREFIX -> {
+                    textState.strPos++
+                    val extCode = textState.str[textState.strPos].toInt() and 0xFF
+                    if (extCode == EXT_TOGGLE_RED) {
+                        textState.isRedTextActive = (textState.isRedTextActive + 1) and 1
+                        textState.strPos++
                         continue@loop
-                    } else if (code == 0x04) {
-                        sub808B0D4()
+                    } else if (extCode == EXT_LOAD_OVERWORLD_FACES) {
+                        stopFaceTalking()
                         engine.goto(engine.find(script)!!, 1)
                         engine.goto(proc, 1)
                         engine.endEach(talkBoxIdleScript)
-                        t.strPos++
+                        textState.strPos++
                         break@loop
-                    } else if (code == 0x25) {
-                        t.strPos++
+                    } else if (extCode == EXT_TOGGLE_COLOR_INVERT) {
+                        textState.strPos++
                         break@loop
                     }
-                    if (endOfPage(proc, t)) break@loop
+                    if (beginPageResize(proc, textState)) break@loop
                 }
-                0x12, 0x13, 0x14 -> if (endOfPage(proc, t)) break@loop
-                0x00 -> {
-                    sub808B0D4()
-                    if (getDialogueBoxConfig() and 2 == 0) {
+                CHFE_L_NORMAL_PRINT, CHFE_L_FAST_PRINT, CHFE_L_CLOSE_SPEECH_FAST -> {
+                    if (beginPageResize(proc, textState)) break@loop
+                }
+                CHFE_L_X -> {
+                    stopFaceTalking()
+                    if (getDialogueBoxConfig() and CONFIG_KEEP_OPEN == 0) {
                         engine.breakProc(proc)
                     } else {
                         engine.goto(engine.find(script)!!, 1)
@@ -944,106 +1110,124 @@ public class BoxDialogue(
                     }
                     break@loop
                 }
-                0x01 -> {
-                    sub808B0D4()
-                    t.strPos++
-                    if (t.unk55 == t.currentLine + 1) {
-                        t.timer = 0
+                CHFE_L_NL -> {
+                    stopFaceTalking()
+                    textState.strPos++
+                    if (textState.textRows == textState.currentLine + 1) {
+                        textState.timer = 0
                         engine.goto(proc, 4)
                         break@loop
                     }
-                    t.currentLine++
-                    i++
+                    textState.currentLine++
+                    drawnCount++
                     continue@loop
                 }
-                0x04, 0x05, 0x06, 0x07 -> {
-                    sub808B0D4()
-                    t.strPos++
-                    t.unk4a = 8 shl (c - 4)
+                CHFE_L_PAUSE8, CHFE_L_PAUSE16, CHFE_L_PAUSE32, CHFE_L_PAUSE64 -> {
+                    stopFaceTalking()
+                    textState.strPos++
+                    // Pause duration is 8, 16, 32, or 64 frames for codes 0x04..0x07.
+                    textState.charDelayFrames = 8 shl (code - CHFE_L_PAUSE8)
                     break@loop
                 }
-                0x02 -> {
-                    sub808B0D4()
-                    t.strPos++
-                    if ((t.str[t.strPos].toInt() and 0xFF) == 0x01) t.strPos++
-                    if ((t.str[t.strPos].toInt() and 0xFF) == 0x00) {
-                        if (getDialogueBoxConfig() and 2 == 0) {
+                CHFE_L_2NL -> {
+                    stopFaceTalking()
+                    textState.strPos++
+                    if ((textState.str[textState.strPos].toInt() and 0xFF) == CHFE_L_NL) {
+                        textState.strPos++
+                    }
+                    if ((textState.str[textState.strPos].toInt() and 0xFF) == CHFE_L_X) {
+                        if (getDialogueBoxConfig() and CONFIG_KEEP_OPEN == 0) {
                             engine.breakProc(proc)
                         } else {
                             engine.goto(engine.find(script)!!, 1)
                             engine.goto(proc, 1)
                             engine.endEach(talkBoxIdleScript)
                         }
-                    } else if (getDialogueBoxConfig() and 0x10 != 0) {
-                        sub808B11C(proc)
-                    } else if ((t.str[t.strPos].toInt() and 0xFF) != 0) {
-                        t.timer = 0
+                    } else if (getDialogueBoxConfig() and CONFIG_YELLOW_BOX != 0) {
+                        clearBoxTextAndResetCursor(proc)
+                    } else if ((textState.str[textState.strPos].toInt() and 0xFF) != CHFE_L_X) {
+                        textState.timer = 0
                         engine.goto(proc, 5)
                     }
                     break@loop
                 }
-                0x03 -> {
-                    sub808B0D4()
-                    t.strPos++
+                CHFE_L_A -> {
+                    stopFaceTalking()
+                    textState.strPos++
                     val merge = engine.find(mergeScript)!!.state as HelpBoxState
                     hooks.startTalkWaitForInput(
                         proc,
-                        merge.xBoxFinal + t.xOffset,
-                        merge.yBoxFinal + t.currentLine * 16 + 8,
+                        merge.xBoxFinal + textState.xOffset,
+                        merge.yBoxFinal + textState.currentLine * 16 + 8,
                     )
-                    t.xOffset = dialogBoxGetGlyphLen(t.str, t.strPos)
+                    textState.xOffset = dialogBoxGetGlyphLen(textState.str, textState.strPos)
                     break@loop
                 }
                 else -> {
-                    val text = t.texts[t.currentLine]
-                    if (getDialogueBoxConfig() and 1 != 0) {
-                        textSystem.setColor(text, 1)
+                    val text = textState.texts[textState.currentLine]
+                    if (getDialogueBoxConfig() and CONFIG_CG_TEXT != 0) {
+                        textSystem.setColor(text, TEXT_COLOR_SYSTEM_GRAY)
                     } else {
-                        textSystem.setColor(text, if (t.unk59 != 0) 10 else 6)
+                        val color = if (textState.isRedTextActive != 0) {
+                            TEXT_COLOR_BOX_RED
+                        } else {
+                            TEXT_COLOR_BOX_DEFAULT
+                        }
+                        textSystem.setColor(text, color)
                     }
-                    t.strPos = textSystem.drawCharacter(text, t.str, t.strPos)
+                    textState.strPos = textSystem.drawCharacter(
+                        text,
+                        textState.str,
+                        textState.strPos,
+                    )
+                    // At speed 1 (slow), blip SFX plays only on odd frames of gGameClock.
                     if (hooks.textDisplaySpeed() != 1 || hooks.gameClock() and 1 != 0) {
-                        val song = if (getDialogueBoxConfig() and 0x10 != 0) SONG_2E5 else SONG_6E
+                        val isYellow = getDialogueBoxConfig() and CONFIG_YELLOW_BOX != 0
+                        val song = if (isYellow) SONG_2E5 else SONG_6E
                         hooks.playSound(song)
                     }
                 }
             }
-            i++
+            drawnCount++
         }
         textSystem.setTextFont(null)
     }
 
     /**
-     * The shared tail of the `[NormalPrint]`, `[FastPrint]`, `[CloseSpeechFast]` and unknown
-     * `0x80` codes of [boxDialogueInterpreterMain]: skips the code (and a following `[NL]`) and
-     * restarts the page at the merge proc's size. Returns true: the caller leaves the loop.
+     * Shared page-resize tail for `[NormalPrint]`, `[FastPrint]`, `[CloseSpeechFast]`, and
+     * unhandled `0x80` extended codes in [boxDialogueInterpreterMain]: skips the control code (and
+     * an optional following `[NL]`), clears text strips, measures the next page, and jumps to
+     * label 6 to interpolate the box size. Always returns `true` so the caller exits its loop.
      */
-    private fun endOfPage(proc: Proc, t: BoxDialogueTextState): Boolean {
+    private fun beginPageResize(proc: Proc, textState: BoxDialogueTextState): Boolean {
         val merge = engine.find(mergeScript)
-        sub808B0D4()
-        t.strPos++
-        if ((t.str[t.strPos].toInt() and 0xFF) == 0x01) t.strPos++
+        stopFaceTalking()
+        textState.strPos++
+        if ((textState.str[textState.strPos].toInt() and 0xFF) == CHFE_L_NL) {
+            textState.strPos++
+        }
         if (merge != null) {
-            val m = merge.state as HelpBoxState
-            sub808B11C(proc)
-            val (a, b) = getBoxDialogueSize(t.str, t.strPos)
-            t.unk56 = a and 0xFF
-            t.unk57 = b and 0xFF
-            t.unk54 = m.wBoxFinal and 0xFF
-            t.unk55 = m.hBoxFinal and 0xFF
-            t.timer = 0
+            val mergeState = merge.state as HelpBoxState
+            clearBoxTextAndResetCursor(proc)
+            val (nextWidth, nextHeight) = getBoxDialogueSize(textState.str, textState.strPos)
+            textState.nextPageWidth = nextWidth and 0xFF
+            textState.nextPageHeight = nextHeight and 0xFF
+            textState.textColumns = mergeState.wBoxFinal and 0xFF
+            textState.textRows = mergeState.hBoxFinal and 0xFF
+            textState.timer = 0
             engine.goto(proc, 6)
         }
         return true
     }
 
     /**
-     * Jumps the box and text procs to label 0 and 1 when the idle proc exists.
+     * Label 1 handler of `ProcScr_BoxDialogueDrawTextExt`: returns `gProcScr_BoxDialogue` and the
+     * text proc to label 0 once `ProcScr_TalkBoxIdle` exists (`sub_808B788` in the decomp).
      *
      * Transcribed from src/helpbox.c: sub_808B788 (not verified: the `[LoadOverworldFaces]` and
      * config bit 1 `[X]` paths are not run by the capture)
      */
-    public fun sub808B788(proc: Proc) {
+    public fun resumeAfterTalkLock(proc: Proc) {
         if (engine.find(talkBoxIdleScript) != null) {
             engine.goto(engine.find(script)!!, 0)
             engine.goto(proc, 0)
@@ -1051,71 +1235,85 @@ public class BoxDialogue(
     }
 
     /**
-     * Scrolls the text strips one pixel row, and after 16 frames resets the cursor of the
-     * current line and breaks.
+     * Label 4 / label 5 step of `ProcScr_BoxDialogueDrawTextExt`: shifts the sprite text strips
+     * up by 1 scanline per frame; after 16 frames, resets the active line cursor and breaks
+     * (`sub_808B7B8` in the decomp).
      *
      * Ported from src/helpbox.c: sub_808B7B8 (the timer, break and script position are verified,
      * f18301..f18316; the scrolled tiles are not: the capture has no VRAM dump there)
      */
-    public fun sub808B7B8(proc: Proc) {
-        val t = proc.state as BoxDialogueTextState
-        sub808A530(t.unk54 + 1, t.unk55)
-        t.timer++
-        if (t.timer == 16) {
-            textSystem.setCursor(texts[t.currentLine], 0)
+    public fun scrollBoxTextStep(proc: Proc) {
+        val textState = proc.state as BoxDialogueTextState
+        scrollBoxTextRowsUp(textState.textColumns + 1, textState.textRows)
+        textState.timer++
+        if (textState.timer == TEXT_SCROLL_FRAMES) {
+            textSystem.setCursor(texts[textState.currentLine], 0)
             engine.breakProc(proc)
         }
     }
 
     /**
-     * Scrolls the text strip words left by one pixel across [a] tiles and [b] tile row pairs,
-     * filling the last row with the background (or the next row's tile).
+     * Shifts OBJ VRAM words up by 1 scanline across [tileColumns] tiles and [lineCount] 16px-tall
+     * text lines (`lineCount * 2` 8px tile rows), filling the exposed bottom scanline with
+     * [BOX_BG_FILL_WORD] (or `0` in [CONFIG_CG_TEXT] mode) or pulling from the tile row below
+     * (`sub_808A530` in the decomp).
      *
      * Transcribed from src/helpbox.c: sub_808A530 (not verified: no VRAM dump of the scroll in
      * the capture)
      */
-    public fun sub808A530(a: Int, b: Int) {
-        var ptr = ((unk40 and 0x3FF) + texts[0].chrPosition) * 0x20 + 0x06010000
-        for (i in 0 until b * 2) {
-            var r4 = ptr
-            for (j in 0 until a) {
-                for (k in 0..6) {
-                    textSystem.writeVramWord(r4, textSystem.readVramWord(r4 + 4))
-                    r4 += 4
+    public fun scrollBoxTextRowsUp(tileColumns: Int, lineCount: Int) {
+        val totalTileRows = lineCount * 2
+        var rowBasePtr =
+            ((oam2Base and 0x3FF) + texts[0].chrPosition) * TILE_SIZE_BYTES + OBJ_VRAM0
+        for (rowIdx in 0 until totalTileRows) {
+            var wordPtr = rowBasePtr
+            for (col in 0 until tileColumns) {
+                for (scanline in 0..6) {
+                    textSystem.writeVramWord(wordPtr, textSystem.readVramWord(wordPtr + 4))
+                    wordPtr += 4
                 }
-                if (i == b * 2 - 1) {
-                    val fill = if (getDialogueBoxConfig() and 1 == 0) 0x44444444 else 0
-                    textSystem.writeVramWord(r4, fill)
+                if (rowIdx == totalTileRows - 1) {
+                    val fill = if (getDialogueBoxConfig() and CONFIG_CG_TEXT == 0) {
+                        BOX_BG_FILL_WORD
+                    } else {
+                        0
+                    }
+                    textSystem.writeVramWord(wordPtr, fill)
                 } else {
+                    // Tile `(col + 0x20)` is the tile directly below in 2D OBJ VRAM (32 tiles/row).
                     textSystem.writeVramWord(
-                        r4,
-                        textSystem.readVramWord(ptr + ((j + 0x20) shl 3) * 4),
+                        wordPtr,
+                        textSystem.readVramWord(rowBasePtr + ((col + 0x20) shl 3) * 4),
                     )
                 }
-                r4 += 4
+                wordPtr += 4
             }
-            ptr += 0x400
+            // Advance by one 8px tile row (32 tiles * 32 bytes = 0x400 bytes).
+            rowBasePtr += 0x400
         }
     }
 
     /**
-     * Ends the page: goes back one line (or breaks at line 0, then ends the page).
+     * Label 5 post-scroll callback of `ProcScr_BoxDialogueDrawTextExt`: decrements `currentLine`
+     * and loops back to label 5 until back at line 0 (`sub_808B804` in the decomp).
      *
      * Transcribed from src/helpbox.c: sub_808B804 (not verified: label 5 is not run)
      */
-    public fun sub808B804(proc: Proc) {
-        val t = proc.state as BoxDialogueTextState
-        if (t.currentLine == 0) engine.breakProc(proc) else engine.goto(proc, 5)
-        if (t.currentLine != 0) t.currentLine--
-        t.timer = 0
+    public fun advanceScrollLine(proc: Proc) {
+        val textState = proc.state as BoxDialogueTextState
+        if (textState.currentLine == 0) engine.breakProc(proc) else engine.goto(proc, 5)
+        if (textState.currentLine != 0) textState.currentLine--
+        textState.timer = 0
     }
 
     /**
-     * Sends the box proc to label 3 and ends the text proc, restoring the system glyphs.
+     * Label 2 finish callback of `ProcScr_BoxDialogueDrawTextExt`: sends `gProcScr_BoxDialogue`
+     * to label 3 (6-frame delay before closing), breaks the text proc, and restores system glyphs
+     * (`sub_808B844` in the decomp).
      *
      * Ported from src/helpbox.c: sub_808B844 (verified: the box proc reaches label 3 at f18367)
      */
-    public fun sub808B844(proc: Proc) {
+    public fun onTextInterpreterDone(proc: Proc) {
         engine.goto(engine.find(script)!!, 3)
         engine.breakProc(proc)
         textSystem.setTextFont(null)
@@ -1123,50 +1321,135 @@ public class BoxDialogue(
     }
 
     /**
-     * Blends the box size towards the next page's size over two frames, then breaks.
+     * Label 6 step of `ProcScr_BoxDialogueDrawTextExt`: linearly interpolates the box size from
+     * `(textColumns, textRows)` (temporarily holding pixels) to `(nextPageWidth, nextPageHeight)`
+     * over 2 frames, then converts the target size to tile columns and rows (`sub_808B870` in the
+     * decomp).
      *
      * Transcribed from src/helpbox.c: sub_808B870 (not verified: label 6 is not run)
      */
-    public fun sub808B870(proc: Proc) {
-        val t = proc.state as BoxDialogueTextState
+    public fun interpolatePageResize(proc: Proc) {
+        val textState = proc.state as BoxDialogueTextState
         val merge = engine.find(mergeScript)
-        t.timer++
+        textState.timer++
         if (merge != null) {
-            val x = (t.unk54 * (2 - t.timer) + t.timer * t.unk56) / 2
-            val y = (t.unk55 * (2 - t.timer) + t.timer * t.unk57) / 2
-            setBoxDialogueSize(merge.state as HelpBoxState, x, y)
+            val interpWidth =
+                (textState.textColumns * (2 - textState.timer) +
+                    textState.timer * textState.nextPageWidth) / 2
+            val interpHeight =
+                (textState.textRows * (2 - textState.timer) +
+                    textState.timer * textState.nextPageHeight) / 2
+            setBoxDialogueSize(merge.state as HelpBoxState, interpWidth, interpHeight)
         }
-        if (t.timer == 2) {
-            t.unk54 = t.unk56 / 8
-            t.unk55 = minOf(t.unk57 / 16, 5)
+        if (textState.timer == 2) {
+            textState.textColumns = textState.nextPageWidth / 8
+            textState.textRows = minOf(textState.nextPageHeight / 16, MAX_TEXT_ROWS)
             engine.breakProc(proc)
         }
     }
 
+    private fun hasFiveTextStrips(): Boolean =
+        getDialogueBoxConfig() and CONFIG_YELLOW_BOX != 0 &&
+            getDialogueBoxConfig() and CONFIG_YELLOW_THREE_LINES == 0
+
     private companion object {
-        /** `B_BUTTON` and `START_BUTTON` key bits. */
+        /** `A_BUTTON`, `B_BUTTON`, `START_BUTTON`, and `DPAD_ANY` (`include/hardware.h`). */
         const val KEY_A = 0x0001
         const val KEY_B = 0x0002
+        const val KEY_START = 0x0008
         const val KEY_DPAD = 0x00F0
 
-        /** `SONG_2E5` and `SONG_6E`: the blip of a drawn character. */
+        /** `SONG_2E5` (yellow tutorial box) and `SONG_6E` (help box) character blip SFX IDs. */
         const val SONG_2E5 = 0x2E5
         const val SONG_6E = 0x6E
-        const val KEY_START = 0x0008
 
         /** `PROC_TREE_3`. */
         const val TREE = 3
 
-        /** The sprite layer of the box frame. */
-        const val L = 2
+        /** OAM sprite layer 2 used by the box frame (`PutSprite(2, ...)`). */
+        const val BOX_SPRITE_LAYER = 2
 
-        /** `gBoxDialogueConf.texts` length. */
+        /** `gBoxDialogueConf.texts` array length (3 standard strips + 2 extra for yellow box). */
         const val TEXT_COUNT = 5
+        const val STANDARD_STRIP_COUNT = 3
+        const val MAX_TEXT_ROWS = 5
 
-        /** The default OBJ tile address of the box font. */
+        /** Default OBJ VRAM destination (`0x06013000`) and base (`OBJ_VRAM0`) in 4bpp bytes. */
         const val DEFAULT_VRAM = 0x06013000
+        const val OBJ_VRAM0 = 0x06010000
+        const val TILE_SIZE_BYTES = 0x20
+        const val TILE_ROW_STRIDE = 0x40
 
-        /** ROM addresses (FE8U) of the box graphics and palettes. */
+        /** Default palette sentinel (`(u8)-1`), default bank 5, and OBJ palette offset `0x10`. */
+        const val DEFAULT_PAL_SENTINEL = 0xFF
+        const val DEFAULT_PAL_BANK = 5
+        const val OBJ_PAL_OFFSET = 0x10
+
+        /** `gBoxDialogueConf.unk_42` config bit flags (`src/helpbox.c`, `src/eventscr.c`). */
+        const val CONFIG_CG_TEXT = 0x01
+        const val CONFIG_KEEP_OPEN = 0x02
+        const val CONFIG_FACE_TALK = 0x04
+        const val CONFIG_NO_FAST_FORWARD = 0x08
+        const val CONFIG_YELLOW_BOX = 0x10
+        const val CONFIG_YELLOW_THREE_LINES = 0x20
+        const val CONFIG_NO_SCREEN_CLAMP = 0x40
+        const val CONFIG_LOCK_CLOSE_INPUT = 0x80
+        const val CONFIG_CENTER_BOX = 0x100
+
+        /** Text color LUT indices (`include/fontgrp.h`, `src/fontgrp.c`). */
+        const val TEXT_COLOR_SYSTEM_WHITE = 0 // TEXT_COLOR_0123
+        const val TEXT_COLOR_SYSTEM_GRAY = 1 // TEXT_COLOR_0456
+        const val TEXT_COLOR_BOX_DEFAULT = 6 // TEXT_COLOR_4DEF
+        const val TEXT_COLOR_BOX_RED = 10 // Red text LUT entry toggled by [ToggleRed]
+
+        /** `CHFE_L_*` text control codes (`include/scene.h`) and `0x80` extended prefixes. */
+        const val CHFE_L_X = 0x00
+        const val CHFE_L_NL = 0x01
+        const val CHFE_L_2NL = 0x02
+        const val CHFE_L_A = 0x03
+        const val CHFE_L_PAUSE8 = 0x04
+        const val CHFE_L_PAUSE16 = 0x05
+        const val CHFE_L_PAUSE32 = 0x06
+        const val CHFE_L_PAUSE64 = 0x07
+        const val CHFE_L_NORMAL_PRINT = 0x12
+        const val CHFE_L_FAST_PRINT = 0x13
+        const val CHFE_L_CLOSE_SPEECH_FAST = 0x14
+        const val CHFE_L_YES = 0x18
+        const val CHFE_L_NO = 0x19
+        const val EXT_CTRL_PREFIX = 0x80
+        const val EXT_LOAD_OVERWORLD_FACES = 0x04
+        const val EXT_TOGGLE_RED = 0x21
+        const val EXT_TOGGLE_COLOR_INVERT = 0x25
+
+        /** Screen and box frame dimension bounds in pixels (`src/helpbox.c`). */
+        const val DISPLAY_WIDTH = 0xF0
+        const val DISPLAY_HEIGHT = 0xA0
+        const val CENTER_BOUNDS_WIDTH = 0xD8
+        const val CENTER_BOUNDS_HEIGHT = 0x90
+        const val MIN_BOX_WIDTH = 0x20
+        const val MAX_BOX_WIDTH = 0xC0
+        const val MIN_BOX_HEIGHT = 0x10
+        const val MAX_BOX_HEIGHT = 0x50
+        const val OPEN_ANIM_FRAMES = 12
+        const val INSTANT_CHAR_BUDGET = 0x80
+        const val TEXT_SCROLL_FRAMES = 16
+
+        /** 8 4bpp pixels of palette color index 4 (matches `SpriteText_DrawBackground`). */
+        const val BOX_BG_FILL_WORD = 0x44444444
+
+        /** Tile offsets within the decompressed box frame sheet relative to [oam2Base]. */
+        const val TILE_TOP_EDGE = 0x1B
+        const val TILE_RIGHT_EDGE = 0x1F
+        const val TILE_BOTTOM_EDGE = 0x3B
+        const val TILE_CORNER_TL = 0x5B
+        const val TILE_CORNER_TR = 0x5C
+        const val TILE_CORNER_BL = 0x5D
+        const val TILE_CORNER_BR = 0x5E
+        const val TILE_LEFT_EDGE = 0x5F
+        const val TILE_YELLOW_RIGHT_ALT = 0x7E
+        const val TILE_YELLOW_LEFT_ALT = 0x7F
+
+        /** ROM addresses (FE8U) of the box graphics (`gGfx_*`) and palettes (`gPal_*`). */
         const val G_GFX_YELLOW_TEXT_BOX = 0x08A029A8
         const val G_GFX_YELLOW_TEXT_BOX2 = 0x08A02A1C
         const val G_GFX_YELLOW_TEXT_BOX3 = 0x08A02A94

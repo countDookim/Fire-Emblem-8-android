@@ -776,7 +776,7 @@ class EasyTutorialMenuOverrideDifferentialTest {
             )
             assertEquals(
                 dump.find("gUnknown_08A01800") != null,
-                engine.find(box.unknown08A01800Script) != null,
+                engine.find(box.textDelayScript) != null,
                 "$at 08A01800",
             )
             val mergeRow = dump.find("ProcScr_MergeBoxDialogue")
@@ -796,7 +796,7 @@ class EasyTutorialMenuOverrideDifferentialTest {
                 assertEquals(textRow.scrCur, textProc.scrCur, "$at DrawTextExt scrCur")
                 val t = textProc.state as BoxDialogueTextState
                 assertEquals(textRow.u16(0x48), t.currentLine, "$at text line")
-                assertEquals(textRow.u16(0x4E), t.unk4e, "$at text unk4e")
+                assertEquals(textRow.u16(0x4E), t.charsPerStep, "$at text unk4e")
                 // x_offset is stale proc memory on the start frame before sub_808B09C runs.
                 if (textRow.scrCur > 1) {
                     assertEquals(textRow.u8(0x52), t.xOffset, "$at text xOffset")

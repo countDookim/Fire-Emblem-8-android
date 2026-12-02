@@ -3,7 +3,7 @@ package fe8.testing
 import fe8.game.RomView
 import fe8.game.text.Fe8Text
 import fe8.game.ui.BoxDialogue
-import fe8.game.ui.BoxDialogue8A01800State
+import fe8.game.ui.BoxDialogueTextDelayState
 import fe8.game.ui.BoxDialogueTextState
 import fe8.game.ui.HelpBoxState
 import gba.core.VerifiesPort
@@ -167,9 +167,9 @@ class BoxDialogueMergeDifferentialTest {
                 assertEquals(textRow.scrCur, textProc.scrCur, "text script position at f$step")
                 assertEquals(textRow.u32(0x2C) - textBase, t.strPos, "str at f$step")
                 assertEquals(textRow.u16(0x48), t.currentLine, "current_line at f$step")
-                assertEquals(textRow.u16(0x4A).toShort().toInt(), t.unk4a, "unk_4a at f$step")
-                assertEquals(textRow.u16(0x4C), t.unk4c, "unk_4c at f$step")
-                assertEquals(textRow.u16(0x4E), t.unk4e, "unk_4e at f$step")
+                assertEquals(textRow.u16(0x4A).toShort().toInt(), t.charDelayFrames, "unk_4a at f$step")
+                assertEquals(textRow.u16(0x4C), t.framesPerChar, "unk_4c at f$step")
+                assertEquals(textRow.u16(0x4E), t.charsPerStep, "unk_4e at f$step")
                 // The capture's frame f18240 ends inside DialogBoxGetGlyphLen of the first `[A]`:
                 // it has cleared `x_offset` and not yet stored the width.
                 if (step !in LAG_FRAMES) {
@@ -179,7 +179,7 @@ class BoxDialogueMergeDifferentialTest {
                 // hold stale memory: the proc's state is not cleared when it starts.
                 assertEquals(
                     listOf(0x54, 0x55, 0x59).map { textRow.u8(it) },
-                    listOf(t.unk54, t.unk55, t.unk59),
+                    listOf(t.textColumns, t.textRows, t.isRedTextActive),
                     "text proc bytes at f$step",
                 )
                 if (step >= FIRST_SCROLL) assertEquals(textRow.u8(0x58), t.timer, "timer at f$step")
@@ -277,10 +277,10 @@ class BoxDialogueMergeDifferentialTest {
         )
         assertEquals(0, row.u32(0x2C), "info")
         val text = d.find("gUnknown_08A01800")!!
-        val t = engine.find(box.unknown08A01800Script)!!.state as BoxDialogue8A01800State
+        val t = engine.find(box.textDelayScript)!!.state as BoxDialogueTextDelayState
         assertEquals(
             listOf(text.u8(0x2C), text.u8(0x30), text.u16(0x5C)),
-            listOf(t.unk2c, t.unk30, t.msgId),
+            listOf(t.textColumns, t.textRows, t.msgId),
             "sub_808BA60 fields",
         )
     }

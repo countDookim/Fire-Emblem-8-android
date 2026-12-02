@@ -95,7 +95,7 @@ public class EventTextTalkHost(
 
     /** `sub_808BB74()`: ends every running box dialogue proc (no-op without a [boxDialogue]). */
     override fun endBoxDialogue() {
-        boxDialogue?.sub808BB74()
+        boxDialogue?.endAllBoxDialogues()
     }
 
     /** `ChangeUnitSpritePalette(id)`: `UnitSprites.changeUnitSpritePalette` when wired. */

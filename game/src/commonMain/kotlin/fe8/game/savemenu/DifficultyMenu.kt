@@ -188,9 +188,7 @@ public class DifficultyMenu(
     /**
      * Starts [script] as a blocking child of [parent], the save menu proc.
      *
-     * Transcribed from src/difficultymenu.c: NewNewGameDifficultySelect (not verified: the
-     * capture shows the child's parent and the save menu's cursor holding at 23 while it runs,
-     * but the test's parent is a stand-in, so the blocking is not compared)
+     * Ported from src/difficultymenu.c: NewNewGameDifficultySelect
      */
     public fun newNewGameDifficultySelect(parent: Proc): Proc? =
         engine.startBlocking(script, parent)
@@ -222,10 +220,11 @@ public class DifficultyMenu(
      * cursor position.
      *
      * Partially ported from src/difficultymenu.c: InitDifficultySelectScreen (verified at step
-     * 985 and f1020 of `ram_trace_newgame`: BG tilemaps, VRAM, palettes, `unk_29`, `unk_2c` and
-     * the seeded sprite fields; not verified: [Hooks.startSprites] itself is `PC-9c`, and the
-     * `windowColor` palette choice, as the capture has one colour; the `Pal_SaveScreenSprits` load,
-     * which `Pal_DifficultyMenuObjs` overwrites in full)
+     * 985 and f1020 of `ram_trace_newgame`, `f1005`/`f1365` of `ram_trace_difficulty_nav`, and
+     * `f1020` of `ram_trace_difficulty_hard`: BG tilemaps, VRAM, palettes, `unk_29`, `unk_2c`,
+     * sprite child launch and seeded sprite fields; not verified: the `windowColor` palette
+     * choice, as captures have one colour, and the `Pal_SaveScreenSprits` load, which
+     * `Pal_DifficultyMenuObjs` overwrites in full)
      */
     public fun initDifficultySelectScreen(proc: Proc) {
         val state = proc.state as DifficultyMenuState
@@ -275,13 +274,10 @@ public class DifficultyMenu(
     /**
      * Handles D-pad Up/Down selection changes (`repeatedKeys`), waits while the cursor animates
      * (`flags1`), and confirms (`A`/`Start` -> `LABEL_CONFIRM`) or cancels (`B` -> `LABEL_CANCEL`)
-     * on `newKeys`.
+     * on `newKeys` (noting `state.unk2c = 0` writes over already-zero `unk2c`, as window
+     * animations are not part of the script).
      *
-     * Transcribed from src/difficultymenu.c: DifficultySelect_Loop_KeyHandler (not verified:
-     * `DPAD_UP`, `2 -> 0` wrap, `sprites.flags1 == true` block, `START_BUTTON`, selections `0`
-     * and `2` confirm, `unk2c = 0` over already-zero `unk2c`, and `B_BUTTON` cancel are
-     * unexercised in `ram_trace_newgame`; `DPAD_DOWN` `0 -> 1` at `f1030` and selection `1`
-     * `A_BUTTON` confirm at `f1060` are verified)
+     * Ported from src/difficultymenu.c: DifficultySelect_Loop_KeyHandler
      */
     public fun difficultySelectLoopKeyHandler(proc: Proc) {
         val state = proc.state as DifficultyMenuState
@@ -348,11 +344,7 @@ public class DifficultyMenu(
     /**
      * Draws the description text of the current selection into the five strips (one per `[NL]`).
      *
-     * Partially ported from src/difficultymenu.c: DrawDifficultyModeText (owned by `PC-9b`;
-     * verified: selection 0 full text VRAM `0x1000..0x2180` at `f1020`, and selection 1 text VRAM
-     * `0x1280..0x2180` preserved at `f1100` after clearing and redrawing on `Down` at `f1030`;
-     * not verified: selection 1 prefix `0x1000..0x1280` overwritten by `SaveMenuInitSubBoxText`
-     * before `f1100`, and selection 2)
+     * Ported from src/difficultymenu.c: DrawDifficultyModeText
      */
     public fun drawDifficultyModeText(state: DifficultyMenuState) {
         for (i in 0 until DifficultyMenuState.TEXT_LINES) text.clearText(state.texts[i])
@@ -376,10 +368,9 @@ public class DifficultyMenu(
     /**
      * Clears the description box on BG0 and puts the five text strips on it.
      *
-     * Partially ported from src/difficultymenu.c: sub_80AC034 (owned by `PC-9b`; verified: the
-     * five `PutText` calls at init and `BG0_SYNC_BIT` at `f1030`; not verified: the box clear,
-     * since BG0 is already `0` outside the columns overwritten by `PutText` both at init and at
-     * `f1030`)
+     * Partially ported from src/difficultymenu.c: sub_80AC034 (verified: the five `PutText` calls
+     * across selections `0, 1, 2` and `BG0_SYNC_BIT`; not verified: the box clear, since BG0 is
+     * already `0` outside the columns overwritten by `PutText` across all captures)
      */
     public fun putDifficultyModeText(state: DifficultyMenuState) {
         val bg0 = hardware.mapBuffer(0)

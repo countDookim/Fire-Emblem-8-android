@@ -198,10 +198,10 @@ public class SaveMenuNewGame(
     /**
      * Writes a new game to the selected slot: difficulty 0 is the normal mode without tutorial,
      * 1 is normal with tutorial, 2 is hard with tutorial. A cancelled choice (3) leaves the
-     * C locals uninitialised; the menu never writes then, so nothing is written here.
+     * C locals uninitialised; the menu never writes then, so `else -> return` is a defensive
+     * Kotlin guard.
      *
-     * Partially ported from src/savemenu.c: SaveMenuWriteNewGame (verified: difficulty 1 at
-     * f1129..f1132, SRAM and `gPlaySt`; not verified: difficulties 0, 2 and 3, unexercised)
+     * Ported from src/savemenu.c: SaveMenuWriteNewGame
      */
     public fun saveMenuWriteNewGame(proc: Proc) {
         val state = proc.state as SaveMenuState
@@ -234,10 +234,7 @@ public class SaveMenuNewGame(
      * graphics, unblocks the save draw procs, and (unless the choice was cancelled) points the
      * menu at the slot select with its menu offset.
      *
-     * Partially ported from src/savemenu.c: SaveMenu_ReloadScreenFormDifficulty (verified:
-     * difficulty 1 reload at `r01089..r01098`, `f01100` VRAM/palettes/tilemaps, and `r01116` in
-     * `NewGameSaveMenuDifferentialTest`; not verified: the `difficulty == 3` cancel branch,
-     * unexercised in `ram_trace_newgame`)
+     * Ported from src/savemenu.c: SaveMenu_ReloadScreenFormDifficulty
      */
     public fun saveMenuReloadScreenFormDifficulty(proc: Proc) {
         val state = proc.state as SaveMenuState

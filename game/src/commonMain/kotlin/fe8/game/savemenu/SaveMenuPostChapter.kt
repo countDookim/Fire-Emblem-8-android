@@ -316,10 +316,10 @@ public class SaveMenuPostChapter(
      * selected [difficulty] (`0..2`, or `3` when cancelled) and [b] (`unk_3d`) onto its
      * [SaveMenuState].
      *
-     * Partially ported from src/savemenu.c: SaveMenu_SetDifficultyChoice (verified in
-     * `NewGameSaveMenuDifferentialTest` on [SaveMenuNewGame.script]: `difficulty = 1`, `b = 0`
-     * at f1060; not verified: the null-proc guard, difficulties `0`/`2`/`3`, and non-zero `b`,
-     * unexercised in `ram_trace_newgame`)
+     * Partially ported from src/savemenu.c: SaveMenu_SetDifficultyChoice (verified across
+     * difficulties `0`, `1`, `2`, and `3` with `b = 0` against `ram_trace_newgame`,
+     * `ram_trace_difficulty_nav`, and `ram_trace_difficulty_hard`; not verified: the null-proc
+     * guard and non-zero `b`)
      */
     public fun saveMenuSetDifficultyChoice(difficulty: Int, b: Int) {
         val script = hooks.saveMenuProcScript ?: return

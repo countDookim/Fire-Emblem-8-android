@@ -93,11 +93,12 @@ public class DifficultyMenuSprites(
      * submits `gSprite_08A20A98` on sprite layer 4 with `OAM2_PAL(3)` and bobbing offset
      * `gUnknown_08A20B14[(unk_2a >> 3) & 7]`.
      *
-     * Transcribed from src/difficultymenu.c: DrawDifficultyMenuCursorMaybe (not verified: `unk38`
-     * stays zero in `ram_trace_newgame` because `unk30 == unk34 == 0`, so horizontal
-     * interpolation and negative vertical moves are unexercised, and HW `.oam.bin` exists only at
-     * `f1020` rather than `f1030..1087`; vertical interpolation over `f1031..1034`, all 8 bobbing
-     * offsets, `sSpritePool`, and `gOam` match `f984..1087`)
+     * Partially ported from src/difficultymenu.c: DrawDifficultyMenuCursorMaybe (verified:
+     * positive and negative vertical moves across `0 <-> 2` wraps and `0 <-> 1 <-> 2`,
+     * interpolation steps `1..4`, all 8 bobbing offsets, `sSpritePool`, `gOam`, per-step HW
+     * `oam.watch.bin`, and full `.oam.bin` at `f1005`/`f1025`/`f1060`/`f1260`/`f1020`; not
+     * verified: horizontal interpolation `unk38 != 0`, since all three ROM cursor targets have
+     * `a == 0`)
      */
     public fun drawDifficultyMenuCursorMaybe(proc: Proc) {
         val state = proc.state as DifficultyMenuSpritesState
@@ -143,12 +144,12 @@ public class DifficultyMenuSprites(
      * cycles the active row's highlight across `Pal_08A28088` via `(frameMaybe % 0x40) / 4`,
      * and requests palette sync.
      *
-     * Transcribed from src/difficultymenu.c: sub_80AC4F8 (not verified: `selectedIdx == 2` is
-     * unexercised in `ram_trace_newgame`, the active-branch write `PAL_OBJ_COLOR(5 + i * 2, 1)`
-     * is immediately overwritten by `Pal_08A28088`, and the inactive-branch write
-     * `PAL_OBJ_COLOR(6 + i * 2, 1)` writes the same color already loaded by
-     * `InitDifficultySelectScreen`; all 16 cycle colors across selections 0 and 1 match
-     * `f984..1087`)
+     * Partially ported from src/difficultymenu.c: sub_80AC4F8 (verified: all 3 selections
+     * `0, 1, 2`, `unk_2a` wrapping `255 -> 0` at `f1247 -> f1248`, all 16 cycle colors,
+     * `enablePaletteSync`, and per-step HW `pal.watch.bin`; not verified: the active-branch
+     * write `PAL_OBJ_COLOR(5 + i * 2, 1)` is immediately overwritten by `Pal_08A28088`, and the
+     * inactive-branch write `PAL_OBJ_COLOR(6 + i * 2, 1)` writes the same color already loaded by
+     * `InitDifficultySelectScreen`)
      */
     public fun sub80AC4F8(frameMaybe: Int, selectedIdx: Int) {
         val frame = frameMaybe and BYTE_MASK
@@ -175,10 +176,9 @@ public class DifficultyMenuSprites(
      * cycles the selected option palette via [sub80AC4F8], and draws/animates the cursor via
      * [drawDifficultyMenuCursorMaybe].
      *
-     * `ram_trace_newgame` exercises both branches of `i == currentSelection` (selections `0` and
-     * `1`), `sSpritePool` and `gOam` across `f984..1087`, and HW `.oam.bin` at `f1020` (selection
-     * `2`, `unk_2a` wrapping past `255`, and post-movement HW `.oam.bin` at `f1030..1087` do not
-     * occur in the capture).
+     * Verified across selections `0, 1, 2`, `unk_2a` wrapping `255 -> 0` (`f1247 -> f1248`),
+     * `sSpritePool`, `gOam`, per-step HW `oam.watch.bin` and `pal.watch.bin`, and full `.oam.bin`
+     * dumps (`ram_trace_newgame`, `ram_trace_difficulty_nav`, `ram_trace_difficulty_hard`).
      *
      * Ported from src/difficultymenu.c: DrawDifficultySprites_Loop
      */

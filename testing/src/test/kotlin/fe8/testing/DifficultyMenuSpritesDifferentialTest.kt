@@ -48,24 +48,24 @@ import org.junit.jupiter.api.Timeout
  * Differential test of `PC-9c` ([DifficultyMenuSprites]: `StartDrawDifficultyMenuSprites`,
  * `DrawDifficultySprite_Init`, `DrawDifficultyMenuCursorMaybe`, `sub_80AC4F8`,
  * `DrawDifficultySprites_Loop`, and `gProcScr_DrawDifficultyMenuSprites`) against
- * `ram_trace_newgame` (`f984..1088`).
+ * `ram_trace_newgame` (`f984..1088`), `ram_trace_difficulty_nav` (`f984..1283`), and
+ * `ram_trace_difficulty_hard` (`f984..1025`).
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @Timeout(180)
 class DifficultyMenuSpritesDifferentialTest {
-    private var cachedRun: ReferenceData.Run? = null
+    private val cachedRuns = HashMap<String, ReferenceData.Run>()
     private var cachedRomBytes: ByteArray? = null
 
     @AfterAll
     fun releaseReferenceData() {
-        cachedRun = null
+        cachedRuns.clear()
         cachedRomBytes = null
     }
 
-    private fun rig(): Rig {
-        var run = cachedRun
+    private fun rig(runName: String = RUN): Rig {
         var romBytes = cachedRomBytes
-        if (run == null || romBytes == null) {
+        if (romBytes == null) {
             val ref = ReferenceData.fromEnvironment()
             val romFile = File(
                 System.getProperty("fe8.assets") ?: System.getenv("FE8_ASSETS") ?: ".assets",
@@ -73,12 +73,15 @@ class DifficultyMenuSpritesDifferentialTest {
             )
             assumeTrue(ref.available && romFile.isFile, "ROM / reference data not present")
             assumeTrue(ProcArrayDump.romNames().isNotEmpty(), "decomp nm file not present")
-            val loadedRun = ref.run(RUN)
-            assumeTrue(loadedRun.dumps.containsKey("r00981"), "$RUN not present")
-            run = loadedRun
             romBytes = romFile.readBytes()
-            cachedRun = run
             cachedRomBytes = romBytes
+        }
+        val run = cachedRuns.getOrPut(runName) {
+            val ref = ReferenceData.fromEnvironment()
+            assumeTrue(ref.available, "ROM / reference data not present")
+            val loadedRun = ref.run(runName)
+            assumeTrue(loadedRun.dumps.containsKey("r00981"), "$runName not present")
+            loadedRun
         }
         return Rig(run, romBytes)
     }
@@ -239,6 +242,183 @@ class DifficultyMenuSpritesDifferentialTest {
             checkGOam = true,
             checkAllPalettes = true,
         )
+    }
+
+    @Test
+    @VerifiesPort(
+        "StartDrawDifficultyMenuSprites",
+        "DrawDifficultyMenuCursorMaybe",
+        "sub_80AC4F8",
+        "DrawDifficultySprites_Loop",
+    )
+    fun `sprites cover selections 0 to 2, negative and positive glides, unk2a wrap and watches`() {
+        val r = rig(RUN_NAV)
+        assumeTrue(r.run.hasWatch("oam") && r.run.hasWatch("pal"), "$RUN_NAV lacks oam/pal watches")
+        val oamWatch = r.run.watch("oam")
+        val palWatch = r.run.watch("pal")
+
+        r.seed(981, "f01005")
+        val proc = r.menu.newNewGameDifficultySelect(r.parent)!!
+        val state = proc.state as DifficultyMenuState
+
+        r.runFrame(syncHw = false)
+        val spritesProc = state.spritesProc!!
+        val sprites = spritesProc.state as DifficultyMenuSpritesState
+
+        val observedSelections = HashSet<Int>()
+        val observedDeltas = HashSet<Int>()
+        val observedCycleColors = HashSet<Int>()
+        var sawWrap255To0 = false
+        var prevUnk2a = sprites.unk2a
+        var lastFinished = true
+        var prevBmZero = false
+
+        for (step in 986..1283) {
+            r.keys.update(r.run.inputs[step - 1])
+            val ew = r.ewram(step)
+            val bmZero = (u8(ew, G_BM_ST - EWRAM) == 0)
+            val catchupFrame = prevBmZero && !bmZero && step in setOf(1012, 1072)
+            val spriteDeferred = bmZero && !prevBmZero && step >= 1003
+            prevBmZero = bmZero
+
+            if (catchupFrame) {
+                // VBlankIntrWait catchup after f1011/f1071 missed VBlank; syncHw is false and
+                // sprites proc does not step again, while gOam is retained for the next VBlank.
+                lastFinished = true
+                assertSpriteStepMatches(
+                    r, step, spritesProc, sprites,
+                    checkPool = false, checkGOam = true, checkAllPalettes = true,
+                )
+                assertHwWatchMatches(r, step, oamWatch, palWatch, checkPal = true)
+                continue
+            }
+
+            if (spriteDeferred) {
+                spritesProc.lockCnt = 1
+                r.runFrame(syncHw = lastFinished)
+                spritesProc.lockCnt = 0
+                assertSpriteStepMatches(
+                    r, step, spritesProc, sprites,
+                    checkPool = false, checkGOam = false, checkAllPalettes = true,
+                )
+                assertHwWatchMatches(r, step, oamWatch, palWatch, checkPal = step in 1003..1265)
+                lastFinished = false
+                continue
+            }
+
+            r.runFrame(syncHw = lastFinished)
+            if (bmZero && step == 1011) {
+                // f1011 overran PushSprites before gOam finished; f1012 retains the finished gOam.
+                lastFinished = false
+                assertSpriteStepMatches(
+                    r, step, spritesProc, sprites,
+                    checkPool = true, checkGOam = false, checkAllPalettes = true,
+                )
+                assertHwWatchMatches(r, step, oamWatch, palWatch, checkPal = true)
+                continue
+            }
+            if (bmZero && step == 1071) {
+                lastFinished = false
+                assertSpriteStepMatches(
+                    r, step, spritesProc, sprites,
+                    checkPool = true, checkGOam = true, checkAllPalettes = true,
+                )
+                assertHwWatchMatches(r, step, oamWatch, palWatch, checkPal = true)
+                continue
+            }
+
+            lastFinished = true
+            if (step == 1283) {
+                assertNull(spritesProc.script, "sprites proc ended at step 1283")
+                continue
+            }
+
+            val unfaded = step in 1003..1265
+            assertSpriteStepMatches(
+                r, step, spritesProc, sprites,
+                checkPool = true, checkGOam = true, checkAllPalettes = unfaded,
+            )
+            assertHwWatchMatches(r, step, oamWatch, palWatch, checkPal = unfaded)
+
+            if (step in intArrayOf(1005, 1025, 1060, 1260)) {
+                assertHwOamMatches(r, step)
+            }
+
+            if (prevUnk2a == 255 && sprites.unk2a == 0) sawWrap255To0 = true
+            prevUnk2a = sprites.unk2a
+            observedSelections += sprites.currentSelection
+            if (sprites.unk3a != 0) observedDeltas += sprites.unk3a
+            observedCycleColors += (sprites.unk2a and 0x3F) ushr 2
+        }
+
+        assertEquals(setOf(0, 1, 2), observedSelections, "all 3 difficulty selections exercised")
+        assertEquals(setOf(64, -64, 32, -32), observedDeltas, "positive and negative cursor moves")
+        assertEquals((0..15).toSet(), observedCycleColors, "all 16 palette cycle colors")
+        assertTrue(sawWrap255To0, "unk_2a wrapped 255 -> 0 (f1247 -> f1248)")
+
+        // Also check selection 2 HW OAM & palettes in ram_trace_difficulty_hard at f1020.
+        val hard = rig(RUN_HARD)
+        hard.seed(981, "f01020")
+        val hardProc = hard.menu.newNewGameDifficultySelect(hard.parent)!!
+        hard.runFrame(syncHw = false)
+        val hardSprites = (hardProc.state as DifficultyMenuState).spritesProc!!
+        var hardFinished = true
+        for (step in 986..1020) {
+            hard.keys.update(hard.run.inputs[step - 1])
+            when (step) {
+                1010 -> {
+                    hardSprites.lockCnt = 1
+                    hard.runFrame(syncHw = hardFinished)
+                    hardSprites.lockCnt = 0
+                    hardFinished = false
+                }
+                1011 -> {
+                    hard.runFrame(syncHw = hardFinished)
+                    hardFinished = false
+                }
+                1012 -> hardFinished = true
+                else -> {
+                    hard.runFrame(syncHw = hardFinished)
+                    hardFinished = true
+                }
+            }
+        }
+        assertHwOamMatches(hard, 1020)
+        assertSpriteStepMatches(
+            hard, 1020, hardSprites, hardSprites.state as DifficultyMenuSpritesState,
+            checkPool = true, checkGOam = true, checkAllPalettes = true,
+        )
+    }
+
+    private fun assertHwWatchMatches(
+        r: Rig,
+        step: Int,
+        oamWatch: gba.testkit.WatchTrace,
+        palWatch: gba.testkit.WatchTrace,
+        checkPal: Boolean,
+    ) {
+        val hwOam = oamWatch.step(step)
+        val dumped = (0 until DIFFICULTY_OAM_COUNT).map { i ->
+            val off = i * 8
+            listOf(u16(hwOam, off), u16(hwOam, off + 2), u16(hwOam, off + 4))
+        }
+        val own = (0 until DIFFICULTY_OAM_COUNT).map { i ->
+            val off = i * 4
+            listOf(
+                r.oam.oam[off].toInt() and 0xFFFF,
+                r.oam.oam[off + 1].toInt() and 0xFFFF,
+                r.oam.oam[off + 2].toInt() and 0xFFFF,
+            )
+        }
+        assertEquals(dumped, own, "oam.watch.bin objects 0..19 at f$step")
+
+        if (checkPal) {
+            val hwPal = palWatch.step(step)
+            val mismatches = (0x110 until 0x1B0).filter { idx ->
+                u16(hwPal, idx * 2) != (r.hwPalette[idx].toInt() and 0xFFFF)
+            }
+            assertEquals(emptyList<Int>(), mismatches, "pal.watch.bin OBJ palettes 1..10 at f$step")
+        }
     }
 
     private fun assertSpriteStepMatches(
@@ -463,15 +643,26 @@ class DifficultyMenuSpritesDifferentialTest {
         }
         val names = ProcArrayDump.romNames()
         lateinit var parent: Proc
+        val hwPalette = ShortArray(512)
 
-        fun ewram(step: Int): ByteArray = run.region(dump(step), "ewram")
-        fun iwram(step: Int): ByteArray = run.region(dump(step), "iwram")
+        fun dumpTag(step: Int): String {
+            val fTag = "f%05d".format(step)
+            if (run.dumps.containsKey(fTag)) return fTag
+            return "r%05d".format(step)
+        }
+
+        fun ewram(step: Int): ByteArray = run.region(dumpTag(step), "ewram")
+        fun iwram(step: Int): ByteArray = run.region(dumpTag(step), "iwram")
 
         fun seed(step: Int, vramDump: String) {
             val ew = ewram(step)
             val iw = iwram(step)
             run.region(vramDump, "vram").copyInto(hardware.vram)
-            for (c in 0 until 512) hardware.palette[c] = u16(ew, GPALETTE - EWRAM + c * 2).toShort()
+            for (c in 0 until 512) {
+                val col = u16(ew, GPALETTE - EWRAM + c * 2).toShort()
+                hardware.palette[c] = col
+                hwPalette[c] = col
+            }
             for (bg in 0..3) {
                 val buf = hardware.mapBuffer(bg)
                 val base = BG0_TILEMAP - EWRAM + bg * 0x800
@@ -492,8 +683,11 @@ class DifficultyMenuSpritesDifferentialTest {
             state.savedraw = savedraw
         }
 
-        fun runFrame(syncOam: Boolean) {
-            if (syncOam) oam.syncHi()
+        fun runFrame(syncOam: Boolean = true, syncHw: Boolean = syncOam) {
+            if (syncHw) {
+                oam.syncHi()
+                if (hardware.modifiedPalette) hardware.palette.copyInto(hwPalette)
+            }
             layers.clear()
             oam.clear(0, OamBuffer.OBJ_COUNT)
             oam.hiPut = 0
@@ -508,6 +702,8 @@ class DifficultyMenuSpritesDifferentialTest {
 
     private companion object {
         const val RUN = "ram_trace_newgame"
+        const val RUN_NAV = "ram_trace_difficulty_nav"
+        const val RUN_HARD = "ram_trace_difficulty_hard"
         const val EWRAM = GbaMem.EWRAM
         const val IWRAM = GbaMem.IWRAM
         const val VRAM_BASE = 0x06000000
@@ -535,9 +731,6 @@ class DifficultyMenuSpritesDifferentialTest {
             0x08A20AE4,
             0x08A20AF2,
         )
-
-        fun dump(step: Int): String =
-            (if (step in intArrayOf(962, 1020, 1100, 1225)) "f%05d" else "r%05d").format(step)
 
         fun u8(b: ByteArray, o: Int): Int = b[o].toInt() and 0xFF
         fun u16(b: ByteArray, o: Int): Int = u8(b, o) or (u8(b, o + 1) shl 8)

@@ -80,8 +80,9 @@ public class SaveMenuSelectLoop(
      * frame): `A` on `MAIN_MENU_OPTION_RESTART` with a suspend save (into
      * [execSaveMenuMiscOption]), `LEFT` with `cursor_config` 2, `A` on
      * `MAIN_MENU_OPTION_RESUME` (`SaveMenu_NewGame`), and idle frames; `PC-cap1` covers
-     * `MAIN_MENU_OPTION_INVALID`. Unverified: `UP` / `DOWN`, `RIGHT`, `B`, and the
-     * `MAIN_MENU_OPTION_7`, `NEW_GAME`, copy and erase arms (no capture presses them)
+     * `MAIN_MENU_OPTION_INVALID`; `PC-9cap` (`ram_trace_difficulty_overwrite`) covers
+     * `MAIN_MENU_OPTION_NEW_GAME` with and without a suspend save (`A`, `LEFT`, cancel, confirm).
+     * Unverified: `UP` / `DOWN`, `RIGHT`, `B`, and the `MAIN_MENU_OPTION_7`, copy and erase arms
      */
     public fun saveMenuSaveSlotSelectLoop(proc: Proc) {
         val state = proc.state as SaveMenuState
@@ -191,11 +192,11 @@ public class SaveMenuSelectLoop(
      * `PL_SAVEMENU_SLOT_SELECTED`) and any other value cancels.
      *
      * Partially ported from src/savemenu.c: ExecSaveMenuMiscOption. Verified (`PC-11j`, title
-     * continue run `f1094` open and `f1176` confirm; `PC-cap1` for
-     * `MAIN_MENU_OPTION_INVALID`): the `MAIN_MENU_OPTION_RESTART` open (`cursor_config` 2) and
-     * confirm (`unk_44` 0xF0, `SaveMenu_NewGame`, sub-box clear, help box close), and the
-     * `MAIN_MENU_OPTION_INVALID` branches. Unverified: copy, erase, extras, new game and the
-     * cancel branch of restart (no capture reaches them)
+     * continue run `f1094` open and `f1176` confirm; `PC-cap1` for `MAIN_MENU_OPTION_INVALID`;
+     * `PC-9cap` `ram_trace_difficulty_overwrite` for `MAIN_MENU_OPTION_NEW_GAME` open, cancel,
+     * and confirm): the `MAIN_MENU_OPTION_RESTART`, `MAIN_MENU_OPTION_INVALID`, and
+     * `MAIN_MENU_OPTION_NEW_GAME` branches. Unverified: copy, erase, extras, and the cancel
+     * branch of restart
      */
     public fun execSaveMenuMiscOption(proc: Proc) {
         val state = proc.state as SaveMenuState
@@ -333,10 +334,10 @@ public class SaveMenuSelectLoop(
      * suspend save or no sub-box.
      *
      * Partially ported from src/savemenu.c: SaveMenuHandleHelpBox. Verified (`PC-11j`, title
-     * continue run): the open for `MAIN_MENU_OPTION_RESTART` (`f1094`, `hb_en` set), the
-     * no-repeat while `hb_en` (`f1155`), the close with `cursor_config` 0 (`f1176`), and the
-     * `sus_slot_cur == 0xFF` close (`PC-cap1`). Unverified: the new game and extras open (same
-     * code path, no capture)
+     * continue run, and `PC-9cap` `ram_trace_difficulty_overwrite`): the open for
+     * `MAIN_MENU_OPTION_RESTART` (`f1094`) and `MAIN_MENU_OPTION_NEW_GAME` (`f1140`/`f1200`),
+     * the no-repeat while `hb_en` (`f1155`, `f1240`), the close with `cursor_config` 0 (`f1176`,
+     * `f1180`, `f1264`), and the `sus_slot_cur == 0xFF` close (`PC-cap1`). Unverified: extras open
      */
     public fun saveMenuHandleHelpBox(state: SaveMenuState) {
         if (state.susSlotCur == NO_SLOT || state.cursorConfig == 0) {
@@ -363,9 +364,9 @@ public class SaveMenuSelectLoop(
      * it ([draw] false, which also resets `cursor_config`).
      *
      * Partially ported from src/savedraw.c: SaveMenuDrawSubSelBox. Verified (`PC-11h`, title
-     * continue run): the Restart label draw (`f1093` to `f1154`) and the clear that resets
-     * `cursor_config` (`f1175` to `f1176`), plus `MAIN_MENU_OPTION_INVALID` (`PC-cap1`).
-     * Unverified: the labels of the other main options.
+     * continue run; `PC-cap1`; `PC-9cap` `ram_trace_difficulty_overwrite`): the Restart,
+     * `MAIN_MENU_OPTION_INVALID`, and `MAIN_MENU_OPTION_NEW_GAME` draws and clears. Unverified:
+     * the labels of Copy, Erase, and Extras.
      */
     public fun saveMenuDrawSubSelBox(state: SaveMenuState, draw: Boolean) {
         val index = bitfileToIndex(state.mainSelBitfile and 0xFF)

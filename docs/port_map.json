@@ -8,8 +8,8 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 1536,
-    "implemented_unverified": 166
+    "verified": 1547,
+    "implemented_unverified": 155
   },
   "functions": {
     "APProc_Create": {
@@ -166,8 +166,10 @@
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpDecide.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
+      ]
     },
     "AiComputeCombatScore": {
       "decomp_file": "src/cp_battle.c",
@@ -182,8 +184,10 @@
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpDecide.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
+      ]
     },
     "AiDummyAction": {
       "decomp_file": "src/cp_perform.c",
@@ -264,8 +268,10 @@
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpDecide.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
+      ]
     },
     "AiIsBadFight": {
       "decomp_file": "src/cp_battle.c",
@@ -292,6 +298,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpPhase.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls",
         "fe8.testing.PhaseChangeDifferentialTest#berserk phase and order run and end at once after the player phase"
       ]
     },
@@ -302,6 +309,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpPhase.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls",
         "fe8.testing.PhaseChangeDifferentialTest#berserk phase and order run and end at once after the player phase"
       ]
     },
@@ -310,8 +318,10 @@
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpPhase.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
+      ]
     },
     "AiRefreshMap": {
       "decomp_file": "src/cp_perform.c",
@@ -338,16 +348,20 @@
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpScript.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
+      ]
     },
     "AiScriptCmd_0E_DoNothing": {
       "decomp_file": "src/cp_script.c",
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpScript.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
+      ]
     },
     "AiScriptCmd_12_MoveTowardsEnemy": {
       "decomp_file": "src/cp_script.c",
@@ -428,7 +442,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpScript.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.EasyTutorialEnemyPhase2DifferentialTest#direct subsystem port matches Enemy Phase 2 through Turn 3 transition"
+        "fe8.testing.EasyTutorialEnemyPhase2DifferentialTest#direct subsystem port matches Enemy Phase 2 through Turn 3 transition",
+        "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
       ]
     },
     "AiTryExecScriptB": {
@@ -438,7 +453,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpScript.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.EasyTutorialEnemyPhase2DifferentialTest#direct subsystem port matches Enemy Phase 2 through Turn 3 transition"
+        "fe8.testing.EasyTutorialEnemyPhase2DifferentialTest#direct subsystem port matches Enemy Phase 2 through Turn 3 transition",
+        "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
       ]
     },
     "AiTryMoveTowards": {
@@ -464,8 +480,10 @@
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpDecide.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
+      ]
     },
     "AnimCreate": {
       "decomp_file": "src/animedrv.c",
@@ -1228,6 +1246,7 @@
       "status": "verified",
       "tests": [
         "fe8.testing.BattleScriptedDifferentialTest#scripted battle hits and stats match the dumped structs",
+        "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#calls txt Event19_Checks Event3F_ScriptBattle SetScriptedBattle and bhits match capture",
         "fe8.testing.EasyTutorialONeillBattleDifferentialTest#FIGHT with MissedAttack runs Event3F_ScriptBattle BattleUnwindScripted and ScriptBattleDeamon f25176 to f25731",
         "fe8.testing.EasyTutorialScriptedAttackDifferentialTest#scripted player attack matches the capture f26308 and f27634"
       ]
@@ -1390,8 +1409,10 @@
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpPhase.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
+      ]
     },
     "BurstDisplay_Init": {
       "decomp_file": "src/player_interface.c",
@@ -2526,8 +2547,10 @@
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpDecide.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
+      ]
     },
     "CpDecide_Suspend": {
       "decomp_file": "src/cp_decide.c",
@@ -2544,6 +2567,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpPhase.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls",
         "fe8.testing.PhaseChangeDifferentialTest#berserk phase and order run and end at once after the player phase"
       ]
     },
@@ -2552,8 +2576,10 @@
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpPhase.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
+      ]
     },
     "CpOrderFunc_End": {
       "decomp_file": "src/cp_order.c",
@@ -2562,6 +2588,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpPhase.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls",
         "fe8.testing.PhaseChangeDifferentialTest#berserk phase and order run and end at once after the player phase"
       ]
     },
@@ -2570,8 +2597,10 @@
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpPhase.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
+      ]
     },
     "CpPerform_BeginUnitMovement": {
       "decomp_file": "src/cp_perform.c",
@@ -3860,6 +3889,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventScriptBattle.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#calls txt Event19_Checks Event3F_ScriptBattle SetScriptedBattle and bhits match capture",
         "fe8.testing.EasyTutorialONeillBattleDifferentialTest#FIGHT with MissedAttack runs Event3F_ScriptBattle BattleUnwindScripted and ScriptBattleDeamon f25176 to f25731",
         "fe8.testing.EasyTutorialScriptedAttackDifferentialTest#scripted player attack matches the capture f26308 and f27634",
         "fe8.testing.EasyTutorialScriptedKillDifferentialTest#scripted kill matches the capture f24262 to f24650",
@@ -4234,6 +4264,7 @@
       "status": "verified",
       "tests": [
         "fe8.testing.BattleScriptedDifferentialTest#scripted battle hits and stats match the dumped structs",
+        "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#calls txt Event19_Checks Event3F_ScriptBattle SetScriptedBattle and bhits match capture",
         "fe8.testing.EasyTutorialONeillBattleDifferentialTest#FIGHT with MissedAttack runs Event3F_ScriptBattle BattleUnwindScripted and ScriptBattleDeamon f25176 to f25731"
       ]
     },
@@ -4796,6 +4827,7 @@
       "status": "verified",
       "tests": [
         "fe8.testing.BattleScriptedDifferentialTest#scripted battle hits and stats match the dumped structs",
+        "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#calls txt Event19_Checks Event3F_ScriptBattle SetScriptedBattle and bhits match capture",
         "fe8.testing.EasyTutorialONeillBattleDifferentialTest#FIGHT with MissedAttack runs Event3F_ScriptBattle BattleUnwindScripted and ScriptBattleDeamon f25176 to f25731",
         "fe8.testing.EasyTutorialScriptedAttackDifferentialTest#scripted player attack matches the capture f26308 and f27634",
         "fe8.testing.EasyTutorialScriptedKillDifferentialTest#scripted kill matches the capture f24262 to f24650",
@@ -11896,6 +11928,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#calls txt Event19_Checks Event3F_ScriptBattle SetScriptedBattle and bhits match capture",
         "fe8.testing.EasyTutorialScriptedAttackDifferentialTest#scripted player attack matches the capture f26308 and f27634"
       ]
     },
@@ -11953,7 +11986,7 @@
       "decomp_file": "src/bmunit.c",
       "system": "battle_map",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt",
       "status": "implemented",
       "tests": []
     },

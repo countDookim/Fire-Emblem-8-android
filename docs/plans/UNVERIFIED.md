@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 703 across 107 decomp files (missing reason: 0).
+Total entries: 701 across 107 decomp files (missing reason: 0).
 
 ## src/bmunit.c (34)
 
@@ -518,22 +518,6 @@ Total entries: 703 across 107 decomp files (missing reason: 0).
 | `AiGetTerrainCombatPositionScoreComponent` | `game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt` | only one candidate tile (5, 5) reaches the target, so terrain score differences between tiles are never tested against captured output |
 | `AiGetFriendZoneCombatPositionScoreComponent` | `game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt` | only one candidate tile (5, 5) reaches the target, so friend zone position score differences between tiles are never tested against captured output |
 
-## src/helpbox.c (11)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `sub_808BB74` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | the capture window ends the box through `sub_808A8AC`, never through this function |
-| `sub_808B0D4` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | the config bit 2 arm is not run |
-| `sub_808B0F8` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | the config bit 2 arm is not run |
-| `sub_808B11C` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | only reached by `[NL2]` and the page codes, which the captured message does not contain |
-| `sub_808B788` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | the `[LoadOverworldFaces]` and config bit 1 `[X]` paths are not run by the capture |
-| `sub_808A530` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | no VRAM dump of the scroll in the capture |
-| `sub_808B804` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | label 5 is not run |
-| `sub_808B870` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | label 6 is not run |
-| `gProcScr_HelpBoxTextScroll` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the proc's step, string offset and strip counts match the capture |
-| `ProcScr_HelpBoxIntro` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the script position matches the capture every frame |
-| `ResetHelpBoxInitSize` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the shared help box differential tests compare the box size only through the drawn tiles |
-
 ## src/worldmap_main.c (11)
 
 | Function | Kotlin file | Reason |
@@ -595,6 +579,21 @@ Total entries: 703 across 107 decomp files (missing reason: 0).
 | `SyncLoOam` | `engine/render/src/commonMain/kotlin/gbafe/render/OamBuffer.kt` | no test checks it against a trace yet |
 | `SetObjAffine` | `engine/render/src/commonMain/kotlin/gbafe/render/OamBuffer.kt` | no test checks it against a trace yet |
 
+## src/helpbox.c (10)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `sub_808B0D4` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | the config bit 2 arm is not run |
+| `sub_808B0F8` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | the config bit 2 arm is not run |
+| `sub_808B11C` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | only reached by `[NL2]` and the page codes, which the captured message does not contain |
+| `sub_808B788` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | the `[LoadOverworldFaces]` and config bit 1 `[X]` paths are not run by the capture |
+| `sub_808A530` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | no VRAM dump of the scroll in the capture |
+| `sub_808B804` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | label 5 is not run |
+| `sub_808B870` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | label 6 is not run |
+| `gProcScr_HelpBoxTextScroll` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the proc's step, string offset and strip counts match the capture |
+| `ProcScr_HelpBoxIntro` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the script position matches the capture every frame |
+| `ResetHelpBoxInitSize` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the shared help box differential tests compare the box size only through the drawn tiles |
+
 ## src/gamerankings.c (9)
 
 | Function | Kotlin file | Reason |
@@ -621,19 +620,6 @@ Total entries: 703 across 107 decomp files (missing reason: 0).
 | `ResetUnitSpritesB` | `game/src/commonMain/kotlin/fe8/game/bm/UnitSprites.kt` | never called in the trace |
 | `ApplyUnitSpriteImage32x32` | `game/src/commonMain/kotlin/fe8/game/bm/UnitSprites.kt` | no 32x32 sprite is loaded in the traced frames |
 | `PutChapterMarkedTileIconOam` | `game/src/commonMain/kotlin/fe8/game/bm/UnitSpritesOam.kt` | the trace chapter has no goal tile (destPosX == 0xFF) |
-
-## src/event.c (8)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `EventEngineExists` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | no test checks it against a trace yet |
-| `DeleteEventEngines` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | no test checks it against a trace yet |
-| `EnqueueEventCall` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the call queue is empty in the prologue |
-| `CallNextQueuedEvent` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the call queue is empty at every engine end of the prologue and of PC-cap1; the Turn 1 event of `f25423` is started by the phase switch, not by the queue |
-| `CallEvent` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the enqueue branch when a standard engine is already running is not exercised in any capture; the empty-queue branch calling [create] is exercised at f4893 -> f4894 of `ram_trace_prologue_end` |
-| `EventEngine_CanStartSkip` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the captured events never press START, so the result is not observable; the engine only acts on it together with START |
-| `SetEventSlotCounter` | `game/src/commonMain/kotlin/fe8/game/event/EventState.kt` | the only reference value is 0, so a no-op survives |
-| `GetEventSlotCounter` | `game/src/commonMain/kotlin/fe8/game/event/EventState.kt` | no test checks it against a trace yet |
 
 ## src/fontgrp.c (8)
 
@@ -672,6 +658,18 @@ Total entries: 703 across 107 decomp files (missing reason: 0).
 | `AiCouldReachByBirdsEyeDistance` | `game/src/commonMain/kotlin/fe8/game/bm/CpUtility.kt` | for the Prologue's first enemy and the second player unit the formula says true, but the capture's danger map shows no damage of that unit |
 | `AiGetUnitClosestValidPosition` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no reference trace exercises the occupied case |
 | `CharStoreAI` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | every traced definition has zero AI bytes, so a skipped or wrong store survives |
+
+## src/event.c (7)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `EventEngineExists` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | no test checks it against a trace yet |
+| `DeleteEventEngines` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | no test checks it against a trace yet |
+| `EnqueueEventCall` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the call queue is empty in the prologue |
+| `CallNextQueuedEvent` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the call queue is empty at every engine end of the prologue and of PC-cap1; the Turn 1 event of `f25423` is started by the phase switch, not by the queue |
+| `CallEvent` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the enqueue branch when a standard engine is already running is not exercised in any capture; the empty-queue branch calling [create] is exercised at f4893 -> f4894 of `ram_trace_prologue_end` |
+| `SetEventSlotCounter` | `game/src/commonMain/kotlin/fe8/game/event/EventState.kt` | the only reference value is 0, so a no-op survives |
+| `GetEventSlotCounter` | `game/src/commonMain/kotlin/fe8/game/event/EventState.kt` | no test checks it against a trace yet |
 
 ## src/gamecontrol.c (7)
 

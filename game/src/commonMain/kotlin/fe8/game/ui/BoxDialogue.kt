@@ -477,8 +477,9 @@ public class BoxDialogue(
      * Immediately ends every active box-dialogue proc (`sub_808BB74` in the decomp), called by
      * `EventEngine_OnEnd` and event teardown opcodes.
      *
-     * Transcribed from src/helpbox.c: sub_808BB74 (not verified: the capture window ends the
-     * box through `sub_808A8AC`, never through this function)
+     * Ported from src/helpbox.c: sub_808BB74 (verified at `f18661` of
+     * `ram_trace_easy_forced_inputs` via `Event1D_WaitForLockTalk` during START skip: all five
+     * box procs end)
      */
     public fun endAllBoxDialogues() {
         engine.endEach(script)
@@ -564,8 +565,9 @@ public class BoxDialogue(
      * START is pressed, unless [CONFIG_KEEP_OPEN] (`0x02`) or [CONFIG_LOCK_CLOSE_INPUT] (`0x80`)
      * is set (`sub_808A87C` in the decomp).
      *
-     * Partially ported from src/helpbox.c: sub_808A87C (the not-pressed wait is verified; the
-     * config 0x82 early return and the B/START arm are not exercised: no press in the window)
+     * Partially ported from src/helpbox.c: sub_808A87C (the not-pressed wait, R ignored at
+     * `f18246`/`f18550`, B close at `f18328`, and START close at `f18660` are verified; the
+     * config 0x82 early return is not exercised)
      */
     public fun waitForCloseInput(proc: Proc) {
         if (getDialogueBoxConfig() and (CONFIG_KEEP_OPEN or CONFIG_LOCK_CLOSE_INPUT) != 0) return

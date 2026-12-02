@@ -27,8 +27,7 @@ Extensive modding scope, separate vanilla tests and replaceable camera/controls/
 
 ## In progress
 
-- PC-10w: owner PC, until ~21:18Z
-- PC-10x: owner PC, until ~21:18Z
+- PC-10cap: owner PC, until ~21:36Z
 
 ## Current state
 

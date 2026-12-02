@@ -55,4 +55,6 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     "ram_trace_difficulty_hard",
     // PC-9cap: prologue_end_slot1_only_suspend.sav main-menu New Game / overwrite capture (diverges like ram_trace_newgame).
     "ram_trace_difficulty_overwrite",
+    // PC-cap2c: identical PRO_GAMEOVER prefix to f5760 without GO_A (diverges at f5456 like ram_trace_prologue_gameover).
+    "ram_trace_prologue_gameover_timeout",
 )

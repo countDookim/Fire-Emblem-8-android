@@ -93,8 +93,7 @@ enemy-phase scanline banner (`D12-2`), Ch1 unit-menu event checks (`EP-35b`), an
 
 | ID | Kind | Task | Acceptance | Deps | Status |
 |---|---|---|---|---|---|
-| PC-10v | PORT | Verify `EventScr_Tutorial_Exec0` wrong-unit fail branch (`Event2E_CheckAt` false, `SET_ACTIVE`, `CURSOR_FLASHING_CHAR`, hint box, re-queue ONSELECT) against `PC-10cap3` | Queue, active unit, flashing cursor and hint box per frame match `PC-10cap3` | PC-10cap3 | claimed 2026-12-02 Antigravity |
-| PC-10 | WIRE | Easy tutorial end-to-end integration through `Fe8Boot(realTitleMenu = true)` | Forced controls & tutorial replay match `PC-cap3`; 0 B/frame steady alloc; `MANUAL_TEST` | PC-9, PC-10q, PC-10t, PC-10u, PC-10v, PC-10w, PC-10x | blocked: waits on tutorial CAP/PORT deps |
+| PC-10 | WIRE | Easy tutorial end-to-end integration through `Fe8Boot(realTitleMenu = true)` | Forced controls & tutorial replay match `PC-cap3`; 0 B/frame steady alloc; `MANUAL_TEST` | PC-9, PC-10q, PC-10t, PC-10u, PC-10v, PC-10w, PC-10x | todo |
 | PC-11b2-cap | CAP | `BoxDialogue` scroll VRAM dumps (`sub_808A530`), `[Yes]`/`[No]` choice box (`sub_808AF90`), and special-prefix control code (`StringInsertSpecialPrefixByCtrl`) | Per-step VRAM, choice cursor/result and rendered prefix tiles | PC-11b2a | todo |
 | PC-11b2d | PORT | Remaining `BoxDialogue` text branches (`[Yes]`/`[No]` choice, `StringInsertSpecialPrefixByCtrl`, scroll VRAM `sub_808A530`, ≤ 8 functions; split via INV if > 8) | Scroll VRAM, `[Yes]`/`[No]` selection and prefix substitution match `PC-11b2-cap` | PC-11b2-cap | blocked: needs PC-11b2-cap |
 | PC-11cap2a | CAP | Title main-list UP/DOWN wrap & B exit, empty-SRAM & no-suspend menus, and slot-select UP/DOWN/B (`SaveMenuScrollBackToMain`) + R (`LoadSaveMenuInfo` save-info help box) | Per-step proc/cursor/OAM state and help-box contents across each run | PC-11cap | todo |
@@ -365,6 +364,8 @@ Extensive data and executable logic mods ([ADR 0016](decisions/0016-faithful-van
 Readability remains owner-paused until ~2026-11-17 (HANDOFF).
 
 ## Done
+
+- **Antigravity 2026-12-02 (23:12Z):** PC-10v (`PlayerPhase.clearActiveUnit` `Ported`, `EventUnitState.event38ChangeActiveUnit` `0x38` `Ported` + `Fe8Boot` wiring; `EasyTutorialWrongUnitSelectDifferentialTest` 5 ok over `ram_trace_easy_wrong_unit_select` Turn 1..3 wrong-unit Seth fails/`0x03FE` mask/recoveries + `call_ClearActiveUnit_1/2/3` snapshots + live `Fe8Boot`; 17 break-checks; unblocks `PC-10`).
 
 - **Antigravity 2026-12-02 (22:34Z):** PC-10u (`EasyTutorialAttackForecastInputsDifferentialTest` 2 ok over `ram_trace_easy_attack_forecast_inputs`: Attack-only/weapon menu `B`/`START`/`R`/`UP`/`DOWN`/`A`, `BKSEL` right-side slide-in `A` mask `0x010B`, `Tutorial7` `R`/`LEFT`/`RIGHT`/`START`, live forecast D-pad/masks/`A`; fixed `PlayerPhaseWiring` `select.hooks.eventEngineExists`; upgraded `EventEngineExists` `Ported` & `TargetSelection_HandleMoveInput` `Partially ported`; 5 break-checks; `UNVERIFIED` `701 -> 699`). PC-10cap3 (`Fire-Emblem-8-rom` `8a622bf` / `assets-8a622bf`: `ram_trace_easy_wrong_unit_select` `f18490..26780`, 0 overlap mismatches, 24 `calls.txt` entries across Seth selection fails & recoveries on Turns 1..3 + Turn 2 `ignkeys=0x03FE`, registered in `M4aRuns.kt`; unblocks `PC-10v`).
 

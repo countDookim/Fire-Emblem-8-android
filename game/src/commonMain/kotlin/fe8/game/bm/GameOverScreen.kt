@@ -116,9 +116,8 @@ public class GameOverScreen(
      * scroll, fades in, idles until a button or the timeout (then jumps to label 0x63), fades
      * out and ends.
      *
-     * Partially ported from src/gameoverbgfx.c: ProcScr_GameOverScreen (verified: the whole
-     * path of `ram_trace_prologue_gameover`, with the A button at the end of the idle; not
-     * verified: the idle timeout, which jumps to the same label)
+     * Ported from src/gameoverbgfx.c: ProcScr_GameOverScreen (both button-dismiss and
+     * idle-timeout paths verified)
      */
     public val script: ProcScript = ProcScript(
         "ProcScr_GameOverScreen",
@@ -270,8 +269,9 @@ public class GameOverScreen(
      * Counts `counter2` down; at the timeout, or when A, B or START is newly pressed, jumps to
      * the fade-out (label 0x63).
      *
-     * Transcribed from src/gameoverbgfx.c: GameOverScreen_LoopIdle (not verified: the capture
-     * ends the idle with A, the timeout branch is not captured, PC-cap2c)
+     * Partially ported from src/gameoverbgfx.c: GameOverScreen_LoopIdle (verified: counter2
+     * countdown 1500 -> -1 timeout branch in PC-cap2c and A_BUTTON branch in PC-cap2; not
+     * verified: B_BUTTON and START_BUTTON key bits)
      */
     public fun loopIdle(proc: Proc) {
         val state = proc.state as State

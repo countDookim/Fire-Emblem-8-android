@@ -138,6 +138,7 @@ fe8.game.worldmap files that had none (sizes on that date).
 | game | fe8.game.ui (Menu) | 1 | 811 | done 2026-11-11 262e4fc (MC-4a/MC-11 code since); audit done 2026-11-13 0673739 |
 | game | fe8.game.ui (UiFrame, ItemIcon, UiHand, GreenText) | 4 | 672 | done 2026-11-11 262e4fc (MC-4a/MC-11 code since); audit done 2026-11-13 af01cfe |
 | game | fe8.game.ui (BoxDialogue) | 1 | 1184 | done 2026-12-02 e11cb09c |
+| game | fe8.game.ui (HelpBox, HelpPromptSprite, MenuOverrides) | 3 | 1016 | done 2026-12-02 bd9df056 |
 | game | fe8.game.worldmap (WorldMapRm, WorldMapRmBaPalAnim, WorldMapPaletteFade, WorldMapText, WorldMapTextFadeEvents) | 5 | 1519 | done 2026-11-12 8f6f480 |
 | game | fe8.game.worldmap (Nodes, WmNodeData, GmData, ApHost, Sms, Path, NodeIcons, Hblank, LineFade, Cursor, Beginning, Exit, MainScript; Text/Misc/Spawn/Face/BigMap events) | 18 | 2553 | done 2026-11-13 8dfd5f7 |
 | game | fe8.game.worldmap (UnitEvents, MuEntry, RmBorder, AutoMu, Dot, Route, Main) | 7 | 3097 | done 2026-11-13 5e95a34 |

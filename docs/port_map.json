@@ -8,8 +8,8 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 1534,
-    "implemented_unverified": 163
+    "verified": 1536,
+    "implemented_unverified": 166
   },
   "functions": {
     "APProc_Create": {
@@ -426,16 +426,20 @@
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpScript.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EasyTutorialEnemyPhase2DifferentialTest#direct subsystem port matches Enemy Phase 2 through Turn 3 transition"
+      ]
     },
     "AiTryExecScriptB": {
       "decomp_file": "src/cp_script.c",
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpScript.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EasyTutorialEnemyPhase2DifferentialTest#direct subsystem port matches Enemy Phase 2 through Turn 3 transition"
+      ]
     },
     "AiTryMoveTowards": {
       "decomp_file": "src/cp_utility.c",
@@ -2702,6 +2706,14 @@
       "status": "implemented",
       "tests": []
     },
+    "DifficultySelect_Loop_KeyHandler": {
+      "decomp_file": "src/difficultymenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/DifficultyMenu.kt",
+      "status": "implemented",
+      "tests": []
+    },
     "DifficultySelect_OnEnd": {
       "decomp_file": "src/difficultymenu.c",
       "system": "menus",
@@ -2878,6 +2890,14 @@
         "fe8.testing.TargetSelectionDifferentialTest#the target selection follows the game from the pick to B and to A"
       ]
     },
+    "DrawDifficultyModeText": {
+      "decomp_file": "src/difficultymenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/DifficultyMenu.kt",
+      "status": "implemented",
+      "tests": []
+    },
     "DrawDifficultySprites_Loop": {
       "decomp_file": "src/difficultymenu.c",
       "system": "menus",
@@ -2885,6 +2905,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/DifficultyMenuSprites.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.DifficultyMenuSpritesDifferentialTest#sprites cover selections 0 to 2, negative and positive glides, unk2a wrap and watches",
         "fe8.testing.DifficultyMenuSpritesDifferentialTest#sprites proc state, palettes, sprite pool, and f1020 OAM match ram_trace_newgame"
       ]
     },
@@ -9178,6 +9199,14 @@
         "fe8.testing.WorldMapUnitTest#container and sprites follow the traced fields every step"
       ]
     },
+    "NewNewGameDifficultySelect": {
+      "decomp_file": "src/difficultymenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/DifficultyMenu.kt",
+      "status": "implemented",
+      "tests": []
+    },
     "NewPopupCore": {
       "decomp_file": "src/popup.c",
       "system": "menus",
@@ -9668,6 +9697,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/PhaseIntro.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialEnemyPhase2DifferentialTest#direct subsystem port matches Enemy Phase 2 through Turn 3 transition",
         "fe8.testing.PhaseIntroDifferentialTest#ch6 player phase banner matches every frame"
       ]
     },
@@ -9688,6 +9718,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/PhaseIntro.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialEnemyPhase2DifferentialTest#direct subsystem port matches Enemy Phase 2 through Turn 3 transition",
         "fe8.testing.PhaseIntroDifferentialTest#ch6 player phase banner matches every frame"
       ]
     },
@@ -10134,7 +10165,8 @@
       "status": "verified",
       "tests": [
         "fe8.testing.CamMoveDifferentialTest#ch6 phase start resets the cursor and scrolls the camera",
-        "fe8.testing.CamMoveDifferentialTest#first phase resets the cursor without moving the camera"
+        "fe8.testing.CamMoveDifferentialTest#first phase resets the cursor without moving the camera",
+        "fe8.testing.EasyTutorialEnemyPhase2DifferentialTest#direct subsystem port matches Enemy Phase 2 through Turn 3 transition"
       ]
     },
     "ProcMAExpBar_FrameAdvance": {
@@ -11391,6 +11423,14 @@
       "status": "implemented",
       "tests": []
     },
+    "SaveMenuWriteNewGame": {
+      "decomp_file": "src/savemenu.c",
+      "system": "save",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuNewGame.kt",
+      "status": "implemented",
+      "tests": []
+    },
     "SaveMenu_Init": {
       "decomp_file": "src/savemenu.c",
       "system": "save",
@@ -11416,6 +11456,14 @@
       "tests": []
     },
     "SaveMenu_PostDifficultHandler": {
+      "decomp_file": "src/savemenu.c",
+      "system": "save",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuNewGame.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "SaveMenu_ReloadScreenFormDifficulty": {
       "decomp_file": "src/savemenu.c",
       "system": "save",
       "in_scope": true,
@@ -12313,6 +12361,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/DifficultyMenuSprites.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.DifficultyMenuSpritesDifferentialTest#sprites cover selections 0 to 2, negative and positive glides, unk2a wrap and watches",
         "fe8.testing.DifficultyMenuSpritesDifferentialTest#sprites proc state, palettes, sprite pool, and f1020 OAM match ram_trace_newgame"
       ]
     },
@@ -13671,6 +13720,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/MapTraps.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialEnemyPhase2DifferentialTest#direct subsystem port matches Enemy Phase 2 through Turn 3 transition",
         "fe8.testing.TrapsDifferentialTest#TrapDamageDisplay spawns, yields on sleep 0, and ends when target count is 0 at f2766 and f3875"
       ]
     },

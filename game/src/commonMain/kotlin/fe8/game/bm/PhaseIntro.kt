@@ -462,7 +462,7 @@ public class PhaseIntro(
 
     /**
      * Ported from src/phasechangefx.c: PhaseIntro_InitGraphics
-     * (verified for the player faction only; the enemy and other branches are not compared)
+     * (verified for the player and enemy factions; the other/green branch is not compared)
      *
      * Loads the banner images: the sprite image `Img_PhaseChangeUnk` to OBJ character 0x200
      * (BG character 0xA00, the same VRAM), the squares to BG character 0x100 and the name of the

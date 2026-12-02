@@ -100,8 +100,8 @@ public class CpScript(
      *
      * Points the interpreter at the active unit's script A (`gpAi1Table[0][ai1]` plus `ai_a_pc`
      * entries), runs one command and returns whether the script ended (a command that jumps
-     * returns false). Verified: the table, the entry at `ai_a_pc` 0 and the result; not seen: an
-     * entry after the first (every captured try starts at 0, so the 0x10 stride is not checked).
+     * returns false). Verified: the table, entries at `ai_a_pc` 0 and 1 (`0x10` stride) and both
+     * return values.
      */
     public fun tryExecScriptA(): Boolean {
         val id = active.unit
@@ -116,7 +116,7 @@ public class CpScript(
      * Ported from src/cp_script.c: AiTryExecScriptB
      *
      * As [tryExecScriptA] for script B (`gpAi2Table[0][ai2]`, `ai_b_pc`). Verified: Red 0's
-     * script (command 0E at `ai_b_pc` 0); not seen: an entry after the first.
+     * script at `ai_b_pc` 0 (command 0E) and 1 (`AI_CMD_GOTO(0)`, `0x10` stride).
      */
     public fun tryExecScriptB(): Boolean {
         val id = active.unit
@@ -246,9 +246,9 @@ public class CpScript(
     }
 
     /**
-     * Transcribed from src/cp_script.c: AiScriptCmd_03_Goto (not verified: no capture window
-     * reaches a script entry after the first, where the `AI_GOTO_START` of the common scripts
-     * sits; D-23 shows the unit's AI stops without it)
+     * Partially ported from src/cp_script.c: AiScriptCmd_03_Goto (verified for `target == 0` /
+     * `AI_GOTO_START` in `EasyTutorialEnemyPhase2DifferentialTest`; the non-zero label search
+     * branch is not exercised)
      *
      * Sets the active unit's `ai_a_pc` or `ai_b_pc` (by the script kind) to 0, or, for a
      * non-zero target (byte 3), to the entry after the `AI_CMD_LABEL` entry with that target

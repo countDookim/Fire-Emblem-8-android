@@ -531,9 +531,9 @@ public class CpDecide(
     }
 
     /**
-     * Transcribed from src/cp_decide.c: DecideScriptA (not verified: only a script try that
-     * succeeds at once runs; the gorgon egg return, the berserk action and the fallback script
-     * never run)
+     * Partially ported from src/cp_decide.c: DecideScriptA (verified for the script try loop
+     * both on immediate return and on `AI_CMD_GOTO(0)` -> `AI_CMD_NOP` retry; the gorgon egg
+     * return, the berserk action and the fallback script are not exercised)
      *
      * Nothing for a gorgon egg; the berserk action when berserked; else [Hooks.tryExecScriptA]
      * up to 0x100 times until it succeeds, then the fallback script.
@@ -555,9 +555,9 @@ public class CpDecide(
     }
 
     /**
-     * Transcribed from src/cp_decide.c: DecideScriptB (not verified: only a script try that
-     * succeeds at once runs, for one unit; the ballista return, the berserk move and the
-     * fallback script never run)
+     * Partially ported from src/cp_decide.c: DecideScriptB (verified for the script try loop
+     * both on immediate return and on `AI_CMD_GOTO(0)` -> `AI_CMD_NOP_0E` retry; the ballista
+     * return, the berserk move and the fallback script are not exercised)
      *
      * Nothing for a unit riding a ballista; the berserk move when berserked; else
      * [Hooks.tryExecScriptB] up to 0x100 times until it succeeds, then the fallback script.

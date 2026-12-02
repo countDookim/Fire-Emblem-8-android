@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 712 across 109 decomp files (missing reason: 0).
+Total entries: 708 across 108 decomp files (missing reason: 0).
 
 ## src/bmunit.c (34)
 
@@ -848,15 +848,6 @@ Total entries: 712 across 109 decomp files (missing reason: 0).
 | `AiEquipBestMatch` | `game/src/commonMain/kotlin/fe8/game/bm/CpEquip.kt` | never reached, see [aiEquipBestConsideringDanger] |
 | `AiCheckDangerAt` | `game/src/commonMain/kotlin/fe8/game/bm/CpUtility.kt` | the captures pass threshold 0xFF so no candidate tile is filtered by danger, and no captured decision depends on a threshold comparison |
 
-## src/cp_decide.c (4)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `DecideSpecialItems` | `game/src/commonMain/kotlin/fe8/game/bm/CpDecide.kt` | it runs once, for Red 0, and changes nothing; leaving out the call keeps the test green |
-| `DecideHealOrEscape` | `game/src/commonMain/kotlin/fe8/game/bm/CpDecide.kt` | it runs for all three enemies, but only the path of a unit that is not healing and has no `AI_UNIT_FLAG_3`; the berserk return and both branches are not seen, the branches are stand-ins, EP-12 |
-| `DecideScriptA` | `game/src/commonMain/kotlin/fe8/game/bm/CpDecide.kt` | only a script try that succeeds at once runs; the gorgon egg return, the berserk action and the fallback script never run |
-| `DecideScriptB` | `game/src/commonMain/kotlin/fe8/game/bm/CpDecide.kt` | only a script try that succeeds at once runs, for one unit; the ballista return, the berserk move and the fallback script never run |
-
 ## src/opsubtitle.c (4)
 
 | Function | Kotlin file | Reason |
@@ -938,14 +929,6 @@ Total entries: 712 across 109 decomp files (missing reason: 0).
 | `CpPerform_EquipBest` | `game/src/commonMain/kotlin/fe8/game/bm/CpEquip.kt` | the calls are seen (the danger query's maps change at f3832), but swapping the x and y it passes to [aiEquipGetDanger] keeps the test green, and the equip itself is not seen: the boss has one item |
 | `CpPerform_UpdateMapMusic` | `game/src/commonMain/kotlin/fe8/game/bm/CpPerform.kt` | the music restart shows in no captured value, the sound registers are not watched |
 | `CpPerform_MoveCameraOntoUnit` | `game/src/commonMain/kotlin/fe8/game/bm/CpPerform.kt` | the camera call shows in no captured value; the Prologue map fits the screen, so `gBmSt.camera` is (0, 0) in every window and a camera move onto another tile survives the tests |
-
-## src/cp_script.c (3)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `AiIsUnitEnemy` | `game/src/commonMain/kotlin/fe8/game/bm/CpScript.kt` | it is only called on the captured target of each attacker, and no captured value shows its result; an allied unit (false) is not seen |
-| `AiIsUnitEnemyAndNotInScrList` | `game/src/commonMain/kotlin/fe8/game/bm/CpScript.kt` | no capture has an ignore list in script commands |
-| `AiScriptCmd_03_Goto` | `game/src/commonMain/kotlin/fe8/game/bm/CpScript.kt` | no capture window reaches a script entry after the first, where the `AI_GOTO_START` of the common scripts sits; D-23 shows the unit's AI stops without it |
 
 ## src/cpextra_80407F0.c (3)
 
@@ -1031,6 +1014,20 @@ Total entries: 712 across 109 decomp files (missing reason: 0).
 | --- | --- | --- |
 | `EndCgText` | `game/src/commonMain/kotlin/fe8/game/scene/CgText.kt` | no `gProcScr_CgTextMain` proc exists in captured text ends or anywhere in `PC-cap1` `f10297..25580`, so the find returns null |
 | `CgTextExists` | `game/src/commonMain/kotlin/fe8/game/scene/CgText.kt` | only the event wait calls it while no CG text is running |
+
+## src/cp_decide.c (2)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `DecideSpecialItems` | `game/src/commonMain/kotlin/fe8/game/bm/CpDecide.kt` | it runs once, for Red 0, and changes nothing; leaving out the call keeps the test green |
+| `DecideHealOrEscape` | `game/src/commonMain/kotlin/fe8/game/bm/CpDecide.kt` | it runs for all three enemies, but only the path of a unit that is not healing and has no `AI_UNIT_FLAG_3`; the berserk return and both branches are not seen, the branches are stand-ins, EP-12 |
+
+## src/cp_script.c (2)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `AiIsUnitEnemy` | `game/src/commonMain/kotlin/fe8/game/bm/CpScript.kt` | it is only called on the captured target of each attacker, and no captured value shows its result; an allied unit (false) is not seen |
+| `AiIsUnitEnemyAndNotInScrList` | `game/src/commonMain/kotlin/fe8/game/bm/CpScript.kt` | no capture has an ignore list in script commands |
 
 ## src/eventcall.c (2)
 
@@ -1133,12 +1130,6 @@ Total entries: 712 across 109 decomp files (missing reason: 0).
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
 | `InitEkrDragonStatus` | `game/src/commonMain/kotlin/fe8/game/bm/EkrBattleInit.kt` | the captured windows only run the no-op path; the draco zombie and demon king arms that hide the left anim need a dragon capture |
-
-## src/bmcamadjust.c (1)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `GetEnemyStartCursorPosition` | `game/src/commonMain/kotlin/fe8/game/bm/ResetCursorPosition.kt` | the reference runs only reset the cursor in the player phase |
 
 ## src/bmcontainer.c (1)
 

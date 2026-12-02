@@ -78,8 +78,9 @@ public class ResetCursorPosition(
     }
 
     /**
-     * Transcribed from src/bmcamadjust.c: GetEnemyStartCursorPosition (not verified: the
-     * reference runs only reset the cursor in the player phase)
+     * Partially ported from src/bmcamadjust.c: GetEnemyStartCursorPosition (verified for the boss
+     * break on the enemy faction at f25046; the `US_HIDDEN` / `US_BIT9` skip and non-boss
+     * overwrite branches are not exercised)
      *
      * Sets [x], [y] to where the cursor goes at the start of an enemy or NPC phase: the first
      * boss (`CA_BOSS`) of the active faction that is not hidden, or the last such unit if there
@@ -98,7 +99,8 @@ public class ResetCursorPosition(
 
     /**
      * Ported from src/bmcamadjust.c: ProcFun_ResetCursorPosition
-     * (the non-blue faction branch is not verified, see [getEnemyStartCursorPosition])
+     * (blue and red boss cursor moves are verified; non-boss red/green cases are not exercised,
+     * see [getEnemyStartCursorPosition])
      *
      * Ends [proc] if no unit of the active faction can act (`GetPhaseAbleUnitCount` is 0, for
      * example an NPC phase with no NPC left), leaving cursor and camera alone; otherwise moves

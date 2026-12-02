@@ -681,7 +681,7 @@ public class MapTraps(
             0
         }
 
-        action.subjectIndex = uid
+        action.subjectIndex = uid and 0xFF
 
         if (state.unk4C == targets.getSelectTargetCount()) {
             engine.end(proc)

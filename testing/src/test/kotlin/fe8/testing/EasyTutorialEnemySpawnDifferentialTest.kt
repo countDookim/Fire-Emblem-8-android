@@ -246,24 +246,25 @@ class EasyTutorialEnemySpawnDifferentialTest {
                 ProcArrayDump.ofWatch(procsWatch, START, names).find("ProcScr_StdEventEngine"),
             )
             engine.create(dumpEv.u32(EV_START), dumpEv.u8(EV_EXEC_TYPE))
-            // The capture's first two frames are mid-logic: the unit loads and walk set-up overran
-            // their vblanks (f19901 holds a MuCtrl proc whose fields are not set yet, and every MU
-            // is still INACTIVE through f19902). The walks then run LAG frames behind the port's
-            // logic frames, so port frame f is compared with capture frame f + LAG.
-            for (f in START..START + LAG - 1) {
-                for (m in capMus(f)) {
-                    assertEquals(MU_STATE_INACTIVE_CAP, m.u8(MU_STATE), "cap MU f$f")
+            // Skip stepping the port on recorded VBlank overrun frames (gBmSt.main_loop_ended == 0):
+            // f19901 holds a MuCtrl proc whose fields are not set yet and every MU is INACTIVE
+            // through f19902 before normal frames resume at f19903.
+            var overrunCount = 0
+            for (step in START..END) {
+                if (gbmst.u8(step, 0) == 0) {
+                    overrunCount++
+                    for (m in capMus(step)) {
+                        assertEquals(MU_STATE_INACTIVE_CAP, m.u8(MU_STATE), "cap MU f$step")
+                    }
+                    continue
                 }
-            }
-            for (step in START..END - LAG) {
                 procs.run(procs.root(3))
                 procs.run(procs.root(5))
-                val cap = step + LAG
-                if (gbmst.u8(cap, 0) != 1) continue
-                assertRedWatch(cap)
-                assertMus(cap)
-                assertFlags(cap)
+                assertRedWatch(step)
+                assertMus(step)
+                assertFlags(step)
             }
+            assertEquals(2, overrunCount, "recorded overrun frames in f$START..f$END")
             for ((f, pos) in mapOf(
                 19902 to listOf(14 to 8, 14 to 7, 14 to 7),
                 19936 to listOf(10 to 8, 14 to 7, 14 to 7),
@@ -315,15 +316,17 @@ class EasyTutorialEnemySpawnDifferentialTest {
             seedEventEngine(seed)
             val unchanged = flagsWatch.step(seed)
             var changed = 0
-            // The capture's new engine only finishes its set-up in f19889 (scr 3, nothing run
-            // yet) and runs its script in f19890; the port runs it in its f19889: from there on
-            // port frame f is compared with capture frame f + 1.
+            // f19888 has gBmSt.main_loop_ended == 0 (VBlank overran before Event01_End handed off
+            // to CallNextQueuedEvent), so skipping procs.run on overrun frames aligns every frame
+            // directly with no hardcoded shift.
+            assertEquals(0, gbmst.u8(19888, 0), "f19888 recorded VBlank overrun")
             for (step in seed + 1..19891) {
-                procs.run(procs.root(3))
-                procs.run(procs.root(5))
-                val cap = if (step >= 19889) step + 1 else step
-                assertFlags(cap)
-                if (!flagsWatch.step(cap).contentEquals(unchanged)) changed++
+                if (gbmst.u8(step, 0) != 0) {
+                    procs.run(procs.root(3))
+                    procs.run(procs.root(5))
+                }
+                assertFlags(step)
+                if (!flagsWatch.step(step).contentEquals(unchanged)) changed++
             }
             // 0x52 and 0x64 set f19886, 0x106 cleared f19890 (raw bit numbers of the watch)
             assertEquals(1, flagBit(flagsWatch.step(19886), 0x52))
@@ -556,7 +559,6 @@ class EasyTutorialEnemySpawnDifferentialTest {
         const val ADDR_MAP_OTHER = 0x0202E4F0
         const val PLAY_FLAG_HARD = 1 shl 6
         const val PROC_SCR_MUCTRL = 0x089A2DB0
-        const val LAG = 2
         const val END_TURN_EVENT = 0x089EF0D8
         const val END_TURN_EVENT_FLAG = 7
         const val MU_STATE_INACTIVE_CAP = 1

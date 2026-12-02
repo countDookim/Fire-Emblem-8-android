@@ -92,19 +92,12 @@ class EasyTutorialONeillAttackEventDifferentialTest {
         val r = rig()
         val s = r.seedEngine(SEED)
         assertEquals(CHECK_TUTORIAL_CMD, s.proc.pEventCurrent, "parked at CHECK_TUTORIAL")
+        var engineOverruns = 0
         for (f in SEED + 1..LAST) {
             val cap = r.eventProc(f)
-            s.step()
+            val overrun = r.mainLoopEnded(f) == 0
+            if (!overrun) s.step() else if (cap != null) engineOverruns++
             val port = s.events.findStd()?.state as? EventEngineProc
-            if (f == OVERRUN) {
-                // Inferred: the capture samples f25041 inside the frame that ends the engine
-                // (as f25421 of Chapter1BeginningTailDifferentialTest); the engine is gone at
-                // f25042, the port ends it in this step.
-                assertNotNull(cap, "capture engine still listed f$f")
-                assertNull(port, "port engine ended f$f")
-                assertEquals(0, s.lock(), "game lock released f$f")
-                continue
-            }
             assertEquals(cap == null, port == null, "engine present f$f")
             if (cap != null && port != null) {
                 assertEquals(cap.u32(EV_CURRENT), port.pEventCurrent, "pc f$f")
@@ -113,9 +106,12 @@ class EasyTutorialONeillAttackEventDifferentialTest {
                 val g = r.evglobals(f)
                 assertEquals(u32(g, 0x80 + 4 * 0xC), s.state.slots[0xC], "slot C f$f")
                 assertEquals(u32(g, 0x80 + 4 * 1), s.state.slots[1], "slot 1 f$f")
+            } else if (!overrun) {
+                assertEquals(0, s.lock(), "game lock released f$f")
             }
             assertArrayEquals(r.flags(f), s.flags.copyOutBytes(), "event flags f$f")
         }
+        assertEquals(1, engineOverruns, "recorded overrun while event engine is active")
         assertEquals(1, s.state.slots[0xC], "CHECK_TUTORIAL (Easy) stores 1 in slot C")
     }
 
@@ -150,8 +146,11 @@ class EasyTutorialONeillAttackEventDifferentialTest {
         private val flagsWatch = run.watch("flags")
         private val evGlobalsWatch = run.watch("evglobals")
         private val procsWatch = run.watch("procs")
+        private val gbmst = run.watch("gbmst")
         private val names = ProcArrayDump.romNames()
         val actionData = run.watch("actiondata")
+
+        fun mainLoopEnded(f: Int): Int = gbmst.u8(f, 0)
 
         fun flags(f: Int): ByteArray = flagsWatch.step(f)
 
@@ -214,7 +213,6 @@ class EasyTutorialONeillAttackEventDifferentialTest {
         const val LAST = 25045
         const val SEED = 25038
         const val ENGINE_END = 25042
-        const val OVERRUN = 25041
         const val RESET_CURSOR = 25045
         const val SCRIPT = 0x089EF12C
         const val TEXTEND = 0x089EF138

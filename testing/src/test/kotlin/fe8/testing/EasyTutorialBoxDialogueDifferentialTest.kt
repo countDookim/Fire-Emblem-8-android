@@ -174,11 +174,14 @@ class EasyTutorialBoxDialogueDifferentialTest {
         evProc.proc!!.scrCur = 5
         evProc.proc!!.idleCb = ProcFunc { events.onUpdate(it.state as EventEngineProc) }
 
+        val gbmst = run.watch("gbmst")
         val inputs = run.inputs
         for (step in 18229..18386) {
             keys.update(inputs[step - 1])
             clock = step
-            if (step != LAG_FRAME + 1) {
+            // When step - 1 overran VBlank (main_loop_ended == 0), its OnMain finished during
+            // this frame without starting a new main loop tick.
+            if (gbmst.u8(step - 1, 0) != 0) {
                 sprites.clear()
                 engine.run(engine.root(3))
             }
@@ -199,7 +202,7 @@ class EasyTutorialBoxDialogueDifferentialTest {
                 assertEquals(capWait.scrCur, myWait.scrCur, "TalkWaitForInput scrCur at f$step")
             }
             val dumpTag = "r%05d".format(step)
-            if (step in 18240..18370 && step != LAG_FRAME && run.dumps.containsKey(dumpTag)) {
+            if (step in 18240..18370 && gbmst.u8(step, 0) != 0 && run.dumps.containsKey(dumpTag)) {
                 assertEquals(
                     capturePool(run.region(dumpTag, "ewram"), run.region(dumpTag, "iwram")),
                     ownPool(sprites),
@@ -432,9 +435,6 @@ class EasyTutorialBoxDialogueDifferentialTest {
         firstFrame: Int,
         last: Int,
         confDump: Int,
-        lagFrames: Set<Int> = setOf(LAG_FRAME),
-        midCallFrames: Set<Int> = setOf(MID_CALL_FRAME),
-        scriptBehindFrames: Set<Int> = emptySet(),
         scanBack: Int = 0,
         minTextFrames: Int = 100,
         minWaitFrames: Int = 50,
@@ -451,6 +451,7 @@ class EasyTutorialBoxDialogueDifferentialTest {
         val confName = "r$confDump"
         assumeTrue(run.dumps.containsKey(confName), "no $confName dump")
         val watch = run.watch("procs")
+        val gbmst = run.watch("gbmst")
         // A box that started up to `scanBack` frames before the window is followed from its start.
         val first = (firstFrame - scanBack..last).first {
             scanBack == 0 ||
@@ -505,6 +506,9 @@ class EasyTutorialBoxDialogueDifferentialTest {
         var textFrames = 0
         for (step in first..last) {
             now = step
+            // gBmSt.main_loop_ended == 0: OnVBlank sampled mid-OnMain; the call finishes in step + 1
+            // without starting another main loop tick, so the port does not step at the end of step.
+            val overrun = gbmst.u8(step, 0) == 0
             val d = dump(step)
             val boxRow = d.find("gProcScr_BoxDialogue")
             assertEquals(boxRow != null, engine.count(box.script) == 1, "box proc at f$step")
@@ -529,7 +533,7 @@ class EasyTutorialBoxDialogueDifferentialTest {
                 val s = mergeProc.state as HelpBoxState
                 assertEquals(merge.u16(0x48).toShort().toInt(), s.timer, "merge timer at f$step")
             }
-            var skipRest = false
+            var midCall = false
             val textRow = d.find("ProcScr_BoxDialogueDrawTextExt")
             val textProc = engine.find(box.drawTextExtScript)
             assertEquals(textRow != null, textProc != null, "text proc at f$step")
@@ -538,25 +542,30 @@ class EasyTutorialBoxDialogueDifferentialTest {
                     textBase = textRow.u32(0x2C)
                 }
                 val t = textProc.state as BoxDialogueTextState
-                if (step !in scriptBehindFrames) {
-                    assertEquals(textRow.scrCur, textProc.scrCur, "text script position at f$step")
-                }
-                if (step in midCallFrames) {
+                val capStr = textRow.u32(0x2C) - textBase
+                midCall = overrun && capStr < t.strPos
+                if (midCall) {
                     // The snapshot caught the A-press call (up to 0x80 characters) half done:
                     // the drawn prefix of the page is shorter than what the finished call drew.
-                    val cap = textRow.u32(0x2C) - textBase
-                    assertTrue(cap in 1 until t.strPos, "mid-call str $cap < ${t.strPos} at f$step")
+                    assertTrue(capStr in 1 until t.strPos, "mid-call str $capStr < ${t.strPos} at f$step")
+                    assertTrue(
+                        textRow.scrCur <= textProc.scrCur,
+                        "mid-call text script position at f$step",
+                    )
+                    assertTrue(
+                        textRow.u16(0x48) <= t.currentLine,
+                        "mid-call current_line at f$step",
+                    )
                     assertEquals(textRow.u16(0x4E), t.charsPerStep, "unk_4e at f$step")
                     textFrames++
-                    skipRest = true
-                }
-                if (!skipRest) assertEquals(textRow.u32(0x2C) - textBase, t.strPos, "str at f$step")
-                if (!skipRest) {
+                } else {
+                    assertEquals(textRow.scrCur, textProc.scrCur, "text script position at f$step")
+                    assertEquals(capStr, t.strPos, "str at f$step")
                     assertEquals(textRow.u16(0x48), t.currentLine, "current_line at f$step")
                     assertEquals(textRow.u16(0x4E), t.charsPerStep, "unk_4e at f$step")
-                    // x_offset is stale memory on the first frame (the state is not cleared at
-                    // start).
-                    if (textFrames > 0 && step !in lagFrames) {
+                    // x_offset is stale memory on the first frame (not cleared at start) and may
+                    // not yet be written back on an overrun snapshot.
+                    if (textFrames > 0 && !overrun) {
                         assertEquals(textRow.u8(0x52), t.xOffset, "x_offset at f$step")
                     }
                     textFrames++
@@ -564,17 +573,17 @@ class EasyTutorialBoxDialogueDifferentialTest {
             }
             val wait = d.find("gProcScr_TalkWaitForInput")
             val waitProc = engine.find(waitScript)
-            if (step !in midCallFrames) {
-                assertEquals(wait != null, waitProc != null, "page wait proc at f$step")
-            }
-            if (step in midCallFrames) {
-                // The [A] that starts the wait is the end of the call the snapshot caught half done.
+            if (midCall) {
+                // The [A] that starts the wait is after the drawn prefix caught mid-call.
                 assertEquals(null, wait, "capture has no page wait yet at f$step")
-            } else if (wait != null && waitProc != null) {
-                assertEquals(wait.scrCur, waitProc.scrCur, "page wait position at f$step")
-                waitFrames++
+            } else {
+                assertEquals(wait != null, waitProc != null, "page wait proc at f$step")
+                if (wait != null && waitProc != null) {
+                    assertEquals(wait.scrCur, waitProc.scrCur, "page wait position at f$step")
+                    waitFrames++
+                }
             }
-            if (step !in lagFrames && step !in midCallFrames) {
+            if (!overrun) {
                 layers.clear()
                 engine.run(engine.root(3))
             }
@@ -586,20 +595,6 @@ class EasyTutorialBoxDialogueDifferentialTest {
 
     private companion object {
         const val RUN = "ram_trace_newgame_easy"
-
-        /** The capture's main loop skipped a frame here (the proc tree did not run). */
-        const val LAG_FRAME = 18240
-
-        /**
-         * The A press at f18569 starts a call of `BoxDialogueInterpreter_Main` with the 0x80
-         * character budget. The capture's f18570 snapshot is in the middle of it (the drawing
-         * overran the vblank: `gGameClock` still ticks once per vblank, f18569..18573 =
-         * 17439..17443, and the page is 38 chars in at f18570 and 52 at f18571, which the
-         * budget-1 slow path of f18571 (`unk_4e` = 1, no keys, `unk_4a` timer) cannot draw).
-         * The call ended during the next vblank period, so that frame's logic run is missing: the
-         * merge timer at f18571 is one lower than after two runs. The port runs once for both.
-         */
-        const val MID_CALL_FRAME = 18570
         const val CONF = 0x0203E7E8 - 0x02000000
         const val EWRAM = 0x02000000
         const val PLAY_ST = 0x0202BCF0

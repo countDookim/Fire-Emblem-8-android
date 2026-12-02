@@ -20,123 +20,157 @@ import gbafe.text.MsgStrings
 import gbafe.text.Text
 import gbafe.text.TextSystem
 
-/** Per-proc state of `gProcScr_HelpBox`: `struct HelpBoxProc` (`+0x2C..`). */
+/**
+ * Per-proc state of `gProcScr_HelpBox` (`struct HelpBoxProc` at `+0x2C..` in
+ * `include/statscreen.h`), also reused by `BoxDialogue` merge frames.
+ */
 public class HelpBoxState {
-    /** `info` (+0x2C): the info the box was started with; null for the no-help-sprite start. */
+    /**
+     * `info` (+0x2C): descriptor of the active help entry, or `null` when started directly via
+     * [HelpBox.startHelpBoxExtNoHelpSprite].
+     */
     public var info: HelpBoxInfo? = null
 
-    /** `xBox`, `yBox`, `wBox`, `hBox` (+0x30..0x36): the box rectangle drawn this frame. */
+    /** `xBox` (+0x30): interpolated interior left X coordinate drawn this frame in pixels. */
     public var xBox: Int = 0
-    /** `yBox`. */
+    /** `yBox` (+0x32): interpolated interior top Y coordinate drawn this frame in pixels. */
     public var yBox: Int = 0
-    /** `wBox`. */
+    /** `wBox` (+0x34): interpolated interior width drawn this frame in pixels. */
     public var wBox: Int = 0
-    /** `hBox`. */
+    /** `hBox` (+0x36): interpolated interior height drawn this frame in pixels. */
     public var hBox: Int = 0
 
-    /** `xBoxInit`, `yBoxInit` (+0x38, +0x3A) and `xBoxFinal`, `yBoxFinal` (+0x3C, +0x3E). */
+    /** `xBoxInit` (+0x38): animation starting interior X coordinate in pixels. */
     public var xBoxInit: Int = 0
-    /** `yBoxInit`. */
+    /** `yBoxInit` (+0x3A): animation starting interior Y coordinate in pixels. */
     public var yBoxInit: Int = 0
-    /** `xBoxFinal`. */
+    /** `xBoxFinal` (+0x3C): animation target interior X coordinate in pixels. */
     public var xBoxFinal: Int = 0
-    /** `yBoxFinal`. */
+    /** `yBoxFinal` (+0x3E): animation target interior Y coordinate in pixels. */
     public var yBoxFinal: Int = 0
 
-    /** `wBoxInit`, `hBoxInit` (+0x40, +0x42) and `wBoxFinal`, `hBoxFinal` (+0x44, +0x46). */
+    /** `wBoxInit` (+0x40): animation starting interior width in pixels. */
     public var wBoxInit: Int = 0
-    /** `hBoxInit`. */
+    /** `hBoxInit` (+0x42): animation starting interior height in pixels. */
     public var hBoxInit: Int = 0
-    /** `wBoxFinal`. */
+    /** `wBoxFinal` (+0x44): animation target interior width in pixels. */
     public var wBoxFinal: Int = 0
-    /** `hBoxFinal`. */
+    /** `hBoxFinal` (+0x46): animation target interior height in pixels. */
     public var hBoxFinal: Int = 0
 
-    /** `timer` (+0x48) and `timerMax` (+0x4A). */
+    /** `timer` (+0x48): current interpolation frame counter (`0..timerMax`). */
     public var timer: Int = 0
-    /** `timerMax`. */
+    /** `timerMax` (+0x4A): total interpolation duration in frames (`12` for help boxes). */
     public var timerMax: Int = 0
 
-    /** `msgId` (+0x4C) and `item` (+0x4E). */
+    /** `msgId` (+0x4C): text message ID (or item slot index prior to `populate`). */
     public var msgId: Int = 0
-    /** `item`. */
+    /**
+     * `item` (+0x4E): packed item ID, [HelpBox.SAVE_INFO_ITEM] (`0xFFFE`) for save-slot info, or
+     * `0` for plain text help boxes.
+     */
     public var item: Int = 0
 
-    /** `noHelpSprite` (+0x52). */
+    /**
+     * `noHelpSprite` (+0x52): suppresses the `"HELP"` tab sprite above the top-left corner and
+     * the `SONG_70` / `SONG_71` open/close sound effects.
+     */
     public var noHelpSprite: Boolean = false
 }
 
-/** Per-proc state of `ProcScr_HelpBoxIntro`: `struct ProcHelpBoxIntro`. */
+/**
+ * Per-proc state of `ProcScr_HelpBoxIntro` (`struct ProcHelpBoxIntro` in `include/helpbox.h`),
+ * waiting 6 frames for the box to expand before drawing header labels, stats, and text.
+ */
 public class HelpBoxIntroState {
-    /** `item`: the item whose box is shown (picks the label and stat lines). */
+    /**
+     * `item` (+0x58): packed item ID or [HelpBox.SAVE_INFO_ITEM] selecting weapon, staff, or save
+     * header lines (`0` for none).
+     */
     public var item: Int = 0
 
-    /** `msg`: the message id. */
+    /** `msg` (+0x5C): message ID to scroll into the box after header lines are drawn. */
     public var msg: Int = 0
 
-    /** `pretext_lines`: lines already used by the labels before the message text. */
+    /**
+     * `pretext_lines` (+0x64): number of top text strips (`0..2`) reserved by item or save
+     * header lines before description text begins.
+     */
     public var pretextLines: Int = 0
 }
 
-/** Per-proc state of `gProcScr_HelpBoxTextScroll`: `struct HelpBoxScrollProc`. */
+/**
+ * Per-proc state of `gProcScr_HelpBoxTextScroll` (`struct HelpBoxScrollProc` in
+ * `include/helpbox.h`), controlling character-by-character help text rendering.
+ */
 public class HelpBoxScrollState {
-    /** `string` (+0x2C): the message being drawn; [offset] is the current position in it. */
+    /**
+     * `string` (+0x2C): expanded message byte buffer; [offset] tracks the current read cursor
+     * (replacing pointer advancement in the original C).
+     */
     public var string: ByteArray = ByteArray(1)
 
-    /** Offset of `string` into the [string] buffer. */
+    /** Byte offset into [string] for the next character or control code to draw. */
     public var offset: Int = 0
 
-    /** `texts[0..2]` (+0x30..): the strips drawn into. */
+    /** `texts[0..2]` (+0x34..): the three sprite text strips (`gHelpBoxSt.text[0..2]`). */
     public var texts: List<Text> = emptyList()
 
-    /** `font` (+0x3C). */
+    /** `font` (+0x30): sprite [Font] used to draw the message glyphs into [texts]. */
     public var font: Font? = null
 
-    /** `pretext_lines` (+0x5C): the strip the next character is drawn into. */
+    /**
+     * `pretext_lines` (+0x5C): zero-based strip index (`0..2`) receiving the next character;
+     * incremented on `CHFE_L_NL`.
+     */
     public var pretextLines: Int = 0
 
-    /** `step` (+0x5E): frames until the next draw. */
+    /** `step` (+0x5E): frames remaining until the next character draw step. */
     public var step: Int = 0
 
-    /** `speed` (+0x60): the frames between draws. */
+    /** `speed` (+0x60): frames between character draw steps (`0`, `1`, or `2`). */
     public var speed: Int = 0
 
-    /** `chars_per_step` (+0x62): the characters drawn per draw. */
+    /** `chars_per_step` (+0x62): characters drawn per step (`1`, `2`, or `0x7F` for instant). */
     public var charsPerStep: Int = 0
 }
 
 /**
- * The parts of `struct HelpBoxInfo` the box proc reads: the display position, the message and the
- * optional `populate` callback (`adj*` and `redirect` belong to the stat screen).
+ * Subset of `struct HelpBoxInfo` (`include/statscreen.h`) read by [HelpBox.startHelpBoxExt]: the
+ * anchor position, message ID, and optional `populate` callback (`adj*` and `redirect` belong to
+ * `gProcScr_HelpBoxMoveCtrl` on the stat screen).
  */
 public class HelpBoxInfo(
-    /** `xDisplay`. */
+    /** `xDisplay`: horizontal anchor position on screen in pixels. */
     public val xDisplay: Int,
-    /** `yDisplay`. */
+    /** `yDisplay`: vertical anchor position on screen in pixels. */
     public val yDisplay: Int,
-    /** `msgId`. */
+    /** `msgId`: message ID (or item slot / weapon rank index read by [populate]). */
     public val msgId: Int,
-    /** `populate`, or null. */
+    /** `populate`: optional callback to populate `HelpBoxState.item` and `msgId` before sizing. */
     public val populate: ((HelpBoxState) -> Unit)? = null,
 )
 
 /**
- * The help box of the stat screen and save menu (`src/statscreen.c`, `src/helpbox.c`, `PC-11e`):
- * [startHelpBoxExtNoHelpSprite] starts `gProcScr_HelpBox`, which grows the frame from a small box
- * to the message size ([helpBoxOnLoop]) and, after [closeHelpBox], shrinks it ([helpBoxWaitClose]).
+ * The expanding/shrinking help tooltip box of the stat screen, save menu, and menus
+ * (`src/statscreen.c`, `src/helpbox.c`, `PC-11e`): [startHelpBoxExtNoHelpSprite] and
+ * [startHelpBoxExt] launch `gProcScr_HelpBox`, which interpolates from a 32x16 box to the
+ * measured message size ([helpBoxOnLoop]) and, when closed via [closeHelpBox], shrinks back out
+ * ([helpBoxWaitClose]).
  *
- * Text (PC-11f): [startHelpBoxTextInit] starts `ProcScr_HelpBoxIntro`, which starts the
- * `gProcScr_HelpBoxTextScroll` proc drawing the message into [texts]; the weapon, staff and save
- * info lines are behind [Hooks].
+ * Text (`PC-11f`): [startHelpBoxTextInit] launches `ProcScr_HelpBoxIntro`, which waits 6 frames
+ * for the frame to open, draws any weapon/staff/save-slot header lines via [Hooks], and starts
+ * `gProcScr_HelpBoxTextScroll` to stream the message into [texts].
  *
  * @param engine proc scheduler running `gProcScr_HelpBox`
- * @param layers sprite layer lists receiving the frame (layer 0)
+ * @param layers sprite layer lists receiving the box frame sprites (layer 0)
  * @param hardware OBJ tile and palette buffers for [loadHelpBoxGfx]
- * @param rom ROM view holding the box graphics and `gObject_*`
- * @param text text system for the box's sprite font
- * @param helpPrompt the prompt sprite whose proc the box locks while it is open
- * @param messages the message table read for the box text
- * @param textSpeed the text speed option (`gPlaySt.config.textSpeed`)
+ * @param rom ROM view holding the box graphics (`gGfx_HelpTextBox*`) and `gObject_*` templates
+ * @param text text system managing the box's sprite font and strips
+ * @param helpPrompt the `"R is Info"` prompt sprite proc locked while a help box is open
+ * @param messages the message table read for help box text
+ * @param textSpeed provider returning `gPlaySt.config.textSpeed` (`0..3`)
+ * @param hooks callbacks for external item/UI helpers outside `helpbox.c`
  */
 public class HelpBox(
     private val engine: ProcEngine,
@@ -146,56 +180,64 @@ public class HelpBox(
     private val text: TextSystem,
     private val helpPrompt: HelpPromptSprite,
     private val messages: MsgStrings,
-    /** `gPlaySt.config.textSpeed`: 0 default, 1 slow, 2 fast, 3 whole text immediately. */
+    /**
+     * `gPlaySt.config.textSpeed`: 0 two-frame step, 1 one-frame step, 2 two chars/frame, 3 instant.
+     */
     private val textSpeed: () -> Int = { 0 },
-    /** Callbacks for the parts that later tasks own. */
+    /** Callbacks for item/save extended info and sound effects owned outside this class. */
     public val hooks: Hooks = Hooks(),
 ) {
-    /** External callbacks of the box. */
+    /** External callbacks invoked by the help box for SFX, item stats, and cursor position. */
     public class Hooks(
-        /** `PlaySoundEffect(songId)`. */
+        /** `PlaySoundEffect(songId)` (`SONG_70` on open, `SONG_71` on close). */
         public var playSoundEffect: (songId: Int) -> Unit = {},
         /**
-         * `StringInsertSpecialPrefixByCtrl()`: the message just read by `GetStringFromIndex` with
-         * its control codes expanded. Stand-in (PC-11cap2): a copy of the message; the capture's
-         * message has no control codes (its bytes equal the captured result buffer).
+         * `StringInsertSpecialPrefixByCtrl()`: returns the message just read by
+         * `GetStringFromIndex` with control codes expanded. Stand-in (PC-11cap2): returns a copy
+         * of the message because the captured title message contains no special prefixes.
          */
         public var stringInsertSpecialPrefix: (message: ByteArray) -> ByteArray = { it.copyOf() },
         /**
-         * `GetHelpBoxItemInfoKind(item)`: 0 none, 1 weapon, 2 staff, 3 save info. Stand-in
-         * (PC-11cap2): only the `item == 0` and save info cases (no item data).
+         * `GetHelpBoxItemInfoKind(item)` (`src/statscreen.c`): returns `HB_EXTINFO_NONE` (0),
+         * `HB_EXTINFO_WEAPON` (1), `HB_EXTINFO_STAFF` (2), or `HB_EXTINFO_SAVEINFO` (3).
+         * Stand-in (PC-11cap2): handles `SAVE_INFO_ITEM` and falls back to `HB_EXTINFO_NONE`.
          */
-        public var itemInfoKind: (item: Int) -> Int = { if (it == SAVE_INFO_ITEM) 3 else 0 },
+        public var itemInfoKind: (item: Int) -> Int = {
+            if (it == SAVE_INFO_ITEM) HB_EXTINFO_SAVEINFO else HB_EXTINFO_NONE
+        },
         /**
-         * `GetStringTextLen(GetStringFromIndex(msgId))`, for weapon boxes. Stand-in (PC-11cap2).
+         * `GetStringTextLen(GetStringFromIndex(msgId))`, used in `ApplyHelpBoxContentSize` to check
+         * whether a weapon has description text wider than 8 pixels. Stand-in (PC-11cap2).
          */
         public var stringTextLen: (msgId: Int) -> Int = { 0 },
         /**
          * `DrawHelpBoxWeaponLabels` / `DrawHelpBoxStaffLabels` / `DrawHelpBoxSaveMenuLabels` for
-         * [kind] 1, 2, 3 of `GetHelpBoxItemInfoKind`. Stand-in (PC-11cap2): draws nothing; no
-         * capture runs these (a CAP row, PC-11cap2, is needed).
+         * [kind] 1, 2, 3 (`HB_EXTINFO_*`). Stand-in (PC-11cap2): no-op until captured.
          */
         public var drawExtInfoLabels: (kind: Int, item: Int) -> Unit = { _, _ -> },
         /**
-         * `DrawHelpBoxWeaponStats` / `DrawHelpBoxSaveMenuStats` for [kind] 1 and 3. Stand-in
-         * (PC-11cap2): draws nothing; no capture runs these (a CAP row, PC-11cap2, is needed).
+         * `DrawHelpBoxWeaponStats` / `DrawHelpBoxSaveMenuStats` for [kind] 1 (`HB_EXTINFO_WEAPON`)
+         * and 3 (`HB_EXTINFO_SAVEINFO`). Stand-in (PC-11cap2): no-op until captured.
          */
         public var drawExtInfoStats: (kind: Int, item: Int) -> Unit = { _, _ -> },
-        /** `GetUiHandPrevDisplayX/Y`, for a negative position. Stand-in (PC-11cap2). */
+        /** `GetUiHandPrevDisplayX/Y` (`src/uiutils.c`), used when starting at negative coords. */
         public var uiHandPrevDisplay: () -> Pair<Int, Int> = { 0 to 0 },
     )
 
-    /** `gHelpBoxSt.font`. */
+    /** `gHelpBoxSt.font` (`struct HelpBoxSt` in `include/helpbox.h`): sprite font for box text. */
     public val font: Font = Font()
 
-    /** `gHelpBoxSt.text[0..2]`. */
+    /** `gHelpBoxSt.text[0..2]`: the three horizontal sprite text strips rendered in the box. */
     public val texts: List<Text> = List(3) { Text() }
 
-    /** `gHelpBoxSt.oam2_base`. */
+    /**
+     * `gHelpBoxSt.oam2_base`: OAM attribute 2 base encoding the starting OBJ tile index and
+     * palette bank for the box frame and text strips.
+     */
     public var oam2Base: Int = 0
         private set
 
-    /** `sHbOrigin` (x, y in tiles); always 0 in the captured starts. */
+    /** `sHbOrigin` (`src/statscreen.c`): tile-unit origin offset; always `(0, 0)` in captures. */
     private var originX: Int = 0
     private var originY: Int = 0
 
@@ -207,8 +249,8 @@ public class HelpBox(
     private val gObject8x16 = rom.objN(G_OBJECT_8X16)
 
     /**
-     * `gProcScr_HelpBox`: yield, open, grow until a [closeHelpBox] jumps to label 99, close,
-     * shrink.
+     * `gProcScr_HelpBox`: yields 1 frame, opens, loops growing until [closeHelpBox] jumps to
+     * label 99, closes, and loops shrinking.
      *
      * Transcribed from src/statscreen.c: gProcScr_HelpBox (not verified: the procs watch cannot
      * tag a script; the cursor positions match the capture every frame)
@@ -228,158 +270,171 @@ public class HelpBox(
     )
 
     /**
-     * Decompresses the five box tile blocks to OBJ VRAM at [vram] + 0x360.., initialises the box's
-     * sprite font and its three text strips, loads `Pal_HelpBox` into bank [palId] + 0x10 and
-     * sets [oam2Base]. A [vram] of 0 means `0x06013000`, a negative [palId] means 5.
+     * Decompresses the five `gGfx_HelpTextBox*` blocks into OBJ VRAM at `vram + 0x360..0x1360`,
+     * initialises the box's sprite font and three text strips, loads `Pal_HelpBox` into palette
+     * bank `palId + 0x10`, and computes [oam2Base]. A [vram] of 0 selects `0x06013000`; a
+     * negative [palId] selects bank 5.
      *
      * Ported from src/helpbox.c: LoadHelpBoxGfx
      * (verified for the save menu's call: tiles, palette bank and `oam2_base` at `f1154`; the
      * default [vram] and [palId] arms are not exercised)
      */
     public fun loadHelpBoxGfx(vram: Int, palId: Int) {
-        val base = if (vram == 0) DEFAULT_VRAM else vram
-        val pal = ((if (palId < 0) 5 else palId) and 0xF) + 0x10
-        val offset = base - VRAM_BASE
-        for ((i, gfx) in GFX_BLOCKS.withIndex()) {
-            rom.decompressInto(gfx, hardware.vram, offset + GFX_OFFSETS[i])
+        val vramDest = if (vram == 0) DEFAULT_VRAM else vram
+        val paletteBank =
+            ((if (palId < 0) DEFAULT_PAL_ID else palId) and PAL_BANK_MASK) + OBJ_PAL_OFFSET
+        val vramOffset = vramDest - VRAM_BASE
+        for ((i, gfxAddress) in GFX_BLOCKS.withIndex()) {
+            rom.decompressInto(gfxAddress, hardware.vram, vramOffset + GFX_OFFSETS[i])
         }
-        text.initSpriteTextFont(font, base, pal)
+        text.initSpriteTextFont(font, vramDest, paletteBank)
         for (strip in texts) text.initSpriteText(strip)
         text.setTextFont(null)
-        rom.pal(PAL_HELP_BOX, 16).copyInto(hardware.palette, pal * 16)
+        rom.pal(PAL_HELP_BOX, COLORS_PER_PALETTE)
+            .copyInto(hardware.palette, paletteBank * COLORS_PER_PALETTE)
         hardware.enablePaletteSync()
-        oam2Base = ((base shl 17) ushr 22) + (pal and 0xF) * 0x1000
+        // Matches (((u32)vram << 17) >> 22) + (pal & 0xF) * 0x1000: extracts 10-bit OBJ tile ID.
+        oam2Base = ((vramDest shl OAM2_VRAM_LSHIFT) ushr OAM2_VRAM_RSHIFT) +
+            (paletteBank and PAL_BANK_MASK) * OAM2_PAL_STRIDE
     }
 
     /**
-     * Starts (or re-targets) the help box at the display position of [info]; the box shows the
-     * help sprite unless [noHelpSprite].
+     * Starts `gProcScr_HelpBox` (or retargets the running box from its current rectangle) using
+     * [info], calling `info.populate` if present, measuring and positioning the box, clearing old
+     * text, and launching `ProcScr_HelpBoxIntro`. Shows the `"HELP"` tab sprite unless
+     * [noHelpSprite] is true.
      *
      * Transcribed from src/statscreen.c: StartHelpBoxExt (not verified: the captures only start
      * the no-help-sprite box)
      */
     public fun startHelpBoxExt(info: HelpBoxInfo, noHelpSprite: Boolean): Proc {
         var proc = engine.find(script)
-        val s: HelpBoxState
+        val state: HelpBoxState
         if (proc == null) {
-            proc = engine.start(script, BOX_ROOT)
-            s = proc.state as HelpBoxState
-            s.noHelpSprite = noHelpSprite
-            setHelpBoxInitPosition(s, info.xDisplay, info.yDisplay)
-            s.resetHelpBoxInitSize()
+            proc = engine.start(script, PROC_TREE_3)
+            state = proc.state as HelpBoxState
+            state.noHelpSprite = noHelpSprite
+            setHelpBoxInitPosition(state, info.xDisplay, info.yDisplay)
+            state.resetHelpBoxInitSize()
         } else {
-            s = proc.state as HelpBoxState
-            s.xBoxInit = s.xBox
-            s.yBoxInit = s.yBox
-            s.wBoxInit = s.wBox
-            s.hBoxInit = s.hBox
+            state = proc.state as HelpBoxState
+            state.xBoxInit = state.xBox
+            state.yBoxInit = state.yBox
+            state.wBoxInit = state.wBox
+            state.hBoxInit = state.hBox
         }
-        s.info = info
-        s.timer = 0
-        s.timerMax = 12
-        s.item = 0
-        s.msgId = info.msgId
-        info.populate?.invoke(s)
-        val (wContent, hContent) = getStringTextBox(s.msgId)
-        applyHelpBoxContentSize(s, wContent, hContent)
-        applyHelpBoxPosition(s, info.xDisplay, info.yDisplay)
+        state.info = info
+        state.timer = 0
+        state.timerMax = OPEN_ANIM_FRAMES
+        state.item = 0
+        state.msgId = info.msgId
+        info.populate?.invoke(state)
+        val (contentWidth, contentHeight) = getStringTextBox(state.msgId)
+        applyHelpBoxContentSize(state, contentWidth, contentHeight)
+        applyHelpBoxPosition(state, info.xDisplay, info.yDisplay)
         clearHelpBoxText()
-        startHelpBoxTextInit(s.item, s.msgId)
+        startHelpBoxTextInit(state.item, state.msgId)
         return proc
     }
 
     /**
-     * Starts a help box with no help sprite and no animation from a point: the box grows from
-     * 32x16 to the message size at ([x] + 8, [y] + 8). A negative [x] and [y] use the ui hand's
-     * previous position.
+     * Starts a help box with no `"HELP"` tab sprite anchored directly at `([x] + 8, [y] + 8)`
+     * without position sliding, growing in size from 32x16 to the measured size of [msgId].
+     * When both [x] and [y] are negative, uses the previous UI hand cursor position from
+     * [Hooks.uiHandPrevDisplay].
      *
      * Ported from src/statscreen.c: StartHelpBoxExt_NoHelpSprite
      * (verified for (48, 48); the negative-position arm is not exercised; the text starts through
      * [clearHelpBoxText] and [startHelpBoxTextInit])
      */
     public fun startHelpBoxExtNoHelpSprite(x: Int, y: Int, msgId: Int): Proc {
-        val proc = engine.start(script, BOX_ROOT)
-        val s = proc.state as HelpBoxState
-        s.noHelpSprite = true
-        var px = x
-        var py = y
+        val proc = engine.start(script, PROC_TREE_3)
+        val state = proc.state as HelpBoxState
+        state.noHelpSprite = true
+        var anchorX = x
+        var anchorY = y
         if (x < 0 && y < 0) {
-            val (hx, hy) = hooks.uiHandPrevDisplay()
-            px = hx
-            py = hy
+            val (prevHandX, prevHandY) = hooks.uiHandPrevDisplay()
+            anchorX = prevHandX
+            anchorY = prevHandY
         }
-        s.timer = 0
-        s.timerMax = 12
-        s.item = 0
-        s.msgId = msgId
-        val (wContent, hContent) = getStringTextBox(msgId)
-        s.resetHelpBoxInitSize()
-        applyHelpBoxContentSize(s, wContent, hContent)
-        s.xBoxInit = px + 8
-        s.yBoxInit = py + 8
-        s.xBoxFinal = px + 8
-        s.yBoxFinal = py + 8
+        state.timer = 0
+        state.timerMax = OPEN_ANIM_FRAMES
+        state.item = 0
+        state.msgId = msgId
+        val (contentWidth, contentHeight) = getStringTextBox(msgId)
+        state.resetHelpBoxInitSize()
+        applyHelpBoxContentSize(state, contentWidth, contentHeight)
+        state.xBoxInit = anchorX + FRAME_BORDER_PX
+        state.yBoxInit = anchorY + FRAME_BORDER_PX
+        state.xBoxFinal = anchorX + FRAME_BORDER_PX
+        state.yBoxFinal = anchorY + FRAME_BORDER_PX
         clearHelpBoxText()
-        startHelpBoxTextInit(s.item, s.msgId)
+        startHelpBoxTextInit(state.item, state.msgId)
         return proc
     }
 
     /**
-     * Locks the prompt sprite proc and, for a box with a help sprite, plays `SONG_70`.
+     * Locks the `"R is Info"` prompt sprite proc (`gProcScr_HelpPromptSpr`) while the help box
+     * is open and, when [HelpBoxState.noHelpSprite] is false, plays `SONG_70` (help box open
+     * SFX).
      *
      * Ported from src/statscreen.c: HelpBox_OnOpen
      * (verified for the no-help-sprite box; the `SONG_70` arm is not exercised)
      */
     public fun helpBoxOnOpen(proc: Proc) {
-        val s = proc.state as HelpBoxState
+        val state = proc.state as HelpBoxState
         engine.find(helpPrompt.script)?.lockCnt = 1
-        if (!s.noHelpSprite) hooks.playSoundEffect(SONG_70)
+        if (!state.noHelpSprite) hooks.playSoundEffect(SONG_70)
     }
 
     /**
-     * Draws the growing box (`INTERPOLATE_RCUBIC`) and advances the timer to `timerMax`.
+     * Draws one opening-animation frame of the box using `INTERPOLATE_RCUBIC` and advances
+     * `timer` up to `timerMax`.
      *
      * Ported from src/statscreen.c: HelpBox_OnLoop
      */
     public fun helpBoxOnLoop(proc: Proc) {
-        val s = proc.state as HelpBoxState
-        updateHelpBoxDisplay(s, Interpolate.RCUBIC)
-        if (s.timer < s.timerMax) s.timer++
+        val state = proc.state as HelpBoxState
+        updateHelpBoxDisplay(state, Interpolate.RCUBIC)
+        if (state.timer < state.timerMax) state.timer++
     }
 
     /**
-     * Unlocks the prompt sprite proc and, for a box with a help sprite, plays `SONG_71` and resets
-     * the box's start size and position to shrink back to the info's display position.
+     * Unlocks the `"R is Info"` prompt sprite proc and, when [HelpBoxState.noHelpSprite] is
+     * false, plays `SONG_71` (help box close SFX) and resets the start rectangle so the box
+     * shrinks back toward `info`'s anchor position.
      *
      * Ported from src/statscreen.c: HelpBox_OnClose
      * (verified for the no-help-sprite box; the `SONG_71` arm is not exercised)
      */
     public fun helpBoxOnClose(proc: Proc) {
-        val s = proc.state as HelpBoxState
+        val state = proc.state as HelpBoxState
         engine.find(helpPrompt.script)?.lockCnt = 0
-        if (!s.noHelpSprite) {
+        if (!state.noHelpSprite) {
             hooks.playSoundEffect(SONG_71)
-            s.resetHelpBoxInitSize()
-            val info = s.info!!
-            setHelpBoxInitPosition(s, info.xDisplay, info.yDisplay)
+            state.resetHelpBoxInitSize()
+            val info = state.info!!
+            setHelpBoxInitPosition(state, info.xDisplay, info.yDisplay)
         }
     }
 
     /**
-     * Draws the shrinking box (`INTERPOLATE_LINEAR`), counting the timer down by 3 per frame, and
-     * ends the proc's script when it drops below 0.
+     * Draws one closing-animation frame using `INTERPOLATE_LINEAR`, decrements `timer` by 3
+     * per frame (closing at 3x opening speed), and breaks `gProcScr_HelpBox` once `timer < 0`.
      *
      * Ported from src/statscreen.c: HelpBox_WaitClose
      */
     public fun helpBoxWaitClose(proc: Proc) {
-        val s = proc.state as HelpBoxState
-        updateHelpBoxDisplay(s, Interpolate.LINEAR)
-        s.timer -= 3
-        if (s.timer < 0) engine.breakProc(proc)
+        val state = proc.state as HelpBoxState
+        updateHelpBoxDisplay(state, Interpolate.LINEAR)
+        state.timer -= CLOSE_ANIM_STEP
+        if (state.timer < 0) engine.breakProc(proc)
     }
 
     /**
-     * Clears the box text and jumps the box proc (if any) to its close label.
+     * Clears the box text strips and jumps the active `gProcScr_HelpBox` proc (if any) to label
+     * 99 ([LABEL_CLOSE]) to begin shrinking closed.
      *
      * Ported from src/statscreen.c: CloseHelpBox
      */
@@ -390,7 +445,8 @@ public class HelpBox(
     }
 
     /**
-     * `gProcScr_HelpBoxTextScroll`: draws the message a few characters at a time.
+     * `gProcScr_HelpBoxTextScroll`: streams the help message characters into `gHelpBoxSt.text`
+     * at the configured text speed.
      *
      * Transcribed from src/helpbox.c: gProcScr_HelpBoxTextScroll (not verified: the procs watch
      * cannot tag a script; the proc's step, string offset and strip counts match the capture)
@@ -402,8 +458,8 @@ public class HelpBox(
     )
 
     /**
-     * `ProcScr_HelpBoxIntro`: waits 6 frames, draws the labels and stats lines, then starts the
-     * text scroll.
+     * `ProcScr_HelpBoxIntro`: waits 6 frames for the box frame to expand, draws any item/save
+     * header labels and stats, then launches `gProcScr_HelpBoxTextScroll`.
      *
      * Transcribed from src/helpbox.c: ProcScr_HelpBoxIntro (not verified: the procs watch cannot
      * tag a script; the script position matches the capture every frame)
@@ -411,7 +467,7 @@ public class HelpBox(
     public val introScript: ProcScript = ProcScript(
         "ProcScr_HelpBoxIntro",
         listOf(
-            sleep(6),
+            sleep(INTRO_DELAY_FRAMES),
             repeat(ProcFunc { helpBoxSetupstringLines(it) }),
             repeat(ProcFunc { helpBoxDrawstring(it) }),
             call(ProcFunc { helpBoxIntroDrawTexts(it) }),
@@ -421,57 +477,60 @@ public class HelpBox(
     )
 
     /**
-     * Draws one step of the message: counts [HelpBoxScrollState.step] down and then draws
-     * `chars_per_step` characters into the strip of the current line. A newline moves to the next
-     * strip, a pause (`CHFE_L_Pause8`) is skipped and the terminator ends the proc.
+     * Advances the text-scroll timer by one frame and, when `step <= 0`, draws up to
+     * `charsPerStep` glyphs into `texts[pretextLines]`. `CHFE_L_NL` advances to the next strip,
+     * `CHFE_L_PAUSE8` is skipped, and `CHFE_L_X` ends the scroll proc.
      *
      * Ported from src/helpbox.c: HelpBoxTextScroll_OnLoop
      */
     public fun helpBoxTextScrollOnLoop(proc: Proc) {
-        val s = proc.state as HelpBoxScrollState
-        s.step--
-        if (s.step > 0) return
-        s.step = s.speed
-        text.setTextFont(s.font)
-        for (i in 0 until s.charsPerStep) {
-            val c = s.string[s.offset].toInt() and 0xFF
-            if (c == CHFE_L_X) {
+        val state = proc.state as HelpBoxScrollState
+        state.step--
+        if (state.step > 0) return
+        state.step = state.speed
+        text.setTextFont(state.font)
+        for (i in 0 until state.charsPerStep) {
+            val ch = state.string[state.offset].toInt() and BYTE_MASK
+            if (ch == CHFE_L_X) {
                 engine.breakProc(proc)
                 break
             }
-            when (c) {
+            when (ch) {
                 CHFE_L_NL -> {
-                    s.offset++
-                    s.pretextLines++
+                    state.offset++
+                    state.pretextLines++
                 }
-                CHFE_L_PAUSE8 -> s.offset++
-                else -> s.offset = text.drawCharacter(s.texts[s.pretextLines], s.string, s.offset)
+                CHFE_L_PAUSE8 -> state.offset++
+                else -> state.offset =
+                    text.drawCharacter(state.texts[state.pretextLines], state.string, state.offset)
             }
         }
         text.setTextFont(null)
     }
 
     /**
-     * Sets how many lines the labels use ([HelpBoxIntroState.pretextLines]) and draws them.
+     * Draws header label strings for weapon (`HB_EXTINFO_WEAPON`), staff (`HB_EXTINFO_STAFF`),
+     * or save-slot (`HB_EXTINFO_SAVEINFO`) boxes under system glyphs and records how many top
+     * strips (`pretextLines`) those headers occupy.
      *
      * Ported from src/helpbox.c: HelpBoxSetupstringLines
      * (verified for `HB_EXTINFO_NONE`, the confirm box; the weapon, staff and save info arms call
      * the unported [Hooks.drawExtInfoLabels] hook)
      */
     public fun helpBoxSetupstringLines(proc: Proc) {
-        val s = proc.state as HelpBoxIntroState
+        val state = proc.state as HelpBoxIntroState
         text.setTextFont(font)
         text.setTextFontGlyphs(TextSystem.GLYPHS_SYSTEM)
-        val kind = hooks.itemInfoKind(s.item)
+        val kind = hooks.itemInfoKind(state.item)
         when (kind) {
-            0 -> s.pretextLines = 0
-            1 -> {
-                hooks.drawExtInfoLabels(kind, s.item)
-                s.pretextLines = 2
+            HB_EXTINFO_NONE -> state.pretextLines = 0
+            HB_EXTINFO_WEAPON -> {
+                hooks.drawExtInfoLabels(kind, state.item)
+                state.pretextLines = WEAPON_PRETEXT_LINES
             }
-            2, 3 -> {
-                hooks.drawExtInfoLabels(kind, s.item)
-                s.pretextLines = 1
+            HB_EXTINFO_STAFF, HB_EXTINFO_SAVEINFO -> {
+                hooks.drawExtInfoLabels(kind, state.item)
+                state.pretextLines = STAFF_OR_SAVE_PRETEXT_LINES
             }
         }
         text.setTextFont(null)
@@ -479,74 +538,80 @@ public class HelpBox(
     }
 
     /**
-     * Draws the stats lines of a weapon or save info box.
+     * Draws numeric/rank stat values on the header strips for `HB_EXTINFO_WEAPON` and
+     * `HB_EXTINFO_SAVEINFO` boxes.
      *
      * Ported from src/helpbox.c: HelpBoxDrawstring
      * (verified for `HB_EXTINFO_NONE`, which draws nothing; the weapon and save info arms call
      * the unported [Hooks.drawExtInfoStats] hook)
      */
     public fun helpBoxDrawstring(proc: Proc) {
-        val s = proc.state as HelpBoxIntroState
+        val state = proc.state as HelpBoxIntroState
         text.setTextFont(font)
-        val kind = hooks.itemInfoKind(s.item)
-        if (kind == 1 || kind == 3) hooks.drawExtInfoStats(kind, s.item)
+        val kind = hooks.itemInfoKind(state.item)
+        if (kind == HB_EXTINFO_WEAPON || kind == HB_EXTINFO_SAVEINFO) {
+            hooks.drawExtInfoStats(kind, state.item)
+        }
         text.setTextFont(null)
         engine.breakProc(proc)
     }
 
     /**
-     * Sets the strips' colour, ends any running text scroll and starts a new one for the
-     * message with the speed from the text speed option (0 two frames per character, 1 slow,
-     * 2 two characters a frame, 3 whole text immediately).
+     * Sets the three text strips to `TEXT_COLOR_4DEF` under talk glyphs, cancels any active
+     * `gProcScr_HelpBoxTextScroll`, and starts a new scroll proc configured from
+     * `gPlaySt.config.textSpeed` (0: 1 char / 2 frames, 1: 1 char / frame, 2: 2 chars / frame,
+     * 3: whole text immediately).
      *
      * Ported from src/helpbox.c: HelpBoxIntroDrawTexts
      * (verified for text speed 2, the captured option; the other speeds are not exercised)
      */
     public fun helpBoxIntroDrawTexts(proc: Proc) {
-        val s = proc.state as HelpBoxIntroState
+        val introState = proc.state as HelpBoxIntroState
         text.setTextFont(font)
         text.setTextFontGlyphs(TextSystem.GLYPHS_TALK)
-        for (strip in texts) text.setColor(strip, TEXT_COLOR)
+        for (strip in texts) text.setColor(strip, TEXT_COLOR_BOX_DEFAULT)
         text.setTextFont(null)
         engine.endEach(textScrollScript)
-        val scroll = engine.start(textScrollScript, BOX_ROOT)
-        val o = scroll.state as HelpBoxScrollState
-        o.font = font
-        o.texts = texts
-        o.pretextLines = s.pretextLines
-        o.string = hooks.stringInsertSpecialPrefix(messages.getStringFromIndex(s.msg))
-        o.offset = 0
-        o.charsPerStep = 1
-        o.step = 0
+        val scroll = engine.start(textScrollScript, PROC_TREE_3)
+        val scrollState = scroll.state as HelpBoxScrollState
+        scrollState.font = font
+        scrollState.texts = texts
+        scrollState.pretextLines = introState.pretextLines
+        scrollState.string =
+            hooks.stringInsertSpecialPrefix(messages.getStringFromIndex(introState.msg))
+        scrollState.offset = 0
+        scrollState.charsPerStep = 1
+        scrollState.step = 0
         val speed = textSpeed()
         when (speed) {
-            0 -> o.speed = 2
-            1 -> o.speed = speed
-            2 -> {
-                o.speed = 1
-                o.charsPerStep = speed
+            TEXT_SPEED_DEFAULT -> scrollState.speed = 2
+            TEXT_SPEED_SLOW -> scrollState.speed = speed
+            TEXT_SPEED_FAST -> {
+                scrollState.speed = 1
+                scrollState.charsPerStep = speed
             }
-            3 -> {
-                o.speed = 0
-                o.charsPerStep = 0x7F
+            TEXT_SPEED_INSTANT -> {
+                scrollState.speed = 0
+                scrollState.charsPerStep = INSTANT_CHAR_BUDGET
             }
         }
     }
 
     /**
-     * Starts `ProcScr_HelpBoxIntro` for [item] and message [msgId].
+     * Starts `ProcScr_HelpBoxIntro` on `PROC_TREE_3` for [item] and message [msgId].
      *
      * Ported from src/helpbox.c: StartHelpBoxTextInit
      */
     public fun startHelpBoxTextInit(item: Int, msgId: Int) {
-        val proc = engine.start(introScript, BOX_ROOT)
-        val s = proc.state as HelpBoxIntroState
-        s.item = item
-        s.msg = msgId
+        val proc = engine.start(introScript, PROC_TREE_3)
+        val state = proc.state as HelpBoxIntroState
+        state.item = item
+        state.msg = msgId
     }
 
     /**
-     * Clears the three text strips and ends the text procs.
+     * Fills the three sprite text strips with their background color (`SpriteText_DrawBackground`)
+     * and ends any active `gProcScr_HelpBoxTextScroll` and `ProcScr_HelpBoxIntro` procs.
      *
      * Ported from src/helpbox.c: ClearHelpBoxText
      */
@@ -559,7 +624,8 @@ public class HelpBox(
     }
 
     /**
-     * The size of the message [msgId] in pixels (widest line, 16 per line) under the talk glyphs.
+     * Measures message [msgId] in pixels (`widestLine to lineCount * 16`) under `TEXT_GLYPHS_TALK`
+     * and restores `TEXT_GLYPHS_SYSTEM` afterward.
      *
      * Ported from src/fontgrp.c: GetStringTextBox
      * (verified through the box size of every step of `TitleHelpBoxDifferentialTest`; this
@@ -570,181 +636,341 @@ public class HelpBox(
         val str = hooks.stringInsertSpecialPrefix(messages.getStringFromIndex(msgId))
         var width = 0
         var height = 0
-        var i = 0
-        while ((str[i].toInt() and 0xFF) > 1) {
-            val len = text.getStringTextLen(str, i)
-            if (width <= len) width = len
-            height += 0x10
-            while ((str[i].toInt() and 0xFF) > 1) i++
-            if (str[i].toInt() == 0) break
-            i++
+        var cursor = 0
+        // Stop at CHFE_L_X (0) or CHFE_L_NL (1), matching GetStringLineEnd in src/fontgrp.c.
+        while ((str[cursor].toInt() and BYTE_MASK) > CHFE_L_NL) {
+            val lineWidth = text.getStringTextLen(str, cursor)
+            if (width <= lineWidth) width = lineWidth
+            height += LINE_HEIGHT_PX
+            while ((str[cursor].toInt() and BYTE_MASK) > CHFE_L_NL) cursor++
+            if (str[cursor].toInt() == CHFE_L_X) break
+            cursor++
         }
         text.setTextFontGlyphs(TextSystem.GLYPHS_SYSTEM)
         return width to height
     }
 
-    private fun updateHelpBoxDisplay(s: HelpBoxState, method: Int) {
-        s.xBox = Interpolate.interpolate(method, s.xBoxInit, s.xBoxFinal, s.timer, s.timerMax)
-        s.yBox = Interpolate.interpolate(method, s.yBoxInit, s.yBoxFinal, s.timer, s.timerMax)
-        s.wBox = Interpolate.interpolate(method, s.wBoxInit, s.wBoxFinal, s.timer, s.timerMax)
-        s.hBox = Interpolate.interpolate(method, s.hBoxInit, s.hBoxFinal, s.timer, s.timerMax)
-        displayHelpBoxObj(s.xBox, s.yBox, s.wBox, s.hBox, s.noHelpSprite)
-    }
-
-    private fun setHelpBoxInitPosition(s: HelpBoxState, x: Int, y: Int) {
-        s.xBoxInit = x + originX * 8
-        s.yBoxInit = y + originY * 8
-    }
-
-    private fun applyHelpBoxContentSize(s: HelpBoxState, width: Int, height: Int) {
-        var w = 0xF0 and (width + 15)
-        var h = height
-        when (hooks.itemInfoKind(s.item)) {
-            1 -> {
-                if (w < 0x90) w = 0x90
-                h += if (hooks.stringTextLen(s.msgId) > 8) 0x20 else 0x10
-            }
-            2 -> {
-                if (w < 0x60) w = 0x60
-                h += 0x10
-            }
-            3 -> {
-                w = 0x80
-                h += 0x10
-            }
-        }
-        s.wBoxFinal = w
-        s.hBoxFinal = h
-    }
-
-    private fun applyHelpBoxPosition(s: HelpBoxState, x0: Int, y0: Int) {
-        val xSpan = s.wBoxFinal + 0x10
-        val ySpan = s.hBoxFinal + 0x10
-        val x = x0 + originX * 8
-        val y = y0 + originY * 8
-        s.xBoxFinal = x - 0x10 - xSpan / 6
-        if (s.xBoxFinal < 0) s.xBoxFinal = 0
-        if (s.xBoxFinal + xSpan > DISPLAY_WIDTH) s.xBoxFinal = DISPLAY_WIDTH - xSpan
-        s.yBoxFinal = y + 0x10
-        if (s.yBoxFinal + ySpan > DISPLAY_HEIGHT) s.yBoxFinal = y - ySpan
-        s.xBoxFinal += 8
-        s.yBoxFinal += 8
+    /**
+     * Interpolates the box rectangle (`xBox`, `yBox`, `wBox`, `hBox`) between `*Init` and `*Final`
+     * using [method] (`UpdateHelpBoxDisplay` in `src/statscreen.c`) and submits the frame OAM.
+     */
+    private fun updateHelpBoxDisplay(state: HelpBoxState, method: Int) {
+        state.xBox = Interpolate.interpolate(
+            method, state.xBoxInit, state.xBoxFinal, state.timer, state.timerMax,
+        )
+        state.yBox = Interpolate.interpolate(
+            method, state.yBoxInit, state.yBoxFinal, state.timer, state.timerMax,
+        )
+        state.wBox = Interpolate.interpolate(
+            method, state.wBoxInit, state.wBoxFinal, state.timer, state.timerMax,
+        )
+        state.hBox = Interpolate.interpolate(
+            method, state.hBoxInit, state.hBoxFinal, state.timer, state.timerMax,
+        )
+        displayHelpBoxObj(state.xBox, state.yBox, state.wBox, state.hBox, state.noHelpSprite)
     }
 
     /**
-     * Puts the box frame of size [w] x [h] at ([x], [y]) on layer 0: the filled middle in 32x16
-     * (or 16x16) pieces, the top and bottom edges, the sides and the corners, and the help sprite
-     * unless [noHelpSprite].
+     * Sets the opening/closing initial box coordinates from `([x], [y])` plus the tile-scaled
+     * `sHbOrigin` offset (`SetHelpBoxInitPosition` in `src/statscreen.c`).
+     */
+    private fun setHelpBoxInitPosition(state: HelpBoxState, x: Int, y: Int) {
+        state.xBoxInit = x + originX * TILE_SIZE_PX
+        state.yBoxInit = y + originY * TILE_SIZE_PX
+    }
+
+    /**
+     * Rounds [width] up to a 16-pixel multiple (`0xF0 and (width + 15)`) and applies minimum width
+     * and extra header height for weapon, staff, or save-info boxes (`ApplyHelpBoxContentSize` in
+     * `src/statscreen.c`).
+     */
+    private fun applyHelpBoxContentSize(state: HelpBoxState, width: Int, height: Int) {
+        var boxWidth = WIDTH_ALIGN_MASK and (width + WIDTH_ALIGN_ROUND)
+        var boxHeight = height
+        when (hooks.itemInfoKind(state.item)) {
+            HB_EXTINFO_WEAPON -> {
+                if (boxWidth < WEAPON_MIN_WIDTH) boxWidth = WEAPON_MIN_WIDTH
+                // Weapons with description text wider than 8 px get two extra header rows (+0x20).
+                boxHeight += if (hooks.stringTextLen(state.msgId) > WEAPON_DESC_LEN_THRESHOLD) {
+                    EXTINFO_TWO_LINES_HEIGHT
+                } else {
+                    EXTINFO_ONE_LINE_HEIGHT
+                }
+            }
+            HB_EXTINFO_STAFF -> {
+                if (boxWidth < STAFF_MIN_WIDTH) boxWidth = STAFF_MIN_WIDTH
+                boxHeight += EXTINFO_ONE_LINE_HEIGHT
+            }
+            HB_EXTINFO_SAVEINFO -> {
+                boxWidth = SAVE_INFO_WIDTH
+                boxHeight += EXTINFO_ONE_LINE_HEIGHT
+            }
+        }
+        state.wBoxFinal = boxWidth
+        state.hBoxFinal = boxHeight
+    }
+
+    /**
+     * Computes `xBoxFinal` / `yBoxFinal` from anchor `([anchorX], [anchorY])` plus `sHbOrigin`,
+     * clamping horizontally within `0..DISPLAY_WIDTH`, flipping above the anchor if placing below
+     * overflows `DISPLAY_HEIGHT`, and adding the 8 px frame border inset (`ApplyHelpBoxPosition` in
+     * `src/statscreen.c`).
+     */
+    private fun applyHelpBoxPosition(state: HelpBoxState, anchorX: Int, anchorY: Int) {
+        val outerWidth = state.wBoxFinal + FRAME_BORDER_TOTAL_PX
+        val outerHeight = state.hBoxFinal + FRAME_BORDER_TOTAL_PX
+        val originAdjustedX = anchorX + originX * TILE_SIZE_PX
+        val originAdjustedY = anchorY + originY * TILE_SIZE_PX
+        state.xBoxFinal = originAdjustedX - FRAME_BORDER_TOTAL_PX - outerWidth / POSITION_X_DIVISOR
+        if (state.xBoxFinal < 0) state.xBoxFinal = 0
+        if (state.xBoxFinal + outerWidth > DISPLAY_WIDTH) {
+            state.xBoxFinal = DISPLAY_WIDTH - outerWidth
+        }
+        state.yBoxFinal = originAdjustedY + FRAME_BORDER_TOTAL_PX
+        if (state.yBoxFinal + outerHeight > DISPLAY_HEIGHT) {
+            state.yBoxFinal = originAdjustedY - outerHeight
+        }
+        state.xBoxFinal += FRAME_BORDER_PX
+        state.yBoxFinal += FRAME_BORDER_PX
+    }
+
+    /**
+     * Emits OAM sprites on layer 0 (`PutSprite(0, ...)`) for a help box interior of size
+     * `[width] x [height]` (clamped to `32..192 x 16..48`) at `([x], [y])`: 32x16/16x16 interior
+     * tiles, top and bottom edges, left and right sides, four corners, and the `"HELP"` tab
+     * sprite at `(x, y - 0xB)` unless [noHelpSprite] is true.
      *
      * Ported from src/helpbox.c: DisplayHelpBoxObj
      */
     public fun displayHelpBoxObj(x: Int, y: Int, width: Int, height: Int, noHelpSprite: Boolean) {
-        val flag = (width + 7) and 0x10
-        val anotherFlag = width and 0xF
-        val w = width.coerceIn(0x20, 0xC0)
-        val h = height.coerceIn(0x10, 0x30)
-        val xCount = (w + 0x1F) / 0x20
-        val yCount = (h + 0x0F) / 0x10
-        val base = oam2Base
+        // `flag` and `anotherFlag` in the decomp: choose narrow 16 px right column and 8 px fill.
+        val hasNarrowRightCol = (width + NARROW_COL_ROUND) and NARROW_COL_BIT
+        val hasPartialTileWidth = width and PARTIAL_TILE_MASK
+        val clampedWidth = width.coerceIn(MIN_BOX_WIDTH, MAX_BOX_WIDTH)
+        val clampedHeight = height.coerceIn(MIN_BOX_HEIGHT, MAX_BOX_HEIGHT)
+        val colCount = (clampedWidth + OBJ_COL_WIDTH - 1) / OBJ_COL_WIDTH
+        val rowCount = (clampedHeight + OBJ_ROW_HEIGHT - 1) / OBJ_ROW_HEIGHT
+        val tileBase = oam2Base
 
-        var flagCur = flag
-        for (ix in xCount - 1 downTo 0) {
-            for (iy in yCount downTo 0) {
-                val yPx = minOf((iy + 1) * 0x10, h) - 0x10
-                var xPx = (ix + 1) * 0x20
-                if (flagCur != 0) {
-                    xPx -= 0x20
-                    layers.put(L, x + xPx, y + yPx, gObject16x16, base + ix * 4 + iy * 0x40)
+        var useNarrowCol = hasNarrowRightCol
+        for (ix in colCount - 1 downTo 0) {
+            for (iy in rowCount downTo 0) {
+                val offsetY = minOf((iy + 1) * OBJ_ROW_HEIGHT, clampedHeight) - OBJ_ROW_HEIGHT
+                var offsetX = (ix + 1) * OBJ_COL_WIDTH
+                val tileRef = tileBase + ix * COL_TILE_STRIDE + iy * ROW_TILE_STRIDE
+                if (useNarrowCol != 0) {
+                    offsetX -= OBJ_COL_WIDTH
+                    layers.put(HELP_BOX_LAYER, x + offsetX, y + offsetY, gObject16x16, tileRef)
                 } else {
-                    if (xPx > w) xPx = w
-                    xPx -= 0x20
-                    layers.put(L, x + xPx, y + yPx, gObject32x16, base + ix * 4 + iy * 0x40)
+                    if (offsetX > clampedWidth) offsetX = clampedWidth
+                    offsetX -= OBJ_COL_WIDTH
+                    layers.put(HELP_BOX_LAYER, x + offsetX, y + offsetY, gObject32x16, tileRef)
                 }
             }
-            flagCur = 0
+            useNarrowCol = 0
         }
 
-        flagCur = flag
-        for (ix in xCount - 1 downTo 0) {
-            var xPx = (ix + 1) * 0x20
-            if (flagCur != 0) {
-                xPx -= 0x20
-                layers.put(L, x + xPx, y - 8, gObject16x8, base + 0x1B)
-                layers.put(L, x + xPx, y + h, gObject16x8, base + 0x3B)
-                flagCur = 0
+        useNarrowCol = hasNarrowRightCol
+        for (ix in colCount - 1 downTo 0) {
+            var offsetX = (ix + 1) * OBJ_COL_WIDTH
+            if (useNarrowCol != 0) {
+                offsetX -= OBJ_COL_WIDTH
+                layers.put(
+                    HELP_BOX_LAYER, x + offsetX, y - FRAME_BORDER_PX,
+                    gObject16x8, tileBase + TILE_TOP_EDGE,
+                )
+                layers.put(
+                    HELP_BOX_LAYER, x + offsetX, y + clampedHeight,
+                    gObject16x8, tileBase + TILE_BOTTOM_EDGE,
+                )
+                useNarrowCol = 0
             } else {
-                if (xPx > w) xPx = w
-                xPx -= 0x20
-                layers.put(L, x + xPx, y - 8, gObject32x8, base + 0x1B)
-                layers.put(L, x + xPx, y + h, gObject32x8, base + 0x3B)
+                if (offsetX > clampedWidth) offsetX = clampedWidth
+                offsetX -= OBJ_COL_WIDTH
+                layers.put(
+                    HELP_BOX_LAYER, x + offsetX, y - FRAME_BORDER_PX,
+                    gObject32x8, tileBase + TILE_TOP_EDGE,
+                )
+                layers.put(
+                    HELP_BOX_LAYER, x + offsetX, y + clampedHeight,
+                    gObject32x8, tileBase + TILE_BOTTOM_EDGE,
+                )
             }
         }
 
-        for (iy in yCount downTo 0) {
-            val yPx = minOf((iy + 1) * 0x10, h) - 0x10
-            layers.put(L, x - 8, y + yPx, gObject8x16, base + 0x5F)
-            layers.put(L, x + w, y + yPx, gObject8x16, base + 0x1F)
-            if (anotherFlag != 0) layers.put(L, x + w - 8, y + yPx, gObject8x16, base + 0x1A)
+        for (iy in rowCount downTo 0) {
+            val offsetY = minOf((iy + 1) * OBJ_ROW_HEIGHT, clampedHeight) - OBJ_ROW_HEIGHT
+            layers.put(
+                HELP_BOX_LAYER, x - FRAME_BORDER_PX, y + offsetY,
+                gObject8x16, tileBase + TILE_LEFT_EDGE,
+            )
+            layers.put(
+                HELP_BOX_LAYER, x + clampedWidth, y + offsetY,
+                gObject8x16, tileBase + TILE_RIGHT_EDGE,
+            )
+            if (hasPartialTileWidth != 0) {
+                layers.put(
+                    HELP_BOX_LAYER, x + clampedWidth - FRAME_BORDER_PX, y + offsetY,
+                    gObject8x16, tileBase + TILE_RIGHT_FILL,
+                )
+            }
         }
 
-        layers.put(L, x - 8, y - 8, gObject8x8, base + 0x5B)
-        layers.put(L, x + w, y - 8, gObject8x8, base + 0x5C)
-        layers.put(L, x - 8, y + h, gObject8x8, base + 0x5D)
-        layers.put(L, x + w, y + h, gObject8x8, base + 0x5E)
-        if (anotherFlag != 0) {
-            layers.put(L, x + w - 8, y - 8, gObject8x8, base + 0x1B)
-            layers.put(L, x + w - 8, y + h, gObject8x8, base + 0x3B)
+        layers.put(
+            HELP_BOX_LAYER, x - FRAME_BORDER_PX, y - FRAME_BORDER_PX,
+            gObject8x8, tileBase + TILE_CORNER_TL,
+        )
+        layers.put(
+            HELP_BOX_LAYER, x + clampedWidth, y - FRAME_BORDER_PX,
+            gObject8x8, tileBase + TILE_CORNER_TR,
+        )
+        layers.put(
+            HELP_BOX_LAYER, x - FRAME_BORDER_PX, y + clampedHeight,
+            gObject8x8, tileBase + TILE_CORNER_BL,
+        )
+        layers.put(
+            HELP_BOX_LAYER, x + clampedWidth, y + clampedHeight,
+            gObject8x8, tileBase + TILE_CORNER_BR,
+        )
+        if (hasPartialTileWidth != 0) {
+            layers.put(
+                HELP_BOX_LAYER, x + clampedWidth - FRAME_BORDER_PX, y - FRAME_BORDER_PX,
+                gObject8x8, tileBase + TILE_TOP_EDGE,
+            )
+            layers.put(
+                HELP_BOX_LAYER, x + clampedWidth - FRAME_BORDER_PX, y + clampedHeight,
+                gObject8x8, tileBase + TILE_BOTTOM_EDGE,
+            )
         }
         if (!noHelpSprite) {
-            layers.put(L, x, y - 0xB, gObject32x16, (0x3FF and base) + 0x7B)
+            // Masks oam2Base with OAM2_CHR_MASK (palette bank 0) for the "HELP" header tab sprite.
+            layers.put(
+                HELP_BOX_LAYER, x, y - HELP_LABEL_Y_OFFSET,
+                gObject32x16, (OAM2_CHR_MASK and tileBase) + TILE_HELP_LABEL,
+            )
         }
     }
 
-    /** Addresses and constants of the help box. */
+    /** Addresses, VRAM layout, and drawing constants of [HelpBox]. */
     public companion object {
-        /** `gObject_8x8`, `gObject_16x16`, `gObject_32x16`, `gObject_16x8`, `gObject_32x8`. */
+        /** ROM address of `gObject_8x8` (`include/ctc.h`). */
         public const val G_OBJECT_8X8: Int = 0x08590F44
-        /** `gObject_16x16`. */
+        /** ROM address of `gObject_16x16` (`include/ctc.h`). */
         public const val G_OBJECT_16X16: Int = 0x08590F4C
-        /** `gObject_32x16`. */
+        /** ROM address of `gObject_32x16` (`include/ctc.h`). */
         public const val G_OBJECT_32X16: Int = 0x08590F8C
-        /** `gObject_16x8`. */
+        /** ROM address of `gObject_16x8` (`include/ctc.h`). */
         public const val G_OBJECT_16X8: Int = 0x08590F7C
-        /** `gObject_32x8`. */
+        /** ROM address of `gObject_32x8` (`include/ctc.h`). */
         public const val G_OBJECT_32X8: Int = 0x08590F9C
 
-        /** `gObject_8x16`. */
+        /** ROM address of `gObject_8x16` (`include/ctc.h`). */
         public const val G_OBJECT_8X16: Int = 0x08590F64
 
-        /** `Pal_HelpBox`. */
+        /** ROM address of `Pal_HelpBox` (`include/variables.h`). */
         public const val PAL_HELP_BOX: Int = 0x0859EF40
 
-        /** `OBJCHR_SAVEMENU_SLOTSEL_HELPBOX` and `OBJPAL_SAVEMENU_SLOTSEL_HELPBOX`. */
+        /**
+         * `OBJCHR_SAVEMENU_SLOTSEL_HELPBOX` (`include/savemenu.h`): OBJ tile index reserved for
+         * the save menu's help box.
+         */
         public const val OBJCHR_SAVEMENU_SLOTSEL_HELPBOX: Int = 0x200
-        /** `OBJPAL_SAVEMENU_SLOTSEL_HELPBOX`. */
+        /**
+         * `OBJPAL_SAVEMENU_SLOTSEL_HELPBOX` (`include/savemenu.h`): OBJ palette bank reserved for
+         * the save menu's help box.
+         */
         public const val OBJPAL_SAVEMENU_SLOTSEL_HELPBOX: Int = 9
 
-        /** `OBJ_VRAM0` and the byte size of a 4bpp tile, for the save menu's `LoadHelpBoxGfx`. */
+        /** `OBJ_VRAM0` (`include/gba/defines.h`): start of GBA OBJ VRAM. */
         public const val OBJ_VRAM0: Int = 0x06010000
-        /** Byte size of a 4bpp tile. */
+        /** `TILE_SIZE_4BPP` / `CHR_SIZE` (`include/hardware.h`): byte size of one 4bpp tile. */
         public const val TILE_SIZE_4BPP: Int = 32
 
-        /** The `item` of the save info box (`(u16)-2`). */
+        /** `item` sentinel `(u16)-2` selecting save-slot info (`GetHelpBoxItemInfoKind`). */
         public const val SAVE_INFO_ITEM: Int = 0xFFFE
+
+        /** `HB_EXTINFO_*` values returned by `GetHelpBoxItemInfoKind` (`include/statscreen.h`). */
+        private const val HB_EXTINFO_NONE = 0
+        private const val HB_EXTINFO_WEAPON = 1
+        private const val HB_EXTINFO_STAFF = 2
+        private const val HB_EXTINFO_SAVEINFO = 3
 
         private const val LABEL_CLOSE = 99
         private const val CHFE_L_X = 0x00
         private const val CHFE_L_NL = 0x01
         private const val CHFE_L_PAUSE8 = 0x04
-        private const val TEXT_COLOR = 6
-        private const val BOX_ROOT = 3
-        private const val L = 0
+        private const val BYTE_MASK = 0xFF
+
+        /** `TEXT_COLOR_4DEF` (`include/fontgrp.h`): default dark-on-cream help box text color. */
+        private const val TEXT_COLOR_BOX_DEFAULT = 6
+        private const val PROC_TREE_3 = 3
+        private const val HELP_BOX_LAYER = 0
         private const val SONG_70 = 0x70
         private const val SONG_71 = 0x71
+
         private const val VRAM_BASE = 0x06000000
         private const val DEFAULT_VRAM = 0x06013000
+        private const val DEFAULT_PAL_ID = 5
+        private const val PAL_BANK_MASK = 0xF
+        private const val OBJ_PAL_OFFSET = 0x10
+        private const val COLORS_PER_PALETTE = 16
+        private const val OAM2_VRAM_LSHIFT = 17
+        private const val OAM2_VRAM_RSHIFT = 22
+        private const val OAM2_PAL_STRIDE = 0x1000
+        private const val OAM2_CHR_MASK = 0x3FF
+
         private const val DISPLAY_WIDTH = 240
         private const val DISPLAY_HEIGHT = 160
+        private const val OPEN_ANIM_FRAMES = 12
+        private const val CLOSE_ANIM_STEP = 3
+        private const val INTRO_DELAY_FRAMES = 6
+
+        private const val TEXT_SPEED_DEFAULT = 0
+        private const val TEXT_SPEED_SLOW = 1
+        private const val TEXT_SPEED_FAST = 2
+        private const val TEXT_SPEED_INSTANT = 3
+        private const val INSTANT_CHAR_BUDGET = 0x7F
+
+        private const val WEAPON_PRETEXT_LINES = 2
+        private const val STAFF_OR_SAVE_PRETEXT_LINES = 1
+        private const val LINE_HEIGHT_PX = 0x10
+        private const val TILE_SIZE_PX = 8
+        private const val FRAME_BORDER_PX = 8
+        private const val FRAME_BORDER_TOTAL_PX = 0x10
+        private const val POSITION_X_DIVISOR = 6
+        private const val WIDTH_ALIGN_MASK = 0xF0
+        private const val WIDTH_ALIGN_ROUND = 15
+        private const val WEAPON_MIN_WIDTH = 0x90
+        private const val STAFF_MIN_WIDTH = 0x60
+        private const val SAVE_INFO_WIDTH = 0x80
+        private const val WEAPON_DESC_LEN_THRESHOLD = 8
+        private const val EXTINFO_ONE_LINE_HEIGHT = 0x10
+        private const val EXTINFO_TWO_LINES_HEIGHT = 0x20
+
+        private const val NARROW_COL_ROUND = 7
+        private const val NARROW_COL_BIT = 0x10
+        private const val PARTIAL_TILE_MASK = 0xF
+        private const val MIN_BOX_WIDTH = 0x20
+        private const val MAX_BOX_WIDTH = 0xC0
+        private const val MIN_BOX_HEIGHT = 0x10
+        private const val MAX_BOX_HEIGHT = 0x30
+        private const val OBJ_COL_WIDTH = 0x20
+        private const val OBJ_ROW_HEIGHT = 0x10
+        private const val COL_TILE_STRIDE = 4
+        private const val ROW_TILE_STRIDE = 0x40
+        private const val HELP_LABEL_Y_OFFSET = 0xB
+
+        /** Tile offsets in the decompressed `gGfx_HelpTextBox*` sheet relative to [oam2Base]. */
+        private const val TILE_RIGHT_FILL = 0x1A
+        private const val TILE_TOP_EDGE = 0x1B
+        private const val TILE_RIGHT_EDGE = 0x1F
+        private const val TILE_BOTTOM_EDGE = 0x3B
+        private const val TILE_CORNER_TL = 0x5B
+        private const val TILE_CORNER_TR = 0x5C
+        private const val TILE_CORNER_BL = 0x5D
+        private const val TILE_CORNER_BR = 0x5E
+        private const val TILE_LEFT_EDGE = 0x5F
+        private const val TILE_HELP_LABEL = 0x7B
 
         /** `gGfx_HelpTextBox..5`, decompressed to `vram + 0x360, 0x760, 0xB60, 0xF60, 0x1360`. */
         private val GFX_BLOCKS = intArrayOf(
@@ -754,6 +980,9 @@ public class HelpBox(
     }
 }
 
+private const val INIT_BOX_WIDTH = 32
+private const val INIT_BOX_HEIGHT = 16
+
 /**
  * Sets the initial box size of a help box proc to 32 by 16 pixels.
  *
@@ -761,6 +990,6 @@ public class HelpBox(
  * differential tests compare the box size only through the drawn tiles)
  */
 internal fun HelpBoxState.resetHelpBoxInitSize() {
-    wBoxInit = 32
-    hBoxInit = 16
+    wBoxInit = INIT_BOX_WIDTH
+    hBoxInit = INIT_BOX_HEIGHT
 }

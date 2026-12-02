@@ -248,8 +248,9 @@ public class CpPhase(
      * Resets [aiState] for an enemy or ally phase (flags `AI_FLAG_0`, `unk7E`, `orderState`, the
      * command results, the chapter's special item flags, `unk84`), refreshes the healing and
      * inventory AI statuses ([CpUtility]) and starts [orderScript] blocking [proc]. Verified:
-     * flags, `unk7E`, the special item flags, the proc; the resets of `orderState`, the command
-     * results and `unk84` are not seen (the capture holds those values already).
+     * flags, `unk7E`, the `orderState` reset (from stale `2` before Easy EP2 in
+     * `ram_trace_easy_ep2_ai`), the special item flags, the proc; the resets of the command
+     * results and `unk84` are not seen (the captures hold 0 already).
      */
     public fun aiPhaseInit(proc: Proc) {
         aiState.flags = AI_FLAG_0

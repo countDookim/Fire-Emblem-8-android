@@ -147,6 +147,9 @@ public class CpBattle(
          * entered). Null counts as false.
          */
         public var staffFunc: AiStaffStep? = null
+
+        /** Optional observer called at entry to [aiComputeCombatScore]. */
+        public var onComputeCombatScore: AiStep? = null
     }
 
     /** Services outside the written functions. */
@@ -386,6 +389,7 @@ public class CpBattle(
      * positive total, the other terms' signs.
      */
     public fun aiComputeCombatScore(st: AiCombatSimulationSt) {
+        hooks.onComputeCombatScore?.run()
         coefficients = COEFF_TABLE + COEFF_STRIDE * aiState.combatWeightTableId
         var score = aiGetDamageDealtCombatScoreComponent()
         val backup = score

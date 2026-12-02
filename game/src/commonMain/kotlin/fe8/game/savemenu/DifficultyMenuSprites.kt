@@ -15,10 +15,9 @@ import gbafe.render.SpriteLayers
 import gbafe.render.SpriteObject
 
 /**
- * Difficulty menu sprites and cursor animation (`src/difficultymenu.c`, `PC-9c`:
- * `gProcScr_DrawDifficultyMenuSprites`, `DrawDifficultySprite_Init`,
- * `DrawDifficultyMenuCursorMaybe`, `sub_80AC4F8`, `DrawDifficultySprites_Loop`, and
- * `StartDrawDifficultyMenuSprites`).
+ * Draws and animates the difficulty selection menu sprites (`src/difficultymenu.c`): the header
+ * banner, the three difficulty option boxes and labels, the active row's cycling highlight
+ * palette (`sub_80AC4F8`), and the gliding/bobbing cursor (`gProcScr_DrawDifficultyMenuSprites`).
  *
  * @param engine proc scheduler running `gProcScr_DrawDifficultyMenuSprites`
  * @param hardware palette buffer (`gPaletteBuffer`) and sync flag (`EnablePaletteSync`)
@@ -72,7 +71,8 @@ public class DifficultyMenuSprites(
         engine.start(script, parent)
 
     /**
-     * Resets `flags_0`, `flags_1`, `unk_2a`, `unk_2e`, and `unk_2c` on [proc].
+     * Resets the cursor glide flags, animation frame counter, and cursor coordinates on [proc]
+     * (`flags_0`, `flags_1`, `unk_2a`, `unk_2e`, `unk_2c`).
      *
      * Transcribed from src/difficultymenu.c: DrawDifficultySprite_Init (not verified:
      * `ram_trace_newgame` observes only clearing of `unk2a` when seeded from `r00983` slot 1;
@@ -89,9 +89,9 @@ public class DifficultyMenuSprites(
     }
 
     /**
-     * Advances any active cursor glide (`flags_0` / `flags_1` via `_DivArm2` and `DivArm`) and
-     * submits `gSprite_08A20A98` on sprite layer 4 with `OAM2_PAL(3)` and bobbing offset
-     * `gUnknown_08A20B14[(unk_2a >> 3) & 7]`.
+     * Advances any active 4-frame cursor glide (`flags_0` / `flags_1` via `_DivArm2` and `DivArm`)
+     * and submits the cursor sprite (`gSprite_08A20A98`) on sprite layer 4 with `OAM2_PAL(3)` and
+     * vertical bobbing offset `gUnknown_08A20B14[(unk_2a >> 3) & 7]`.
      *
      * Partially ported from src/difficultymenu.c: DrawDifficultyMenuCursorMaybe (verified:
      * positive and negative vertical moves across `0 <-> 2` wraps and `0 <-> 1 <-> 2`,
@@ -103,6 +103,7 @@ public class DifficultyMenuSprites(
     public fun drawDifficultyMenuCursorMaybe(proc: Proc) {
         val state = proc.state as DifficultyMenuSpritesState
         if (state.flags0) {
+            // Capture signed s16 deltas once and begin the 4-frame glide.
             state.unk38 = (state.unk34 - state.unk30).toShort().toInt()
             state.unk3a = (state.unk36 - state.unk32).toShort().toInt()
             state.unk2c = state.unk30.toShort().toInt()
@@ -115,34 +116,36 @@ public class DifficultyMenuSprites(
         if (state.flags1) {
             state.unk3c = (state.unk3c + 1).toShort().toInt()
             if (state.unk3c < CURSOR_MOVE_FRAMES) {
-                val unk = Spline.divArm2(state.unk3c, CURSOR_MOVE_FRAMES, 0)
-                state.unk2c = (state.unk30 + Spline.divArm(FIXED_ONE, state.unk38 * unk))
+                // `unk` in the decomp: Q12 fixed-point progress (`(step << 12) / 4`).
+                val interpFactor = Spline.divArm2(state.unk3c, CURSOR_MOVE_FRAMES, 0)
+                state.unk2c = (state.unk30 + Spline.divArm(FIXED_ONE, state.unk38 * interpFactor))
                     .toShort()
                     .toInt()
-                state.unk2e = (state.unk32 + Spline.divArm(FIXED_ONE, state.unk3a * unk))
+                state.unk2e = (state.unk32 + Spline.divArm(FIXED_ONE, state.unk3a * interpFactor))
                     .toShort()
                     .toInt()
             } else {
+                // Snap to target and clear flags_1 so key input can confirm/cancel again.
                 state.unk2c = state.unk34.toShort().toInt()
                 state.unk2e = state.unk36.toShort().toInt()
                 state.flags1 = false
             }
         }
 
-        val bob = bobOffsets[(state.unk2a ushr BOB_FRAME_SHIFT) and BOB_LUT_MASK]
+        val bobOffsetY = bobOffsets[(state.unk2a ushr BOB_FRAME_SHIFT) and BOB_LUT_MASK]
         layers.putExt(
             SPRITE_LAYER,
             state.unk2c,
-            (state.unk2e + bob) and OAM0_Y_MASK,
+            (state.unk2e + bobOffsetY) and OAM0_Y_MASK,
             cursorSprite,
             oam2Pal(CURSOR_PAL_BANK),
         )
     }
 
     /**
-     * Updates OBJ highlight palette color 1 for each difficulty row from `gUnknown_08A29498`,
-     * cycles the active row's highlight across `Pal_08A28088` via `(frameMaybe % 0x40) / 4`,
-     * and requests palette sync.
+     * Updates OBJ highlight palette colour 1 for each difficulty row (`sub_80AC4F8` in the decomp)
+     * from `gUnknown_08A29498`, cycles the active row's colour 1 across `Pal_08A28088` via
+     * `(frameCounter % 0x40) / 4` (`frameMaybe` in the decomp), and requests palette sync.
      *
      * Partially ported from src/difficultymenu.c: sub_80AC4F8 (verified: all 3 selections
      * `0, 1, 2`, `unk_2a` wrapping `255 -> 0` at `f1247 -> f1248`, all 16 cycle colors,
@@ -151,30 +154,32 @@ public class DifficultyMenuSprites(
      * inactive-branch write `PAL_OBJ_COLOR(6 + i * 2, 1)` writes the same color already loaded by
      * `InitDifficultySelectScreen`)
      */
-    public fun sub80AC4F8(frameMaybe: Int, selectedIdx: Int) {
-        val frame = frameMaybe and BYTE_MASK
-        val sel = selectedIdx and BYTE_MASK
+    public fun updateOptionHighlightPalettes(frameCounter: Int, selectedIndex: Int) {
+        val frame = frameCounter and BYTE_MASK
+        val selected = selectedIndex and BYTE_MASK
 
         for (i in 0 until OPTION_COUNT) {
             val srcOffset = i * OPTION_PAL_STRIDE
-            if (i == sel) {
-                hardware.palette[palObjColorOffset(SELECTED_PAL_BASE + i * 2, 1)] =
-                    optionStatePalettes[srcOffset + 1]
+            if (i == selected) {
+                // Matches decomp write to active row's palette before Pal_08A28088 overwrites it.
+                hardware.palette[palObjColorOffset(SELECTED_PAL_BASE + i * OPTION_PAL_STRIDE_BANKS, HIGHLIGHT_COLOR_INDEX)] =
+                    optionStatePalettes[srcOffset + HIGHLIGHT_COLOR_INDEX]
             } else {
-                hardware.palette[palObjColorOffset(UNSELECTED_PAL_BASE + i * 2, 1)] =
-                    optionStatePalettes[srcOffset + PALETTE_BANK_COLORS + 1]
+                hardware.palette[palObjColorOffset(UNSELECTED_PAL_BASE + i * OPTION_PAL_STRIDE_BANKS, HIGHLIGHT_COLOR_INDEX)] =
+                    optionStatePalettes[srcOffset + PALETTE_BANK_COLORS + HIGHLIGHT_COLOR_INDEX]
             }
         }
 
-        val color = (frame and CYCLE_MASK) ushr CYCLE_SHIFT
-        hardware.palette[palObjColorOffset(SELECTED_PAL_BASE + sel * 2, 1)] = cyclePalette[color]
+        val cycleColorIndex = (frame and CYCLE_MASK) ushr CYCLE_SHIFT
+        hardware.palette[palObjColorOffset(SELECTED_PAL_BASE + selected * OPTION_PAL_STRIDE_BANKS, HIGHLIGHT_COLOR_INDEX)] =
+            cyclePalette[cycleColorIndex]
         hardware.enablePaletteSync()
     }
 
     /**
      * Advances `unk_2a`, draws the difficulty header and three option rows on sprite layer 4,
-     * cycles the selected option palette via [sub80AC4F8], and draws/animates the cursor via
-     * [drawDifficultyMenuCursorMaybe].
+     * cycles the selected option palette via [updateOptionHighlightPalettes], and draws/animates
+     * the cursor via [drawDifficultyMenuCursorMaybe].
      *
      * Verified across selections `0, 1, 2`, `unk_2a` wrapping `255 -> 0` (`f1247 -> f1248`),
      * `sSpritePool`, `gOam`, per-step HW `oam.watch.bin` and `pal.watch.bin`, and full `.oam.bin`
@@ -204,21 +209,26 @@ public class DifficultyMenuSprites(
         for (i in 0 until OPTION_COUNT) {
             val x = OPTION_X
             val y = OPTION_Y_BASE + i * OPTION_Y_STEP
-            val bgPal = if (i == state.currentSelection) {
-                SELECTED_PAL_BASE + i * 2
+            val optionPalBank = if (i == state.currentSelection) {
+                SELECTED_PAL_BASE + i * OPTION_PAL_STRIDE_BANKS
             } else {
-                UNSELECTED_PAL_BASE + i * 2
+                UNSELECTED_PAL_BASE + i * OPTION_PAL_STRIDE_BANKS
             }
-            layers.putExt(SPRITE_LAYER, x, y, optionBgSprite, oam2Pal(bgPal))
+            layers.putExt(SPRITE_LAYER, x, y, optionBgSprite, oam2Pal(optionPalBank))
             layers.putExt(SPRITE_LAYER, x, y, optionTextSprites[i], oam2Pal(TEXT_PAL_BANK))
         }
 
-        sub80AC4F8(state.unk2a, state.currentSelection)
+        updateOptionHighlightPalettes(state.unk2a, state.currentSelection)
         drawDifficultyMenuCursorMaybe(proc)
     }
 
+    /** Packs 4-bit OBJ palette bank [palBank] into OAM attribute 2 (`OAM2_PAL` in `include/ctc.h`). */
     private fun oam2Pal(palBank: Int): Int = (palBank and PAL_BANK_MASK) shl PAL_BANK_SHIFT
 
+    /**
+     * Computes the `gPaletteBuffer` halfword index for OBJ palette [palId], colour [colorNum]
+     * (`PAL_OBJ_COLOR` in `include/hardware.h`, offset past the 16 BG palette banks).
+     */
     private fun palObjColorOffset(palId: Int, colorNum: Int): Int =
         (palId + OBJ_PAL_BASE) * PALETTE_BANK_COLORS + colorNum
 
@@ -245,10 +255,10 @@ public class DifficultyMenuSprites(
         /** `gUnknown_08A20B14` (8-entry `u8` cursor bobbing offset table). */
         public const val CURSOR_BOB_LUT: Int = 0x08A20B14
 
-        /** `Pal_08A28088` (16-color highlight cycle palette). */
+        /** `Pal_08A28088` (16-colour highlight cycle palette). */
         public const val PAL_CYCLE: Int = 0x08A28088
 
-        /** `gUnknown_08A29498` (`0x60` halfwords: active/inactive palettes for rows `0..2`). */
+        /** `gUnknown_08A29498` (`0x60` halfwords: active and inactive palettes for rows `0..2`). */
         public const val PAL_OPTION_STATES: Int = 0x08A29498
 
         private const val OPTION_COUNT = 3
@@ -257,6 +267,8 @@ public class DifficultyMenuSprites(
         private const val BOB_LUT_SIZE = 8
         private const val BOB_LUT_MASK = 7
         private const val BOB_FRAME_SHIFT = 3
+
+        /** `OAM0_Y` mask (`include/ctc.h`). */
         private const val OAM0_Y_MASK = 0xFF
         private const val BYTE_MASK = 0xFF
 
@@ -267,6 +279,8 @@ public class DifficultyMenuSprites(
         private const val TEXT_PAL_BANK = 4
         private const val SELECTED_PAL_BASE = 5
         private const val UNSELECTED_PAL_BASE = 6
+        private const val OPTION_PAL_STRIDE_BANKS = 2
+        private const val HIGHLIGHT_COLOR_INDEX = 1
         private const val OPTION_X = 8
         private const val OPTION_Y_BASE = 48
         private const val OPTION_Y_STEP = 32

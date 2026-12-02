@@ -264,8 +264,8 @@ public class Fe8Boot(
     /** The cartridge save RAM of this boot (empty until a save is written). */
     public val sram: CartSram = CartSram().also { s -> saveStorage?.let { s.loadFrom(it) } }
 
-    /** The save routines on [sram]. */
-    public val saveLib: BmSaveLib by lazy { BmSaveLib(sram).also { it.sramInit() } }
+    /** The save routines on [sram] (runs `AgbMain` SRAM init/repair on first access). */
+    public val saveLib: BmSaveLib by lazy { BmSaveLib(sram).also { it.boot() } }
 
     /** The per-unit battle statistics (`gPidStatsData`). */
     public val pidStats: PidStats by lazy { PidStats(rom, saveLib.pidStatsData) }

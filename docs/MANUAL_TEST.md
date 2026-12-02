@@ -23,6 +23,7 @@ Install the next CI APK built after commit `f86b6953` (Wait until `Latest APK` a
 - **D-25 (Restart Chapter confirm box):** From the title menu with a suspend save + completed slot, choose `Restart Chapter` and pick a save slot. Check that the full two-line `MSG_882` confirm help box renders completely without truncating either line.
 - **D-26 (Save menu after difficulty select):** Choose `New Game`, pick a difficulty (`Normal`), and confirm (`A`). Check that the save-slot menu fades in visibly (BG tiles, sub-box text, chapter titles, and slot palettes all render instead of a black screen).
 - **D-27 (Hard New Game startup):** Choose `New Game`, select the highest difficulty (`Hard`), pick a free save slot (or overwrite an existing slot with confirm), and advance into the Prologue. Check that the Prologue starts cleanly (Note: if `PC-11l` copy/erase cursor movement is still open, selecting an occupied slot opens the confirm prompt defaulting to Cancel—use `Left, A` to overwrite or pick an empty slot).
+- **PC-9 (New Game difficulty, cancel, overwrite, and persistence):** From `New Game`, verify difficulty cursor wrapping (`Up`/`Down`), `B` cancel back to the title menu and re-entry, confirming with `A` or `Start` across Easy, Normal, and Hard, the suspend-overwrite prompt (`Cancel` keeps the prior save/suspend; `Left, A` overwrites and invalidates suspend), and that the new save persists across an app restart into `Restart Chapter` and Prologue.
 - **PC-10y (Easy tutorial popups):** Choose `New Game`, pick `Easy`, advance past the Prologue opening to the first tutorial turn. Check that tutorial dialog boxes (`BoxDialogue`) render visibly with yellow box frames, palettes, and text instead of black popups (note full Easy scripting `PC-10` remains open).
 
 ## 2. Open bugs (no fix yet)
@@ -53,7 +54,7 @@ Retest these only when a change to them is announced.
   - Idling on the title replays the opening instead of the class showcase (BA-reel-inv, after M6-G).
   - The chapter intro's closing sound-effect fade is missing.
   - World-map node icons are missing.
-  - Difficulty selection opens on New Game: `D-26` (save-menu graphics reload), `D-27` (Hard startup into Prologue), and `PC-10y` (Easy tutorial popup rendering) now have fixes pending confirmation above; Easy tutorial scripting (`PC-10`) and Hard autolevel/capture verification (`PC-9cap`/`PORT-hard1`) remain open.
+  - Difficulty selection opens on New Game: `D-26` (save-menu graphics reload), `D-27` (Hard startup into Prologue), `PC-9` (Easy/Normal/Hard persistence, `B` cancel, `Start` confirm, and suspend-overwrite prompt), and `PC-10y` (Easy tutorial popup rendering) now have fixes/verification pending confirmation above; Easy tutorial scripting (`PC-10`) and Hard enemy autoleveling (`PORT-hard1`) remain open.
   - Title menu Copy Save cannot move the slot cursor to a destination and Erase Save does nothing yet
     (unwired loop arms `PC-11l` / `PC-11m`).
 - **Popups:** only the Rapier item popup is confirmed; the other branches are low priority (D09-3).

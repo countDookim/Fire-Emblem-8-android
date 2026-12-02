@@ -8,8 +8,8 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 1547,
-    "implemented_unverified": 155
+    "verified": 1549,
+    "implemented_unverified": 157
   },
   "functions": {
     "APProc_Create": {
@@ -2060,6 +2060,20 @@
       "status": "implemented",
       "tests": []
     },
+    "ClearActiveUnit": {
+      "decomp_file": "src/playerphase.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EasyTutorialWrongUnitSelectDifferentialTest#ClearActiveUnit matches call_ClearActiveUnit_1 2 3 entry to exit snapshots and edge cases",
+        "fe8.testing.EasyTutorialWrongUnitSelectDifferentialTest#Turn 1 Tutorial0 ONSELECT rejects Seth f18535 to f18705 and recovers cleanly on Eirika",
+        "fe8.testing.EasyTutorialWrongUnitSelectDifferentialTest#Turn 2 Tutorial4 ONSELECT rejects Seth f22199 to f22340 and masks UP before Eirika select",
+        "fe8.testing.EasyTutorialWrongUnitSelectDifferentialTest#Turn 3 TutorialA ONSELECT rejects Seth f26501 to f26760 and queues TutorialB on recovery",
+        "fe8.testing.EasyTutorialWrongUnitSelectDifferentialTest#live Fe8Boot wires 0x38 Event38_ChangeActiveUnit to ClearActiveUnit end to end"
+      ]
+    },
     "ClearBattleHits": {
       "decomp_file": "src/bmbattle.c",
       "system": "battle_logic",
@@ -3851,6 +3865,20 @@
         "fe8.testing.EventUnitLoadsTest#skipped load_unit2 of the throne room units reproduces the dumped unit structs"
       ]
     },
+    "Event38_ChangeActiveUnit": {
+      "decomp_file": "src/eventscr.c",
+      "system": "events",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventUnitState.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EasyTutorialWrongUnitSelectDifferentialTest#ClearActiveUnit matches call_ClearActiveUnit_1 2 3 entry to exit snapshots and edge cases",
+        "fe8.testing.EasyTutorialWrongUnitSelectDifferentialTest#Turn 1 Tutorial0 ONSELECT rejects Seth f18535 to f18705 and recovers cleanly on Eirika",
+        "fe8.testing.EasyTutorialWrongUnitSelectDifferentialTest#Turn 2 Tutorial4 ONSELECT rejects Seth f22199 to f22340 and masks UP before Eirika select",
+        "fe8.testing.EasyTutorialWrongUnitSelectDifferentialTest#Turn 3 TutorialA ONSELECT rejects Seth f26501 to f26760 and queues TutorialB on recovery",
+        "fe8.testing.EasyTutorialWrongUnitSelectDifferentialTest#live Fe8Boot wires 0x38 Event38_ChangeActiveUnit to ClearActiveUnit end to end"
+      ]
+    },
     "Event39_ChangeAiScript": {
       "decomp_file": "src/eventscr.c",
       "system": "events",
@@ -4183,6 +4211,14 @@
         "fe8.testing.EasyTutorialTurn3SelectCursorTest#flashing cursor at Eirika matches the procs watch f26247 to f26307",
         "fe8.testing.EventCursorCameraTest#event display cursor loop matches prologue procs watch"
       ]
+    },
+    "EventEngineExists": {
+      "decomp_file": "src/event.c",
+      "system": "events",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt",
+      "status": "implemented",
+      "tests": []
     },
     "EventEngine_Create": {
       "decomp_file": "src/event.c",
@@ -6207,6 +6243,9 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventUnitState.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialWrongUnitSelectDifferentialTest#ClearActiveUnit matches call_ClearActiveUnit_1 2 3 entry to exit snapshots and edge cases",
+        "fe8.testing.EasyTutorialWrongUnitSelectDifferentialTest#Turn 1 Tutorial0 ONSELECT rejects Seth f18535 to f18705 and recovers cleanly on Eirika",
+        "fe8.testing.EasyTutorialWrongUnitSelectDifferentialTest#Turn 2 Tutorial4 ONSELECT rejects Seth f22199 to f22340 and masks UP before Eirika select",
         "fe8.testing.MoveUnitDifferentialTest#blue units end on the tiles of the r19400 dump after the opening moves"
       ]
     },
@@ -15751,6 +15790,14 @@
         "fe8.testing.BoxDialogueMergeDifferentialTest#box and merge procs run f18230 to f18385 like the capture",
         "fe8.testing.EasyTutorialBoxDialogueDifferentialTest#third box proc tree matches f18810 to f18983"
       ]
+    },
+    "sub_808BB74": {
+      "decomp_file": "src/helpbox.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt",
+      "status": "implemented",
+      "tests": []
     },
     "sub_808C234": {
       "decomp_file": "src/player_interface.c",

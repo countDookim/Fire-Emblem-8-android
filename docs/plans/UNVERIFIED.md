@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 704 across 108 decomp files (missing reason: 0).
+Total entries: 703 across 107 decomp files (missing reason: 0).
 
 ## src/bmunit.c (34)
 
@@ -1168,12 +1168,6 @@ Total entries: 704 across 108 decomp files (missing reason: 0).
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
 | `ResetDialogueScreen` | `game/src/commonMain/kotlin/fe8/game/event/EventTextTalkHost.kt` | `ResetFaces` is checked by WorldMapExitTest through the event end; `ClearTalkBubble` is a separate host call |
-
-## src/gameoverbgfx.c (1)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `GameOverScreen_LoopIdle` | `game/src/commonMain/kotlin/fe8/game/bm/GameOverScreen.kt` | the capture ends the idle with A, the timeout branch is not captured, PC-cap2c |
 
 ## src/m4a_1.s (1)
 

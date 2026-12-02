@@ -37,7 +37,7 @@ import org.junit.jupiter.api.Timeout
  *    `EventScr_Prologue_EndingScene` -> `gProcScr_SaveMenuPostChapter` (save slot 1) ->
  *    Chapter 1 `gProcScr_ChapterIntro` -> Chapter 1 opening event -> Chapter 1 Turn 1 idle
  *    `PlayerPhase`, followed by a fresh reboot picking `Restart Chapter` on slot 1.
- * 2. Title menu `Resume Chapter` -> Game Over (`EVFLAG_GAMEOVER`) -> `ProcScr_GameOverScreen`
+ * 2. Title menu `MAIN_MENU_OPTION_RESUME` -> game-over (`EVFLAG_GAMEOVER`) -> `ProcScr_GameOverScreen`
  *    RGB/HBlank verification -> return to `gProcScr_TitleScreen` + `SONG_MAIN_THEME` and reopen
  *    `ProcScr_SaveMenu` on `START`, plus the 1500-frame idle timeout path (`counter2` 1500 -> -1).
  * 3. Two-pass [AllocationMeter] checks (0 B/frame) during steady idle on Prologue `PlayerPhase`,
@@ -744,7 +744,7 @@ class PrologueCompleteWireTest {
             "reopened SaveMenu screen non-blank",
         )
 
-        // Part B: Idle timeout (no keys pressed during Game Over) -> counter2 1499 -> -1 -> title.
+        // Part B: Idle timeout (no keys pressed during game-over) -> counter2 1499 -> -1 -> title.
         val bSetup = bootToGameOverStart()
         val bBoot = bSetup.boot
         bSetup.feeder.current = ZERO_KEY

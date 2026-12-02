@@ -10,7 +10,7 @@ one, else `-`) and the comment sentence. The plan reference is a row id or miles
 same comment; `unassigned` means the comment names none. Regenerate with
 `python3 tools/standins.py --write`; CI runs `--check`. Do not edit by hand.
 
-Total entries: 260 across 60 Kotlin files.
+Total entries: 259 across 60 Kotlin files.
 
 | Plan reference | Entries |
 | --- | --- |
@@ -39,7 +39,7 @@ Total entries: 260 across 60 Kotlin files.
 | PP-17 | 1 |
 | PP-4 | 1 |
 | PP-9 | 1 |
-| unassigned | 44 |
+| unassigned | 43 |
 
 ## M6-B (13)
 
@@ -382,7 +382,7 @@ Total entries: 260 across 60 Kotlin files.
 | --- | --- | --- |
 | `game/src/commonMain/kotlin/fe8/game/ui/Menu.kt` | `displayFrozenUiHand` | Stand-in for PP-9 follow-up (a capture that runs a frozen menu). |
 
-## unassigned (44)
+## unassigned (43)
 
 | Kotlin file | Declaration | Stand-in |
 | --- | --- | --- |
@@ -424,9 +424,8 @@ Total entries: 260 across 60 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | `BoxDialogue` | Stand-in ([Hooks]): `stringInsertSpecialPrefix` (deferred to `PC-11b2d`); graphics, palette, sound, wait-for-input, and portrait talk-bit hooks are wired by `Fe8Boot`. |
 | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | `drawBoxDialogueText` | Partially ported from src/helpbox.c: DrawBoxDialogueText (verified for config 0x110 by the merge proc fields of `BoxDialogueMergeDifferentialTest`; the config bit 0 arm and the special-prefix subst... |
 | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | `startTextProc` | Partially ported from src/helpbox.c: sub_808B928 (the config 0x110 arm; the config bit 0 arm colours and the `StringInsertSpecialPrefixByCtrl` substitution, a [Hooks] stand-in, are not exercised) |
-| `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | `drawExtInfoLabels` | Stand-in (PC-11cap2): draws nothing; no capture runs these (a CAP row, PC-11cap2, is needed). |
-| `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | `drawExtInfoStats` | Stand-in (PC-11cap2): draws nothing; no capture runs these (a CAP row, PC-11cap2, is needed). |
-| `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | `itemInfoKind` | Stand-in (PC-11cap2): only the `item == 0` and save info cases (no item data). |
-| `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | `stringInsertSpecialPrefix` | Stand-in (PC-11cap2): a copy of the message; the capture's message has no control codes (its bytes equal the captured result buffer). |
+| `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | `drawExtInfoLabels` | Stand-in (PC-11cap2): no-op until captured. |
+| `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | `drawExtInfoStats` | Stand-in (PC-11cap2): no-op until captured. |
+| `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | `itemInfoKind` | Stand-in (PC-11cap2): handles `SAVE_INFO_ITEM` and falls back to `HB_EXTINFO_NONE`. |
+| `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | `stringInsertSpecialPrefix` | Stand-in (PC-11cap2): returns a copy of the message because the captured title message contains no special prefixes. |
 | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | `stringTextLen` | Stand-in (PC-11cap2). |
-| `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | `uiHandPrevDisplay` | Stand-in (PC-11cap2). |

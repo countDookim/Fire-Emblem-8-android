@@ -27,7 +27,9 @@ Extensive modding scope, separate vanilla tests and replaceable camera/controls/
 
 ## In progress
 
-_(none)_
+- PC-9cap: owner PC, started 08:45Z (until ~09:45Z)
+- PC-10q: owner PC, started 08:45Z (until ~09:45Z, wt/pc-10q)
+- readability fe8.game.ui (BoxDialogue): owner PC, started 08:45Z (until ~09:45Z, wt/readability-ui)
 
 ## Current state
 

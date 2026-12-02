@@ -2408,6 +2408,10 @@ DESTSELECTED event runs, `CHECK_CURSOR` fails, and `Exec1` snaps the cursor to t
 `DISABLEOPTIONS(~EVENT_MENUOVERRIDE_WAIT)` (all other unit-menu commands hidden). Not observed: B/START/R/D-pad at the
 destination idle or in the menu (CAP row PC-10cap).
 
+PC-10cap result (2026-12-02): Published `Fire-Emblem-8-rom` `4dba839` / `assets-4dba839` (`ram_trace_easy_forced_inputs`, `NEWGAME_EASY` `f0..18229`, late watches `f18225..18940` + `keys`, `reference.tar.xz` ~61.84 MiB). Captures Box 1 `R`/`LEFT`/`B` and Box 2 `R`/`RIGHT`/`START`, `gKeyStatusIgnoredSt = 0x010A` masking `R`/`START`/`B` + free D-pad cursor movement at forced-destination idle (`f18690..18792`), and `B`/`START`/`R`/`UP`/`DOWN`/`A` inside the Wait-only `sProc_Menu` (`f18870..18921`). Registered in `M4aRuns.kt`; unblocks `PC-10t`.
+
+PC-10cap6 & PC-10x result (2026-12-02): Verified `ram_trace_newgame_easy/gbmst.watch.bin` byte `0` (`gBmSt.main_loop_ended == 0` at every VBlank overrun: `18240`, `18570`, `19560`, `19620`, `19800`, `19888`, `19901..19902`, `20550`, `20640`, `20670`, `21750`, `21810`, `21900`, `21930`, `21990`, `22020`, `25041`, `26190`) and removed all hardcoded lag/mid-call/overrun sets and `LAG`/`OVERRUN` constants across `EasyTutorialBoxDialogueDifferentialTest`, `EasyTutorialTurnBoxDifferentialTest`, `EasyTutorialEnemySpawnDifferentialTest`, and `EasyTutorialONeillAttackEventDifferentialTest`, confirming `callNextQueuedEvent` timing matches the original once `f19888` overrun is honored.
+
 ### PC-10i-battle result
 
 Run `ram_trace_newgame_easy`, windows `f22214..24870` and `f25148..25750`; test `EasyTutorialBattleInventoryTest`
@@ -2554,3 +2558,5 @@ no unit moves or changes HP except the scripted battle between them (Seth HP 13 
 New rows: PC-10p (attack-script event), PC-10q (enemy phase 2, no AI action), PC-10r (turn-3 select hint script); CAP PC-10cap5.
 
 PC-10cap5 result (2026-12-02): Published `Fire-Emblem-8-rom` `e1c8496` / `assets-e1c8496` (`ram_trace_easy_ep2_ai`, `NEWGAME_EASY` `f0..26315`, late watches `f24866..26315` + `bhits`, 0 mismatches vs `ram_trace_newgame_easy`). `calls.txt` records `Event19_Checks` (steps `25039`, `25148`, `26179`), `Event3F_ScriptBattle` (`25176..25177` `r0=2` O'Neill vs Seth via `StartScriptedBattle`, `26308` `r0=0`), `SetScriptedBattle` (`26308` `r0=0x0203A974` writing `gActionData+0x18`), and 0 `AiComputeCombatScore` calls during EP2; `aistate`/`aidecision` confirm O'Neill (`0x81`, `ai1=6`/`ai2=3`) holds with zero decision. Unblocks `PC-10w`.
+
+PC-10w result (2026-12-02): `EasyTutorialEp2AiAndScriptedBattleDifferentialTest` verifies `aistate`/`aidecision` invariance across `f24866..25121` and exact 144-byte `gAiState` / 12-byte `gAiDecision` frame-by-frame parity across `f25122..25148` with `0` `AiComputeCombatScore` calls (`CpBattle.Hooks.onComputeCombatScore`), verifies `calls.txt`, runs `Event19_Checks` (`CHECK_TUTORIAL`) at `f25039`/`f25148`/`f26179` (`slot[0xC] == 1`), `Event3F_ScriptBattle` `FIGHT` at `f25176` (`gBattleHitArray` `bhits` + `scriptedBattleHits == 0`), and `FIGHT_SCRIPT` -> `SetScriptedBattle` at `f26308` (5 break-checks; updated `AiPhaseInit` and `Event19_Checks` `Verified:` KDocs).

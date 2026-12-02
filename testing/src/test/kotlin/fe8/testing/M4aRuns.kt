@@ -50,4 +50,9 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     "ram_trace_easy_cursor_flash",
     // PC-10cap4: identical NEWGAME_EASY input prefix f0..21460 to ram_trace_newgame_easy (diverges at f975, ch 12).
     "ram_trace_easy_ep1_ai",
+    // PC-9cap: clean NEWGAME boot prefix (diverges at f975, channel 12 like ram_trace_newgame).
+    "ram_trace_difficulty_nav",
+    "ram_trace_difficulty_hard",
+    // PC-9cap: prologue_end_slot1_only_suspend.sav main-menu New Game / overwrite capture (diverges like ram_trace_newgame).
+    "ram_trace_difficulty_overwrite",
 )

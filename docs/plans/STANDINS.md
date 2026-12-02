@@ -10,7 +10,7 @@ one, else `-`) and the comment sentence. The plan reference is a row id or miles
 same comment; `unassigned` means the comment names none. Regenerate with
 `python3 tools/standins.py --write`; CI runs `--check`. Do not edit by hand.
 
-Total entries: 261 across 61 Kotlin files.
+Total entries: 260 across 60 Kotlin files.
 
 | Plan reference | Entries |
 | --- | --- |
@@ -39,7 +39,7 @@ Total entries: 261 across 61 Kotlin files.
 | PP-17 | 1 |
 | PP-4 | 1 |
 | PP-9 | 1 |
-| unassigned | 45 |
+| unassigned | 44 |
 
 ## M6-B (13)
 
@@ -382,7 +382,7 @@ Total entries: 261 across 61 Kotlin files.
 | --- | --- | --- |
 | `game/src/commonMain/kotlin/fe8/game/ui/Menu.kt` | `displayFrozenUiHand` | Stand-in for PP-9 follow-up (a capture that runs a frozen menu). |
 
-## unassigned (45)
+## unassigned (44)
 
 | Kotlin file | Declaration | Stand-in |
 | --- | --- | --- |
@@ -411,7 +411,6 @@ Total entries: 261 across 61 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/bm/MapAnimApi.kt` | `newMapPoisonEffect` | Stand-in until the poison effect is ported (no capture holds a poisoned hit): nothing happens. |
 | `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | `UnitActionMenu` | [install] registers them in [Menu.callbacks] under the ROM addresses the `MenuItemDef`s hold, together with a stand-in for the availability callback of any other command (none is left; see [Hooks.u... |
 | `game/src/commonMain/kotlin/fe8/game/save/SaveExtras.kt` | `multiArenaSaveReady` | `IsMultiArenaSaveReady()` (`src/bmsave-multiarena.c`), the Link Arena fallback when no game save is past the first chapter; a stand-in (false) until the Link Arena save is ported, which no title ru... |
-| `game/src/commonMain/kotlin/fe8/game/savemenu/DifficultyMenu.kt` | `newNewGameDifficultySelect` | Transcribed from src/difficultymenu.c: NewNewGameDifficultySelect (not verified: the capture shows the child's parent and the save menu's cursor holding at 23 while it runs, but the test's parent i... |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveDrawSlots.kt` | `Hooks` | Stand-ins for the part of `sub_80AAF6C` that no capture runs (the extras option list, which needs `sub_80AAC40`) and for `sub_80AB514`; each fails loudly until ported. |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuAssembly.kt` | `wireNewGame` | Stand-in: the Extras list (no capture) is not run, A on Extras returns to the main list instead of soft-locking on the unwired scroll. |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuChoice.kt` | `Hooks` | A null entry uses [SaveExtras] when given; without it the fixed stand-in answers apply (link arena, support viewer, free map and bonus claim false, the sound room true). |
@@ -422,9 +421,9 @@ Total entries: 261 across 61 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuStart.kt` | `saveMenuLoadExtraMenuGraphics` | Partially ported from src/savemenu.c: SaveMenu_LoadExtraMenuGraphics (verified: the fresh-start branch (`main_sel_bitfile` 0x100) and the main loop label at f943 of the title runs; not verified: th... |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveSlotData.kt` | `biosPlaySt` | Stand-in for the BIOS bytes `IsGameNotFirstChapter` reads: a non-zero `chapterIndex`. |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveSlotData.kt` | `saveMenuInitSaveSlotData` | The port passes [biosPlaySt], a stand-in `PlaySt` that gives that answer, so bit 0 of `unk_3a` is always set for a valid game slot. |
-| `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | `BoxDialogue` | Stand-in ([Hooks]): the special-prefix substitution (`stringInsertSpecialPrefix`, deferred to `PC-11b2d`); the graphics/palette/sound/wait/face hooks are wired by `Fe8Boot`, and the box frame ([sub... |
+| `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | `BoxDialogue` | Stand-in ([Hooks]): `stringInsertSpecialPrefix` (deferred to `PC-11b2d`); graphics, palette, sound, wait-for-input, and portrait talk-bit hooks are wired by `Fe8Boot`. |
 | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | `drawBoxDialogueText` | Partially ported from src/helpbox.c: DrawBoxDialogueText (verified for config 0x110 by the merge proc fields of `BoxDialogueMergeDifferentialTest`; the config bit 0 arm and the special-prefix subst... |
-| `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | `sub808B928` | Partially ported from src/helpbox.c: sub_808B928 (the config 0x110 arm; the config bit 0 arm colours and the `StringInsertSpecialPrefixByCtrl` substitution, a [Hooks] stand-in, are not exercised) |
+| `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | `startTextProc` | Partially ported from src/helpbox.c: sub_808B928 (the config 0x110 arm; the config bit 0 arm colours and the `StringInsertSpecialPrefixByCtrl` substitution, a [Hooks] stand-in, are not exercised) |
 | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | `drawExtInfoLabels` | Stand-in (PC-11cap2): draws nothing; no capture runs these (a CAP row, PC-11cap2, is needed). |
 | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | `drawExtInfoStats` | Stand-in (PC-11cap2): draws nothing; no capture runs these (a CAP row, PC-11cap2, is needed). |
 | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | `itemInfoKind` | Stand-in (PC-11cap2): only the `item == 0` and save info cases (no item data). |

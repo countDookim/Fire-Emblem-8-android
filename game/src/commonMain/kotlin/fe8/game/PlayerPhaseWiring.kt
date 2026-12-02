@@ -245,6 +245,7 @@ internal class PlayerPhaseWiring(
         val select = AttackMapSelect(
             engine, attackTargets.targets, active, units, facing, camMove, forecast, hw,
         )
+        select.hooks.eventEngineExists = eventEngineExists
         select.hooks.hideMoveRangeGraphics = { moveLimitView.hideMoveRangeGraphics() }
         select.hooks.lockGame = { loop.lockGame() }
         select.hooks.unlockGame = { loop.unlockGame() }

@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 701 across 107 decomp files (missing reason: 0).
+Total entries: 699 across 107 decomp files (missing reason: 0).
 
 ## src/bmunit.c (34)
 
@@ -659,18 +659,6 @@ Total entries: 701 across 107 decomp files (missing reason: 0).
 | `AiGetUnitClosestValidPosition` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no reference trace exercises the occupied case |
 | `CharStoreAI` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | every traced definition has zero AI bytes, so a skipped or wrong store survives |
 
-## src/event.c (7)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `EventEngineExists` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | no test checks it against a trace yet |
-| `DeleteEventEngines` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | no test checks it against a trace yet |
-| `EnqueueEventCall` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the call queue is empty in the prologue |
-| `CallNextQueuedEvent` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the call queue is empty at every engine end of the prologue and of PC-cap1; the Turn 1 event of `f25423` is started by the phase switch, not by the queue |
-| `CallEvent` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the enqueue branch when a standard engine is already running is not exercised in any capture; the empty-queue branch calling [create] is exercised at f4893 -> f4894 of `ram_trace_prologue_end` |
-| `SetEventSlotCounter` | `game/src/commonMain/kotlin/fe8/game/event/EventState.kt` | the only reference value is 0, so a no-op survives |
-| `GetEventSlotCounter` | `game/src/commonMain/kotlin/fe8/game/event/EventState.kt` | no test checks it against a trace yet |
-
 ## src/gamecontrol.c (7)
 
 | Function | Kotlin file | Reason |
@@ -705,6 +693,17 @@ Total entries: 701 across 107 decomp files (missing reason: 0).
 | `RefreshMinesOnBmMap` | `game/src/commonMain/kotlin/fe8/game/bm/EntityBmMaps.kt` | the Prologue has no trap |
 | `GetTerrainHealAmount` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseTargets.kt` | no unit in a capture stands on a terrain that heals, and the map of the Prologue has none |
 | `GetTerrainHealsStatus` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseTargets.kt` | no unit in a capture stands on a terrain that heals a status, and the map of the Prologue has none |
+
+## src/event.c (6)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `DeleteEventEngines` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | no test checks it against a trace yet |
+| `EnqueueEventCall` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the call queue is empty in the prologue |
+| `CallNextQueuedEvent` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the call queue is empty at every engine end of the prologue and of PC-cap1; the Turn 1 event of `f25423` is started by the phase switch, not by the queue |
+| `CallEvent` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the enqueue branch when a standard engine is already running is not exercised in any capture; the empty-queue branch calling [create] is exercised at f4893 -> f4894 of `ram_trace_prologue_end` |
+| `SetEventSlotCounter` | `game/src/commonMain/kotlin/fe8/game/event/EventState.kt` | the only reference value is 0, so a no-op survives |
+| `GetEventSlotCounter` | `game/src/commonMain/kotlin/fe8/game/event/EventState.kt` | no test checks it against a trace yet |
 
 ## src/mapanim.c (6)
 
@@ -972,14 +971,6 @@ Total entries: 701 across 107 decomp files (missing reason: 0).
 | `StartHelpBoxExt` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the captures only start the no-help-sprite box |
 | `gProcScr_HelpPromptSpr` | `game/src/commonMain/kotlin/fe8/game/ui/HelpPromptSprite.kt` | the procs watch cannot tag a script; the one-frame yield shows as the proc's first drawn frame |
 
-## src/uiselecttarget.c (3)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `LinkTargets` | `game/src/commonMain/kotlin/fe8/game/bm/SelectTargets.kt` | never run in the attack captures |
-| `GetLinkedTargetsFar` | `game/src/commonMain/kotlin/fe8/game/bm/SelectTargets.kt` | never run in the attack captures |
-| `TargetSelection_HandleMoveInput` | `game/src/commonMain/kotlin/fe8/game/bm/TargetSelection.kt` | the captures never press the d-pad, so only the return without a change runs |
-
 ## src/worldmap_screen.c (3)
 
 | Function | Kotlin file | Reason |
@@ -1092,6 +1083,13 @@ Total entries: 701 across 107 decomp files (missing reason: 0).
 | --- | --- | --- |
 | `SetGameTime` | `engine/core/src/commonMain/kotlin/gbafe/core/time/GameClock.kt` | no test checks it against a trace yet |
 | `DisableKeyComboResetEN` | `engine/input/src/commonMain/kotlin/gbafe/input/KeyComboReset.kt` | no test checks it against a trace yet |
+
+## src/uiselecttarget.c (2)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `LinkTargets` | `game/src/commonMain/kotlin/fe8/game/bm/SelectTargets.kt` | never run in the attack captures |
+| `GetLinkedTargetsFar` | `game/src/commonMain/kotlin/fe8/game/bm/SelectTargets.kt` | never run in the attack captures |
 
 ## src/worldmap_line_fade.c (2)
 

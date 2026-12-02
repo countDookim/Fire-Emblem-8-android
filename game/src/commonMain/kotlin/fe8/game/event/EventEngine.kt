@@ -199,8 +199,9 @@ public class EventEngine(
     /**
      * True while a standard (map) event engine proc runs, which blocks player input on the map.
      *
-     * Transcribed from src/event.c: EventEngineExists (not verified: no test checks it against a
-     *   trace yet).
+     * Ported from src/event.c: EventEngineExists (verified both true and false in
+     * `ram_trace_easy_attack_forecast_inputs` via `AttackMapSelect_Select` during `Tutorial7` and
+     * after it ends, and in `EasyTutorialAttackForecastInputsDifferentialTest`).
      */
     public fun eventEngineExists(): Boolean = findStd() != null
 

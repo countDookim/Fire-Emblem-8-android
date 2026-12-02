@@ -675,8 +675,9 @@ public class BattleForecast(
      *
      * Prepares a new forecast: draws the contents, picks the panel's side (it slides in from
      * there), resets the slide step, sets the panel's tile position (column 0 on the left, 20 on
-     * the right, row 0) and colours the frame (not verified: the right side's column 20, the
-     * capture's panel is on the left).
+     * the right, row 0) and colours the frame. Left side (`x = 0`) is verified in
+     * `TargetSelectionDifferentialTest`; right side (`side = 1`, `x = 20`) is verified in
+     * `EasyTutorialAttackForecastInputsDifferentialTest` (`f22651..22910`).
      */
     private fun onNewBattle(state: State) {
         drawBattleForecastContents(state)
@@ -725,8 +726,10 @@ public class BattleForecast(
      * offset tables, [lut]): clears BG 0 and 1, then puts the number of panel columns that [lut]
      * gives for this step at the screen edge of the panel's side (a left panel shows its last
      * columns at BG column 0, a right panel its first columns ending at column 30), and breaks
-     * the proc after [SLIDE_STEPS] steps (not verified: the right side, the capture's panel is on
-     * the left).
+     * the proc after [SLIDE_STEPS] steps. Left side is verified for both slide-in and slide-out
+     * (`TargetSelectionDifferentialTest`); right side is verified for `LoopSlideIn`
+     * (`EasyTutorialAttackForecastInputsDifferentialTest`, `f22651..22656`), while right-side
+     * `LoopSlideOut` is not verified.
      */
     private fun slideStep(proc: Proc, lut: IntArray) {
         val state = proc.state as State

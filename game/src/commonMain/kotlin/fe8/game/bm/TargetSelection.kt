@@ -213,8 +213,13 @@ public class TargetSelection(
     }
 
     /**
-     * Transcribed from src/uiselecttarget.c: TargetSelection_HandleMoveInput (not verified: the
-     *   captures never press the d-pad, so only the return without a change runs)
+     * Partially ported from src/uiselecttarget.c: TargetSelection_HandleMoveInput
+     *
+     * Verified in `ram_trace_easy_attack_forecast_inputs` (`f22870..22900`): pressing LEFT, RIGHT,
+     * UP, or DOWN on a single-target list (`targetNext == 0`, `targetPrev == 0`) keeps
+     * `currentTarget == 0` and returns without calling `onSwitchOut`/`onSwitchIn` or playing
+     * `SONG_SE_SYS_CURSOR_LR1`. Multi-target switching (`state.currentTarget != current`) is not
+     * verified (no capture has multiple targets with d-pad movement).
      *
      * Left and up (auto-repeating) go to the next target, right and down to the previous one
      * (a NULL link keeps the target); when the target changed `onSwitchOut` and `onSwitchIn`

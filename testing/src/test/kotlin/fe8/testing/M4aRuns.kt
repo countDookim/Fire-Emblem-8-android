@@ -61,4 +61,6 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     "ram_trace_easy_ep2_ai",
     // PC-10cap: identical NEWGAME_EASY input prefix f0..18229 to ram_trace_newgame_easy (diverges at f975, ch 12).
     "ram_trace_easy_forced_inputs",
+    // PC-10cap2: identical NEWGAME_EASY input prefix f0..22529 to ram_trace_newgame_easy (diverges at f975, ch 12).
+    "ram_trace_easy_attack_forecast_inputs",
 )

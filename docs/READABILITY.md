@@ -131,6 +131,7 @@ fe8.game.worldmap files that had none (sizes on that date).
 | game | fe8.game.save (BmSuspendSave, SuspendRam, Fe8SuspendLayout) | 3 | 792 | done 2026-11-09 1941586; audit done 2026-11-13 07c5cec |
 | game | fe8.game.save (BmGameSave, Fe8SramLayout, NewGameRam, Fe8SavImporter) | 4 | 871 | done 2026-11-09 1941586; audit done 2026-11-13 321c975 |
 | game | fe8.game.savemenu | 2 | 279 | done 2026-11-09 81db35b; audit done 2026-11-13 ae19ba8 |
+| game | fe8.game.savemenu (DifficultyMenu, DifficultyMenuSprites, SaveMenuNewGame) | 3 | 1082 | done 2026-12-02 51091c64 |
 | game | fe8.game.scene | 7 | 3521 | done 2026-11-09 c3bb2ed; audit done 2026-11-12 24bb602 |
 | game | fe8.game.text | 1 | 64 | done 2026-11-09 0194222; audit done 2026-11-12 24bb602 |
 | game | fe8.game.title | 1 | 924 | done 2026-11-09 83f2cb6; audit done 2026-11-13 0efa0a2 |

@@ -27,9 +27,8 @@ Extensive modding scope, separate vanilla tests and replaceable camera/controls/
 
 ## In progress
 
-- `PC-10t` (`wip/PC-10t`, flash): verify `PC-10cap` `ram_trace_easy_forced_inputs` (Box 1/2, forced-dest idle, Wait-only menu).
-- `PC-10cap2` (ROM repo, flash): capture `ram_trace_easy_attack_forecast_inputs`.
-- Readability Rule 11 (`wip/readability-savemenu`, flash): `fe8.game.savemenu` (`DifficultyMenu`, `DifficultyMenuSprites`, `SaveMenuNewGame`).
+- `PC-10u` (`wip/PC-10u`, flash): verify `PC-10cap2` `ram_trace_easy_attack_forecast_inputs` (Attack-only menu, weapon select, `BKSEL` slide-in `A` mask, `Tutorial7` box, live forecast).
+- `PC-10cap3` (ROM repo, flash): capture `ram_trace_easy_wrong_unit_select` (Seth selected on Turns 1..3).
 
 ## Current state
 

@@ -27,7 +27,8 @@ Extensive modding scope, separate vanilla tests and replaceable camera/controls/
 
 ## In progress
 
-_(none)_
+- PC-8c: owner PC, until ~17:18Z
+- PC-9: owner PC, until ~17:18Z
 
 ## Current state
 

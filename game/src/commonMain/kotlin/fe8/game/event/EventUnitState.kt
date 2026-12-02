@@ -49,12 +49,19 @@ public interface EventUnitStateHooks {
      * the item data for.
      */
     public fun unitLuck(unitId: Int): Int? = null
+
+    /** `ClearActiveUnit(unit)` (`src/playerphase.c`) for unit id [unitId]. */
+    public fun clearActiveUnit(unitId: Int) {}
+
+    /** Sets `gActiveUnit` to unit id [unitId]. */
+    public fun setActiveUnit(unitId: Int) {}
 }
 
 /**
  * The unit query and state commands of `src/eventscr.c`: `Event2E_CheckAt` (`EV_CMD_GET_PID` 0x2E,
- * active/tile character id), `Event33_CheckUnitVarious` (`EV_CMD_CHECKSTATE` 0x33) and
- * `Event34_MessWithUnitState` (`EV_CMD_CHANGESTATE` 0x34) on the unit arrays of [table].
+ * active/tile character id), `Event33_CheckUnitVarious` (`EV_CMD_CHECKSTATE` 0x33),
+ * `Event34_MessWithUnitState` (`EV_CMD_CHANGESTATE` 0x34) and `Event38_ChangeActiveUnit`
+ * (`EV_CMD_SET_ACTIVE` 0x38) on the unit arrays of [table].
  *
  * @param state the event slots.
  * @param memory script words (the command arguments).
@@ -69,11 +76,12 @@ public class EventUnitState(
     private val loader: UnitLoader,
     private val hooks: EventUnitStateHooks,
 ) {
-    /** Registers 0x2E, 0x33 and 0x34 on [engine]. */
+    /** Registers 0x2E, 0x33, 0x34 and 0x38 on [engine]. */
     public fun registerOn(engine: EventEngine) {
         engine.register(0x2E, event2eCheckAt)
         engine.register(0x33, event33CheckUnitVarious)
         engine.register(0x34, event34MessWithUnitState)
+        engine.register(0x38, event38ChangeActiveUnit)
     }
 
     /**
@@ -84,8 +92,10 @@ public class EventUnitState(
      *
      * Verified: sub 1 (`CHECK_ACTIVE`) with `CHARACTER_EIRIKA` (PID 1) in `Tutorial0` /
      * `EventScr_Tutorial_Exec0` at `f18542` of `ram_trace_newgame_easy`
-     * (`EasyTutorialCommandsDifferentialTest`). Sub 0 (`CHECK_AT`) and `activeUnit == 0` are
-     * unverified (no capture test runs them).
+     * (`EasyTutorialCommandsDifferentialTest`), and with `CHARACTER_SETH` (PID 2) leading to the
+     * `BNE` wrong-unit fail branch at `f18597` and `f22222` of `ram_trace_easy_wrong_unit_select`
+     * (`EasyTutorialWrongUnitSelectDifferentialTest`). Sub 0 (`CHECK_AT`) and `activeUnit == 0`
+     * remain unverified (no capture test runs them).
      */
     public val event2eCheckAt: EventHandler = EventHandler { proc ->
         val cur = proc.pEventCurrent
@@ -231,6 +241,26 @@ public class EventUnitState(
     }
 
     /**
+     * Ported from src/eventscr.c: Event38_ChangeActiveUnit
+     *
+     * Resolves the event character parameter to a unit id, returning `EVC_ERROR` when missing, or
+     * calling [EventUnitStateHooks.clearActiveUnit] and [EventUnitStateHooks.setActiveUnit] before
+     * continuing.
+     *
+     * Verified at `f18605`, `f22230`, and `f26565` of `ram_trace_easy_wrong_unit_select` and live
+     * `Fe8Boot` wiring (`EasyTutorialWrongUnitSelectDifferentialTest`); the missing-unit
+     * `EVC_ERROR` branch is unit-tested only (not reached by the capture).
+     */
+    public val event38ChangeActiveUnit: EventHandler = EventHandler { proc ->
+        val cur = proc.pEventCurrent
+        val unit = getUnitStructFromEventParameter(memory.u16(cur + 2).toShort().toInt())
+        if (unit < 0) return@EventHandler EVC_ERROR
+        hooks.clearActiveUnit(unit)
+        hooks.setActiveUnit(unit)
+        EVC_ADVANCE_CONTINUE
+    }
+
+    /**
      * Ported from src/eventscr_utils.c: GetUnitStructFromEventParameter
      *
      * The id of the unit that event character parameter [pid] names (the leader for 0, the
@@ -239,8 +269,10 @@ public class EventUnitState(
      *
      * Differences from C: for -2 the result is -1 when `table.unitOffset(id) < 0`, whereas C
      * `GetUnit` accepts any non-zero map id. Pid 0 uses the stand-in (M6-I)
-     * [EventUnitStateHooks.playerLeaderPid]. Verification: only the `pid > 0` path is reached by
-     * the trace; the special parameters are unverified.
+     * [EventUnitStateHooks.playerLeaderPid]. Verification: `pid > 0` (`MoveUnitDifferentialTest`)
+     * and `-3` (`CHAR_EVT_SLOT2`, `ram_trace_easy_wrong_unit_select` in
+     * `EasyTutorialWrongUnitSelectDifferentialTest`) are verified; `-2`, `-1`, `0`, and `< -3`
+     * remain unverified by captures.
      */
     public fun getUnitStructFromEventParameter(pid: Int): Int {
         if (pid < -3) return -1

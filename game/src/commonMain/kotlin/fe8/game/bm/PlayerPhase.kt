@@ -1244,6 +1244,40 @@ public class PlayerPhase(
     }
 
     /**
+     * Ported from src/playerphase.c: ClearActiveUnit
+     *
+     * Cancels the active unit selection and switches the active unit to [unitId]: jumps the
+     * player phase proc back to label 9, ends any MU and unhides the previous active unit, clears
+     * `BM_FLAG_3`, hides range graphics, refreshes maps and sprites, begins an action on [unitId]
+     * (without keeping `US_HIDDEN`), snaps the move origin and cursor to [unitId]'s tile, and
+     * refreshes maps and sprites again.
+     *
+     * Verified against `call_ClearActiveUnit_1/2/3_entry/exit` and Turn 1/2/3 windows of
+     * `ram_trace_easy_wrong_unit_select` (`EasyTutorialWrongUnitSelectDifferentialTest`); the
+     * `active.unit == 0` guard is not exercised by the capture, and `playerPhaseProc == null` and
+     * `BM_FLAG_3` clearing are verified by unit checks alongside the snapshots.
+     */
+    public fun clearActiveUnit(unitId: Int) {
+        val playerPhaseProc = engine.find(script) ?: return
+        engine.goto(playerPhaseProc, 9)
+        if (active.unit != 0) {
+            hooks.endAllMus.invoke(playerPhaseProc)
+            units.setState(active.unit, units.state(active.unit) and US_HIDDEN.inv())
+        }
+        bm.gameStateBits = bm.gameStateBits and BM_FLAG_3.inv()
+        hooks.hideMoveRangeGraphics.invoke(playerPhaseProc)
+        entityBmMaps.refreshEntityBmMaps()
+        hooks.refreshUnitSprites.invoke(playerPhaseProc)
+        unitBeginAction(unitId)
+        units.setState(active.unit, units.state(active.unit) and US_HIDDEN.inv())
+        active.moveOriginX = units.xPos(active.unit)
+        active.moveOriginY = units.yPos(active.unit)
+        Camera.setCursorMapPosition(bm, active.moveOriginX, active.moveOriginY)
+        entityBmMaps.refreshEntityBmMaps()
+        hooks.refreshUnitSprites.invoke(playerPhaseProc)
+    }
+
+    /**
      * Ported from src/playerphase.c: PlayPhaseForcePressAButtonInRangeDisp
      *
      * The ASMC of the Easy tutorial's destination event: when the player phase proc's repeat

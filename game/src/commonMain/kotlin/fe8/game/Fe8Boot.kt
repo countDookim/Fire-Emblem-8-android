@@ -714,6 +714,14 @@ public class Fe8Boot(
                     }
 
                     override fun muDeathFadeExists(): Boolean = mu.muDeathFadeExists()
+
+                    override fun clearActiveUnit(unitId: Int) {
+                        playerPhaseOrNull?.clearActiveUnit(unitId)
+                    }
+
+                    override fun setActiveUnit(unitId: Int) {
+                        activeUnit?.unit = unitId
+                    }
                 },
             ).also { us -> us.registerOn(it) }
             EventChangeAi(

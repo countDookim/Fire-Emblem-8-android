@@ -57,4 +57,6 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     "ram_trace_difficulty_overwrite",
     // PC-cap2c: identical PRO_GAMEOVER prefix to f5760 without GO_A (diverges at f5456 like ram_trace_prologue_gameover).
     "ram_trace_prologue_gameover_timeout",
+    // PC-10cap5: identical NEWGAME_EASY input prefix f0..26315 to ram_trace_newgame_easy (diverges at f975, ch 12).
+    "ram_trace_easy_ep2_ai",
 )

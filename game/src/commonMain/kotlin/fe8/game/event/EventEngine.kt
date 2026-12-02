@@ -393,9 +393,11 @@ public class EventEngine(
      * Also no skipping while the battle animations run ([EventEngineHooks.isBattleDeamonActive])
      * or a unit's death fade does ([EventEngineHooks.muDeathFadeExists]).
      *
-     * Transcribed from src/event.c: EventEngine_CanStartSkip (not verified: the captured events
-     * never press START, so the result is not observable; the engine only acts on it together
-     * with START).
+     * Partially ported from src/event.c: EventEngine_CanStartSkip (verified at `f18660` of
+     * `ram_trace_easy_forced_inputs`: returns true when START is pressed with `EV_STATE_0002` set
+     * and `EV_STATE_SKIPPING`/`EV_STATE_NOSKIP` clear; the `EV_STATE_NOSKIP`,
+     * [EventEngineHooks.isBattleDeamonActive], and [EventEngineHooks.muDeathFadeExists] guards are
+     * not exercised).
      */
     public fun canStartSkip(proc: EventEngineProc): Boolean =
         (proc.evStateBits and EV_STATE_0002) != 0 &&

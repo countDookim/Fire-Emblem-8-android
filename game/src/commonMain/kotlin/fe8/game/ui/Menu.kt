@@ -667,8 +667,9 @@ public class Menu(
      * the new one's switch-in callbacks.
      *
      * Ported from src/uimenu.c: ProcessMenuDpadInput
-     * The switch-in and switch-out callbacks are not verified: none of the captured items has
-     * them.
+     * The UP/DOWN clamp-wrap at indices 0 and `itemCount - 1` on a 1-item menu is verified at
+     * `f18900`/`f18910` (`EasyTutorialForcedInputsDifferentialTest`); multi-item movement and the
+     * switch-in and switch-out callbacks are not verified: none of the captured items has them.
      */
     public fun processMenuDpadInput(menu: MenuProc) {
         menu.itemPrevious = menu.itemCurrent
@@ -688,7 +689,6 @@ public class Menu(
         // Handle down keyin
 
         if (keys.repeatedKeys and DPAD_DOWN != 0) {
-            // The wrap at the last item is not verified: no capture presses DOWN there.
             if (menu.itemCurrent == menu.itemCount - 1) {
                 if (keys.repeatedKeys != keys.newKeys) return
 

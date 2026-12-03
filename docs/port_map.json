@@ -9,7 +9,7 @@
     "in_scope_total": 7732,
     "out_of_scope": 620,
     "verified": 1549,
-    "implemented_unverified": 157
+    "implemented_unverified": 161
   },
   "functions": {
     "APProc_Create": {
@@ -2952,6 +2952,14 @@
         "fe8.testing.DifficultyMenuSpritesDifferentialTest#sprites proc state, palettes, sprite pool, and f1020 OAM match ram_trace_newgame"
       ]
     },
+    "DrawHelpBoxSaveMenuLabels": {
+      "decomp_file": "src/helpbox.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt",
+      "status": "implemented",
+      "tests": []
+    },
     "DrawHpBar": {
       "decomp_file": "src/player_interface.c",
       "system": "menus",
@@ -3397,6 +3405,14 @@
       "tests": [
         "fe8.testing.WorldMapExitTest#the world map exit matches the capture"
       ]
+    },
+    "EndHelpPromptSprite": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpPromptSprite.kt",
+      "status": "implemented",
+      "tests": []
     },
     "EndManimLevelUpStatGainLabels": {
       "decomp_file": "src/mapanim_lvupfx.c",
@@ -11486,6 +11502,14 @@
       "status": "implemented",
       "tests": []
     },
+    "SaveMenuScrollBackToMain": {
+      "decomp_file": "src/savemenu.c",
+      "system": "save",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuStart.kt",
+      "status": "implemented",
+      "tests": []
+    },
     "SaveMenuScrollSlot": {
       "decomp_file": "src/savemenu.c",
       "system": "save",
@@ -12650,6 +12674,14 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpPromptSprite.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "StartItemHelpBox": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt",
       "status": "implemented",
       "tests": []
     },

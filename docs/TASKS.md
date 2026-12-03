@@ -95,10 +95,8 @@ enemy-phase scanline banner (`D12-2`), Ch1 unit-menu event checks (`EP-35b`), an
 |---|---|---|---|---|---|
 | PC-11b2-cap | CAP | `BoxDialogue` scroll VRAM dumps (`sub_808A530`), `[Yes]`/`[No]` choice box (`sub_808AF90`), and special-prefix control code (`StringInsertSpecialPrefixByCtrl`) | Per-step VRAM, choice cursor/result and rendered prefix tiles | PC-11b2a | todo |
 | PC-11b2d | PORT | Remaining `BoxDialogue` text branches (`[Yes]`/`[No]` choice, `StringInsertSpecialPrefixByCtrl`, scroll VRAM `sub_808A530`, ≤ 8 functions; split via INV if > 8) | Scroll VRAM, `[Yes]`/`[No]` selection and prefix substitution match `PC-11b2-cap` | PC-11b2-cap | blocked: needs PC-11b2-cap |
-| PC-11l | PORT | Verify title main-list wrap/B and slot-select D-pad/B/R (issue #11: Copy save slot cursor stuck; `SaveMenuTryMoveSaveSlotCursor`, `SaveMenuScrollBackToMain`, `SaveMenu_EndHelpPromptSprite`, `LoadSaveMenuInfo`, ≤ 8 functions) | Main/slot cursor transitions, B return and R save-info box match `PC-11cap2a` | PC-11cap2a | claimed (2026-12-03) |
 | PC-11cap2b | CAP | Title copy-slot and erase-slot menu operations (select source/dest, confirm, cancel, SRAM before/after) | Per-step proc/menu state and SRAM before/after copy and erase | PC-11cap | todo |
 | PC-11m | PORT | Port & verify copy-slot and erase-slot loop arms (issue #11: Copy/Erase save unwired; `SaveMenuSelectLoop`, `CopyGameSave`, `EraseSaveData` callers, ≤ 8 functions) | Slot state, UI refresh and SRAM writes match `PC-11cap2b` | PC-11cap2b | blocked: needs PC-11cap2b |
-| PC-easy-w | WIRE | M6-E close: replay Easy New Game through tutorial and Chapter 1; retain Normal regression | Both modes reach expected Chapter 1 state; saves, allocations and owner device check | PC-w, PC-10 | claimed (2026-12-03) |
 
 ## Lane B: player phase (M6-B)
 
@@ -362,6 +360,8 @@ Extensive data and executable logic mods ([ADR 0016](decisions/0016-faithful-van
 Readability remains owner-paused until ~2026-11-17 (HANDOFF).
 
 ## Done
+
+- **Antigravity 2026-12-03 (13:05Z):** PC-11l (`dbf96c66`: ported `SaveMenuTryMoveSaveSlotCursor` `Partially ported`, `EndHelpPromptSprite` `Ported`, `LoadSaveMenuInfo` `Partially ported`, `StartItemHelpBox` `Ported`, `DrawHelpBoxSaveMenuLabels` `Ported`, `DrawHelpBoxSaveMenuStats` `Partially ported`, upgraded `SaveMenuScrollBackToMain` `Ported` & `StartHelpBoxExt` `Partially ported`; wired in `SaveMenuAssembly` incl. `WmNodeData.nameTextId`; `TitleMenuNavigationDifferentialTest` over `ram_trace_title_empty_wrap`/`ram_trace_title_slot_nav`; 8 break-checks; `STANDINS` `259 -> 258`, `UNVERIFIED` `700 -> 698`). PC-easy-w (`d442a70c`: `M6ECloseGateWireTest` 3 ok via `Fe8Boot(realTitleMenu = true)`: Easy tutorial into Chapter 1 coexisting with Normal New Game + suspend overwrite + `Restart Chapter` reload, Normal Resume regression, and `0 B/frame` steady alloc; `MANUAL_TEST` updated).
 
 - **Antigravity 2026-12-03 (12:35Z):** PC-10 (`EasyTutorialWireTest` 3 ok: full Easy New Game -> Prologue tutorial Turns 1..3 -> ending scene -> post-chapter slot 0 save -> Chapter 1 Turn 1 matching `ram_trace_newgame_easy` + reboot `Restart Chapter`, live Seth wrong-unit recovery & forced-control masks, and `0 B/frame` steady alloc; fixed `Fe8Boot` shared `BattleGenerate` for `FIGHT_SCRIPT` & added `Event31_DisplayEffectRange` `0x31` `Transcribed`; `MANUAL_TEST` updated; unblocks `PC-easy-w`). PC-11cap2a (`Fire-Emblem-8-rom` `5dff4bc` / `assets-5dff4bc`: `ram_trace_title_empty_wrap` 1440f empty SRAM `mopt=0x30` UP/DOWN wrap, B exit, START reopen, Easy slot wrap, B `SaveMenuScrollBackToMain`; `ram_trace_title_slot_nav` 1410f `complete100.sav` no-suspend `unk_44=0x00F0` `mopt=0x3E` UP/DOWN wrap, slot D-pad, `R` `LoadSaveMenuInfo` help box, B `SaveMenu_EndHelpPromptSprite` + `SaveMenuScrollBackToMain`, Copy slot navigation; registered in `M4aRuns.kt`; unblocks `PC-11l`).
 

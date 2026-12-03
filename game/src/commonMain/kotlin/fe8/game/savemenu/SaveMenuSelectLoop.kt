@@ -50,7 +50,7 @@ public class SaveMenuSelectLoop(
         public var startSuspendLostHelpBox: () -> Unit = {},
         /** `LoadHelpBoxGfx` + `StartItemHelpBox(0x50, y, -2)`, the slot info box at [y]. */
         public var startSlotInfoHelpBox: (y: Int) -> Unit = {},
-        /** `LoadSaveMenuInfo(slot)`; 0 when the slot is not valid. Stand-in (not ported). */
+        /** `LoadSaveMenuInfo(slot)`; 0 when the slot is not valid. */
         public var loadSaveMenuInfo: (slot: Int) -> Int = { 0 },
         /** `SaveMenuTryMoveSaveSlotCursor(proc, position)`; true if the cursor moved. */
         public var tryMoveSaveSlotCursor: (state: SaveMenuState, position: Int) -> Boolean =
@@ -81,8 +81,12 @@ public class SaveMenuSelectLoop(
      * [execSaveMenuMiscOption]), `LEFT` with `cursor_config` 2, `A` on
      * `MAIN_MENU_OPTION_RESUME` (`SaveMenu_NewGame`), and idle frames; `PC-cap1` covers
      * `MAIN_MENU_OPTION_INVALID`; `PC-9cap` (`ram_trace_difficulty_overwrite`) covers
-     * `MAIN_MENU_OPTION_NEW_GAME` with and without a suspend save (`A`, `LEFT`, cancel, confirm).
-     * Unverified: `UP` / `DOWN`, `RIGHT`, `B`, and the `MAIN_MENU_OPTION_7`, copy and erase arms
+     * `MAIN_MENU_OPTION_NEW_GAME` with and without a suspend save (`A`, `LEFT`, cancel, confirm);
+     * `PC-11l` (`ram_trace_title_empty_wrap` and `ram_trace_title_slot_nav`) covers `UP`/`DOWN`
+     * slot moves, `R` save-info help box, `B` Copy source cancel (`cursor_slot != NO_SLOT`),
+     * and `B` back to main (`PL_SAVEMENU_BACK_TO_MAIN`). Unverified: `RIGHT`, `B` exit when
+     * `MAIN_MENU_OPTION_7` or `MAIN_MENU_OPTION_INVALID` is set, and the `MAIN_MENU_OPTION_7`
+     * and erase arms
      */
     public fun saveMenuSaveSlotSelectLoop(proc: Proc) {
         val state = proc.state as SaveMenuState
@@ -194,9 +198,9 @@ public class SaveMenuSelectLoop(
      * Partially ported from src/savemenu.c: ExecSaveMenuMiscOption. Verified (`PC-11j`, title
      * continue run `f1094` open and `f1176` confirm; `PC-cap1` for `MAIN_MENU_OPTION_INVALID`;
      * `PC-9cap` `ram_trace_difficulty_overwrite` for `MAIN_MENU_OPTION_NEW_GAME` open, cancel,
-     * and confirm): the `MAIN_MENU_OPTION_RESTART`, `MAIN_MENU_OPTION_INVALID`, and
-     * `MAIN_MENU_OPTION_NEW_GAME` branches. Unverified: copy, erase, extras, and the cancel
-     * branch of restart
+     * and confirm; `PC-11l` `ram_trace_title_slot_nav` `f1312` for `MAIN_MENU_OPTION_COPY`
+     * source selection and destination jump). Unverified: copy execution (`cursor_slot !=
+     * NO_SLOT`), erase, extras, and the cancel branch of restart
      */
     public fun execSaveMenuMiscOption(proc: Proc) {
         val state = proc.state as SaveMenuState
@@ -302,9 +306,10 @@ public class SaveMenuSelectLoop(
      * `R` otherwise opens the slot info box.
      *
      * Partially ported from src/savemenu.c: SaveMenuWaitHelpBoxAnim. Verified (`PC-11j`,
-     * title continue and resume runs, and `PC-cap1`): the idle `ctrl_timer == 0` path, every
-     * frame. Unverified: the `R` slot info box, the close on `B` / `R` / D-pad and the
-     * 8-frame countdown (no capture presses `R` or has `ctrl_timer` non-zero)
+     * title continue and resume runs, and `PC-cap1` for idle `ctrl_timer == 0`; `PC-11l`,
+     * `ram_trace_title_slot_nav` `f1092..1138`, `f1167..1213`, and `f1347`): the `R` slot info
+     * box open (`loadSaveMenuInfo` returning 2 and 0), the `ctrl_timer == 8` hold, close on `B`
+     * (`f1132`) and `R` (`f1207`), and the 8-frame countdown. Unverified: close on D-pad press
      */
     public fun saveMenuWaitHelpBoxAnim(state: SaveMenuState): Boolean {
         val keys = hooks.newKeys()

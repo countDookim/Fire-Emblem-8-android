@@ -1,10 +1,15 @@
 package fe8.game.savemenu
 
 import fe8.game.GameControl
+import fe8.game.RomView
 import fe8.game.bm.BmSt
 import fe8.game.bm.PlaySt
+import fe8.game.bm.StructCodec
+import fe8.game.bm.UnitLoader
+import fe8.game.save.BmSaveGmap
 import fe8.game.save.BmSaveLib
 import fe8.game.worldmap.GmData
+import gba.core.sram.readSramFast
 import gbafe.proc.Proc
 import gbafe.proc.ProcArgFunc
 import gbafe.proc.ProcBoolFunc
@@ -416,6 +421,69 @@ public class SaveMenuPostChapter(
         rTextData.nodeId = -1
     }
 
+    private val infoPlaySt = PlaySt()
+    private val infoPackedUnit = ByteArray(BmSaveLib.PACKED_UNIT_SIZE)
+    private val infoWmUnit = ByteArray(2)
+
+    /**
+     * Loads the leader character id, level and world-map node id of save [slot] into
+     * [rTextData] (`gSaveMenuRTextData`) for the `R` save-info help box: returns `0` when [slot]
+     * is invalid, or `2` after populating [rTextData] (or resetting it via [initSaveMenuHelpTextSt]
+     * when the route leader is absent from the saved blue units). When [rom] is provided, checks
+     * `gCharacterData[pid - 1].number` as in the C `LoadSavedUnit` loop; otherwise matches `pid`
+     * directly.
+     *
+     * Partially ported from src/savemenu.c: LoadSaveMenuInfo. Verified (`PC-11l`,
+     * `ram_trace_title_slot_nav` `f1092..1095`, `f1167..1170`, `f1347`): invalid slot (`0`),
+     * `CHAPTER_MODE_EPHRAIM` leader lookup (`pid = 15`, `level = 20`), and world-map unit 0
+     * `location` (`nodeId = 23`). Unverified: `CHAPTER_MODE_COMMON`/`CHAPTER_MODE_EIRIKA`
+     * (`leaderId = 1`) and the leader-not-found `initSaveMenuHelpTextSt()` fallback.
+     */
+    public fun loadSaveMenuInfo(slot: Int, rom: RomView? = null): Int {
+        if (!saveLib.isSaveValid(slot)) return 0
+
+        saveLib.readGameSavePlaySt(slot, infoPlaySt)
+        val leaderId = if (infoPlaySt.chapterModeIndex == CHAPTER_MODE_EPHRAIM) {
+            CHARACTER_EPHRAIM
+        } else {
+            CHARACTER_EIRIKA
+        }
+
+        val saveBase = saveLib.getSaveReadAddr(slot)
+        for (i in 0 until BmSaveLib.UNIT_SAVE_AMOUNT_BLUE) {
+            readSramFast(
+                saveLib.sram,
+                saveBase + BmSaveLib.GAME_UNITS + i * BmSaveLib.PACKED_UNIT_SIZE,
+                infoPackedUnit,
+                0,
+                BmSaveLib.PACKED_UNIT_SIZE,
+            )
+            val pid = StructCodec.u8(infoPackedUnit, PACKED_UNIT_PID_OFFSET)
+            if (pid == 0) continue
+            val charNumber = rom?.u8(UnitLoader.characterDataAt(pid) + CHARACTER_NUMBER_OFFSET)
+                ?: pid
+            if (charNumber == leaderId) {
+                val word0 = StructCodec.u16(infoPackedUnit, 0)
+                val level = (word0 ushr PACKED_UNIT_LEVEL_SHIFT) and PACKED_UNIT_LEVEL_MASK
+                readSramFast(
+                    saveLib.sram,
+                    saveBase + BmSaveLib.GAME_WM_STUFF + BmSaveGmap.INFO_UNITS,
+                    infoWmUnit,
+                    0,
+                    2,
+                )
+                val packedWmUnit = StructCodec.u16(infoWmUnit, 0)
+                rTextData.pid = leaderId
+                rTextData.level = level
+                rTextData.nodeId = (packedWmUnit ushr WM_UNIT_LOC_SHIFT) and WM_UNIT_LOC_MASK
+                return 2
+            }
+        }
+
+        initSaveMenuHelpTextSt()
+        return 2
+    }
+
     /**
      * Starts `ProcScr_savedraw` via [Hooks.startSaveDraw] and records it on
      * [SaveMenuState.savedraw].
@@ -562,5 +630,15 @@ public class SaveMenuPostChapter(
 
         /** Low-byte mask for `u8` struct fields (`difficulty`, `unk_3d`). */
         private const val BYTE_MASK = 0xFF
+
+        private const val CHAPTER_MODE_EPHRAIM = 3
+        private const val CHARACTER_EIRIKA = 1
+        private const val CHARACTER_EPHRAIM = 0xF
+        private const val CHARACTER_NUMBER_OFFSET = 4
+        private const val PACKED_UNIT_PID_OFFSET = 0x14
+        private const val PACKED_UNIT_LEVEL_SHIFT = 7
+        private const val PACKED_UNIT_LEVEL_MASK = 0x1F
+        private const val WM_UNIT_LOC_SHIFT = 1
+        private const val WM_UNIT_LOC_MASK = 0x3F
     }
 }

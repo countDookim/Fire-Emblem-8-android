@@ -59,6 +59,9 @@ public class WmNodeData(private val rom: RomView) {
     /** `gWMNodeData[idx].shipTravelFlag` (`u8`, offset 0x1E). */
     public fun shipTravelFlag(idx: Int): Int = rom.u8(entry(idx) + SHIP_TRAVEL_FLAG)
 
+    /** `gWMNodeData[idx].nameTextId` (`u16`, offset 0x1C): world map location name message id. */
+    public fun nameTextId(idx: Int): Int = rom.u16(entry(idx) + NAME_TEXT_ID)
+
     /** ROM address of node [idx]'s `struct GMapNodeData`. */
     private fun entry(idx: Int): Int = NODE_DATA + idx * ENTRY_SIZE
 
@@ -87,6 +90,7 @@ public class WmNodeData(private val rom: RomView) {
         /** `x`, `y`, `shipTravelFlag`. */
         private const val X = 0x18
         private const val Y = 0x1A
+        private const val NAME_TEXT_ID = 0x1C
         private const val SHIP_TRAVEL_FLAG = 0x1E
     }
 }

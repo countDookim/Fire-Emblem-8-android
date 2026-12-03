@@ -81,9 +81,10 @@ public class SaveSlotData(
      * (including slot 0 holding chapter 0). The port passes [biosPlaySt], a stand-in `PlaySt`
      * that gives that answer, so bit 0 of `unk_3a` is always set for a valid game slot.
      *
-     * Verified on three valid game slots, the suspend slots 3 and 4 and the `config` copy. Not
-     * run by the capture (transcribed only): the empty-slot branch and the world map branch
-     * ([chapterIndexOnWmNode]).
+     * Verified on three valid game slots, the suspend slots 3 and 4, the `config` copy, and the
+     * empty-slot + no-suspend branches (`PC-11l`, `ram_trace_title_empty_wrap` and
+     * `ram_trace_title_slot_nav`). Not run by the capture (transcribed only): the world map
+     * branch ([chapterIndexOnWmNode]).
      */
     public fun saveMenuInitSaveSlotData(slot: Int, slots: Slots) {
         if (slot < 3) {

@@ -10,7 +10,7 @@ one, else `-`) and the comment sentence. The plan reference is a row id or miles
 same comment; `unassigned` means the comment names none. Regenerate with
 `python3 tools/standins.py --write`; CI runs `--check`. Do not edit by hand.
 
-Total entries: 259 across 60 Kotlin files.
+Total entries: 258 across 60 Kotlin files.
 
 | Plan reference | Entries |
 | --- | --- |
@@ -33,13 +33,14 @@ Total entries: 259 across 60 Kotlin files.
 | EP-7 | 2 |
 | IS-2 | 1 |
 | PC-11 | 1 |
+| PC-11l | 1 |
 | PC-4f | 1 |
 | PC-cap1 | 1 |
 | PP-10 | 1 |
 | PP-17 | 1 |
 | PP-4 | 1 |
 | PP-9 | 1 |
-| unassigned | 43 |
+| unassigned | 41 |
 
 ## M6-B (13)
 
@@ -346,6 +347,12 @@ Total entries: 259 across 60 Kotlin files.
 | --- | --- | --- |
 | `game/src/commonMain/kotlin/fe8/game/Fe8Boot.kt` | `realTitleMenu` | False keeps the auto-resume / auto-New-Game stand-in, for boots that start past the menu. |
 
+## PC-11l (1)
+
+| Kotlin file | Declaration | Stand-in |
+| --- | --- | --- |
+| `game/src/commonMain/kotlin/fe8/game/savemenu/SaveSlotData.kt` | `saveMenuInitSaveSlotData` | The port passes [biosPlaySt], a stand-in `PlaySt` that gives that answer, so bit 0 of `unk_3a` is always set for a valid game slot. |
+
 ## PC-4f (1)
 
 | Kotlin file | Declaration | Stand-in |
@@ -382,7 +389,7 @@ Total entries: 259 across 60 Kotlin files.
 | --- | --- | --- |
 | `game/src/commonMain/kotlin/fe8/game/ui/Menu.kt` | `displayFrozenUiHand` | Stand-in for PP-9 follow-up (a capture that runs a frozen menu). |
 
-## unassigned (43)
+## unassigned (41)
 
 | Kotlin file | Declaration | Stand-in |
 | --- | --- | --- |
@@ -414,18 +421,16 @@ Total entries: 259 across 60 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveDrawSlots.kt` | `Hooks` | Stand-ins for the part of `sub_80AAF6C` that no capture runs (the extras option list, which needs `sub_80AAC40`) and for `sub_80AB514`; each fails loudly until ported. |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuAssembly.kt` | `wireNewGame` | Stand-in: the Extras list (no capture) is not run, A on Extras returns to the main list instead of soft-locking on the unwired scroll. |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuChoice.kt` | `Hooks` | A null entry uses [SaveExtras] when given; without it the fixed stand-in answers apply (link arena, support viewer, free map and bonus claim false, the sound room true). |
-| `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuSelectLoop.kt` | `loadSaveMenuInfo` | Stand-in (not ported). |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuSelectLoop.kt` | `newGame` | Stand-in (not ported). |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuSelectLoop.kt` | `writeNewGame` | Stand-in (not ported). |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuStart.kt` | `getValidMenuAmt` | `SaveMenuGetValidMenuAmt(MAIN_MENU_OPTION_EXTRAS, proc)`, the number of valid Extras entries; a stand-in (returns 0) until the Extras return path is ported. |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuStart.kt` | `saveMenuLoadExtraMenuGraphics` | Partially ported from src/savemenu.c: SaveMenu_LoadExtraMenuGraphics (verified: the fresh-start branch (`main_sel_bitfile` 0x100) and the main loop label at f943 of the title runs; not verified: th... |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveSlotData.kt` | `biosPlaySt` | Stand-in for the BIOS bytes `IsGameNotFirstChapter` reads: a non-zero `chapterIndex`. |
-| `game/src/commonMain/kotlin/fe8/game/savemenu/SaveSlotData.kt` | `saveMenuInitSaveSlotData` | The port passes [biosPlaySt], a stand-in `PlaySt` that gives that answer, so bit 0 of `unk_3a` is always set for a valid game slot. |
 | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | `BoxDialogue` | Stand-in ([Hooks]): `stringInsertSpecialPrefix` (deferred to `PC-11b2d`); graphics, palette, sound, wait-for-input, and portrait talk-bit hooks are wired by `Fe8Boot`. |
 | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | `drawBoxDialogueText` | Partially ported from src/helpbox.c: DrawBoxDialogueText (verified for config 0x110 by the merge proc fields of `BoxDialogueMergeDifferentialTest`; the config bit 0 arm and the special-prefix subst... |
 | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | `startTextProc` | Partially ported from src/helpbox.c: sub_808B928 (the config 0x110 arm; the config bit 0 arm colours and the `StringInsertSpecialPrefixByCtrl` substitution, a [Hooks] stand-in, are not exercised) |
-| `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | `drawExtInfoLabels` | Stand-in (PC-11cap2): no-op until captured. |
-| `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | `drawExtInfoStats` | Stand-in (PC-11cap2): no-op until captured. |
+| `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | `drawExtInfoLabels` | Stand-in (PC-11cap2): weapon/staff arms are no-ops until captured; save-slot info is wired to [drawHelpBoxSaveMenuLabels]. |
+| `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | `drawExtInfoStats` | Stand-in (PC-11cap2): weapon arm is a no-op until captured; save-slot info is wired to [drawHelpBoxSaveMenuStats]. |
 | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | `itemInfoKind` | Stand-in (PC-11cap2): handles `SAVE_INFO_ITEM` and falls back to `HB_EXTINFO_NONE`. |
 | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | `stringInsertSpecialPrefix` | Stand-in (PC-11cap2): returns a copy of the message because the captured title message contains no special prefixes. |
 | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | `stringTextLen` | Stand-in (PC-11cap2). |

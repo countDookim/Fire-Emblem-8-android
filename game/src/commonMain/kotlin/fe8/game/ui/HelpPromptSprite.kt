@@ -35,8 +35,9 @@ public class HelpPromptSprState {
  * The `"R is Info"` prompt sprite (`sSprite_MetaHelp`, `gProcScr_HelpPromptSpr` in
  * `src/statscreen.c`) shown on the stat screen and save/title menu to indicate R-button help:
  * [startHelpPromptSprite] starts (or reuses) the proc, which submits the two-part OAM prompt
- * (32x16 at tile `0xB` + 8x16 at tile `0xF`) to sprite layer 0 every frame. `EndHelpPromptSprite`
- * and `MoveHelpPromptSprite` are not run by the title menu captures and are not ported here.
+ * (32x16 at tile `0xB` + 8x16 at tile `0xF`) to sprite layer 0 every frame, and
+ * [endHelpPromptSprite] ends it. `MoveHelpPromptSprite` is not run by the title menu captures and
+ * is not ported here.
  *
  * @param engine proc scheduler running `gProcScr_HelpPromptSpr`
  * @param layers sprite layer lists receiving the prompt object
@@ -94,6 +95,16 @@ public class HelpPromptSprite(
         state.yDisplay = y
         state.tileref = (palId and PAL_BANK_MASK) shl OAM2_PAL_SHIFT
         return proc
+    }
+
+    /**
+     * Ends the running `gProcScr_HelpPromptSpr` proc if one exists (`SaveMenu_EndHelpPromptSprite`
+     * calls this on `B` back to main).
+     *
+     * Ported from src/statscreen.c: EndHelpPromptSprite
+     */
+    public fun endHelpPromptSprite() {
+        engine.find(script)?.let { engine.end(it) }
     }
 
     /** Copies one 16-color RGB555 palette from [romAddress] into palette bank [palId]. */

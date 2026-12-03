@@ -13,6 +13,7 @@ import fe8.game.ui.HelpBox
 import fe8.game.ui.HelpPromptSprite
 import fe8.game.ui.UiHand
 import fe8.game.worldmap.GmData
+import fe8.game.worldmap.WmNodeData
 import gbafe.core.rng.LcgRng
 import gbafe.input.KeyStatus
 import gbafe.proc.Proc
@@ -141,6 +142,10 @@ public object SaveMenuAssembly {
         ).also {
             it.hooks.newKeys = d.newKeys
             it.hooks.playSoundEffect = d.playSoundEffect
+            it.hooks.tryMoveSaveSlotCursor = { state, pos ->
+                SaveMenuMainLoop.tryMoveSaveSlotCursor(d.saveLib, state, pos)
+            }
+            it.hooks.loadSaveMenuInfo = { slot -> menu.loadSaveMenuInfo(slot, d.rom) }
             it.hooks.writeGameSave = d.writeGameSave
         }
         menu.wireSelectLoop(loop)
@@ -221,7 +226,38 @@ public object SaveMenuAssembly {
             d.engine, d.layers, d.hardware, d.rom, d.text, helpPrompt, d.messages,
             textSpeed = { d.playSt.textSpeed },
         )
+        val nodeData = WmNodeData(d.rom)
         helpBox.hooks.playSoundEffect = d.playSoundEffect
+        helpBox.hooks.drawExtInfoLabels = { kind, _ ->
+            if (kind == HelpBox.HB_EXTINFO_SAVEINFO) helpBox.drawHelpBoxSaveMenuLabels()
+        }
+        helpBox.hooks.drawExtInfoStats = { kind, _ ->
+            if (kind == HelpBox.HB_EXTINFO_SAVEINFO) {
+                helpBox.drawHelpBoxSaveMenuStats(
+                    getWmNodeName = {
+                        val rt = result.menu.rTextData
+                        if (rt.pid == 0 || rt.nodeId < 0) {
+                            null
+                        } else {
+                            val msgId = if (rt.nodeId < WmNodeData.NODE_COUNT) {
+                                nodeData.nameTextId(rt.nodeId)
+                            } else {
+                                MSG_DASHES_WM
+                            }
+                            d.messages.getStringFromIndex(msgId)
+                        }
+                    },
+                    getLeaderLevel = {
+                        val rt = result.menu.rTextData
+                        if (rt.pid == 0 || rt.level < 0) -1 else rt.level
+                    },
+                )
+            }
+        }
+        result.selectLoop.hooks.tryMoveSaveSlotCursor = mainLoop::saveMenuTryMoveSaveSlotCursor
+        result.selectLoop.hooks.loadSaveMenuInfo = { slot ->
+            result.menu.loadSaveMenuInfo(slot, d.rom)
+        }
         result.selectLoop.hooks.closeHelpBox = helpBox::closeHelpBox
         result.selectLoop.hooks.startSuspendLostHelpBox = {
             val chr = HelpBox.OBJCHR_SAVEMENU_SLOTSEL_HELPBOX
@@ -230,6 +266,14 @@ public object SaveMenuAssembly {
                 HelpBox.OBJPAL_SAVEMENU_SLOTSEL_HELPBOX,
             )
             helpBox.startHelpBoxExtNoHelpSprite(48, 48, MSG_882)
+        }
+        result.selectLoop.hooks.startSlotInfoHelpBox = { y ->
+            val chr = HelpBox.OBJCHR_SAVEMENU_SLOTSEL_HELPBOX
+            helpBox.loadHelpBoxGfx(
+                HelpBox.OBJ_VRAM0 + chr * HelpBox.TILE_SIZE_4BPP,
+                HelpBox.OBJPAL_SAVEMENU_SLOTSEL_HELPBOX,
+            )
+            helpBox.startItemHelpBox(SLOT_INFO_HELP_X, y, HelpBox.SAVE_INFO_ITEM)
         }
         bridge.hooks.funcs["SameMenu_CtrlLoop"] = ProcFunc { mainLoop.sameMenuCtrlLoop(it) }
         bridge.hooks.funcs["SaveMenuScrollSlot"] = ProcFunc { mainLoop.saveMenuScrollSlot(it) }
@@ -261,7 +305,7 @@ public object SaveMenuAssembly {
             ProcFunc { result.menu.hooks.registerSlotSelected.invoke(it) }
         funcs["SaveMenuWaitSlotBoxScrolling"] =
             ProcFunc { result.menu.hooks.waitSlotBoxScrolling.invoke(it) }
-        funcs["SaveMenu_EndHelpPromptSprite"] = ProcFunc { d.engine.endEach(helpPrompt.script) }
+        funcs["SaveMenu_EndHelpPromptSprite"] = ProcFunc { helpPrompt.endHelpPromptSprite() }
         funcs["SaveMenuScrollBackToMain"] = ProcFunc { start.saveMenuScrollBackToMain(it) }
         // Stand-in: the Extras list (no capture) is not run, A on Extras returns to the main
         // list instead of soft-locking on the unwired scroll.
@@ -276,6 +320,8 @@ public object SaveMenuAssembly {
 
     /** `MSG_882`, the "suspended data will be lost" message of the confirm help box. */
     private const val MSG_882 = 0x882
+    private const val MSG_DASHES_WM = 0x66D
+    private const val SLOT_INFO_HELP_X = 0x50
 
     /** `Make6C_SaveMenuPostChapter` for [GameControl.Hooks.makeSaveMenuPostChapter]. */
     public fun makeHook(result: Result): (Proc) -> Unit = { parent ->

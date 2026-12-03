@@ -142,11 +142,11 @@ public class HelpBoxScrollState {
  */
 public class HelpBoxInfo(
     /** `xDisplay`: horizontal anchor position on screen in pixels. */
-    public val xDisplay: Int,
+    public var xDisplay: Int,
     /** `yDisplay`: vertical anchor position on screen in pixels. */
-    public val yDisplay: Int,
+    public var yDisplay: Int,
     /** `msgId`: message ID (or item slot / weapon rank index read by [populate]). */
-    public val msgId: Int,
+    public var msgId: Int,
     /** `populate`: optional callback to populate `HelpBoxState.item` and `msgId` before sizing. */
     public val populate: ((HelpBoxState) -> Unit)? = null,
 )
@@ -212,12 +212,14 @@ public class HelpBox(
         public var stringTextLen: (msgId: Int) -> Int = { 0 },
         /**
          * `DrawHelpBoxWeaponLabels` / `DrawHelpBoxStaffLabels` / `DrawHelpBoxSaveMenuLabels` for
-         * [kind] 1, 2, 3 (`HB_EXTINFO_*`). Stand-in (PC-11cap2): no-op until captured.
+         * [kind] 1, 2, 3 (`HB_EXTINFO_*`). Stand-in (PC-11cap2): weapon/staff arms are no-ops
+         * until captured; save-slot info is wired to [drawHelpBoxSaveMenuLabels].
          */
         public var drawExtInfoLabels: (kind: Int, item: Int) -> Unit = { _, _ -> },
         /**
          * `DrawHelpBoxWeaponStats` / `DrawHelpBoxSaveMenuStats` for [kind] 1 (`HB_EXTINFO_WEAPON`)
-         * and 3 (`HB_EXTINFO_SAVEINFO`). Stand-in (PC-11cap2): no-op until captured.
+         * and 3 (`HB_EXTINFO_SAVEINFO`). Stand-in (PC-11cap2): weapon arm is a no-op until
+         * captured; save-slot info is wired to [drawHelpBoxSaveMenuStats].
          */
         public var drawExtInfoStats: (kind: Int, item: Int) -> Unit = { _, _ -> },
         /** `GetUiHandPrevDisplayX/Y` (`src/uiutils.c`), used when starting at negative coords. */
@@ -247,6 +249,16 @@ public class HelpBox(
     private val gObject16x8 = rom.objN(G_OBJECT_16X8)
     private val gObject32x8 = rom.objN(G_OBJECT_32X8)
     private val gObject8x16 = rom.objN(G_OBJECT_8X16)
+
+    private val itemHelpInfo = HelpBoxInfo(0, 0, 0) { state ->
+        val item = state.info!!.msgId
+        state.item = item
+        if (hooks.itemInfoKind(item) == HB_EXTINFO_SAVEINFO) {
+            state.msgId = 0
+        } else {
+            error("GetItemDescId not ported for item 0x${item.toString(16)}")
+        }
+    }
 
     /**
      * `gProcScr_HelpBox`: yields 1 frame, opens, loops growing until [closeHelpBox] jumps to
@@ -299,13 +311,29 @@ public class HelpBox(
     }
 
     /**
+     * Starts a help box with `"HELP"` tab at `([x], [y])` describing [item] (or save-slot info
+     * when [item] is [SAVE_INFO_ITEM]) via `HbPopulate_AutoItem`.
+     *
+     * Ported from src/statscreen.c: StartItemHelpBox (verified for `SAVE_INFO_ITEM` in
+     * `ram_trace_title_slot_nav`; weapon/staff `GetItemDescId` items fail loudly until ported)
+     */
+    public fun startItemHelpBox(x: Int, y: Int, item: Int): Proc {
+        itemHelpInfo.xDisplay = x
+        itemHelpInfo.yDisplay = y
+        itemHelpInfo.msgId = item
+        return startHelpBoxExt(itemHelpInfo, noHelpSprite = false)
+    }
+
+    /**
      * Starts `gProcScr_HelpBox` (or retargets the running box from its current rectangle) using
      * [info], calling `info.populate` if present, measuring and positioning the box, clearing old
      * text, and launching `ProcScr_HelpBoxIntro`. Shows the `"HELP"` tab sprite unless
      * [noHelpSprite] is true.
      *
-     * Transcribed from src/statscreen.c: StartHelpBoxExt (not verified: the captures only start
-     * the no-help-sprite box)
+     * Partially ported from src/statscreen.c: StartHelpBoxExt. Verified (`PC-11l`,
+     * `ram_trace_title_slot_nav` `f1095..1128` and `f1170..1207`): starting a new box with
+     * `noHelpSprite = false` and `populate`. Unverified: retargeting an existing box (`proc !=
+     * null`) and `noHelpSprite = true`.
      */
     public fun startHelpBoxExt(info: HelpBoxInfo, noHelpSprite: Boolean): Proc {
         var proc = engine.find(script)
@@ -380,7 +408,7 @@ public class HelpBox(
      * SFX).
      *
      * Ported from src/statscreen.c: HelpBox_OnOpen
-     * (verified for the no-help-sprite box; the `SONG_70` arm is not exercised)
+     * (verified for both the no-help-sprite box and the `R` save-info box with `SONG_70`)
      */
     public fun helpBoxOnOpen(proc: Proc) {
         val state = proc.state as HelpBoxState
@@ -406,7 +434,7 @@ public class HelpBox(
      * shrinks back toward `info`'s anchor position.
      *
      * Ported from src/statscreen.c: HelpBox_OnClose
-     * (verified for the no-help-sprite box; the `SONG_71` arm is not exercised)
+     * (verified for both the no-help-sprite box and the `R` save-info box with `SONG_71`)
      */
     public fun helpBoxOnClose(proc: Proc) {
         val state = proc.state as HelpBoxState
@@ -514,8 +542,9 @@ public class HelpBox(
      * strips (`pretextLines`) those headers occupy.
      *
      * Ported from src/helpbox.c: HelpBoxSetupstringLines
-     * (verified for `HB_EXTINFO_NONE`, the confirm box; the weapon, staff and save info arms call
-     * the unported [Hooks.drawExtInfoLabels] hook)
+     * (verified for `HB_EXTINFO_NONE` in `TitleHelpBoxTextDifferentialTest` and
+     * `HB_EXTINFO_SAVEINFO` in `TitleMenuNavigationDifferentialTest`; the weapon and staff arms
+     * call the unported [Hooks.drawExtInfoLabels] hook)
      */
     public fun helpBoxSetupstringLines(proc: Proc) {
         val state = proc.state as HelpBoxIntroState
@@ -542,8 +571,9 @@ public class HelpBox(
      * `HB_EXTINFO_SAVEINFO` boxes.
      *
      * Ported from src/helpbox.c: HelpBoxDrawstring
-     * (verified for `HB_EXTINFO_NONE`, which draws nothing; the weapon and save info arms call
-     * the unported [Hooks.drawExtInfoStats] hook)
+     * (verified for `HB_EXTINFO_NONE` in `TitleHelpBoxTextDifferentialTest` and
+     * `HB_EXTINFO_SAVEINFO` in `TitleMenuNavigationDifferentialTest`; the weapon arm calls the
+     * unported [Hooks.drawExtInfoStats] hook)
      */
     public fun helpBoxDrawstring(proc: Proc) {
         val state = proc.state as HelpBoxIntroState
@@ -554,6 +584,51 @@ public class HelpBox(
         }
         text.setTextFont(null)
         engine.breakProc(proc)
+    }
+
+    /**
+     * Draws the two save-slot info header labels (`0x147` and `0x148`) onto `texts[0]` under
+     * system glyphs (`DrawHelpBoxSaveMenuLabels` in `src/helpbox.c`).
+     *
+     * Ported from src/helpbox.c: DrawHelpBoxSaveMenuLabels
+     */
+    public fun drawHelpBoxSaveMenuLabels() {
+        text.textInsertDrawString(
+            texts[0], 0, TEXT_COLOR_SAVE_LABEL, messages.getStringFromIndex(MSG_SAVE_BASE),
+        )
+        text.textInsertDrawString(
+            texts[0], SAVE_LV_LABEL_X, TEXT_COLOR_SAVE_LABEL,
+            messages.getStringFromIndex(MSG_SAVE_LV),
+        )
+    }
+
+    /**
+     * Draws the save slot's world-map node name (from [getWmNodeName], or `0x538` dashes when
+     * null) and leader level (from [getLeaderLevel], or `0x535` dashes when negative) onto
+     * `texts[0]`.
+     *
+     * Partially ported from src/helpbox.c: DrawHelpBoxSaveMenuStats. Verified (`PC-11l`,
+     * `ram_trace_title_slot_nav` `f1095..1128` and `f1170..1207`): non-null node name (`nodeId =
+     * 23`) and non-negative leader level (`level = 20`) rendered into `gHelpBoxSt.text[0]` OBJ
+     * VRAM. Unverified: null node name (`0x538`) and negative level (`0x535`) fallback branches.
+     */
+    public fun drawHelpBoxSaveMenuStats(
+        getWmNodeName: () -> ByteArray?,
+        getLeaderLevel: () -> Int,
+    ) {
+        val nodeName = getWmNodeName() ?: messages.getStringFromIndex(MSG_SAVE_NO_NODE)
+        text.textInsertDrawString(texts[0], SAVE_NODE_X, TEXT_COLOR_SAVE_STAT, nodeName)
+        val level = getLeaderLevel()
+        if (level >= 0) {
+            text.setCursor(texts[0], SAVE_LEVEL_X)
+            text.setColor(texts[0], TEXT_COLOR_SAVE_STAT)
+            text.drawNumber(texts[0], level)
+        } else {
+            text.textInsertDrawString(
+                texts[0], SAVE_NO_LEVEL_X, TEXT_COLOR_SAVE_STAT,
+                messages.getStringFromIndex(MSG_SAVE_NO_LEVEL),
+            )
+        }
     }
 
     /**
@@ -893,7 +968,9 @@ public class HelpBox(
         private const val HB_EXTINFO_NONE = 0
         private const val HB_EXTINFO_WEAPON = 1
         private const val HB_EXTINFO_STAFF = 2
-        private const val HB_EXTINFO_SAVEINFO = 3
+
+        /** `HB_EXTINFO_SAVEINFO` (`include/statscreen.h`): save-slot header info box kind. */
+        public const val HB_EXTINFO_SAVEINFO: Int = 3
 
         private const val LABEL_CLOSE = 99
         private const val CHFE_L_X = 0x00
@@ -903,6 +980,16 @@ public class HelpBox(
 
         /** `TEXT_COLOR_4DEF` (`include/fontgrp.h`): default dark-on-cream help box text color. */
         private const val TEXT_COLOR_BOX_DEFAULT = 6
+        private const val TEXT_COLOR_SAVE_STAT = 7
+        private const val TEXT_COLOR_SAVE_LABEL = 8
+        private const val MSG_SAVE_BASE = 0x147
+        private const val MSG_SAVE_LV = 0x148
+        private const val MSG_SAVE_NO_LEVEL = 0x535
+        private const val MSG_SAVE_NO_NODE = 0x538
+        private const val SAVE_NODE_X = 26
+        private const val SAVE_LV_LABEL_X = 90
+        private const val SAVE_NO_LEVEL_X = 108
+        private const val SAVE_LEVEL_X = 116
         private const val PROC_TREE_3 = 3
         private const val HELP_BOX_LAYER = 0
         private const val SONG_70 = 0x70

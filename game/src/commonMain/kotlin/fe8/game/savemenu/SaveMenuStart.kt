@@ -104,8 +104,7 @@ public class SaveMenuStart(
      * sets the jump label, advances `scroll_cnt`, moves the menu offset `unk_2f` right on a
      * quadratic ease and, at frame 14, reloads the main choice graphics and ends the repeat.
      *
-     * Transcribed from src/savemenu.c: SaveMenuScrollBackToMain (not verified: no capture presses
-     * B on the slot select)
+     * Ported from src/savemenu.c: SaveMenuScrollBackToMain
      */
     public fun saveMenuScrollBackToMain(proc: Proc) {
         val state = proc.state as SaveMenuState

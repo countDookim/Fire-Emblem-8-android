@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 699 across 107 decomp files (missing reason: 0).
+Total entries: 700 across 107 decomp files (missing reason: 0).
 
 ## src/bmunit.c (34)
 
@@ -518,6 +518,22 @@ Total entries: 699 across 107 decomp files (missing reason: 0).
 | `AiGetTerrainCombatPositionScoreComponent` | `game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt` | only one candidate tile (5, 5) reaches the target, so terrain score differences between tiles are never tested against captured output |
 | `AiGetFriendZoneCombatPositionScoreComponent` | `game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt` | only one candidate tile (5, 5) reaches the target, so friend zone position score differences between tiles are never tested against captured output |
 
+## src/eventscr.c (11)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `Event13_BgmFadeIn` | `game/src/commonMain/kotlin/fe8/game/event/EventBgm.kt` | `Sound_FadeOutBGM(2)` leaves no state a trace shows without an audio player; only the dispatch and the yield are checked in WorldMapEventHostTest |
+| `Event37_GiveItem` | `game/src/commonMain/kotlin/fe8/game/event/EventGiveItem.kt` | inventory/gold effects and popups not trace-compared |
+| `Event2A_MoveToChapter` | `game/src/commonMain/kotlin/fe8/game/event/EventMoveToChapter.kt` | only EVSUBCMD_MNC2 with non-negative chapter argument runs in PC-cap1 f9424; MNTS, MNCH, MNC3, MNC4 and the negative chapter slot-2 fallback never run in captures |
+| `Event00_NULL` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | not in the prologue |
+| `Event04_CheckRandom` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | not in the prologue |
+| `Event06_SlotOperation` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | PC-cap1 `f10534`, `f13201` and `f16310` (Chapter1ScriptCoreDifferentialTest) run only SADD with slot 0 as second source, so it proves the destination and first-source indices but not the operator; a broken SADD (`a - b`, `a or b`) and every other operator survive |
+| `Event10_ModifyEvBit` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | only args 0 and 1 are traced; the skipping branch and args 2-4 survive breaks |
+| `Event0F_CounterOps` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | not in the prologue |
+| `sub_800E290` | `game/src/commonMain/kotlin/fe8/game/event/EventText.kt` | no CG text in any trace |
+| `Event2B_ConfigLoadUnit` | `game/src/commonMain/kotlin/fe8/game/event/EventUnitLoads.kt` | test restates C semantics; no trace comparison yet |
+| `Event31_DisplayEffectRange` | `game/src/commonMain/kotlin/fe8/game/event/EventUnitState.kt` | subcommand 1 and standalone `Event31_DisplayEffectRange` differential checks are not isolated from `Tutorial0`/`Tutorial4`/`TutorialA` |
+
 ## src/worldmap_main.c (11)
 
 | Function | Kotlin file | Reason |
@@ -548,21 +564,6 @@ Total entries: 699 across 107 decomp files (missing reason: 0).
 | `ResetMapPaletteAnimations` | `game/src/commonMain/kotlin/fe8/game/bm/MapAnimations.kt` | no trace exercises resetting map palette animations |
 | `IsFirstPlaythrough` | `game/src/commonMain/kotlin/fe8/game/bm/Mu.kt` | it only matters with A held during a walk, which no capture has |
 | `ChapterChangeUnitCleanup` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | f9443 -> f9444 in `ram_trace_prologue_end` only exercises healing Seth/Eirika to maxHP and setting `US_HIDDEN \| US_NOT_DEPLOYED`; unexercised branches: phantom clearing, non-empty green/red unit clearing, non-zero status/torch/barrier/rescue/supportBits clearing, `US_NOT_DEPLOYED` -> `US_BIT21` preservation, keeping `US_DEAD \| US_GROWTH_BOOST \| US_SOLOANIM_* \| US_BIT16 \| US_BIT20 \| US_BIT21 \| US_BIT25 \| US_BIT26`, `CA_SUPPLY` dead-bit clear, and clearing `PLAY_FLAG_PREPSCREEN` |
-
-## src/eventscr.c (10)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `Event13_BgmFadeIn` | `game/src/commonMain/kotlin/fe8/game/event/EventBgm.kt` | `Sound_FadeOutBGM(2)` leaves no state a trace shows without an audio player; only the dispatch and the yield are checked in WorldMapEventHostTest |
-| `Event37_GiveItem` | `game/src/commonMain/kotlin/fe8/game/event/EventGiveItem.kt` | inventory/gold effects and popups not trace-compared |
-| `Event2A_MoveToChapter` | `game/src/commonMain/kotlin/fe8/game/event/EventMoveToChapter.kt` | only EVSUBCMD_MNC2 with non-negative chapter argument runs in PC-cap1 f9424; MNTS, MNCH, MNC3, MNC4 and the negative chapter slot-2 fallback never run in captures |
-| `Event00_NULL` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | not in the prologue |
-| `Event04_CheckRandom` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | not in the prologue |
-| `Event06_SlotOperation` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | PC-cap1 `f10534`, `f13201` and `f16310` (Chapter1ScriptCoreDifferentialTest) run only SADD with slot 0 as second source, so it proves the destination and first-source indices but not the operator; a broken SADD (`a - b`, `a or b`) and every other operator survive |
-| `Event10_ModifyEvBit` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | only args 0 and 1 are traced; the skipping branch and args 2-4 survive breaks |
-| `Event0F_CounterOps` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | not in the prologue |
-| `sub_800E290` | `game/src/commonMain/kotlin/fe8/game/event/EventText.kt` | no CG text in any trace |
-| `Event2B_ConfigLoadUnit` | `game/src/commonMain/kotlin/fe8/game/event/EventUnitLoads.kt` | test restates C semantics; no trace comparison yet |
 
 ## src/hardware.c (10)
 

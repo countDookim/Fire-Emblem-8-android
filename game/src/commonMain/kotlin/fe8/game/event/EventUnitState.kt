@@ -55,6 +55,15 @@ public interface EventUnitStateHooks {
 
     /** Sets `gActiveUnit` to unit id [unitId]. */
     public fun setActiveUnit(unitId: Int) {}
+
+    /** `PlaySoundEffect(song)`: plays a UI/map sound effect. */
+    public fun playSoundEffect(song: Int) {}
+
+    /** `HideMoveRangeGraphics()`: closes any active move/attack range squares. */
+    public fun hideMoveRangeGraphics() {}
+
+    /** `DisplayUnitEffectRange(unit)`: shows the move/attack range squares for [unitId]. */
+    public fun displayUnitEffectRange(unitId: Int) {}
 }
 
 /**
@@ -76,9 +85,13 @@ public class EventUnitState(
     private val loader: UnitLoader,
     private val hooks: EventUnitStateHooks,
 ) {
-    /** Registers 0x2E, 0x33, 0x34 and 0x38 on [engine]. */
+    /** `gLoadedUnitBuffer` saved by `EVSUBCMD_SHOW_ATTACK_RANGE` and restored on hide. */
+    private var loadedUnitBuffer: Int = 0
+
+    /** Registers 0x2E, 0x31, 0x33, 0x34 and 0x38 on [engine]. */
     public fun registerOn(engine: EventEngine) {
         engine.register(0x2E, event2eCheckAt)
+        engine.register(0x31, event31DisplayEffectRange)
         engine.register(0x33, event33CheckUnitVarious)
         engine.register(0x34, event34MessWithUnitState)
         engine.register(0x38, event38ChangeActiveUnit)
@@ -107,6 +120,40 @@ public class EventUnitState(
         }
         state.slots[0xC] = if (unit != 0 && table.isValid(unit)) table.charId(unit) else 0
         EVC_ADVANCE_CONTINUE
+    }
+
+    /**
+     * Shows or hides the active unit's movement/attack range squares (`EVSUBCMD_SHOW_ATTACK_RANGE`
+     * 0 / `EVSUBCMD_HIDE_ATTACK_RANGE` 1).
+     *
+     * Transcribed from src/eventscr.c: Event31_DisplayEffectRange (not verified: subcommand 1
+     * and standalone `Event31_DisplayEffectRange` differential checks are not isolated from
+     * `Tutorial0`/`Tutorial4`/`TutorialA`)
+     */
+    public val event31DisplayEffectRange: EventHandler = EventHandler { proc ->
+        if (proc.evStateBits and EV_STATE_SKIPPING != 0) {
+            return@EventHandler EVC_ADVANCE_CONTINUE
+        }
+        val cur = proc.pEventCurrent
+        when (memory.u16(cur) and 0xF) {
+            SUB_SHOW_ATTACK_RANGE -> {
+                val unit = getUnitStructFromEventParameter(memory.u16(cur + 2).toShort().toInt())
+                if (unit < 0) return@EventHandler EVC_ERROR
+                hooks.playSoundEffect(SONG_68)
+                loadedUnitBuffer = hooks.activeUnit()
+                hooks.setActiveUnit(unit)
+                hooks.hideMoveRangeGraphics()
+                hooks.displayUnitEffectRange(unit)
+            }
+            SUB_HIDE_ATTACK_RANGE -> {
+                hooks.hideMoveRangeGraphics()
+                if (loadedUnitBuffer != 0) {
+                    hooks.setActiveUnit(loadedUnitBuffer)
+                    loadedUnitBuffer = 0
+                }
+            }
+        }
+        EVC_ADVANCE_YIELD
     }
 
     /**
@@ -376,6 +423,11 @@ public class EventUnitState(
         // Sub-commands of Event2E (`EVSUBCMD_CHECK_AT`, `EVSUBCMD_CHECK_ACTIVE`).
         const val SUB_CHECK_AT = 0
         const val SUB_CHECK_ACTIVE = 1
+
+        // Sub-commands of Event31 (`EVSUBCMD_SHOW_ATTACK_RANGE`, `EVSUBCMD_HIDE_ATTACK_RANGE`).
+        const val SUB_SHOW_ATTACK_RANGE = 0
+        const val SUB_HIDE_ATTACK_RANGE = 1
+        const val SONG_68 = 0x68
 
         // Sub-commands of Event33 (`EVSUBCMD_CHECK_*`).
         const val CHECK_EXISTS = 0

@@ -402,6 +402,37 @@ public class Fe8Boot(
         )
     }
 
+    private val sharedBattle: BmBattle by lazy {
+        val playSt = control.playSt
+        val loader = statsUnitLoader.apply { bmMap = battleBmMap }
+        BmBattle(rom, units, loader, playSt, loop.bmSt) { y, x ->
+            battleBmMap.terrain[y, x]
+        }.also {
+            it.pidStatsAddExpGained = { pid, exp -> pidStats.pidStatsAddExpGained(pid, exp) }
+            it.pidStatsRecordDefeatInfo = { pid, killerPid ->
+                pidStats.pidStatsRecordDefeatInfo(
+                    pid, killerPid, PidStats.DEFEAT_CAUSE_COMBAT,
+                    playSt.chapterIndex, playSt.chapterTurnNumber,
+                )
+            }
+        }
+    }
+
+    private val sharedBattleGenerate: BattleGenerate by lazy {
+        val playSt = control.playSt
+        val loader = statsUnitLoader.apply { bmMap = battleBmMap }
+        BattleGenerate(sharedBattle, rom, loader, playSt, rng, Mechanics()).also {
+            it.bmMap = battleBmMap
+            it.unitTable = units
+            it.pidStatsRecordBattleRes = {
+                pidStats.pidStatsRecordBattleRes(sharedBattle.actor, sharedBattle.target, playSt)
+            }
+            it.pidStatsAddBattleAmt = { src, offset ->
+                pidStats.pidStatsAddBattleAmt(src, offset)
+            }
+        }
+    }
+
     /** `gActiveEventRegistry` of the chapter event lists, set when the event lists are wired. */
     private var activeEventRegistry: ActiveEventRegistry? = null
 
@@ -722,6 +753,18 @@ public class Fe8Boot(
                     override fun setActiveUnit(unitId: Int) {
                         activeUnit?.unit = unitId
                     }
+
+                    override fun playSoundEffect(song: Int) {
+                        control.sound.playSoundEffect(song)
+                    }
+
+                    override fun hideMoveRangeGraphics() {
+                        playerWiring?.moveLimitView?.hideMoveRangeGraphics()
+                    }
+
+                    override fun displayUnitEffectRange(unitId: Int) {
+                        playerPhaseOrNull?.displayUnitEffectRange(unitId)
+                    }
                 },
             ).also { us -> us.registerOn(it) }
             EventChangeAi(
@@ -732,15 +775,7 @@ public class Fe8Boot(
             ).registerOn(it)
             EventScriptBattle(
                 engine, state, memory, units,
-                BattleGenerate(
-                    BmBattle(rom, units, loader, control.playSt, loop.bmSt) { y, x ->
-                        battleBmMap.terrain[y, x]
-                    },
-                    rom, loader, control.playSt, rng, Mechanics(),
-                ).also {
-                    it.bmMap = battleBmMap
-                    it.unitTable = units
-                },
+                sharedBattleGenerate,
                 object : EventScriptBattleHost {
                     override fun getUnitStructFromEventParameter(pid: Int): Int =
                         unitState.getUnitStructFromEventParameter(pid)
@@ -749,6 +784,10 @@ public class Fe8Boot(
 
                     override fun refreshEntityBmMaps() {
                         battleEntityMaps.refreshEntityBmMaps()
+                    }
+
+                    override fun refreshUnitSprites() {
+                        refreshSprites()
                     }
                 },
             ).registerOn(it)
@@ -1540,27 +1579,8 @@ public class Fe8Boot(
         val playSt = control.playSt
         val loader = statsUnitLoader.apply { bmMap = battleBmMap }
         val handles = checkNotNull(spriteHandles)
-        val battle = BmBattle(rom, units, loader, playSt, loop.bmSt) { y, x ->
-            battleBmMap.terrain[y, x]
-        }.also {
-            it.pidStatsAddExpGained = { pid, exp -> pidStats.pidStatsAddExpGained(pid, exp) }
-            it.pidStatsRecordDefeatInfo = { pid, killerPid ->
-                pidStats.pidStatsRecordDefeatInfo(
-                    pid, killerPid, PidStats.DEFEAT_CAUSE_COMBAT,
-                    playSt.chapterIndex, playSt.chapterTurnNumber,
-                )
-            }
-        }
-        val battleGenerate = BattleGenerate(battle, rom, loader, playSt, rng, Mechanics()).also {
-            it.bmMap = battleBmMap
-            it.unitTable = units
-            it.pidStatsRecordBattleRes = {
-                pidStats.pidStatsRecordBattleRes(battle.actor, battle.target, playSt)
-            }
-            it.pidStatsAddBattleAmt = { src, offset ->
-                pidStats.pidStatsAddBattleAmt(src, offset)
-            }
-        }
+        val battle = sharedBattle
+        val battleGenerate = sharedBattleGenerate
         PlayerPhaseWiring(
             engine, rom, hw, loop.bmSt, playSt, battleBmMap, units, flags, keys,
             IntSupplier { clock.get().toInt() }, control.sound, loop, camMove, bmapRender,

@@ -65,4 +65,7 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     "ram_trace_easy_attack_forecast_inputs",
     // PC-10cap3: identical NEWGAME_EASY input prefix f0..18535 to ram_trace_newgame_easy (diverges at f975, ch 12).
     "ram_trace_easy_wrong_unit_select",
+    // PC-11cap2a: empty-SRAM & complete100.sav title menu captures sharing NEWGAME boot prefix (diverges at f975, ch 12).
+    "ram_trace_title_empty_wrap",
+    "ram_trace_title_slot_nav",
 )

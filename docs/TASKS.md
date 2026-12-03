@@ -93,14 +93,12 @@ enemy-phase scanline banner (`D12-2`), Ch1 unit-menu event checks (`EP-35b`), an
 
 | ID | Kind | Task | Acceptance | Deps | Status |
 |---|---|---|---|---|---|
-| PC-10 | WIRE | Easy tutorial end-to-end integration through `Fe8Boot(realTitleMenu = true)` | Forced controls & tutorial replay match `PC-cap3`; 0 B/frame steady alloc; `MANUAL_TEST` | PC-9, PC-10q, PC-10t, PC-10u, PC-10v, PC-10w, PC-10x | claimed (2026-12-03) |
 | PC-11b2-cap | CAP | `BoxDialogue` scroll VRAM dumps (`sub_808A530`), `[Yes]`/`[No]` choice box (`sub_808AF90`), and special-prefix control code (`StringInsertSpecialPrefixByCtrl`) | Per-step VRAM, choice cursor/result and rendered prefix tiles | PC-11b2a | todo |
 | PC-11b2d | PORT | Remaining `BoxDialogue` text branches (`[Yes]`/`[No]` choice, `StringInsertSpecialPrefixByCtrl`, scroll VRAM `sub_808A530`, ≤ 8 functions; split via INV if > 8) | Scroll VRAM, `[Yes]`/`[No]` selection and prefix substitution match `PC-11b2-cap` | PC-11b2-cap | blocked: needs PC-11b2-cap |
-| PC-11cap2a | CAP | Title main-list UP/DOWN wrap & B exit, empty-SRAM & no-suspend menus, and slot-select UP/DOWN/B (`SaveMenuScrollBackToMain`) + R (`LoadSaveMenuInfo` save-info help box) | Per-step proc/cursor/OAM state and help-box contents across each run | PC-11cap | claimed (2026-12-03) |
-| PC-11l | PORT | Verify title main-list wrap/B and slot-select D-pad/B/R (issue #11: Copy save slot cursor stuck; `SaveMenuTryMoveSaveSlotCursor`, `SaveMenuScrollBackToMain`, `SaveMenu_EndHelpPromptSprite`, `LoadSaveMenuInfo`, ≤ 8 functions) | Main/slot cursor transitions, B return and R save-info box match `PC-11cap2a` | PC-11cap2a | blocked: needs PC-11cap2a |
+| PC-11l | PORT | Verify title main-list wrap/B and slot-select D-pad/B/R (issue #11: Copy save slot cursor stuck; `SaveMenuTryMoveSaveSlotCursor`, `SaveMenuScrollBackToMain`, `SaveMenu_EndHelpPromptSprite`, `LoadSaveMenuInfo`, ≤ 8 functions) | Main/slot cursor transitions, B return and R save-info box match `PC-11cap2a` | PC-11cap2a | claimed (2026-12-03) |
 | PC-11cap2b | CAP | Title copy-slot and erase-slot menu operations (select source/dest, confirm, cancel, SRAM before/after) | Per-step proc/menu state and SRAM before/after copy and erase | PC-11cap | todo |
 | PC-11m | PORT | Port & verify copy-slot and erase-slot loop arms (issue #11: Copy/Erase save unwired; `SaveMenuSelectLoop`, `CopyGameSave`, `EraseSaveData` callers, ≤ 8 functions) | Slot state, UI refresh and SRAM writes match `PC-11cap2b` | PC-11cap2b | blocked: needs PC-11cap2b |
-| PC-easy-w | WIRE | M6-E close: replay Easy New Game through tutorial and Chapter 1; retain Normal regression | Both modes reach expected Chapter 1 state; saves, allocations and owner device check | PC-w, PC-10 | blocked: waits on PC-10 |
+| PC-easy-w | WIRE | M6-E close: replay Easy New Game through tutorial and Chapter 1; retain Normal regression | Both modes reach expected Chapter 1 state; saves, allocations and owner device check | PC-w, PC-10 | claimed (2026-12-03) |
 
 ## Lane B: player phase (M6-B)
 
@@ -364,6 +362,8 @@ Extensive data and executable logic mods ([ADR 0016](decisions/0016-faithful-van
 Readability remains owner-paused until ~2026-11-17 (HANDOFF).
 
 ## Done
+
+- **Antigravity 2026-12-03 (12:35Z):** PC-10 (`EasyTutorialWireTest` 3 ok: full Easy New Game -> Prologue tutorial Turns 1..3 -> ending scene -> post-chapter slot 0 save -> Chapter 1 Turn 1 matching `ram_trace_newgame_easy` + reboot `Restart Chapter`, live Seth wrong-unit recovery & forced-control masks, and `0 B/frame` steady alloc; fixed `Fe8Boot` shared `BattleGenerate` for `FIGHT_SCRIPT` & added `Event31_DisplayEffectRange` `0x31` `Transcribed`; `MANUAL_TEST` updated; unblocks `PC-easy-w`). PC-11cap2a (`Fire-Emblem-8-rom` `5dff4bc` / `assets-5dff4bc`: `ram_trace_title_empty_wrap` 1440f empty SRAM `mopt=0x30` UP/DOWN wrap, B exit, START reopen, Easy slot wrap, B `SaveMenuScrollBackToMain`; `ram_trace_title_slot_nav` 1410f `complete100.sav` no-suspend `unk_44=0x00F0` `mopt=0x3E` UP/DOWN wrap, slot D-pad, `R` `LoadSaveMenuInfo` help box, B `SaveMenu_EndHelpPromptSprite` + `SaveMenuScrollBackToMain`, Copy slot navigation; registered in `M4aRuns.kt`; unblocks `PC-11l`).
 
 - **Antigravity 2026-12-02 (23:12Z):** PC-10v (`PlayerPhase.clearActiveUnit` `Ported`, `EventUnitState.event38ChangeActiveUnit` `0x38` `Ported` + `Fe8Boot` wiring; `EasyTutorialWrongUnitSelectDifferentialTest` 5 ok over `ram_trace_easy_wrong_unit_select` Turn 1..3 wrong-unit Seth fails/`0x03FE` mask/recoveries + `call_ClearActiveUnit_1/2/3` snapshots + live `Fe8Boot`; 17 break-checks; unblocks `PC-10`).
 

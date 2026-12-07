@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 699 across 107 decomp files (missing reason: 0).
+Total entries: 702 across 108 decomp files (missing reason: 0).
 
 ## src/bmunit.c (34)
 
@@ -580,6 +580,21 @@ Total entries: 699 across 107 decomp files (missing reason: 0).
 | `SyncLoOam` | `engine/render/src/commonMain/kotlin/gbafe/render/OamBuffer.kt` | no test checks it against a trace yet |
 | `SetObjAffine` | `engine/render/src/commonMain/kotlin/gbafe/render/OamBuffer.kt` | no test checks it against a trace yet |
 
+## src/helpbox.c (10)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `sub_808B0D4` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | the config bit 2 arm is not run |
+| `sub_808B0F8` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | the config bit 2 arm is not run |
+| `sub_808B11C` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | only reached by `[NL2]` and the page codes, which the captured message does not contain |
+| `sub_808B788` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | the `[LoadOverworldFaces]` and config bit 1 `[X]` paths are not run by the capture |
+| `sub_808B804` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | label 5 is not run |
+| `sub_808B870` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | label 6 is not run |
+| `gProcScr_HelpBoxTextScroll` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the proc's step, string offset and strip counts match the capture |
+| `ProcScr_HelpBoxIntro` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the script position matches the capture every frame |
+| `ResetHelpBoxInitSize` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the shared help box differential tests compare the box size only through the drawn tiles |
+| `DrawHelpBoxStaffLabels` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBoxExtInfo.kt` | HB_EXTINFO_STAFF uncaptured in IS-cap1 |
+
 ## src/gamerankings.c (9)
 
 | Function | Kotlin file | Reason |
@@ -593,20 +608,6 @@ Total entries: 699 across 107 decomp files (missing reason: 0).
 | `GetChapterWinPerc` | `game/src/commonMain/kotlin/fe8/game/save/ChapterRankings.kt` | the percentage is only seen through the combat rank 4, so the `* 100`, the 100 clamp, the `unk_8_1` split and the no-battle 40 survive mutation |
 | `GetChapterExpRank` | `game/src/commonMain/kotlin/fe8/game/save/ChapterRankings.kt` | the previous `unk_8_2` is 0 and only rank 4 occurs, so the difference, the 0xFFFFF clamp and the thresholds survive mutation |
 | `GetOverallRank` | `game/src/commonMain/kotlin/fe8/game/save/ChapterRankings.kt` | only all-4 ranks (sum 550, result 5) occur, so most weights and limits survive mutation |
-
-## src/helpbox.c (9)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `sub_808B0D4` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | the config bit 2 arm is not run |
-| `sub_808B0F8` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | the config bit 2 arm is not run |
-| `sub_808B11C` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | only reached by `[NL2]` and the page codes, which the captured message does not contain |
-| `sub_808B788` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | the `[LoadOverworldFaces]` and config bit 1 `[X]` paths are not run by the capture |
-| `sub_808B804` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | label 5 is not run |
-| `sub_808B870` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | label 6 is not run |
-| `gProcScr_HelpBoxTextScroll` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the proc's step, string offset and strip counts match the capture |
-| `ProcScr_HelpBoxIntro` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the script position matches the capture every frame |
-| `ResetHelpBoxInitSize` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the shared help box differential tests compare the box size only through the drawn tiles |
 
 ## src/bmudisp.c (8)
 
@@ -727,6 +728,17 @@ Total entries: 699 across 107 decomp files (missing reason: 0).
 | `ProcScr_PopupUpdateIcon` | `game/src/commonMain/kotlin/fe8/game/ui/PopupScript.kt` | no @VerifiesPort test names it |
 | `ProcScr_Popup` | `game/src/commonMain/kotlin/fe8/game/ui/PopupScript.kt` | no @VerifiesPort test names it |
 
+## src/statscreen.c (6)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `gProcScr_StatScreen` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreen.kt` | commands after `PROC_SLEEP(2)` depend on unported `IS-1b..k` display, child proc, idle, and close hooks |
+| `DisplayTexts` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenLeftPanel.kt` | callers DisplayPage0/1/2 belong to IS-1c/d/e |
+| `GetLastStatScreenUid` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenState.kt` | no differential test exercises this getter directly in IS-1a |
+| `SetLastStatScreenUid` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenState.kt` | no differential test exercises this setter directly in IS-1a |
+| `gProcScr_HelpBox` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the cursor positions match the capture every frame |
+| `gProcScr_HelpPromptSpr` | `game/src/commonMain/kotlin/fe8/game/ui/HelpPromptSprite.kt` | the procs watch cannot tag a script; the one-frame yield shows as the proc's first drawn frame |
+
 ## src/bmsave-lib.c (5)
 
 | Function | Kotlin file | Reason |
@@ -746,16 +758,6 @@ Total entries: 699 across 107 decomp files (missing reason: 0).
 | `NextRN_N` | `engine/core/src/commonMain/kotlin/gbafe/core/rng/Rng.kt` | no test checks it against a trace yet |
 | `Roll1RN` | `engine/core/src/commonMain/kotlin/gbafe/core/rng/Rng.kt` | no test checks it against a trace yet |
 | `Roll2RN` | `engine/core/src/commonMain/kotlin/gbafe/core/rng/Rng.kt` | no test checks it against a trace yet |
-
-## src/statscreen.c (5)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `gProcScr_StatScreen` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreen.kt` | commands after `PROC_SLEEP(2)` depend on unported `IS-1b..k` display, child proc, idle, and close hooks |
-| `GetLastStatScreenUid` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenState.kt` | no differential test exercises this getter directly in IS-1a |
-| `SetLastStatScreenUid` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenState.kt` | no differential test exercises this setter directly in IS-1a |
-| `gProcScr_HelpBox` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the cursor positions match the capture every frame |
-| `gProcScr_HelpPromptSpr` | `game/src/commonMain/kotlin/fe8/game/ui/HelpPromptSprite.kt` | the procs watch cannot tag a script; the one-frame yield shows as the proc's first drawn frame |
 
 ## src/uimenu.c (5)
 
@@ -1146,6 +1148,12 @@ Total entries: 699 across 107 decomp files (missing reason: 0).
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
 | `GetPickTrapType` | `game/src/commonMain/kotlin/fe8/game/bm/MapTraps.kt` | no capture calls it, and the Prologue pool is empty, so only the "no trap here" result can occur |
+
+## src/bonusclaim_helpbox.c (1)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `CountDigits` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenLeftPanel.kt` | BWL draw body does not run on first playthrough |
 
 ## src/chapterdata.c (1)
 

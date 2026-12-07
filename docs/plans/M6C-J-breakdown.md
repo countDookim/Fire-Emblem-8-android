@@ -2614,3 +2614,15 @@ IS-cap1 result (2026-12-07): Published `Fire-Emblem-8-rom` `37955a4` / `assets-3
 `StatScreenDifferentialTest` (4 ok over `ram_trace_prologue_statscreen` Eirika `f1325..1331` / `f01350` and Soldier 1 `(8,6)` `f2085..2091` / `f02110`; 4/4 break-checks):
 - Added `fe8.game.statscreen.StatScreenState` (`gStatScreen`, `sStatScreenInfo`, `gUiTmScratchA/B/C`, `STATSCREEN_*` constants, zero per-frame allocs) and `fe8.game.statscreen.StatScreen` (reading `Img_`/`Pal_`/`Tsa_` assets via `RomView` with `Hooks` for unported `IS-1b..k` callbacks and `RegisterBlankTile` / `UnpackUiBarPalette`).
 - Ported & break-checked: `SetStatScreenConfig`, `StartStatScreen`, `StatScreen_BlackenScreen`, `StatScreen_InitDisplay` (`Ported`). `gProcScr_StatScreen`, `GetLastStatScreenUid`, and `SetLastStatScreenUid` remain `Transcribed` (no `@VerifiesPort`).
+
+### IS-1b result
+
+`StatScreenLeftPanelDifferentialTest` (3 ok over `ram_trace_prologue_statscreen` Eirika `r01331..1333`/`f01350`, Seth `r01480`/`f01500`, and Soldier 1 `(8,6)` `r02091..2094`/`f02110`; 3/3 break-checks):
+- Added `fe8.game.statscreen.StatScreenLeftPanel` and `SSTextDispInfo`, reusing `TextSystem`, `BmBattle.battleGenerateUiStats`, `PidStats`, `UnitTable`, and `UnitLoader` with zero per-frame allocs.
+- Ported & break-checked: `InitTexts` (`Ported`), `DisplayLeftPanel` (`Partially ported`, `curHp/maxHp > 99` `--` unexercised), and `DisplayBwl` (`Partially ported`, early-return paths only; B/W/L draw body unexercised on `prologue.sav`). `DisplayTexts` and `countDigits` remain `Transcribed` until `IS-1c/d/e`.
+
+### IS-2g result
+
+`HelpBoxWeaponFieldsDifferentialTest` (1 ok over `ram_trace_prologue_statscreen` Window B `f1825..1961`: `ITEM_SWORD_STEEL` `0x1E03`, `ITEM_LANCE_SILVER` `0x1417`, `ITEM_VULNERARY` `0x036C`; 6/6 break-checks):
+- Added `ItemInfo.getItemDescId`, `getWeaponTypeDisplayString`, `getItemDisplayRankString`, `getItemDisplayRangeString` in `ItemInfo.kt`, exposed `HelpBox.HB_EXTINFO_*`, and added `fe8.game.ui.HelpBoxExtInfo` (`DrawHelpBoxWeaponLabels`, `DrawHelpBoxWeaponStats`, `DrawHelpBoxStaffLabels`, `wireExtInfo` delegating `HB_EXTINFO_SAVEINFO`).
+- Ported & break-checked: `GetItemDescId`, `DrawHelpBoxWeaponLabels`, `DrawHelpBoxWeaponStats` (`Ported`), and `GetWeaponTypeDisplayString`, `GetItemDisplayRankString`, `GetItemDisplayRangeString` (`Partially ported` for `ITYPE_SWORD`/`ITYPE_LANCE`, `WPN_EXP_D`/`WPN_EXP_A`, range `0x11`). `DrawHelpBoxStaffLabels` remains `Transcribed` (`HB_EXTINFO_STAFF` uncaptured in `IS-cap1`). Unblocks `IS-2a`, `IS-2b`, and `IS-2f`.

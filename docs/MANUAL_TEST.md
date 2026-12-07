@@ -35,6 +35,7 @@ Install the next CI APK built after commit `f86b6953` (Wait until `Latest APK` a
 - **PC-10 (Easy tutorial Prologue end-to-end):** Choose `New Game`, pick `Easy`, and play Prologue Turns 1–3 through the tutorial sequence: verify wrong-unit selection on Turn 1 (picking Seth snaps back to Eirika with the hint box), `R`/`Start`/`B` masking and off-tile snap during forced moves, Wait-only / Attack-only unit menus, the forecast tutorial box, scripted Turn 2–3 events (enemy spawns, Seth and O'Neill scripted clashes, Turn 3 flashing cursor), and Eirika's scripted crit kill on O'Neill. Save on slot 1 post-chapter, advance through Chapter 1's intro and opening event to Chapter 1 Turn 1, then restart and pick `Restart Chapter` on slot 1 to confirm Chapter 1 reloads cleanly (map animations stand in for battle animations per M6-G).
 - **PC-w (Full Normal Prologue & game-over round-trip):** From the title menu (`Resume` or `New Game` on `Normal`), play Prologue through Turn 1–3, defeat the boss, save on slot 1 in the post-chapter menu, advance through the Chapter 1 intro and opening event to Chapter 1 Turn 1, then restart the app and choose `Restart Chapter` on slot 1 to confirm Chapter 1 reloads cleanly. Separately, trigger game-over in Prologue and verify both A-button dismiss and the ~25s idle timeout fade back to the title screen (`START` reopens the save menu).
 - **PC-easy-w (M6-E close — Easy tutorial & Normal coexistence into Chapter 1):** With empty saves, choose `New Game` -> `Easy` on slot 1, play Prologue tutorial Turns 1–3 into post-chapter save on slot 1, advance through Chapter 1 intro/opening to Chapter 1 Turn 1 (verifying Eirika Lv 2 and the Chapter 1 tutorial prompt), restart the app and confirm `Restart Chapter` on slot 1 reloads Easy Chapter 1 cleanly. Then restart the app, pick `New Game` -> `Normal` (lands on slot 2, confirm suspend-overwrite with `Left, A` while slot 1 stays valid), play Normal Prologue Turns 1–3 into post-chapter save on slot 2 and Chapter 1 Turn 1 (verifying no Easy tutorial boxes/prompts and Eirika Lv 1), and confirm `Restart Chapter` reloads Normal Chapter 1 cleanly while slot 1 remains Easy Chapter 1.
+- **IS-3 (Map idle `L`-button player-unit cycling):** During Prologue Player Phase idle, press `L` to cycle cursor and camera across active player units (`Eirika <-> Seth`) with cancel SFX (`R` stat screen stays unwired until `IS-1`).
 
 ## 2. Open bugs (no fix yet)
 
@@ -52,8 +53,8 @@ Retest these only when a change to them is announced.
   deferred to `EP-21cap`/`EP-21b` and `LG-dragon-*`.
 - **Commands and screens:**
   - The Item command only beeps (item menus: M6-F, M6-H).
-  - The map menu's Unit, Status, Guide, Options and Suspend do nothing, and neither do R, L and Start on
-    the map.
+  - The map menu's Unit, Status, Guide, Options and Suspend do nothing, and neither do R and Start on
+    the map (`L` unit cycling is wired via `IS-3` and pending confirmation above).
   - There is no help box, inventory or status screen (M6-E, M6-F, M6-H).
 - **Chapter 1 and saves:**
   - Selecting a unit and opening its menu crashes ("EvCheck05_LOCA is not ported yet", EP-35b).

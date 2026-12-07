@@ -27,7 +27,8 @@ Extensive modding scope, separate vanilla tests and replaceable camera/controls/
 
 ## In progress
 
-_(none)_
+- `IS-0`: owner PC, until ~19:55Z
+- `IS-2i`: owner PC, until ~19:55Z
 
 ## Current state
 

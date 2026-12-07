@@ -195,7 +195,7 @@ class SaveDrawLifecycleDifferentialTest {
         assertNotNull(sdProc.idleCb, "savedraw idleCb set")
 
         val sdState = sdProc.state as SaveDrawProc
-        assertEquals(expectedSd.u8(SD_UNK29), sdState.unk29, "sd.unk29")
+        assertEquals(expectedSd.u8(SD_UNK29), sdState.drawActive, "sd.unk29")
         assertEquals(expectedSd.u16(SD_UNK2C), sdState.unk2c, "sd.unk2c")
         assertEquals(expectedSd.u16(SD_UNK2E), sdState.unk2e, "sd.unk2e")
         assertEquals(expectedSd.u16(SD_UNK30), sdState.unk30, "sd.unk30")
@@ -203,11 +203,11 @@ class SaveDrawLifecycleDifferentialTest {
         assertEquals(expectedSd.u8(SD_UNK39), sdState.unk39, "sd.unk39")
         assertEquals(expectedSd.u8(SD_UNK3A), sdState.unk3a, "sd.unk3a")
         assertEquals(expectedSd.u8(SD_UNK3B), sdState.unk3b, "sd.unk3b")
-        assertEquals(expectedSd.u8(SD_UNK3C), sdState.unk3c, "sd.unk3c")
+        assertEquals(expectedSd.u8(SD_UNK3C), sdState.lastSelectedSlot, "sd.unk3c")
         assertEquals(expectedSd.u16(SD_BG_X), sdState.fog.bgX, "sd.bg_x")
         assertEquals(expectedSd.u16(SD_BG_Y), sdState.fog.bgY, "sd.bg_y")
 
-        val scProc = sdState.unk34
+        val scProc = sdState.drawCursorProc
         assertNotNull(scProc, "savedraw unk_34 cursor proc started")
         assertSame(sdProc, scProc!!.parent, "cursor parent is savedraw")
         assertEquals(expectedSc.scrCur, scProc.scrCur, "cursor scrCur at f9459")
@@ -481,18 +481,18 @@ class SaveDrawLifecycleDifferentialTest {
         val base = ADDR_G_UNKNOWN_020007E0 - EWRAM
         for (i in dst.indices) {
             val o = base + i * PARTICLE_SIZE
-            dst[i].unk00 = u32(ewram, o + 0x00)
-            dst[i].unk04 = u32(ewram, o + 0x04)
-            dst[i].unk08 = s16(ewram, o + 0x08)
-            dst[i].unk0a = s16(ewram, o + 0x0A)
-            dst[i].unk0c = ewram[o + 0x0C].toInt()
-            dst[i].unk0d = ewram[o + 0x0D].toInt()
-            dst[i].unk0e = ewram[o + 0x0E].toInt()
+            dst[i].posX = u32(ewram, o + 0x00)
+            dst[i].posY = u32(ewram, o + 0x04)
+            dst[i].velX = s16(ewram, o + 0x08)
+            dst[i].velY = s16(ewram, o + 0x0A)
+            dst[i].accelX = ewram[o + 0x0C].toInt()
+            dst[i].accelY = ewram[o + 0x0D].toInt()
+            dst[i].active = ewram[o + 0x0E].toInt()
         }
     }
 
     private fun particleFields(p: SaveDrawParticle): List<Int> =
-        listOf(p.unk00, p.unk04, p.unk08, p.unk0a, p.unk0c, p.unk0d, p.unk0e)
+        listOf(p.posX, p.posY, p.velX, p.velY, p.accelX, p.accelY, p.active)
 
     private companion object {
         const val RUN = "ram_trace_prologue_end"

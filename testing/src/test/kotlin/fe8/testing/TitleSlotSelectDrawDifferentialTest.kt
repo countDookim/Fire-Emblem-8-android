@@ -204,7 +204,7 @@ class TitleSlotSelectDrawDifferentialTest {
             }
             val iwram = run.region(dn, "iwram")
             clock = GbaMem.u32(iwram, GbaMem.IWRAM, ADDR_GAME_CLOCK)
-            (sdProc.state as SaveDrawProc).unk29 = 1
+            (sdProc.state as SaveDrawProc).drawActive = 1
             val captured = readPool(ewram, iwram).filter { it.obj in tracked }
 
             layers.clear()
@@ -327,16 +327,16 @@ class TitleSlotSelectDrawDifferentialTest {
                         s16(prevIw, ADDR_OAM - GbaMem.IWRAM + (m * 4 + k) * 8 + 6).toShort()
                 }
             }
-            state.unk2a = sdNext.u16(0x2A) - 1
-            state.unk3c = menu.susSlot // the slot-change branch is not part of this check
+            state.frameCounter = sdNext.u16(0x2A) - 1
+            state.lastSelectedSlot = menu.susSlot // the slot-change branch is not part of this check
 
             val wasSpin = menu.susSlotCur != 0xFF && menu.unk44 != 0x100
             val wasHide = wasSpin && menu.unk44 < 0x10
-            effects.sub80AACBC(sdProc)
+            effects.updatePalettesAndBookmark(sdProc)
 
             assertEquals(next.u8(0x3F), menu.susSlotCur, "sus_slot_cur f$step")
             assertEquals(next.u16(0x44), menu.unk44, "unk_44 f$step")
-            assertEquals(sdNext.u16(0x2A), state.unk2a, "unk_2a f$step")
+            assertEquals(sdNext.u16(0x2A), state.frameCounter, "unk_2a f$step")
             assertEquals(oamAffine(iw, 3), oamAffine(oam, 3), "OAM affine 3 f$step")
             if (wasSpin) spinFrames++
             if (wasHide) hideFrames++

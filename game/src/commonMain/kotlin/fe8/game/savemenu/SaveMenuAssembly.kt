@@ -116,7 +116,7 @@ public object SaveMenuAssembly {
         val slotData = SaveSlotData(d.saveLib, d.chapterTitle, d.hardware, d.rom)
         val uiHand = UiHand(d.rom, d.layers)
         val slots = SaveDrawSlots(d.layers, d.rom, cursor, uiHand, d.apProcs, d.clock)
-        slots.hooks.staticCursor = { y, proc -> cursor.sub80AB514(1, y, proc) }
+        slots.hooks.staticCursor = { y, proc -> cursor.setStaticCursor(1, y, proc) }
         val effects = SaveDrawEffects(
             d.hardware, d.oam, d.layers, slotData, d.lcg, lifecycle.particles, d.rom,
         )

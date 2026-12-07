@@ -218,7 +218,7 @@ public class DifficultyMenu(
      * Ported from src/difficultymenu.c: DifficultySelect_OnEnd
      */
     public fun difficultySelectOnEnd(proc: Proc) {
-        saveDrawOf(proc).unk29 = 1
+        saveDrawOf(proc).drawActive = 1
     }
 
     /**
@@ -268,7 +268,7 @@ public class DifficultyMenu(
         hardware.enablePaletteSync()
 
         // Pause the parent save menu's background/slot sprite drawer while the difficulty screen is open.
-        saveDrawOf(proc).unk29 = 0
+        saveDrawOf(proc).drawActive = 0
 
         hardware.fill(hardware.mapBuffer(BG0), 0)
         hardware.fill(hardware.mapBuffer(BG1), 0)

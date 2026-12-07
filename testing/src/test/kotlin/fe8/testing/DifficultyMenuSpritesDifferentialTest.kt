@@ -679,7 +679,7 @@ class DifficultyMenuSpritesDifferentialTest {
                 ProcScript("ProcScr_savedraw", listOf(block())) { SaveDrawProc() },
                 parent,
             )
-            (savedraw.state as SaveDrawProc).unk29 = ew[0x24E68 + 3 * 0x6c + 0x29].toInt()
+            (savedraw.state as SaveDrawProc).drawActive = ew[0x24E68 + 3 * 0x6c + 0x29].toInt()
             state.savedraw = savedraw
         }
 

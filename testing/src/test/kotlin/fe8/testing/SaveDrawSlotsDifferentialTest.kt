@@ -148,7 +148,7 @@ class SaveDrawSlotsDifferentialTest {
             for (i in 0 until 3) menu.played[i] = smNext.u32(0x48 + 4 * i)
             menu.totalTime = smNext.u32(0x54)
             clock = GbaMem.u32(iwram, GbaMem.IWRAM, ADDR_GAME_CLOCK)
-            (sdProc.state as SaveDrawProc).unk29 = 1
+            (sdProc.state as SaveDrawProc).drawActive = 1
 
             layers.clear()
             slots.loopMain(sdProc, {}, {}, {})

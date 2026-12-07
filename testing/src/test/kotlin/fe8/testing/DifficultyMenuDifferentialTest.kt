@@ -186,7 +186,7 @@ class DifficultyMenuDifferentialTest {
                 ProcScript("ProcScr_savedraw", listOf(block())) { SaveDrawProc() },
                 parent,
             )
-            (savedraw.state as SaveDrawProc).unk29 =
+            (savedraw.state as SaveDrawProc).drawActive =
                 ew[0x24E68 + saveDrawProcSlot * 0x6c + 0x29].toInt()
             state.savedraw = savedraw
         }
@@ -346,10 +346,10 @@ class DifficultyMenuDifferentialTest {
         assertEquals(capFadeOut, portFadeOut, "fade-out proc per step")
 
         // OnEnd: savedraw.unk_29 is 1 again (step 1088), the parent is unblocked.
-        assertEquals(1, (saveMenu.savedraw!!.state as SaveDrawProc).unk29)
+        assertEquals(1, (saveMenu.savedraw!!.state as SaveDrawProc).drawActive)
         assertEquals(
             r.ewram(1088)[0x24E68 + 3 * 0x6c + 0x29].toInt(),
-            (saveMenu.savedraw!!.state as SaveDrawProc).unk29,
+            (saveMenu.savedraw!!.state as SaveDrawProc).drawActive,
             "unk_29 at step 1088",
         )
         assertEquals(0, r.parent.lockCnt, "parent unblocked")
@@ -361,7 +361,7 @@ class DifficultyMenuDifferentialTest {
         // unk_29 cleared by init (step 983 on).
         assertEquals(
             ew[0x24E68 + 3 * 0x6c + 0x29].toInt(),
-            ((r.parent.state as SaveMenuState).savedraw!!.state as SaveDrawProc).unk29,
+            ((r.parent.state as SaveMenuState).savedraw!!.state as SaveDrawProc).drawActive,
             "unk_29 after init",
         )
         // Proc fields: unk_2c, current_selection.
@@ -529,7 +529,7 @@ class DifficultyMenuDifferentialTest {
             portFadeOut,
             "fade-out proc per step 986..1283",
         )
-        assertEquals(1, (saveMenu.savedraw!!.state as SaveDrawProc).unk29, "unk_29 restored at f1283")
+        assertEquals(1, (saveMenu.savedraw!!.state as SaveDrawProc).drawActive, "unk_29 restored at f1283")
         assertEquals(0, r.parent.lockCnt, "parent unblocked at f1283")
         assertEquals(
             listOf(0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x6B),
@@ -583,7 +583,7 @@ class DifficultyMenuDifferentialTest {
             "re-entry fade-out 1342..1398",
         )
         assertEquals(listOf(0x6A), re.sounds, "re-entry Easy A confirm sound")
-        assertEquals(1, (reSaveMenu.savedraw!!.state as SaveDrawProc).unk29, "unk_29 at f1398")
+        assertEquals(1, (reSaveMenu.savedraw!!.state as SaveDrawProc).drawActive, "unk_29 at f1398")
     }
 
     @Test
@@ -641,7 +641,7 @@ class DifficultyMenuDifferentialTest {
             "fade-out per step 986..1053",
         )
         assertEquals(listOf(0x66, 0x6A), r.sounds, "UP + START confirm sounds")
-        assertEquals(1, (saveMenu.savedraw!!.state as SaveDrawProc).unk29, "unk_29 at f1053")
+        assertEquals(1, (saveMenu.savedraw!!.state as SaveDrawProc).drawActive, "unk_29 at f1053")
     }
 
     private fun assertFullVideoMatches(r: Rig, step: Int) {

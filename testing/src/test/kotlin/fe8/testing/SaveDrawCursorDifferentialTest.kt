@@ -93,7 +93,7 @@ class SaveDrawCursorDifferentialTest {
                 repeat(ProcFunc { proc ->
                     val pState = proc.state as TestSaveDrawParent
                     if (pState.cursorDrawActive != 0) {
-                        cursor.sub80AB4F4(1, 12, currentSusSlot * 32 + 32, proc)
+                        cursor.setTarget(1, 12, currentSusSlot * 32 + 32, proc)
                     }
                 }),
                 end(),
@@ -109,24 +109,25 @@ class SaveDrawCursorDifferentialTest {
         val cursorState = cursorProc.state as SaveDrawCursorProc
 
         // Seed the stale bytes of f9458 slot 16 (the slot the cursor proc reuses) so the f9459
-        // and f9460 comparisons observe saveDrawCursorInit clearing unk2a, susSlot, mainOptions,
-        // unk34 and unk38; cursorEn, unk2e, unk32 and unk3a are overwritten by sub_80AB4F4.
+        // and f9460 comparisons observe saveDrawCursorInit clearing bobFrame, settleFrames, prevX,
+        // prevY and staticCursorEnabled; cursorEnabled, targetX, targetY and cursorMode are
+        // overwritten by setTarget.
         val dirtySlotBytes = procsTrace.step(9458)
         val dirtyBase = 16 * ProcArrayDump.PROC_SIZE
-        cursorState.unk2a = u16(dirtySlotBytes, dirtyBase + SC_UNK2A)
-        cursorState.susSlot = u8(dirtySlotBytes, dirtyBase + SC_SUS_SLOT)
-        cursorState.unk2e = s16(dirtySlotBytes, dirtyBase + SC_UNK2E)
-        cursorState.mainOptions = s16(dirtySlotBytes, dirtyBase + SC_MAIN_OPTIONS)
-        cursorState.unk32 = s16(dirtySlotBytes, dirtyBase + SC_UNK32)
-        cursorState.unk34 = s16(dirtySlotBytes, dirtyBase + SC_UNK34)
-        cursorState.cursorEn = u8(dirtySlotBytes, dirtyBase + SC_CURSOR_EN)
-        cursorState.unk37 = u8(dirtySlotBytes, dirtyBase + SC_UNK37)
-        cursorState.unk38 = u8(dirtySlotBytes, dirtyBase + SC_UNK38)
-        cursorState.unk3a = u8(dirtySlotBytes, dirtyBase + SC_UNK3A)
+        cursorState.bobFrame = u16(dirtySlotBytes, dirtyBase + SC_UNK2A)
+        cursorState.settleFrames = u8(dirtySlotBytes, dirtyBase + SC_SUS_SLOT)
+        cursorState.targetX = s16(dirtySlotBytes, dirtyBase + SC_UNK2E)
+        cursorState.prevX = s16(dirtySlotBytes, dirtyBase + SC_MAIN_OPTIONS)
+        cursorState.targetY = s16(dirtySlotBytes, dirtyBase + SC_UNK32)
+        cursorState.prevY = s16(dirtySlotBytes, dirtyBase + SC_UNK34)
+        cursorState.cursorEnabled = u8(dirtySlotBytes, dirtyBase + SC_CURSOR_EN)
+        cursorState.staticCursorY = u8(dirtySlotBytes, dirtyBase + SC_UNK37)
+        cursorState.staticCursorEnabled = u8(dirtySlotBytes, dirtyBase + SC_UNK38)
+        cursorState.cursorMode = u8(dirtySlotBytes, dirtyBase + SC_UNK3A)
         cursor.saveDrawCursorInit(cursorState)
 
         currentSusSlot = dump(9459).find("gProcScr_SaveMenuPostChapter")!!.u8(SM_SUS_SLOT)
-        cursor.sub80AB4F4(1, 12, currentSusSlot * 32 + 32, parentProc)
+        cursor.setTarget(1, 12, currentSusSlot * 32 + 32, parentProc)
 
         val d9459 = dump(9459)
         val expected9459 = checkNotNull(d9459.find("gProcScr_SaveDrawCursor"))
@@ -156,7 +157,7 @@ class SaveDrawCursorDifferentialTest {
 
         val observedOverruns = mutableListOf<Int>()
         val observedBobOffsets = mutableSetOf<Int>()
-        var prevCapturedUnk2a = cursorState.unk2a
+        var prevCapturedUnk2a = cursorState.bobFrame
 
         for (step in 9461..9862) {
             val dStep = dump(step)
@@ -276,17 +277,17 @@ class SaveDrawCursorDifferentialTest {
             captured.u8(SC_UNK3A),
         )
         val actualFields = listOf(
-            state.unk2a,
-            state.susSlot,
-            state.unk2e,
-            state.mainOptions,
-            state.unk32,
-            state.unk34,
-            state.cursorEn,
-            state.unk37,
-            state.unk38,
-            state.unk39,
-            state.unk3a,
+            state.bobFrame,
+            state.settleFrames,
+            state.targetX,
+            state.prevX,
+            state.targetY,
+            state.prevY,
+            state.cursorEnabled,
+            state.staticCursorY,
+            state.staticCursorEnabled,
+            state.clearStaticCursor,
+            state.cursorMode,
         )
         assertEquals(expectedFields, actualFields, "SaveDrawCursorProc fields at f$step")
     }

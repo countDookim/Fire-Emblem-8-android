@@ -19,13 +19,13 @@ import gbafe.render.LcdControl
 import gbafe.render.OamBuffer
 
 /**
- * The drifting fog background of the save / main menu, ported from the
- * `SaveDraw_ScrollFogBG` part of `src/savedraw.c` (the rest of that file, the menu sprites, is
- * not ported here).
+ * Drifting fog background of the save / main menu (`SaveDraw_ScrollFogBG` in `src/savedraw.c`;
+ * lifecycle, slot/banner sprites, cursor, and effects live in [SaveDrawLifecycle],
+ * [SaveDrawSlots], [SaveDrawCursor], and [SaveDrawEffects]).
  *
- * The fog is background layer BG2 (tile graphics `BGCHR_SAVEMENU_BGFOG` in the decomp). Each
- * frame it drifts diagonally, and each scanline gets its own horizontal offset from `gSinLookup`
- * so the fog ripples.
+ * The fog is background layer BG2 (`BGCHR_SAVEMENU_BGFOG`, `BGPAL_SAVEMENU_BGFOG` in
+ * `include/savemenu.h`). Each frame it drifts diagonally, and each scanline gets its own
+ * horizontal offset from `gSinLookup` so the fog ripples.
  */
 public object SaveDraw {
     /**
@@ -142,85 +142,136 @@ public interface SaveMenuParent {
 }
 
 /**
- * Per-proc state of `ProcScr_savedraw` (`struct SaveDrawProc` past `PROC_HEADER`,
+ * Per-proc state of `ProcScr_savedraw` (`struct SaveDrawProc` past `PROC_HEADER` in
  * `include/savemenu.h`), implementing [SaveDrawParent] for [SaveDrawCursor].
  */
 public class SaveDrawProc : SaveDrawParent {
-    /** `unk_29` (+0x29, `bool`): non-zero while save drawing and cursor updates run. */
-    public var unk29: Int = 0
+    /**
+     * `unk_29` (+0x29, `bool` in the decomp): non-zero while save drawing and cursor updates run;
+     * cleared when the difficulty select screen opens and restored when it ends.
+     */
+    public var drawActive: Int = 0
 
-    /** `unk_2a` (+0x2A, `u16`): animation frame counter incremented in `SaveDraw_Loop_Main`. */
-    public var unk2a: Int = 0
+    /**
+     * `unk_2a` (+0x2A, `u16` in the decomp): animation frame counter incremented each active draw
+     * frame by [SaveDrawEffects.updatePalettesAndBookmark]; drives highlight palette cycling,
+     * difficult-slot pulsing, and fog particle acceleration cadence.
+     */
+    public var frameCounter: Int = 0
 
-    /** `unk_2c` (+0x2C, `u16`). */
+    /**
+     * `unk_2c` (+0x2C, `u16` in the decomp): initialized to `0` in [SaveDrawLifecycle.saveDrawInit]
+     * and never read elsewhere in the decomp; exact purpose unknown.
+     */
     public var unk2c: Int = 0
 
-    /** `unk_2e` (+0x2E, `u16`): initialized to `0x100` in `SaveDraw_Init`. */
+    /**
+     * `unk_2e` (+0x2E, `u16` in the decomp): initialized to `0x100` in
+     * [SaveDrawLifecycle.saveDrawInit] and never read elsewhere in the decomp; exact purpose
+     * unknown.
+     */
     public var unk2e: Int = 0
 
-    /** `unk_30` (+0x30, `u16`). */
+    /**
+     * `unk_30` (+0x30, `u16` in the decomp): initialized to `0` in [SaveDrawLifecycle.saveDrawInit]
+     * and never read elsewhere in the decomp; exact purpose unknown.
+     */
     public var unk30: Int = 0
 
-    /** `unk_32` (+0x32, `s8`). */
+    /**
+     * `unk_32` (+0x32, `s8` in the decomp): initialized to `0` in [SaveDrawLifecycle.saveDrawInit]
+     * and never read elsewhere in the decomp; exact purpose unknown.
+     */
     public var unk32: Int = 0
 
-    /** `unk_33` (+0x33, `u8`): option bitfile updated by `SaveDraw_Loop_Main` (`PC-4c1`). */
-    public var unk33: Int = 0
+    /**
+     * `unk_33` (+0x33, `u8` in the decomp): active option bitmask (`extra_sel_bitfile` when
+     * `MAIN_MENU_OPTION_EXTRAS` is active, otherwise `main_sel_bitfile` while `< 0x100`) recorded
+     * in `SaveDraw_Loop_Main`; not read elsewhere in the decomp.
+     */
+    public var selectedOptionBitfile: Int = 0
 
-    /** `unk_34` (+0x34, `ProcPtr`): child `gProcScr_SaveDrawCursor` proc. */
-    public var unk34: Proc? = null
+    /**
+     * `unk_34` (+0x34, `ProcPtr` in the decomp): child `gProcScr_SaveDrawCursor` proc started by
+     * [SaveDrawLifecycle.saveDrawInit].
+     */
+    public override var drawCursorProc: Proc? = null
 
-    /** `unk_38` (+0x38, `u8`): untouched by `SaveDraw_Init`. */
+    /**
+     * `unk_38` (+0x38, `u8` in the decomp): untouched by [SaveDrawLifecycle.saveDrawInit] and
+     * unused elsewhere in the decomp; exact purpose unknown.
+     */
     public var unk38: Int = 0
 
-    /** `unk_39` (+0x39, `u8`). */
+    /**
+     * `unk_39` (+0x39, `u8` in the decomp): initialized to `0` in [SaveDrawLifecycle.saveDrawInit]
+     * and never read elsewhere in the decomp; exact purpose unknown.
+     */
     public var unk39: Int = 0
 
-    /** `unk_3a` (+0x3A, `u8`). */
+    /**
+     * `unk_3a` (+0x3A, `u8` in the decomp): initialized to `0` in [SaveDrawLifecycle.saveDrawInit]
+     * and never read elsewhere in the decomp; exact purpose unknown.
+     */
     public var unk3a: Int = 0
 
-    /** `unk_3b` (+0x3B, `u8`): initialized to `40` in `SaveDraw_Init`. */
+    /**
+     * `unk_3b` (+0x3B, `u8` in the decomp): initialized to `40` in
+     * [SaveDrawLifecycle.saveDrawInit] and never read elsewhere in the decomp; exact purpose
+     * unknown.
+     */
     public var unk3b: Int = 0
 
-    /** `unk_3c` (+0x3C, `u8`): last `SaveMenuProc::sus_slot` seen by `sub_80AACBC`. */
-    public var unk3c: Int = 0
+    /**
+     * `unk_3c` (+0x3C, `u8` in the decomp): last `SaveMenuProc::sus_slot` index (`0..2`) seen by
+     * [SaveDrawEffects.updatePalettesAndBookmark]; triggers `SaveMenuInitSlotPalette` on change and
+     * selects which slot's highlight palette cycles.
+     */
+    public var lastSelectedSlot: Int = 0
 
-    /** `bg_x` / `bg_y` (+0x3E, +0x40, `u16` each): fog background drift state. */
+    /** `bg_x` / `bg_y` (+0x3E, +0x40, `u16` each in the decomp): fog background drift state. */
     public val fog: SaveDraw.Fog = SaveDraw.Fog()
 
     override val cursorDrawActive: Int
-        get() = unk29
-
-    override val drawCursorProc: Proc?
-        get() = unk34
+        get() = drawActive
 }
 
 /**
- * One particle entry of `gUnknown_020007E0[0x14]` (`struct Unknown020007E0`,
- * `include/savemenu.h`), reset by [SaveDrawLifecycle.sub80AB548] and stepped by `sub_80AB56C`
- * (`PC-4c2`).
+ * One particle entry of `gUnknown_020007E0[0x14]` (`struct Unknown020007E0` in
+ * `include/savemenu.h`), reset by [SaveDrawLifecycle.resetParticles] (`sub_80AB548`) and stepped
+ * by [SaveDrawEffects.updateParticles] (`sub_80AB56C`).
  */
 public class SaveDrawParticle {
-    /** `unk_00` (+0x00, `u32`): fixed-point horizontal position (`1/12` pixel). */
-    public var unk00: Int = 0
+    /** `unk_00` (+0x00, `u32` in the decomp): fixed-point horizontal position (`1/12` pixel). */
+    public var posX: Int = 0
 
-    /** `unk_04` (+0x04, `int`): fixed-point vertical position (`1/12` pixel). */
-    public var unk04: Int = 0
+    /** `unk_04` (+0x04, `int` in the decomp): fixed-point vertical position (`1/12` pixel). */
+    public var posY: Int = 0
 
-    /** `unk_08` (+0x08, `s16`): horizontal velocity. */
-    public var unk08: Int = 0
+    /**
+     * `unk_08` (+0x08, `s16` in the decomp): horizontal velocity (`1/12` pixels per frame).
+     */
+    public var velX: Int = 0
 
-    /** `unk_0a` (+0x0A, `s16`): vertical velocity. */
-    public var unk0a: Int = 0
+    /**
+     * `unk_0a` (+0x0A, `s16` in the decomp): vertical velocity (`1/12` pixels per frame).
+     */
+    public var velY: Int = 0
 
-    /** `unk_0c` (+0x0C, `s8`): horizontal acceleration (untouched by `sub_80AB548`). */
-    public var unk0c: Int = 0
+    /**
+     * `unk_0c` (+0x0C, `s8` in the decomp): horizontal acceleration applied every 4th frame
+     * (untouched by [SaveDrawLifecycle.resetParticles]).
+     */
+    public var accelX: Int = 0
 
-    /** `unk_0d` (+0x0D, `s8`): vertical acceleration (untouched by `sub_80AB548`). */
-    public var unk0d: Int = 0
+    /**
+     * `unk_0d` (+0x0D, `s8` in the decomp): vertical acceleration applied every 4th frame; cleared
+     * on spawn and untouched by [SaveDrawLifecycle.resetParticles].
+     */
+    public var accelY: Int = 0
 
-    /** `unk_0e` (+0x0E, `s8`): active flag (`0` = inactive, `1` = active). */
-    public var unk0e: Int = 0
+    /** `unk_0e` (+0x0E, `s8` in the decomp): active flag (`0` = inactive, `1` = active). */
+    public var active: Int = 0
 }
 
 /**
@@ -284,7 +335,7 @@ public class SaveDrawLifecycle(
     )
 
     /**
-     * `gUnknown_020007E0[0x14]`: the 20 save background fog particles reset by [sub80AB548].
+     * `gUnknown_020007E0[0x14]`: the 20 save background fog particles reset by [resetParticles].
      */
     public val particles: Array<SaveDrawParticle> = Array(PARTICLE_COUNT) { SaveDrawParticle() }
 
@@ -320,7 +371,7 @@ public class SaveDrawLifecycle(
      * Initializes [SaveDrawProc], sets OAM affine matrices `0..3` to identity, starts the child
      * cursor proc and (when `susSlotCur != 0xFF`) the suspend bookmark `ProcScr_ApProc` on tree 3,
      * configures [BgVerticalScroll] for `REG_BG2HOFS`, runs the first fog scroll step, enables
-     * HBlank scrolling, and clears [particles] via [sub80AB548].
+     * HBlank scrolling, and clears [particles] via [resetParticles].
      *
      * Transcribed from src/savedraw.c: SaveDraw_Init (not verified: the `susSlotCur == 0xFF`
      * branch is unexercised in PC-cap1 where `susSlotCur == 0`, `SetObjAffine(0..3)` writes
@@ -335,9 +386,9 @@ public class SaveDrawLifecycle(
             "SaveDrawProc requires a SaveMenuParent parent"
         }
 
-        state.unk29 = 1
+        state.drawActive = 1
         state.unk2c = 0
-        state.unk2e = 0x100
+        state.unk2e = INITIAL_UNK_2E
         state.unk3a = 0
         state.unk3b = INITIAL_UNK_3B
         state.unk30 = 0
@@ -347,8 +398,8 @@ public class SaveDrawLifecycle(
             oam.setObjAffine(i, AFFINE_IDENTITY, 0, 0, AFFINE_IDENTITY)
         }
 
-        state.unk2a = 0
-        state.unk34 = cursor.startSaveDrawCursor(proc)
+        state.frameCounter = 0
+        state.drawCursorProc = cursor.startSaveDrawCursor(proc)
         state.unk39 = 0
 
         if (menuParent.susSlotCur == NO_SUSPEND_SLOT) {
@@ -359,23 +410,24 @@ public class SaveDrawLifecycle(
                 SUSPEND_BOOKMARK_X,
                 menuParent.susSlotCur * SUSPEND_BOOKMARK_Y_STEP + SUSPEND_BOOKMARK_Y_BASE,
                 SUSPEND_BOOKMARK_TILE_BASE,
-                0,
+                SUSPEND_BOOKMARK_ROT_SCALE_INDEX,
                 SUSPEND_BOOKMARK_OBJ_LAYER,
             )
         }
 
-        state.unk3c = menuParent.susSlot and 0xFF
+        state.lastSelectedSlot = menuParent.susSlot and BYTE_MASK
         state.fog.bgY = 0
         state.fog.bgX = 0
 
         scroll.start(hardware.hblank)
         scroll.setPosition(SCROLL_REGISTER_0, REG_BG2HOFS)
+        // Ensure register 0 uses scanline table mode rather than additive/masked scroll mode.
         scroll.sub8014EF4(SCROLL_REGISTER_0)
 
         SaveDraw.scrollFogBg(state.fog, scroll, hardware.lcd, sin)
         scroll.scrollEnabled = true
 
-        sub80AB548()
+        resetParticles()
     }
 
     /**
@@ -388,19 +440,19 @@ public class SaveDrawLifecycle(
     }
 
     /**
-     * Resets all 20 entries of [particles] (`gUnknown_020007E0[0..19]`), leaving `unk_0c` and
-     * `unk_0d` untouched.
+     * Resets all 20 entries of [particles] (`gUnknown_020007E0[0..19]`), leaving
+     * [SaveDrawParticle.accelX] (`unk_0c`) and [SaveDrawParticle.accelY] (`unk_0d`) untouched.
      *
      * Ported from src/savedraw.c: sub_80AB548
      */
-    public fun sub80AB548() {
+    public fun resetParticles() {
         for (i in 0 until PARTICLE_COUNT) {
             val particle = particles[i]
-            particle.unk0e = 0
-            particle.unk04 = INITIAL_PARTICLE_POS
-            particle.unk00 = INITIAL_PARTICLE_POS
-            particle.unk0a = 0
-            particle.unk08 = 0
+            particle.active = 0
+            particle.posY = INITIAL_PARTICLE_POS
+            particle.posX = INITIAL_PARTICLE_POS
+            particle.velY = 0
+            particle.velX = 0
         }
     }
 
@@ -416,14 +468,18 @@ public class SaveDrawLifecycle(
      * [Hooks.loopMain] without per-frame allocations.
      */
     public fun wireLoopMain(slots: SaveDrawSlots, effects: SaveDrawEffects) {
-        val paletteCycle: (Proc) -> Unit = effects::sub80AACBC
+        val paletteCycle: (Proc) -> Unit = effects::updatePalettesAndBookmark
         val scrollFog: (Proc) -> Unit = ::scrollFogBg
-        val particles = IntConsumer { effects.sub80AB56C(it) }
+        val particles = IntConsumer { effects.updateParticles(it) }
         hooks.loopMain = ProcFunc { proc ->
             slots.loopMain(proc, paletteCycle, scrollFog, particles)
         }
     }
 
+    /**
+     * Dispatches the per-frame `SaveDraw_Loop_Main` body: runs [Hooks.loopMain] when wired, or
+     * falls back to scrolling the BG2 fog alone when only lifecycle is active.
+     */
     private fun saveDrawLoopMain(proc: Proc) {
         val custom = hooks.loopMain
         if (custom != null) {
@@ -447,7 +503,7 @@ public class SaveDrawLifecycle(
         /** ROM address of `gUnknown_08A280A8` (suspend bookmark AP definition). */
         public const val SUSPEND_BOOKMARK_AP_ADDR: Int = 0x08A280A8
 
-        /** Initial horizontal coordinate passed to `APProc_Create` in `SaveDraw_Init`. */
+        /** Initial X coordinate passed to `APProc_Create` in `SaveDraw_Init` (off-screen). */
         public const val SUSPEND_BOOKMARK_X: Int = 320
 
         /** Base vertical coordinate passed to `APProc_Create` in `SaveDraw_Init`. */
@@ -456,21 +512,46 @@ public class SaveDrawLifecycle(
         /** Vertical step per slot passed to `APProc_Create` in `SaveDraw_Init`. */
         public const val SUSPEND_BOOKMARK_Y_STEP: Int = 32
 
-        /** `tileBase` (`OAM2`) passed to `APProc_Create` in `SaveDraw_Init`. */
+        /**
+         * `tileBase` (`OAM2_PAL(3) | OAM2_CHR(0x140)`) passed to `APProc_Create` in
+         * `SaveDraw_Init`.
+         */
         public const val SUSPEND_BOOKMARK_TILE_BASE: Int = 0x3140
 
-        /** `objLayer` passed to `APProc_Create` in `SaveDraw_Init`. */
+        /** `objLayer` passed to `APProc_Create` in `SaveDraw_Init` (behind layer 4 slots). */
         public const val SUSPEND_BOOKMARK_OBJ_LAYER: Int = 4
 
         /** ROM address of `gSinLookup` (`data/trig_rodata.s`). */
         public const val SIN_LOOKUP_ADDRESS: Int = 0x080D751C
 
+        /** Number of entries needed from `gSinLookup` for `SIN(a)` (`0..255`). */
         private const val SIN_TABLE_SIZE = 256
+
+        /** Scroll buffer slot 0, bound to `REG_BG2HOFS`. */
         private const val SCROLL_REGISTER_0 = 0
+
+        /** Initial value of `SaveDrawProc.unk_2e` in `SaveDraw_Init`. */
+        private const val INITIAL_UNK_2E = 0x100
+
+        /** Initial value of `SaveDrawProc.unk_3b` in `SaveDraw_Init`. */
         private const val INITIAL_UNK_3B = 40
+
+        /** Number of OAM affine matrices (`0..3`) reset to identity in `SaveDraw_Init`. */
         private const val AFFINE_COUNT = 4
+
+        /** Fixed-point 1.0 (`0x100`, 8.8) diagonal entry for an identity OAM affine matrix. */
         private const val AFFINE_IDENTITY = 0x100
+
+        /** `sus_slot_cur` sentinel (`0xFF`) when no suspend save exists. */
         private const val NO_SUSPEND_SLOT = 0xFF
+
+        /** `rotScaleIndex` (`0`) passed to `APProc_Create` for the suspend bookmark. */
+        private const val SUSPEND_BOOKMARK_ROT_SCALE_INDEX = 0
+
+        /** Initial `posX` / `posY` (`0xA0`) written by `sub_80AB548` when clearing particles. */
         private const val INITIAL_PARTICLE_POS = 0xA0
+
+        /** Low-byte mask (`u8`) for `sus_slot` / byte-sized fields. */
+        private const val BYTE_MASK = 0xFF
     }
 }

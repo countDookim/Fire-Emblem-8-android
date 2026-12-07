@@ -104,18 +104,18 @@ class TitleMainListDrawDifferentialTest {
             val c = ProcArrayDump.ofEwram(run.region(dumpName(step)!!, "ewram"), names)
                 .find("gProcScr_SaveDrawCursor")!!
             val s = cursorProc.state as SaveDrawCursorProc
-            s.unk2a = ProcArrayDump.ofEwram(run.region(dumpName(counterStep)!!, "ewram"), names)
+            s.bobFrame = ProcArrayDump.ofEwram(run.region(dumpName(counterStep)!!, "ewram"), names)
                 .find("gProcScr_SaveDrawCursor")!!.u16(0x2A) - 1
-            s.susSlot = c.u8(0x2C)
-            s.unk2e = c.u16(0x2E).toShort().toInt()
-            s.mainOptions = c.u16(0x30).toShort().toInt()
-            s.unk32 = c.u16(0x32).toShort().toInt()
-            s.unk34 = c.u16(0x34).toShort().toInt()
-            s.cursorEn = c.u8(0x36)
-            s.unk37 = c.u8(0x37)
-            s.unk38 = c.u8(0x38)
-            s.unk39 = c.u8(0x39)
-            s.unk3a = c.u8(0x3A)
+            s.settleFrames = c.u8(0x2C)
+            s.targetX = c.u16(0x2E).toShort().toInt()
+            s.prevX = c.u16(0x30).toShort().toInt()
+            s.targetY = c.u16(0x32).toShort().toInt()
+            s.prevY = c.u16(0x34).toShort().toInt()
+            s.cursorEnabled = c.u8(0x36)
+            s.staticCursorY = c.u8(0x37)
+            s.staticCursorEnabled = c.u8(0x38)
+            s.clearStaticCursor = c.u8(0x39)
+            s.cursorMode = c.u8(0x3A)
         }
 
         var compared = 0
@@ -152,12 +152,12 @@ class TitleMainListDrawDifferentialTest {
             val sd = ProcArrayDump.ofEwram(ewram, names).find("ProcScr_savedraw")
             if (sd == null) continue
             val sdActive = sd.u8(0x29)
-            (sdProc.state as SaveDrawProc).unk29 = sdActive
+            (sdProc.state as SaveDrawProc).drawActive = sdActive
 
             layers.clear()
             // sub_80AACBC (not run here) increments unk_2a after the call, so the argument is the
             // captured counter minus one.
-            (sdProc.state as SaveDrawProc).unk2a = (sd.u16(0x2A) - 1) and 0xFFFF
+            (sdProc.state as SaveDrawProc).frameCounter = (sd.u16(0x2A) - 1) and 0xFFFF
             var particleArg = -1
             var effects = 0
             slots.loopMain(sdProc, { effects++ }, { effects += 10 }, { particleArg = it })
@@ -166,7 +166,11 @@ class TitleMainListDrawDifferentialTest {
                 (sd.u16(0x2A) - 1) and 0xFFFF, particleArg,
                 "$name f$step sub_80AB56C argument",
             )
-            assertEquals(sd.u8(0x33), (sdProc.state as SaveDrawProc).unk33, "$name f$step unk_33")
+            assertEquals(
+                sd.u8(0x33),
+                (sdProc.state as SaveDrawProc).selectedOptionBitfile,
+                "$name f$step unk_33",
+            )
             cursor.saveDrawCursorLoop(cursorProc)
             val own = (0 until layers.allocIt).map {
                 val e = layers.pool[it]
@@ -182,18 +186,19 @@ class TitleMainListDrawDifferentialTest {
                     next.u8(0x3A),
                 ),
                 listOf(
-                    cs.unk2a and 0xFFFF, cs.susSlot, cs.unk2e and 0xFFFF, cs.mainOptions and 0xFFFF,
-                    cs.unk32 and 0xFFFF, cs.unk34 and 0xFFFF, cs.cursorEn, cs.unk37, cs.unk38,
-                    cs.unk39, cs.unk3a,
+                    cs.bobFrame and 0xFFFF, cs.settleFrames, cs.targetX and 0xFFFF,
+                    cs.prevX and 0xFFFF, cs.targetY and 0xFFFF, cs.prevY and 0xFFFF,
+                    cs.cursorEnabled, cs.staticCursorY, cs.staticCursorEnabled,
+                    cs.clearStaticCursor, cs.cursorMode,
                 ),
                 "$name f$step cursor proc",
             )
             if (sdActive == 0) inactive++
-            if (cs.susSlot != 0) idle++
+            if (cs.settleFrames != 0) idle++
             if (menu.unk46 != 0) extras++
             if (menu.unk2f != 0) banner++
-            if (cs.unk3a == 0 && cs.susSlot == 0) halfStep++
-            if (cs.unk38 != 0) staticCopy++
+            if (cs.cursorMode == 0 && cs.settleFrames == 0) halfStep++
+            if (cs.staticCursorEnabled != 0) staticCopy++
             compared++
             if (menu.unk2f + menu.unk46 < 220 && menu.unk31 > 0) {
                 listFrames++

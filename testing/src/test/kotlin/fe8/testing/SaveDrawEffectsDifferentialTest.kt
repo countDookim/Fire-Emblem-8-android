@@ -158,7 +158,7 @@ class SaveDrawEffectsDifferentialTest {
             h.hardware.palette[SaveDrawEffects.PAL_SLOT_BASE_COLOR_OFFSET] = SENTINEL_COLOR
             h.hardware.modifiedPalette = false
 
-            h.effects.sub80AA7AC(argA, 0)
+            h.effects.cycleHighlightColor(argA, 0)
 
             assertTrue(h.hardware.modifiedPalette, "EnablePaletteSync at f$step")
             assertEquals(
@@ -227,8 +227,8 @@ class SaveDrawEffectsDifferentialTest {
         val sd9459 = h.procs(9459).find("ProcScr_savedraw")!!
         val ew9459 = h.region(9459, "ewram")
         val iw9459 = h.region(9459, "iwram")
-        assertEquals(sd9459.u16(SD_UNK2A), sdState.unk2a, "unk_2a at r09459")
-        assertEquals(sd9459.u8(SD_UNK3C), sdState.unk3c, "unk_3c at r09459")
+        assertEquals(sd9459.u16(SD_UNK2A), sdState.frameCounter, "unk_2a at r09459")
+        assertEquals(sd9459.u8(SD_UNK3C), sdState.lastSelectedSlot, "unk_3c at r09459")
         assertEquals(oamAffine(iw9459, 3), oamAffine(h.oam, 3), "OAM affine 3 at r09459")
         assertEquals(
             u16(ew9459, ADDR_PALETTE_BUFFER - EWRAM + 0x111 * 2),
@@ -270,7 +270,7 @@ class SaveDrawEffectsDifferentialTest {
             val iw = h.region(step, "iwram")
 
             if (step in OVERRUN_STEPS) {
-                assertEquals(sdDump.u16(SD_UNK2A), sdState.unk2a, "overrun unk_2a at f$step")
+                assertEquals(sdDump.u16(SD_UNK2A), sdState.frameCounter, "overrun unk_2a at f$step")
                 assertEquals(u32(rngTrace.step(step), 8), h.rng.lcg.value, "overrun lcg f$step")
                 continue
             }
@@ -288,25 +288,25 @@ class SaveDrawEffectsDifferentialTest {
             h.gameClock = u32(iw, ADDR_GAME_CLOCK - IWRAM)
 
             if (menuState.unk3cChanged(sdState)) sawSlotChange = true
-            val preActive = h.lifecycle.particles.count { it.unk0e != 0 }
+            val preActive = h.lifecycle.particles.count { it.active != 0 }
             val preWillDeactX = h.lifecycle.particles.any { p ->
-                p.unk0e != 0 && ((p.unk00 + p.unk08 + 0x5A0).toUInt() > 0x167Fu)
+                p.active != 0 && ((p.posX + p.velX + 0x5A0).toUInt() > 0x167Fu)
             }
             val preWillDeactYNeg = h.lifecycle.particles.any { p ->
-                p.unk0e != 0 && (p.unk04 + p.unk0a) < -0x3C0
+                p.active != 0 && (p.posY + p.velY) < -0x3C0
             }
             val preWillDeactYPos = h.lifecycle.particles.any { p ->
-                p.unk0e != 0 && (p.unk04 + p.unk0a) > 0xB3F
+                p.active != 0 && (p.posY + p.velY) > 0xB3F
             }
-            if (h.lifecycle.particles.any { it.unk0d != 0 }) sawNonZeroAy = true
+            if (h.lifecycle.particles.any { it.accelY != 0 }) sawNonZeroAy = true
 
             h.layers.clear()
             h.hardware.modifiedPalette = false
             h.engine.run(h.engine.root(3))
 
             // Verify SaveDrawProc fields & SaveMenuProc mutated fields (unk_44, sus_slot_cur).
-            assertEquals(sdDump.u16(SD_UNK2A), sdState.unk2a, "unk_2a at f$step")
-            assertEquals(sdDump.u8(SD_UNK3C), sdState.unk3c, "unk_3c at f$step")
+            assertEquals(sdDump.u16(SD_UNK2A), sdState.frameCounter, "unk_2a at f$step")
+            assertEquals(sdDump.u8(SD_UNK3C), sdState.lastSelectedSlot, "unk_3c at f$step")
             assertEquals(smDump.u8(SM_SUS_SLOT_CUR), menuState.susSlotCur, "susSlotCur at f$step")
             assertEquals(smDump.u16(SM_UNK_44), menuState.unk44, "unk_44 at f$step")
 
@@ -354,8 +354,8 @@ class SaveDrawEffectsDifferentialTest {
             if (preWillDeactX) sawDeactivateX = true
             if (preWillDeactYNeg) sawDeactivateYNeg = true
             if (preWillDeactYPos) sawDeactivateYPos = true
-            if (sdState.unk2a and 3 == 0) sawAccelStep = true else sawNonAccelStep = true
-            if (h.lifecycle.particles.count { it.unk0e != 0 } >= 19) sawSpawnCapHit = true
+            if (sdState.frameCounter and 3 == 0) sawAccelStep = true else sawNonAccelStep = true
+            if (h.lifecycle.particles.count { it.active != 0 } >= 19) sawSpawnCapHit = true
 
             compared++
         }
@@ -373,7 +373,8 @@ class SaveDrawEffectsDifferentialTest {
         assertFalse(sawNonZeroAy, "unk_0d is always 0 in PC-cap1")
     }
 
-    private fun SaveMenuState.unk3cChanged(sd: SaveDrawProc): Boolean = sd.unk3c != susSlot
+    private fun SaveMenuState.unk3cChanged(sd: SaveDrawProc): Boolean =
+        sd.lastSelectedSlot != susSlot
 
     private fun syncMenuView(
         menu: SaveMenuState,
@@ -465,13 +466,13 @@ class SaveDrawEffectsDifferentialTest {
         val base = ADDR_G_UNKNOWN_020007E0 - EWRAM
         for (i in dst.indices) {
             val o = base + i * PARTICLE_SIZE
-            dst[i].unk00 = u32(ewram, o + 0x00)
-            dst[i].unk04 = u32(ewram, o + 0x04)
-            dst[i].unk08 = s16(ewram, o + 0x08)
-            dst[i].unk0a = s16(ewram, o + 0x0A)
-            dst[i].unk0c = ewram[o + 0x0C].toInt()
-            dst[i].unk0d = ewram[o + 0x0D].toInt()
-            dst[i].unk0e = ewram[o + 0x0E].toInt()
+            dst[i].posX = u32(ewram, o + 0x00)
+            dst[i].posY = u32(ewram, o + 0x04)
+            dst[i].velX = s16(ewram, o + 0x08)
+            dst[i].velY = s16(ewram, o + 0x0A)
+            dst[i].accelX = ewram[o + 0x0C].toInt()
+            dst[i].accelY = ewram[o + 0x0D].toInt()
+            dst[i].active = ewram[o + 0x0E].toInt()
         }
     }
 
@@ -492,7 +493,7 @@ class SaveDrawEffectsDifferentialTest {
     }
 
     private fun particleFields(p: SaveDrawParticle): List<Int> =
-        listOf(p.unk00, p.unk04, p.unk08, p.unk0a, p.unk0c, p.unk0d, p.unk0e)
+        listOf(p.posX, p.posY, p.velX, p.velY, p.accelX, p.accelY, p.active)
 
     private companion object {
         const val RUN = "ram_trace_prologue_end"

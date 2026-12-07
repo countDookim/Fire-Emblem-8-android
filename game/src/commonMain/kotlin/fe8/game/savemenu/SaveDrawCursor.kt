@@ -13,17 +13,20 @@ import gbafe.render.SpriteLayers
 import gbafe.render.SpriteObject
 
 /**
- * Parent `SaveDrawProc` (`ProcScr_savedraw`, `src/savedraw.c`) view needed by [SaveDrawCursor].
+ * Parent `SaveDrawProc` (`ProcScr_savedraw` in `src/savedraw.c`) view needed by [SaveDrawCursor].
  *
  * `SaveDrawCursor_Loop` reads byte `+0x29` of its parent proc (written in the decomp via a cast
- * to `SaveMenuProc::scroll_cnt`, which aliases `SaveDrawProc.unk_29`), and `sub_80AB4F4` reads
- * the child cursor proc handle from `SaveDrawProc.unk_34` (`+0x34`).
+ * to `SaveMenuProc::scroll_cnt`, which aliases `SaveDrawProc.unk_29`), and `sub_80AB4F4` /
+ * `sub_80AB514` read the child cursor proc handle from `SaveDrawProc.unk_34` (`+0x34`).
  */
 public interface SaveDrawParent {
-    /** `SaveDrawProc.unk_29` (+0x29): non-zero while save drawing and cursor updates run. */
+    /**
+     * `SaveDrawProc.unk_29` (+0x29 in the decomp): non-zero while save drawing and cursor updates
+     * run.
+     */
     public val cursorDrawActive: Int
 
-    /** `SaveDrawProc.unk_34` (+0x34): the child `gProcScr_SaveDrawCursor` proc. */
+    /** `SaveDrawProc.unk_34` (+0x34 in the decomp): child `gProcScr_SaveDrawCursor` proc. */
     public val drawCursorProc: Proc?
 }
 
@@ -32,59 +35,80 @@ public interface SaveDrawParent {
  * `PROC_HEADER` (`include/savemenu.h`).
  */
 public class SaveDrawCursorProc {
-    /** `unk_2a` (+0x2A, `u16`): animation frame counter incremented each active loop step. */
-    public var unk2a: Int = 0
+    /**
+     * `unk_2a` (+0x2A, `u16` in the decomp): animation frame counter incremented each active loop
+     * step; `(bobFrame >> 3) & 7` indexes the vertical bobbing lookup table.
+     */
+    public var bobFrame: Int = 0
 
     /**
-     * `sus_slot` (+0x2C, `u8`): glide/settle frame counter (`0..4`; resets to `0` while
-     * [cursorEn] draws, and disables half-step smoothing once it reaches `4`).
+     * `sus_slot` (+0x2C, `u8` in the decomp — a decomp misnomer, not a save slot): frames elapsed
+     * since the cursor last drew (`0..4`); resets to `0` while [cursorEnabled] draws and disables
+     * half-step interpolation once it reaches `4`.
      */
-    public var susSlot: Int = 0
-
-    /** `unk_2e` (+0x2E, `s16`): target horizontal cursor coordinate (`b - 2` in `sub_80AB4F4`). */
-    public var unk2e: Int = 0
+    public var settleFrames: Int = 0
 
     /**
-     * `main_options` (+0x30, `s16`): previous horizontal cursor coordinate used for half-step
-     * interpolation (`unk_2e` from the prior drawn frame).
+     * `unk_2e` (+0x2E, `s16` in the decomp): target horizontal cursor coordinate (`x - 2` in
+     * [SaveDrawCursor.setTarget]).
      */
-    public var mainOptions: Int = 0
-
-    /** `unk_32` (+0x32, `s16`): target vertical cursor coordinate (`c - 12` in `sub_80AB4F4`). */
-    public var unk32: Int = 0
+    public var targetX: Int = 0
 
     /**
-     * `unk_34` (+0x34, `s16`): previous vertical cursor coordinate used for half-step
-     * interpolation (`unk_32` from the prior drawn frame).
+     * `main_options` (+0x30, `s16` in the decomp — a decomp misnomer): previous frame's target X
+     * coordinate used for half-step horizontal interpolation.
      */
-    public var unk34: Int = 0
-
-    /** `cursor_en` (+0x36, `u8`): non-zero when `sub_80AB4F4` enabled drawing this frame. */
-    public var cursorEn: Int = 0
-
-    /** `unk_37` (+0x37, `u8`): Y coordinate for the secondary static cursor (`sub_80AB514`). */
-    public var unk37: Int = 0
-
-    /** `unk_38` (+0x38, `u8`): non-zero while the secondary static cursor is enabled. */
-    public var unk38: Int = 0
-
-    /** `unk_39` (+0x39, `u8`): clears [unk38] on subsequent frames; untouched by init. */
-    public var unk39: Int = 0
+    public var prevX: Int = 0
 
     /**
-     * `unk_3a` (+0x3A, `u8`): cursor mode (`0` for dual horizontal bracket cursors on the main
-     * or extras lists; non-zero for the left-edge save-slot cursor at `x = 4`).
+     * `unk_32` (+0x32, `s16` in the decomp): target vertical cursor coordinate (`y - 12` in
+     * [SaveDrawCursor.setTarget]).
      */
-    public var unk3a: Int = 0
+    public var targetY: Int = 0
+
+    /**
+     * `unk_34` (+0x34, `s16` in the decomp): previous frame's target Y coordinate used for
+     * half-step vertical interpolation.
+     */
+    public var prevY: Int = 0
+
+    /**
+     * `cursor_en` (+0x36, `u8` in the decomp): non-zero when [SaveDrawCursor.setTarget] queued
+     * drawing this frame.
+     */
+    public var cursorEnabled: Int = 0
+
+    /**
+     * `unk_37` (+0x37, `u8` in the decomp): screen Y coordinate for the secondary static
+     * copy-source slot cursor set by [SaveDrawCursor.setStaticCursor].
+     */
+    public var staticCursorY: Int = 0
+
+    /**
+     * `unk_38` (+0x38, `u8` in the decomp): non-zero while the secondary static copy-source
+     * cursor is enabled.
+     */
+    public var staticCursorEnabled: Int = 0
+
+    /**
+     * `unk_39` (+0x39, `u8` in the decomp): one-frame hold flag cleared by
+     * [SaveDrawCursor.setStaticCursor] and set to `1` at the end of
+     * [SaveDrawCursor.saveDrawCursorLoop]; when non-zero, clears [staticCursorEnabled] after
+     * drawing. Untouched by [SaveDrawCursor.saveDrawCursorInit].
+     */
+    public var clearStaticCursor: Int = 0
+
+    /**
+     * `unk_3a` (+0x3A, `u8` in the decomp): cursor mode (`0` for dual horizontal bracket cursors
+     * on the main or extras lists; non-zero for the single left-edge save-slot cursor at `x = 4`).
+     */
+    public var cursorMode: Int = 0
 }
 
 /**
  * Save menu and save slot cursor drawing proc (`src/savedraw.c`, `gProcScr_SaveDrawCursor`),
  * started as a child of `ProcScr_savedraw` via [startSaveDrawCursor] and fed target coordinates
- * each frame by [sub80AB4F4].
- *
- * `SaveMenuTryMoveSaveSlotCursor`, `SaveMenuModifySaveSlot`, and `sub_80AB514` are not written
- * here because `PC-cap1` never moves away from slot 0.
+ * each frame by [setTarget] (`sub_80AB4F4`) and [setStaticCursor] (`sub_80AB514`).
  *
  * @param engine proc scheduler running `gProcScr_SaveDrawCursor`
  * @param layers sprite layer lists receiving the cursor sprite on layer 4
@@ -134,32 +158,34 @@ public class SaveDrawCursor(
     public fun startSaveDrawCursor(parent: Proc): Proc = engine.start(script, parent)
 
     /**
-     * Resets the cursor proc fields except `unk_39` (`SaveDrawCursor_Init`).
+     * Resets the cursor proc fields except [SaveDrawCursorProc.clearStaticCursor] (`unk_39`),
+     * matching `SaveDrawCursor_Init`.
      *
      * Transcribed from src/savedraw.c: SaveDrawCursor_Init (not verified: PC-cap1 observes only
-     * the clearing of unk2a, susSlot, mainOptions, unk34 and unk38; cursorEn, unk2e, unk32 and
-     * unk3a are overwritten by sub_80AB4F4 before the first dump, and unk37 is already zero)
+     * the clearing of bobFrame, settleFrames, prevX, prevY and staticCursorEnabled;
+     * cursorEnabled, targetX, targetY and cursorMode are overwritten by sub_80AB4F4 before the
+     * first dump, and staticCursorY is already zero)
      */
     public fun saveDrawCursorInit(proc: SaveDrawCursorProc) {
-        proc.cursorEn = 0
-        proc.unk2a = 0
-        proc.unk2e = 0
-        proc.mainOptions = 0
-        proc.unk32 = 0
-        proc.unk34 = 0
-        proc.unk37 = 0
-        proc.unk38 = 0
-        proc.unk3a = 0
-        proc.susSlot = 0
+        proc.cursorEnabled = 0
+        proc.bobFrame = 0
+        proc.targetX = 0
+        proc.prevX = 0
+        proc.targetY = 0
+        proc.prevY = 0
+        proc.staticCursorY = 0
+        proc.staticCursorEnabled = 0
+        proc.cursorMode = 0
+        proc.settleFrames = 0
     }
 
     /**
      * Per-frame cursor animation and sprite submission on sprite layer 4.
      *
      * Checks byte `+0x29` of the parent `SaveDrawProc` ([SaveDrawParent.cursorDrawActive]),
-     * advances the bobbing counter [SaveDrawCursorProc.unk2a], interpolates halfway from the
-     * previous position while [SaveDrawCursorProc.susSlot] is below `4`, and puts [cursorSprite]
-     * on sprite layer 4 with `oam2 = 0x3000`.
+     * advances the bobbing counter [SaveDrawCursorProc.bobFrame], interpolates halfway from the
+     * previous position while [SaveDrawCursorProc.settleFrames] is below `4`, and puts
+     * [cursorSprite] on sprite layer 4 with `oam2 = 0x3000` (`OAM2_PAL(3)`).
      *
      * Partially ported from src/savedraw.c: SaveDrawCursor_Loop. Verified (`PC-11g`, title
      * menu_items, continue and resume runs, sprites and the cursor proc fields per frame): the
@@ -175,46 +201,45 @@ public class SaveDrawCursor(
         if (parentState.cursorDrawActive.toByte().toInt() == 0) return
 
         val state = proc.state as SaveDrawCursorProc
-        state.unk2a = (state.unk2a + 1) and 0xFFFF
+        state.bobFrame = (state.bobFrame + 1) and UINT16_MASK
 
-        if (state.susSlot < SETTLE_FRAMES) {
-            state.susSlot = (state.susSlot + 1) and 0xFF
+        if (state.settleFrames < SETTLE_FRAMES) {
+            state.settleFrames = (state.settleFrames + 1) and BYTE_MASK
         }
 
-        if (state.cursorEn != 0) {
-            var yOam0 = state.unk32.toShort().toInt()
-            var xOam1 = state.unk2e.toShort().toInt()
+        if (state.cursorEnabled != 0) {
+            var cursorY = state.targetY.toShort().toInt()
+            var cursorX = state.targetX.toShort().toInt()
 
-            if (state.susSlot < SETTLE_FRAMES) {
-                yOam0 = ((state.unk32 - state.unk34) / 2 + state.unk34).toShort().toInt()
-                xOam1 = ((state.unk2e - state.mainOptions) / 2 + state.mainOptions)
-                    .toShort()
-                    .toInt()
+            // Smooth half the remaining distance each frame during the first 4 settle frames.
+            if (state.settleFrames < SETTLE_FRAMES) {
+                cursorY = ((state.targetY - state.prevY) / 2 + state.prevY).toShort().toInt()
+                cursorX = ((state.targetX - state.prevX) / 2 + state.prevX).toShort().toInt()
             }
 
-            val xOam1Alt = if (state.unk3a == 0) {
-                (xOam1 + MAIN_CURSOR_RIGHT_OFFSET) and 0xFFFF
+            val rightBracketX = if (state.cursorMode == 0) {
+                (cursorX + MAIN_CURSOR_RIGHT_OFFSET) and UINT16_MASK
             } else {
-                (xOam1 + ALT_CURSOR_RIGHT_OFFSET) and 0xFFFF
+                (cursorX + ALT_CURSOR_RIGHT_OFFSET) and UINT16_MASK
             }
 
-            state.unk34 = state.unk32.toShort().toInt()
-            state.mainOptions = state.unk2e.toShort().toInt()
+            state.prevY = state.targetY.toShort().toInt()
+            state.prevX = state.targetX.toShort().toInt()
 
-            val bobY = Y_OFFSET_LUT[(state.unk2a shr 3) and 7]
-            if (state.unk3a == 0) {
+            val bobY = Y_OFFSET_LUT[(state.bobFrame shr BOB_FRAME_SHIFT) and BOB_LUT_MASK]
+            if (state.cursorMode == 0) {
                 layers.putExt(
                     CURSOR_SPRITE_LAYER,
-                    xOam1 and OAM1_X_MASK,
-                    (yOam0 + bobY) and OAM0_Y_MASK,
+                    cursorX and OAM1_X_MASK,
+                    (cursorY + bobY) and OAM0_Y_MASK,
                     cursorSprite,
                     CURSOR_OAM2,
                 )
-                xOam1 = xOam1Alt.toShort().toInt()
+                cursorX = rightBracketX.toShort().toInt()
                 layers.putExt(
                     CURSOR_SPRITE_LAYER,
-                    (xOam1 and OAM1_X_MASK) or OAM1_HFLIP,
-                    (yOam0 + bobY) and OAM0_Y_MASK,
+                    (cursorX and OAM1_X_MASK) or OAM1_HFLIP,
+                    (cursorY + bobY) and OAM0_Y_MASK,
                     cursorSprite,
                     CURSOR_OAM2,
                 )
@@ -222,71 +247,74 @@ public class SaveDrawCursor(
                 layers.putExt(
                     CURSOR_SPRITE_LAYER,
                     SLOT_CURSOR_X,
-                    (yOam0 + bobY) and OAM0_Y_MASK,
+                    (cursorY + bobY) and OAM0_Y_MASK,
                     cursorSprite,
                     CURSOR_OAM2,
                 )
             }
 
-            state.susSlot = 0
-        } else if (state.susSlot == SETTLE_FRAMES) {
-            state.cursorEn = 0
+            state.settleFrames = 0
+        } else if (state.settleFrames == SETTLE_FRAMES) {
+            state.cursorEnabled = 0
         }
 
-        if (state.unk38 != 0) {
+        if (state.staticCursorEnabled != 0) {
             layers.putExt(
                 CURSOR_SPRITE_LAYER,
                 STATIC_COPY_CURSOR_X,
-                state.unk37 and OAM0_Y_MASK,
+                state.staticCursorY and OAM0_Y_MASK,
                 cursorSprite,
                 CURSOR_OAM2,
             )
         }
 
-        if (state.unk39 != 0) {
-            state.unk38 = 0
+        if (state.clearStaticCursor != 0) {
+            state.staticCursorEnabled = 0
         }
 
-        state.cursorEn = 0
-        state.unk39 = 1
+        state.cursorEnabled = 0
+        state.clearStaticCursor = 1
     }
 
     /**
-     * Updates the cursor target coordinates and enables drawing for the current frame.
+     * Updates the cursor target coordinates and enables drawing for the current frame
+     * (`sub_80AB4F4` in the decomp).
      *
-     * Writes `unk_32 = c - 12`, `unk_2e = b - 2`, `cursor_en = 1`, and `unk_3a = a` on the child
-     * cursor proc referenced by [saveDrawProc]. In `PC-cap1` only the slot-0 call `(1, 12, 32)`
-     * is exercised.
+     * Writes `targetY = y - 12` (`unk_32`), `targetX = x - 2` (`unk_2e`), `cursorEnabled = 1`
+     * (`cursor_en`), and `cursorMode = mode` (`unk_3a`) on the child cursor proc referenced by
+     * [saveDrawProc]. In `PC-cap1` only the slot-0 call `(1, 12, 32)` is exercised.
      *
      * Ported from src/savedraw.c: sub_80AB4F4
      */
-    public fun sub80AB4F4(a: Int, b: Int, c: Int, saveDrawProc: Proc) {
+    public fun setTarget(mode: Int, x: Int, y: Int, saveDrawProc: Proc) {
         val cursorProc = checkNotNull((saveDrawProc.state as SaveDrawParent).drawCursorProc) {
             "SaveDrawProc has no drawCursorProc"
         }
         val state = cursorProc.state as SaveDrawCursorProc
-        state.unk32 = (c.toShort().toInt() - CURSOR_Y_OFFSET).toShort().toInt()
-        state.unk2e = (b.toShort().toInt() - CURSOR_X_OFFSET).toShort().toInt()
-        state.cursorEn = 1
-        state.unk3a = a and 0xFF
+        state.targetY = (y.toShort().toInt() - CURSOR_Y_OFFSET).toShort().toInt()
+        state.targetX = (x.toShort().toInt() - CURSOR_X_OFFSET).toShort().toInt()
+        state.cursorEnabled = 1
+        state.cursorMode = mode and BYTE_MASK
     }
 
     /**
-     * Queues the static second cursor: sets `unk_37 = b`, `unk_38 = 1`, `unk_3a = a` and clears
-     * `unk_39` on the child cursor proc of [saveDrawProc].
+     * Queues the secondary static copy-source slot cursor (`sub_80AB514` in the decomp): sets
+     * `staticCursorY = y` (`unk_37`), `staticCursorEnabled = 1` (`unk_38`), `cursorMode = mode`
+     * (`unk_3a`), and clears `clearStaticCursor` (`unk_39`) on the child cursor proc of
+     * [saveDrawProc].
      *
      * Transcribed from src/savedraw.c: sub_80AB514 (not verified: no capture runs it; the
      * title menu calls it for the Copy / Erase slot select)
      */
-    public fun sub80AB514(a: Int, b: Int, saveDrawProc: Proc) {
+    public fun setStaticCursor(mode: Int, y: Int, saveDrawProc: Proc) {
         val cursorProc = checkNotNull((saveDrawProc.state as SaveDrawParent).drawCursorProc) {
             "SaveDrawProc has no drawCursorProc"
         }
         val state = cursorProc.state as SaveDrawCursorProc
-        state.unk37 = b and 0xFF
-        state.unk38 = 1
-        state.unk3a = a and 0xFF
-        state.unk39 = 0
+        state.staticCursorY = y and BYTE_MASK
+        state.staticCursorEnabled = 1
+        state.cursorMode = mode and BYTE_MASK
+        state.clearStaticCursor = 0
     }
 
     /** ROM addresses and OAM/animation constants for [SaveDrawCursor]. */
@@ -297,7 +325,7 @@ public class SaveDrawCursor(
         /** Sprite layer used by `PutSpriteExt(4, ...)` in `SaveDrawCursor_Loop`. */
         public const val CURSOR_SPRITE_LAYER: Int = 4
 
-        /** `OAM2_PAL(3)` passed as `oam2` in `SaveDrawCursor_Loop`. */
+        /** `OAM2_PAL(3)` passed as `oam2` in `SaveDrawCursor_Loop` (OBJ palette bank 3). */
         public const val CURSOR_OAM2: Int = 0x3000
 
         /** Fixed screen X for the left-edge save-slot cursor (`unk_3a != 0`). */
@@ -309,17 +337,29 @@ public class SaveDrawCursor(
         /** Glide interpolation limit (`sus_slot < 4`). */
         private const val SETTLE_FRAMES = 4
 
-        /** Horizontal offset from target `b` to `unk_2e` in `sub_80AB4F4`. */
+        /** Horizontal offset subtracted from target `x` when setting `unk_2e` in `sub_80AB4F4`. */
         private const val CURSOR_X_OFFSET = 2
 
-        /** Vertical offset from target `c` to `unk_32` in `sub_80AB4F4`. */
+        /** Vertical offset subtracted from target `y` when setting `unk_32` in `sub_80AB4F4`. */
         private const val CURSOR_Y_OFFSET = 12
 
-        /** Right-hand bracket X delta when `unk_3a == 0`. */
+        /** Right-hand bracket X delta when `unk_3a == 0` (main/extras list). */
         private const val MAIN_CURSOR_RIGHT_OFFSET = 0x9C
 
         /** Right-hand bracket X delta when `unk_3a != 0`. */
         private const val ALT_CURSOR_RIGHT_OFFSET = 0xB0
+
+        /** Frame-counter right shift (`>> 3`): each bobbing step lasts 8 frames. */
+        private const val BOB_FRAME_SHIFT = 3
+
+        /** Index mask (`& 7`) wrapping into the 8-entry [Y_OFFSET_LUT]. */
+        private const val BOB_LUT_MASK = 7
+
+        /** Low-byte mask (`u8`) for byte fields (`sus_slot`, `unk_37`, `unk_3a`). */
+        private const val BYTE_MASK = 0xFF
+
+        /** 16-bit wrap mask (`u16`) for `unk_2a` and OAM X arithmetic. */
+        private const val UINT16_MASK = 0xFFFF
 
         /** `OAM0_SHAPE_32x32` (`include/ctc.h`). */
         private const val OAM0_SHAPE_32X32 = 0x0000
@@ -327,17 +367,23 @@ public class SaveDrawCursor(
         /** `OAM1_SIZE_32x32` (`include/ctc.h`). */
         private const val OAM1_SIZE_32X32 = 0x8000
 
-        /** `OAM1_X` 9-bit mask. */
+        /** `OAM1_X` 9-bit mask (`include/ctc.h`). */
         private const val OAM1_X_MASK = 0x01FF
 
         /** `OAM1_HFLIP` horizontal flip bit (`include/ctc.h`). */
         private const val OAM1_HFLIP = 0x1000
 
-        /** `OAM0_Y` 8-bit mask. */
+        /** `OAM0_Y` 8-bit mask (`include/ctc.h`). */
         private const val OAM0_Y_MASK = 0x00FF
 
+        /** Base OBJ tile index `0x5C` for `Sprite_08A20570` (`OAM2_CHR(0x5C)`). */
+        private const val SPRITE_CURSOR_CHR = 0x005C
+
+        /** BG priority 1 attribute (`OAM2_LAYER(1)`, bit 10 of OAM2). */
+        private const val OAM2_LAYER_1 = 1 shl 10
+
         /** `OAM2_CHR(0x5C) + OAM2_LAYER(1)` (`src/savedraw.c: Sprite_08A20570`). */
-        private const val SPRITE_CURSOR_OAM2 = 0x005C or (1 shl 10)
+        private const val SPRITE_CURSOR_OAM2 = SPRITE_CURSOR_CHR or OAM2_LAYER_1
 
         /** Vertical bobbing offsets (`yOffsetLut` in `SaveDrawCursor_Loop`, 8 frames each). */
         private val Y_OFFSET_LUT = intArrayOf(0, 1, 2, 3, 3, 2, 1, 0)

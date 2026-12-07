@@ -209,7 +209,7 @@ public class SaveDrawSlots(
             sub80AABC4(48 - xOffset, y + i * 25, spriteIdx, palA, 4)
         }
         if (menu.jumpLabel == PL_SAVEMENU_MAIN_LOOP) {
-            cursor.sub80AB4F4(0, 28, y + menu.mainSelect * 25, proc)
+            cursor.setTarget(0, 28, y + menu.mainSelect * 25, proc)
         }
     }
 
@@ -281,9 +281,9 @@ public class SaveDrawSlots(
             if (menu.cursorConfig != 0) {
                 layers.putExt(4, 44, 128, sprite(SPRITE_CONFIRM_BOX), pal(2))
                 uiHand.displayUiHand(((menu.cursorConfig - 1) % 2) * 44 + 52, 136, clock())
-                cursor.sub80AB4F4(1, 12, menu.susSlot * 32 + 32, proc)
+                cursor.setTarget(1, 12, menu.susSlot * 32 + 32, proc)
             } else if (menu.susSlot != NO_SLOT) {
-                cursor.sub80AB4F4(1, 12, menu.susSlot * 32 + 32, proc)
+                cursor.setTarget(1, 12, menu.susSlot * 32 + 32, proc)
             }
 
             if (menu.cursorSlot != NO_SLOT) {
@@ -293,13 +293,13 @@ public class SaveDrawSlots(
     }
 
     /**
-     * One frame of `ProcScr_savedraw`: while [SaveDrawProc.unk29] is set, remembers the chosen
+     * One frame of `ProcScr_savedraw`: while [SaveDrawProc.drawActive] is set, remembers the chosen
      * option bitfile and draws the menu, then scrolls the fog.
      *
      * @param proc the `ProcScr_savedraw` proc
      * @param paletteCycle `sub_80AACBC` (`PC-4c2`)
      * @param scrollFog `SaveDraw_ScrollFogBG`
-     * @param particles `sub_80AB56C` (`PC-4c2`), given [SaveDrawProc.unk2a]
+     * @param particles `sub_80AB56C` (`PC-4c2`), given [SaveDrawProc.frameCounter]
      *
      * Partially ported from src/savedraw.c: SaveDraw_Loop_Main. Verified (`PC-11g`, title
      * menu_items, continue and resume runs): the `unk_29 != 0` path with
@@ -316,7 +316,7 @@ public class SaveDrawSlots(
         particles: IntConsumer,
     ) {
         val state = proc.state as SaveDrawProc
-        if (state.unk29 != 0) {
+        if (state.drawActive != 0) {
             val menu = parent(proc)
             if (menu.mainSelBitfile < 0x100) {
                 val chosen = if (menu.mainSelBitfile == 0x20) {
@@ -324,7 +324,7 @@ public class SaveDrawSlots(
                 } else {
                     menu.mainSelBitfile
                 }
-                state.unk33 = chosen and 0xFF
+                state.selectedOptionBitfile = chosen and 0xFF
             }
             sub80AAE90(proc)
             sub80AAF6C(proc)
@@ -332,7 +332,7 @@ public class SaveDrawSlots(
             paletteCycle(proc)
         }
         scrollFog(proc)
-        particles(state.unk2a)
+        particles(state.frameCounter)
     }
 
     private fun pal(index: Int): Int = (index and 0xF) shl 12

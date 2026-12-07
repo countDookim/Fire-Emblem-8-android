@@ -11,6 +11,7 @@ import fe8.game.save.SaveExtras
 import fe8.game.scene.IntSupplier
 import fe8.game.ui.HelpBox
 import fe8.game.ui.HelpPromptSprite
+import fe8.game.ui.MsgSpecialPrefix
 import fe8.game.ui.UiHand
 import fe8.game.worldmap.GmData
 import fe8.game.worldmap.WmNodeData
@@ -81,6 +82,8 @@ public object SaveMenuAssembly {
         public val newKeys: IntSupplier,
         /** `PlaySoundEffect`. */
         public val playSoundEffect: (Int) -> Unit,
+        /** `gActionData.item` (`u16` packed item ID), read by `StringInsertSpecialPrefixByCtrl`. */
+        public val actionItem: IntSupplier = IntSupplier { 0 },
     )
 
     /** What [assemble] built, so callers (and tests) can reach the wired parts. */
@@ -228,8 +231,10 @@ public object SaveMenuAssembly {
             d.engine, d.layers, d.hardware, d.rom, d.text, helpPrompt, d.messages,
             textSpeed = { d.playSt.textSpeed },
         )
+        val specialPrefix = MsgSpecialPrefix(d.rom, d.messages, d.playSt, d.actionItem::invoke)
         val nodeData = WmNodeData(d.rom)
         helpBox.hooks.playSoundEffect = d.playSoundEffect
+        helpBox.hooks.stringInsertSpecialPrefix = specialPrefix::stringInsertSpecialPrefixByCtrl
         helpBox.hooks.drawExtInfoLabels = { kind, _ ->
             if (kind == HelpBox.HB_EXTINFO_SAVEINFO) helpBox.drawHelpBoxSaveMenuLabels()
         }

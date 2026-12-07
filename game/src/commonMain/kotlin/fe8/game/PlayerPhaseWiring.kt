@@ -34,6 +34,7 @@ import fe8.game.bm.MuProc
 import fe8.game.bm.PlaySt
 import fe8.game.bm.PlayerInterface
 import fe8.game.bm.PlayerPhase
+import fe8.game.bm.ResetCursorPosition
 import fe8.game.bm.SelectTargets
 import fe8.game.bm.SupportReliance
 import fe8.game.bm.TargetSelection
@@ -194,6 +195,7 @@ internal class PlayerPhaseWiring(
     private val mapMenu = MapMenu(
         engine, rom, playSt, flags, hw, talk.text, talk.messages,
     ) { fe8PlayerPhaseScript() }
+    private val adjustFromXi = ResetCursorPosition(engine, bm, playSt, units, camMove)
     private lateinit var playerPhaseScript: () -> gbafe.proc.ProcScript
 
     private fun fe8PlayerPhaseScript() = playerPhaseScript()
@@ -210,7 +212,29 @@ internal class PlayerPhaseWiring(
         wireRange(phase)
         wireMovement(phase)
         wireAction(phase, main, infos)
+        wireStatScreenReturn(phase)
         wireStandIns(phase)
+    }
+
+    private fun wireStatScreenReturn(phase: PlayerPhase) {
+        val h = phase.hooks
+        mapGfx.resetText = { talk.text.resetText() }
+        mapGfx.loadUiFrameGraphics = { UiFrame.loadUiFrameGraphics(hw, rom, playSt.windowColor) }
+        mapGfx.resetIconGraphics = resetIcons
+        mapGfx.loadIconPalettes = { palId -> loadIconPalettes(palId) }
+        h.refreshBMapGraphics = ProcFunc { proc ->
+            hw.setupBackgrounds(
+                cloudsWeather = playSt.chapterWeatherId == ChapterMapGfx.WEATHER_CLOUDS,
+            )
+            mapGfx.readGameSaveCoreGfx()
+            mapGfx.unpackChapterMapGraphics(playSt.chapterIndex)
+            render.renderBmMap()
+            h.refreshUnitSprites.invoke(proc)
+            talk.text.initSystemTextFont()
+        }
+        h.setDefaultColorEffects = { hw.lcd.setBlendConfig(0, 0x10, 0, 0) }
+        adjustFromXi.getLastStatScreenUid = { h.getLastStatScreenUid() }
+        h.adjustsFromXiScript = adjustFromXi.adjustsFromXiScript
     }
 
     private fun wireInterface(phase: PlayerPhase) {

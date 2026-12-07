@@ -5,6 +5,8 @@ import gbafe.proc.ProcEngine
 import gbafe.proc.ProcScript
 import gbafe.proc.ProcScripts.call
 import gbafe.proc.ProcScripts.end
+import gbafe.proc.ProcScripts.name
+import gbafe.proc.ProcScripts.sleep
 import gbafe.proc.ProcScripts.yield
 
 /**
@@ -24,8 +26,14 @@ public class ResetCursorPosition(
     private val playSt: PlaySt,
     private val units: UnitTable,
     private val camMove: CamMove,
-    private val nodes: BattleMapNodes,
+    private val nodes: BattleMapNodes = NO_NODES,
 ) {
+    /**
+     * `GetLastStatScreenUid` (src/statscreen.c): returns the last stat screen unit id, or 0
+     * when none. Default 0 until `IS-1` integrates `StatScreen`.
+     */
+    public var getLastStatScreenUid: () -> Int = { 0 }
+
     /**
      * Output x (map tile column) of the last `Get*StartCursorPosition` call (C `*px`, a local of
      * `ProcFun_ResetCursorPosition` there; -1 if it was not set).
@@ -48,6 +56,37 @@ public class ResetCursorPosition(
 
     /** Starts [script] as a child of [parent] (the way `gProcScr_BMapMain` does). */
     public fun start(parent: Proc): Proc = engine.start(script, parent)
+
+    /**
+     * `gProcScr_ADJUSTSFROMXI` (0x0859AE18): NAME `"ADJUSTSFROMXI"`,
+     * CALL [adjustFromXiMoveCameraOnSomeUnit], SLEEP 1, END.
+     */
+    public val adjustsFromXiScript: ProcScript = ProcScript(
+        "gProcScr_ADJUSTSFROMXI",
+        listOf(
+            name("ADJUSTSFROMXI"),
+            call { adjustFromXiMoveCameraOnSomeUnit(it) },
+            sleep(1),
+            end(),
+        ),
+    )
+
+    /**
+     * Partially ported from src/bmcamadjust.c: ADJUSTFROMXI_MoveCameraOnSomeUnit (verified: Seth
+     * uid 1 at f2004 and Soldier 1 uid 0x82 at f2154 in `ram_trace_prologue_statscreen`;
+     * unverified: `unit == NULL` early return)
+     *
+     * Restores the camera and cursor onto the unit last viewed in the stat screen
+     * ([getLastStatScreenUid]) when returning to the map.
+     */
+    public fun adjustFromXiMoveCameraOnSomeUnit(proc: Proc) {
+        val unit = getLastStatScreenUid()
+        if (units.unitOffset(unit) < 0) return
+        val ux = units.xPos(unit)
+        val uy = units.yPos(unit)
+        camMove.ensureCameraOntoPosition(proc, ux, uy)
+        Camera.setCursorMapPosition(bm, ux, uy)
+    }
 
     /**
      * Ported from src/bmcamadjust.c: GetPlayerStartCursorPosition
@@ -146,5 +185,12 @@ public class ResetCursorPosition(
 
         /** `CA_BOSS` (bmunit.h, `1 << 15`): the character/class attribute that marks a boss. */
         const val CA_BOSS = 1 shl 15
+
+        private val NO_NODES = object : BattleMapNodes {
+            override fun chapterId(node: Int): Int = -1
+            override fun isCleared(node: Int): Boolean = false
+            override fun encounters(node: Int): Int = 0
+            override fun placementFlag(node: Int): Int = 0
+        }
     }
 }

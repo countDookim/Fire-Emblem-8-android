@@ -211,14 +211,14 @@ public class HelpBox(
         public var stringTextLen: (msgId: Int) -> Int = { 0 },
         /**
          * `DrawHelpBoxWeaponLabels` / `DrawHelpBoxStaffLabels` / `DrawHelpBoxSaveMenuLabels` for
-         * [kind] 1, 2, 3 (`HB_EXTINFO_*`). Stand-in (PC-11cap2): weapon/staff arms are no-ops
-         * until captured; save-slot info is wired to [drawHelpBoxSaveMenuLabels].
+         * [kind] 1, 2, 3 (`HB_EXTINFO_*`). By default all arms are no-ops; save-slot info is wired
+         * in `SaveMenuAssembly` and weapon/staff info in [HelpBoxExtInfo.wireExtInfo].
          */
         public var drawExtInfoLabels: (kind: Int, item: Int) -> Unit = { _, _ -> },
         /**
          * `DrawHelpBoxWeaponStats` / `DrawHelpBoxSaveMenuStats` for [kind] 1 (`HB_EXTINFO_WEAPON`)
-         * and 3 (`HB_EXTINFO_SAVEINFO`). Stand-in (PC-11cap2): weapon arm is a no-op until
-         * captured; save-slot info is wired to [drawHelpBoxSaveMenuStats].
+         * and 3 (`HB_EXTINFO_SAVEINFO`). By default both arms are no-ops; save-slot info is wired
+         * in `SaveMenuAssembly` and weapon info in [HelpBoxExtInfo.wireExtInfo].
          */
         public var drawExtInfoStats: (kind: Int, item: Int) -> Unit = { _, _ -> },
         /** `GetUiHandPrevDisplayX/Y` (`src/uiutils.c`), used when starting at negative coords. */
@@ -541,9 +541,10 @@ public class HelpBox(
      * strips (`pretextLines`) those headers occupy.
      *
      * Ported from src/helpbox.c: HelpBoxSetupstringLines
-     * (verified for `HB_EXTINFO_NONE` in `TitleHelpBoxTextDifferentialTest` and
-     * `HB_EXTINFO_SAVEINFO` in `TitleMenuNavigationDifferentialTest`; the weapon and staff arms
-     * call the unported [Hooks.drawExtInfoLabels] hook)
+     * (verified for `HB_EXTINFO_NONE` in `TitleHelpBoxTextDifferentialTest`,
+     * `HB_EXTINFO_SAVEINFO` in `TitleMenuNavigationDifferentialTest`, and `HB_EXTINFO_WEAPON`
+     * via [HelpBoxExtInfo.wireExtInfo] in `HelpBoxWeaponFieldsDifferentialTest`; `HB_EXTINFO_STAFF`
+     * remains unverified)
      */
     public fun helpBoxSetupstringLines(proc: Proc) {
         val state = proc.state as HelpBoxIntroState
@@ -570,9 +571,9 @@ public class HelpBox(
      * `HB_EXTINFO_SAVEINFO` boxes.
      *
      * Ported from src/helpbox.c: HelpBoxDrawstring
-     * (verified for `HB_EXTINFO_NONE` in `TitleHelpBoxTextDifferentialTest` and
-     * `HB_EXTINFO_SAVEINFO` in `TitleMenuNavigationDifferentialTest`; the weapon arm calls the
-     * unported [Hooks.drawExtInfoStats] hook)
+     * (verified for `HB_EXTINFO_NONE` in `TitleHelpBoxTextDifferentialTest`,
+     * `HB_EXTINFO_SAVEINFO` in `TitleMenuNavigationDifferentialTest`, and `HB_EXTINFO_WEAPON`
+     * via [HelpBoxExtInfo.wireExtInfo] in `HelpBoxWeaponFieldsDifferentialTest`)
      */
     public fun helpBoxDrawstring(proc: Proc) {
         val state = proc.state as HelpBoxIntroState
@@ -963,10 +964,14 @@ public class HelpBox(
         /** `item` sentinel `(u16)-2` selecting save-slot info (`GetHelpBoxItemInfoKind`). */
         public const val SAVE_INFO_ITEM: Int = 0xFFFE
 
-        /** `HB_EXTINFO_*` values returned by `GetHelpBoxItemInfoKind` (`include/statscreen.h`). */
-        private const val HB_EXTINFO_NONE = 0
-        private const val HB_EXTINFO_WEAPON = 1
-        private const val HB_EXTINFO_STAFF = 2
+        /** `HB_EXTINFO_NONE` (`include/statscreen.h`): plain help box with no header lines. */
+        public const val HB_EXTINFO_NONE: Int = 0
+
+        /** `HB_EXTINFO_WEAPON` (`include/statscreen.h`): weapon labels and stats header. */
+        public const val HB_EXTINFO_WEAPON: Int = 1
+
+        /** `HB_EXTINFO_STAFF` (`include/statscreen.h`): staff rank and range header. */
+        public const val HB_EXTINFO_STAFF: Int = 2
 
         /** `HB_EXTINFO_SAVEINFO` (`include/statscreen.h`): save-slot header info box kind. */
         public const val HB_EXTINFO_SAVEINFO: Int = 3

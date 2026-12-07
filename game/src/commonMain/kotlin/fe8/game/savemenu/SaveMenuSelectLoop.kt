@@ -84,9 +84,11 @@ public class SaveMenuSelectLoop(
      * `MAIN_MENU_OPTION_NEW_GAME` with and without a suspend save (`A`, `LEFT`, cancel, confirm);
      * `PC-11l` (`ram_trace_title_empty_wrap` and `ram_trace_title_slot_nav`) covers `UP`/`DOWN`
      * slot moves, `R` save-info help box, `B` Copy source cancel (`cursor_slot != NO_SLOT`),
-     * and `B` back to main (`PL_SAVEMENU_BACK_TO_MAIN`). Unverified: `RIGHT`, `B` exit when
+     * and `B` back to main (`PL_SAVEMENU_BACK_TO_MAIN`); `PC-11m` (`ram_trace_title_copy_erase`
+     * and `ram_trace_title_erase_suspend`) covers `RIGHT`, `MAIN_MENU_OPTION_COPY` execution,
+     * and `MAIN_MENU_OPTION_ERASE` open/cancel/confirm. Unverified: `B` exit when
      * `MAIN_MENU_OPTION_7` or `MAIN_MENU_OPTION_INVALID` is set, and the `MAIN_MENU_OPTION_7`
-     * and erase arms
+     * arm.
      */
     public fun saveMenuSaveSlotSelectLoop(proc: Proc) {
         val state = proc.state as SaveMenuState
@@ -199,8 +201,10 @@ public class SaveMenuSelectLoop(
      * continue run `f1094` open and `f1176` confirm; `PC-cap1` for `MAIN_MENU_OPTION_INVALID`;
      * `PC-9cap` `ram_trace_difficulty_overwrite` for `MAIN_MENU_OPTION_NEW_GAME` open, cancel,
      * and confirm; `PC-11l` `ram_trace_title_slot_nav` `f1312` for `MAIN_MENU_OPTION_COPY`
-     * source selection and destination jump). Unverified: copy execution (`cursor_slot !=
-     * NO_SLOT`), erase, extras, and the cancel branch of restart
+     * source selection and destination jump; `PC-11m` `ram_trace_title_copy_erase` and
+     * `ram_trace_title_erase_suspend` for `MAIN_MENU_OPTION_COPY` execution and
+     * `MAIN_MENU_OPTION_ERASE` open, cancel, and confirm). Unverified: `MAIN_MENU_OPTION_EXTRAS`,
+     * and the cancel branch of `MAIN_MENU_OPTION_RESTART`.
      */
     public fun execSaveMenuMiscOption(proc: Proc) {
         val state = proc.state as SaveMenuState
@@ -369,9 +373,11 @@ public class SaveMenuSelectLoop(
      * it ([draw] false, which also resets `cursor_config`).
      *
      * Partially ported from src/savedraw.c: SaveMenuDrawSubSelBox. Verified (`PC-11h`, title
-     * continue run; `PC-cap1`; `PC-9cap` `ram_trace_difficulty_overwrite`): the Restart,
-     * `MAIN_MENU_OPTION_INVALID`, and `MAIN_MENU_OPTION_NEW_GAME` draws and clears. Unverified:
-     * the labels of Copy, Erase, and Extras.
+     * continue run; `PC-cap1`; `PC-9cap` `ram_trace_difficulty_overwrite`; `PC-11m`
+     * `ram_trace_title_copy_erase`): the `MAIN_MENU_OPTION_RESTART`, `MAIN_MENU_OPTION_INVALID`,
+     * `MAIN_MENU_OPTION_NEW_GAME`, and `MAIN_MENU_OPTION_ERASE` draws and clears. Unverified:
+     * the `MAIN_MENU_OPTION_COPY` and `MAIN_MENU_OPTION_EXTRAS` entries in
+     * `SaveMenuSubSelBoxTexts`.
      */
     public fun saveMenuDrawSubSelBox(state: SaveMenuState, draw: Boolean) {
         val index = bitfileToIndex(state.mainSelBitfile and 0xFF)

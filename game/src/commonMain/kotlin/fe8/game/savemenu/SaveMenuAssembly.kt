@@ -147,6 +147,8 @@ public object SaveMenuAssembly {
             }
             it.hooks.loadSaveMenuInfo = { slot -> menu.loadSaveMenuInfo(slot, d.rom) }
             it.hooks.writeGameSave = d.writeGameSave
+            it.hooks.copyGameSave = d.saveLib::copyGameSave
+            it.hooks.invalidateGameSave = d.saveLib::invalidateGameSave
         }
         menu.wireSelectLoop(loop)
         return Result(menu, lifecycle, slots, effects, flip, loop, slotData, postSaveMenu, screen)
@@ -284,6 +286,14 @@ public object SaveMenuAssembly {
         result.selectLoop.hooks.newGame = { bridge.saveMenuNewGame(it) }
         result.selectLoop.hooks.writeNewGame = {
             bridge.saveMenuWriteNewGame(it)
+            afterWrite()
+        }
+        result.selectLoop.hooks.copyGameSave = { from, to ->
+            d.saveLib.copyGameSave(from, to)
+            afterWrite()
+        }
+        result.selectLoop.hooks.invalidateGameSave = { slot ->
+            d.saveLib.invalidateGameSave(slot)
             afterWrite()
         }
         result.postSaveMenu.effects.readSuspendSave = readSuspendSave

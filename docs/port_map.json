@@ -8,8 +8,8 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 1549,
-    "implemented_unverified": 161
+    "verified": 1552,
+    "implemented_unverified": 163
   },
   "functions": {
     "APProc_Create": {
@@ -2506,6 +2506,14 @@
       "tests": [
         "fe8.testing.ProcEngineDifferentialTest#intro proc runs frame by frame like the game"
       ]
+    },
+    "CopyGameSave": {
+      "decomp_file": "src/bmsave.c",
+      "system": "save",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/save/BmSaveLib.kt",
+      "status": "implemented",
+      "tests": []
     },
     "CopyString": {
       "decomp_file": "src/bmlib.c",
@@ -7649,6 +7657,14 @@
         "fe8.testing.ProcEngineDifferentialTest#intro proc runs frame by frame like the game"
       ]
     },
+    "InvalidateGameSave": {
+      "decomp_file": "src/bmsave.c",
+      "system": "save",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/save/BmSaveLib.kt",
+      "status": "implemented",
+      "tests": []
+    },
     "InvalidateSuspendSave": {
       "decomp_file": "src/bmsave.c",
       "system": "save",
@@ -12005,6 +12021,16 @@
         "fe8.testing.WorldMapEventUnitTest#unit and point commands run by the VM match the capture"
       ]
     },
+    "SetTalkChoiceResult": {
+      "decomp_file": "src/scene.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/scene/Talk.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.BoxDialogueRemainingDifferentialTest#yes no choice matches ram_trace_boxdialogue_yesno across rounds 1 to 3"
+      ]
+    },
     "SetTalkFaceDisp": {
       "decomp_file": "src/scene.c",
       "system": "presentation",
@@ -13081,6 +13107,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.WorldMapEventUnitTest#unit and point commands run by the VM match the capture"
+      ]
+    },
+    "StartYesNoChoice": {
+      "decomp_file": "src/cgtext.c",
+      "system": "text_face",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/YesNoChoice.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.BoxDialogueRemainingDifferentialTest#yes no choice matches ram_trace_boxdialogue_yesno across rounds 1 to 3"
       ]
     },
     "StatusDecayDisplay_Init": {
@@ -14785,6 +14821,16 @@
         "fe8.testing.SuspendSaveReferenceTest#suspend save from r19315 reproduces the sram of s19316"
       ]
     },
+    "YesNoChoice_Loop_KeyHandler": {
+      "decomp_file": "src/cgtext.c",
+      "system": "text_face",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/YesNoChoice.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.BoxDialogueRemainingDifferentialTest#yes no choice matches ram_trace_boxdialogue_yesno across rounds 1 to 3"
+      ]
+    },
     "YobimaCommandUsability": {
       "decomp_file": "src/bmmenu.c",
       "system": "menus",
@@ -15798,6 +15844,7 @@
       "status": "verified",
       "tests": [
         "fe8.testing.BoxDialogueMergeDifferentialTest#box and merge procs run f18230 to f18385 like the capture",
+        "fe8.testing.BoxDialogueRemainingDifferentialTest#scroll OBJ VRAM matches ram_trace_boxdialogue_scroll f18299 to f18317 and f18330",
         "fe8.testing.EasyTutorialBoxDialogueDifferentialTest#third box proc tree matches f18810 to f18983"
       ]
     },

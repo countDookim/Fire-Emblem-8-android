@@ -93,9 +93,7 @@ enemy-phase scanline banner (`D12-2`), Ch1 unit-menu event checks (`EP-35b`), an
 
 | ID | Kind | Task | Acceptance | Deps | Status |
 |---|---|---|---|---|---|
-| PC-11b2-cap | CAP | `BoxDialogue` scroll VRAM dumps (`sub_808A530`), `[Yes]`/`[No]` choice box (`sub_808AF90`), and special-prefix control code (`StringInsertSpecialPrefixByCtrl`) | Per-step VRAM, choice cursor/result and rendered prefix tiles | PC-11b2a | todo |
-| PC-11b2d | PORT | Remaining `BoxDialogue` text branches (`[Yes]`/`[No]` choice, `StringInsertSpecialPrefixByCtrl`, scroll VRAM `sub_808A530`, ≤ 8 functions; split via INV if > 8) | Scroll VRAM, `[Yes]`/`[No]` selection and prefix substitution match `PC-11b2-cap` | PC-11b2-cap | blocked: needs PC-11b2-cap |
-| PC-11m | PORT | Port & verify copy-slot and erase-slot loop arms (issue #11: Copy/Erase save unwired; `SaveMenuSelectLoop`, `CopyGameSave`, `EraseSaveData` callers, ≤ 8 functions) | Slot state, UI refresh and SRAM writes match `PC-11cap2b` | PC-11cap2b | todo |
+| PC-11b2d | PORT | Remaining `BoxDialogue` text branches (`[Yes]`/`[No]` choice, `StringInsertSpecialPrefixByCtrl`, scroll VRAM `sub_808A530`, ≤ 8 functions; split via INV if > 8) | Scroll VRAM, `[Yes]`/`[No]` selection and prefix substitution match `PC-11b2-cap` | PC-11b2-cap | todo |
 
 ## Lane B: player phase (M6-B)
 
@@ -359,6 +357,8 @@ Extensive data and executable logic mods ([ADR 0016](decisions/0016-faithful-van
 Readability remains owner-paused until ~2026-11-17 (HANDOFF).
 
 ## Done
+
+- **Antigravity 2026-12-07 (14:25Z):** PC-11m (`5c62a363`: ported `BmSaveLib.copyGameSave` & `invalidateGameSave` `Ported`; wired in `SaveMenuAssembly.assemble`/`wireNewGame` with `afterWrite()`; upgraded `SaveMenuWaitSlotBoxScrolling` `Partially ported`; `TitleMenuCopyEraseDifferentialTest` 3 ok over `ram_trace_title_copy_erase`/`ram_trace_title_erase_suspend` + live `Fe8Boot` persistence; 8 break-checks; `MANUAL_TEST` updated). PC-11b2-cap (`Fire-Emblem-8-rom` `2d8cdd3` / `assets-2d8cdd3`: `ram_trace_boxdialogue_scroll` 18335f `NEWGAME_EASY` `sub_808A530` scroll OBJ VRAM `f18299..18330`; `ram_trace_boxdialogue_yesno` 2650f `complete100.sav` Lagdou Retreat `0x8FC` `StartYesNoChoice`/`YesNoChoice_Loop_KeyHandler`/`SetTalkChoiceResult` `LEFT`/`RIGHT`/`B`/`A`; registered in `M4aRuns.kt`; unblocks `PC-11b2d`).
 
 - **Antigravity 2026-12-07 (13:55Z):** PC-11cap2b (`Fire-Emblem-8-rom` `d7f1afc` / `assets-d7f1afc`: `ram_trace_title_copy_erase` 1345f `complete100.sav` Copy `0->2` dropping Copy/NewGame via `scrollCnt == 0x30` + Erase confirm subbox cancel/LEFT/RIGHT/confirm `InvalidateGameSave(2)` staying via `scrollCnt == 0x20`; `ram_trace_title_erase_suspend` 1380f `prologue_end_slot1_only_suspend.sav` Copy `0->1` `cursor_slot != 0xFF` stay + `B` + Erase slot 0 nested `InvalidateSuspendSave` + Erase slot 1 empty SRAM return `mopt=0x30`; registered in `M4aRuns.kt`; unblocks `PC-11m`).
 

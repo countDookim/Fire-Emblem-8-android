@@ -71,4 +71,7 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     // PC-11cap2b: complete100.sav & prologue_end_slot1_only_suspend.sav copy/erase captures sharing NEWGAME boot prefix (diverges at f975, ch 12).
     "ram_trace_title_copy_erase",
     "ram_trace_title_erase_suspend",
+    // PC-11b2-cap: NEWGAME_EASY scroll prefix (diverges at f975, ch 12) & complete100.sav Lagdou Retreat yes/no prefix (diverges like NEWGAME).
+    "ram_trace_boxdialogue_scroll",
+    "ram_trace_boxdialogue_yesno",
 )

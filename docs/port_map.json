@@ -8,8 +8,8 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 1552,
-    "implemented_unverified": 163
+    "verified": 1556,
+    "implemented_unverified": 168
   },
   "functions": {
     "APProc_Create": {
@@ -2968,6 +2968,26 @@
       "status": "implemented",
       "tests": []
     },
+    "DrawHelpBoxWeaponLabels": {
+      "decomp_file": "src/helpbox.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpBoxExtInfo.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.HelpBoxWeaponFieldsDifferentialTest#page 1 weapon and item help fields match ram_trace_prologue_statscreen window B"
+      ]
+    },
+    "DrawHelpBoxWeaponStats": {
+      "decomp_file": "src/helpbox.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpBoxExtInfo.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.HelpBoxWeaponFieldsDifferentialTest#page 1 weapon and item help fields match ram_trace_prologue_statscreen window B"
+      ]
+    },
     "DrawHpBar": {
       "decomp_file": "src/player_interface.c",
       "system": "menus",
@@ -5568,6 +5588,16 @@
         "fe8.testing.UnitLoaderDifferentialTest#loading the prologue allies reproduces units with items"
       ]
     },
+    "GetItemDescId": {
+      "decomp_file": "src/bmitem.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/ItemInfo.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.HelpBoxWeaponFieldsDifferentialTest#page 1 weapon and item help fields match ram_trace_prologue_statscreen window B"
+      ]
+    },
     "GetItemEncodedRange": {
       "decomp_file": "src/bmitem.c",
       "system": "battle_logic",
@@ -7635,6 +7665,14 @@
       "tests": [
         "fe8.testing.TextSystemRomTest#initTextFont reproduces gDefaultFont and sTalkFont and activates the font"
       ]
+    },
+    "InitTexts": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenLeftPanel.kt",
+      "status": "implemented",
+      "tests": []
     },
     "InitUnits": {
       "decomp_file": "src/bmunit.c",
@@ -10070,6 +10108,16 @@
         "fe8.testing.ForceAPressRangeDisplayDifferentialTest#idle callback swaps to the forced A press and then the wait for movement"
       ]
     },
+    "PlayerPhase_ReReadGameSaveGfx": {
+      "decomp_file": "src/playerphase.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PlayerPhaseStatScreenEntryDifferentialTest#return from StatScreen runs ReReadGameSaveGfx and ADJUSTFROMXI for Seth and Soldier 1"
+      ]
+    },
     "PlayerPhase_WaitForUnitMovement": {
       "decomp_file": "src/playerphase.c",
       "system": "battle_map",
@@ -12021,6 +12069,14 @@
         "fe8.testing.WorldMapEventUnitTest#unit and point commands run by the VM match the capture"
       ]
     },
+    "SetStatScreenConfig": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenState.kt",
+      "status": "implemented",
+      "tests": []
+    },
     "SetTalkChoiceResult": {
       "decomp_file": "src/scene.c",
       "system": "presentation",
@@ -12987,6 +13043,14 @@
         "fe8.testing.Fe8BootSoundTest#boot sound state matches the traces"
       ]
     },
+    "StartStatScreen": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreen.kt",
+      "status": "implemented",
+      "tests": []
+    },
     "StartTalkExt": {
       "decomp_file": "src/scene.c",
       "system": "presentation",
@@ -13118,6 +13182,22 @@
       "tests": [
         "fe8.testing.BoxDialogueRemainingDifferentialTest#yes no choice matches ram_trace_boxdialogue_yesno across rounds 1 to 3"
       ]
+    },
+    "StatScreen_BlackenScreen": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreen.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "StatScreen_InitDisplay": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreen.kt",
+      "status": "implemented",
+      "tests": []
     },
     "StatusDecayDisplay_Init": {
       "decomp_file": "src/bmusailment.c",

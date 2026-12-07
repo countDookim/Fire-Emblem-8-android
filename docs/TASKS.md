@@ -95,8 +95,7 @@ enemy-phase scanline banner (`D12-2`), Ch1 unit-menu event checks (`EP-35b`), an
 |---|---|---|---|---|---|
 | PC-11b2-cap | CAP | `BoxDialogue` scroll VRAM dumps (`sub_808A530`), `[Yes]`/`[No]` choice box (`sub_808AF90`), and special-prefix control code (`StringInsertSpecialPrefixByCtrl`) | Per-step VRAM, choice cursor/result and rendered prefix tiles | PC-11b2a | todo |
 | PC-11b2d | PORT | Remaining `BoxDialogue` text branches (`[Yes]`/`[No]` choice, `StringInsertSpecialPrefixByCtrl`, scroll VRAM `sub_808A530`, ≤ 8 functions; split via INV if > 8) | Scroll VRAM, `[Yes]`/`[No]` selection and prefix substitution match `PC-11b2-cap` | PC-11b2-cap | blocked: needs PC-11b2-cap |
-| PC-11cap2b | CAP | Title copy-slot and erase-slot menu operations (select source/dest, confirm, cancel, SRAM before/after) | Per-step proc/menu state and SRAM before/after copy and erase | PC-11cap | todo |
-| PC-11m | PORT | Port & verify copy-slot and erase-slot loop arms (issue #11: Copy/Erase save unwired; `SaveMenuSelectLoop`, `CopyGameSave`, `EraseSaveData` callers, ≤ 8 functions) | Slot state, UI refresh and SRAM writes match `PC-11cap2b` | PC-11cap2b | blocked: needs PC-11cap2b |
+| PC-11m | PORT | Port & verify copy-slot and erase-slot loop arms (issue #11: Copy/Erase save unwired; `SaveMenuSelectLoop`, `CopyGameSave`, `EraseSaveData` callers, ≤ 8 functions) | Slot state, UI refresh and SRAM writes match `PC-11cap2b` | PC-11cap2b | todo |
 
 ## Lane B: player phase (M6-B)
 
@@ -360,6 +359,8 @@ Extensive data and executable logic mods ([ADR 0016](decisions/0016-faithful-van
 Readability remains owner-paused until ~2026-11-17 (HANDOFF).
 
 ## Done
+
+- **Antigravity 2026-12-07 (13:55Z):** PC-11cap2b (`Fire-Emblem-8-rom` `d7f1afc` / `assets-d7f1afc`: `ram_trace_title_copy_erase` 1345f `complete100.sav` Copy `0->2` dropping Copy/NewGame via `scrollCnt == 0x30` + Erase confirm subbox cancel/LEFT/RIGHT/confirm `InvalidateGameSave(2)` staying via `scrollCnt == 0x20`; `ram_trace_title_erase_suspend` 1380f `prologue_end_slot1_only_suspend.sav` Copy `0->1` `cursor_slot != 0xFF` stay + `B` + Erase slot 0 nested `InvalidateSuspendSave` + Erase slot 1 empty SRAM return `mopt=0x30`; registered in `M4aRuns.kt`; unblocks `PC-11m`).
 
 - **Antigravity 2026-12-03 (13:05Z):** PC-11l (`dbf96c66`: ported `SaveMenuTryMoveSaveSlotCursor` `Partially ported`, `EndHelpPromptSprite` `Ported`, `LoadSaveMenuInfo` `Partially ported`, `StartItemHelpBox` `Ported`, `DrawHelpBoxSaveMenuLabels` `Ported`, `DrawHelpBoxSaveMenuStats` `Partially ported`, upgraded `SaveMenuScrollBackToMain` `Ported` & `StartHelpBoxExt` `Partially ported`; wired in `SaveMenuAssembly` incl. `WmNodeData.nameTextId`; `TitleMenuNavigationDifferentialTest` over `ram_trace_title_empty_wrap`/`ram_trace_title_slot_nav`; 8 break-checks; `STANDINS` `259 -> 258`, `UNVERIFIED` `700 -> 698`). PC-easy-w (`d442a70c`: `M6ECloseGateWireTest` 3 ok via `Fe8Boot(realTitleMenu = true)`: Easy tutorial into Chapter 1 coexisting with Normal New Game + suspend overwrite + `Restart Chapter` reload, Normal Resume regression, and `0 B/frame` steady alloc; `MANUAL_TEST` updated).
 

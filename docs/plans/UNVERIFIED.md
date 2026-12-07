@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 696 across 107 decomp files (missing reason: 0).
+Total entries: 699 across 107 decomp files (missing reason: 0).
 
 ## src/bmunit.c (34)
 
@@ -747,6 +747,16 @@ Total entries: 696 across 107 decomp files (missing reason: 0).
 | `Roll1RN` | `engine/core/src/commonMain/kotlin/gbafe/core/rng/Rng.kt` | no test checks it against a trace yet |
 | `Roll2RN` | `engine/core/src/commonMain/kotlin/gbafe/core/rng/Rng.kt` | no test checks it against a trace yet |
 
+## src/statscreen.c (5)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `gProcScr_StatScreen` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreen.kt` | commands after `PROC_SLEEP(2)` depend on unported `IS-1b..k` display, child proc, idle, and close hooks |
+| `GetLastStatScreenUid` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenState.kt` | no differential test exercises this getter directly in IS-1a |
+| `SetLastStatScreenUid` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenState.kt` | no differential test exercises this setter directly in IS-1a |
+| `gProcScr_HelpBox` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the cursor positions match the capture every frame |
+| `gProcScr_HelpPromptSpr` | `game/src/commonMain/kotlin/fe8/game/ui/HelpPromptSprite.kt` | the procs watch cannot tag a script; the one-frame yield shows as the proc's first drawn frame |
+
 ## src/uimenu.c (5)
 
 | Function | Kotlin file | Reason |
@@ -1066,13 +1076,6 @@ Total entries: 696 across 107 decomp files (missing reason: 0).
 | --- | --- | --- |
 | `_DivArm1` | `engine/core/src/commonMain/kotlin/gbafe/core/math/Spline.kt` | no reference capture reaches a caller that passes a non-zero [power] to it |
 | `_DivArm2` | `engine/core/src/commonMain/kotlin/gbafe/core/math/Spline.kt` | no reference capture reaches a caller |
-
-## src/statscreen.c (2)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `gProcScr_HelpBox` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the cursor positions match the capture every frame |
-| `gProcScr_HelpPromptSpr` | `game/src/commonMain/kotlin/fe8/game/ui/HelpPromptSprite.kt` | the procs watch cannot tag a script; the one-frame yield shows as the proc's first drawn frame |
 
 ## src/time.c (2)
 

@@ -10,7 +10,7 @@ one, else `-`) and the comment sentence. The plan reference is a row id or miles
 same comment; `unassigned` means the comment names none. Regenerate with
 `python3 tools/standins.py --write`; CI runs `--check`. Do not edit by hand.
 
-Total entries: 254 across 59 Kotlin files.
+Total entries: 252 across 59 Kotlin files.
 
 | Plan reference | Entries |
 | --- | --- |
@@ -18,10 +18,10 @@ Total entries: 254 across 59 Kotlin files.
 | M6-C | 5 |
 | M6-D | 12 |
 | M6-E | 37 |
-| M6-F | 16 |
+| M6-F | 13 |
 | M6-G | 5 |
 | M6-H | 44 |
-| M6-I | 25 |
+| M6-I | 26 |
 | M6-J | 10 |
 | D09-3 | 3 |
 | EP-10c | 1 |
@@ -129,7 +129,7 @@ Total entries: 254 across 59 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | `TalkScene` | Stand-ins until M6-E (no behaviour is invented; each is a no-op or the smallest working substitute): - talk choices (`StartTalkChoice`), `[G]` numbers (`NumberToStringAscii`) and the tactician name... |
 | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | `setFaceEyes` | Stand-in (M6-E): `sub_80064D4`, the face eye state, is not ported; the call is ignored. |
 
-## M6-F (16)
+## M6-F (13)
 
 | Kotlin file | Declaration | Stand-in |
 | --- | --- | --- |
@@ -140,14 +140,11 @@ Total entries: 254 across 59 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/bm/ChapterMapGfx.kt` | `ChapterMapGfx` | The `ResetText`, `LoadLegacyUiFrameGraphics`, `LoadUiFrameGraphics`, `ResetFaces`, `ResetIconGraphics_` and `LoadIconPalettes` calls of [sub80156D4] and [readGameSaveCoreGfx] are the hooks [resetTe... |
 | `game/src/commonMain/kotlin/fe8/game/bm/ChapterMapGfx.kt` | `readGameSaveCoreGfx` | The text, face and icon resets are the hooks ([resetText], [resetFaces], [resetIconGraphics]), as in [sub80156D4]; `ResetFaces` is a stand-in until M6-F. |
 | `game/src/commonMain/kotlin/fe8/game/bm/ChapterMapGfx.kt` | `resetFaces` | Stand-in until M6-F for `ResetFaces` (the stat screen faces). |
-| `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `adjustsFromXiScript` | Stand-in until M6-F for `gProcScr_ADJUSTSFROMXI`, a script that ends at once. |
-| `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `canShowUnitStatScreen` | `CanShowUnitStatScreen(unit)` for unit id [unit]; stand-in until M6-F. |
-| `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `lButton` | Stand-in until M6-F for the L button branch of `PlayerPhase_MainIdle` (`TrySwitchViewedUnit` and the sound). |
-| `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `playerPhaseMainIdle` | Stand-ins until M6-F: the L, R and START branches ([Hooks.lButton], [Hooks.rButton], [Hooks.startButton]); `DoesBMXFADEExist` is a hook too, and the cursor sprite is [Hooks.putMapCursor]. |
-| `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `rButton` | Stand-in until M6-F for the whole R button branch of `PlayerPhase_MainIdle` (the stat screen, `Proc_Goto(proc, 5)`); runs when R is new and the cursor tile holds a unit; returns true if it left `Pl... |
-| `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `reReadGameSaveGfx` | Stand-in until M6-F for `PlayerPhase_ReReadGameSaveGfx` (after the stat screen). |
+| `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `getLastStatScreenUid` | Stand-in until M6-F (`IS-1a`) for `GetLastStatScreenUid()`; default 0. |
+| `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `playerPhaseMainIdle` | Partially ported from src/playerphase.c: PlayerPhase_MainIdle (verified: cursor movement, A button select, L unit cycling at f1275/f1300, and R stat screen entry at f1325/f2085 in `ram_trace_prolog... |
+| `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `setStatScreenConfig` | Stand-in until M6-F (`IS-1a`) for `SetStatScreenConfig(config)`. |
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `startButton` | Stand-in until M6-F for the START button branch of `PlayerPhase_MainIdle` (the minimap, `Proc_Goto(proc, 9)`); runs when START is new and SELECT is not held, and A did not select (A not new, or the... |
-| `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `startStatScreen` | Stand-in until M6-F for `SetStatScreenConfig` and `StartStatScreen(unit, proc)` (unit id [unit]). |
+| `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `startStatScreen` | Stand-in until M6-F (`IS-1a`) for `StartStatScreen(unit, proc)` (unit id [unit]). |
 | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapMain.kt` | `loadLegacyUiFrameGraphics` | `LoadLegacyUiFrameGraphics`: stand-in until M6-F (shared with `ChapterMapGfx`). |
 
 ## M6-G (5)
@@ -209,7 +206,7 @@ Total entries: 254 across 59 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | `summonTargetCount` | Stand-in until M6-H ports summon target lists. |
 | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapExit.kt` | `fadeOutSe` | `Sound_FadeOutSE(speed)`: stand-in until M6-H (the sound effect players are not in `SoundWrapper` yet; no visible effect in the Prologue, which calls it in the skip branch of [postBeginningEvent] a... |
 
-## M6-I (25)
+## M6-I (26)
 
 | Kotlin file | Declaration | Stand-in |
 | --- | --- | --- |
@@ -219,6 +216,7 @@ Total entries: 254 across 59 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerInterface.kt` | `endPrepMenuButtonDisplay` | Stand-in until M6-I for `Proc_EndEach(gProcScr_PrepMap_MenuButtonDisplay)`. |
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerInterface.kt` | `startPrepMenuButtonDisplay` | Stand-in until M6-I for `Proc_Start(gProcScr_PrepMap_MenuButtonDisplay)`, run instead of the goal window while the preparations screen is up. |
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `canCharacterBePrepMoved` | Stand-in until M6-I for `CanCharacterBePrepMoved(pid)` (only asked on the preparation screen); default false. |
+| `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `findSallyCursor` | Stand-in until M6-I for `Proc_Find(gProcScr_SALLYCURSOR)` in [trySetCursorOn]; default null. |
 | `game/src/commonMain/kotlin/fe8/game/event/EventUnitState.kt` | `getUnitStructFromEventParameter` | Pid 0 uses the stand-in (M6-I) [EventUnitStateHooks.playerLeaderPid]. |
 | `game/src/commonMain/kotlin/fe8/game/event/EventUnitState.kt` | `playerLeaderPid` | The default 1 is a stand-in until M6-I (the leader of the save is not modelled here); a caller that needs the real leader overrides it. |
 | `game/src/commonMain/kotlin/fe8/game/save/BmGameSave.kt` | `GameSaveRam` | The RAM `ReadGameSave` fills and `WriteGameSave` reads, as the objects that own it elsewhere, plus stand-ins for what has no owner yet (the world map read fallback and dungeon data, M6-I). @propert... |

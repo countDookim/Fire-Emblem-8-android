@@ -2602,3 +2602,15 @@ IS-cap1 result (2026-12-07): Published `Fire-Emblem-8-rom` `37955a4` / `assets-3
 - **Window A (`f1565..1781`, Seth Page 0):** `StartStatScreenHelp_1` -> `LoadHelpBoxGfx(NULL, -1)` (`vram=0x06013000`, `palId=0x15`, `oam2_base=0x5180`) -> `StartMovingHelpBox_1(gHelpInfo_Ss0Pow)` traverses 7 nodes (`Pow` -> `Char` -> `Class` -> `Res` -> `Status` -> `Affinity` -> `Def`), exercising left/right edge clamps, Y-above flip, partial-width OAM (`r01574`), `StartHelpBoxExt` `proc != null` retargeting, `sLastHbi`, and `StatScreen_ResumeFromHelp` (`no HelpPromptSpr`).
 - **Window B (`f1825..1961`, Seth Page 1):** `StartStatScreenHelp_2` -> `gHelpInfo_Ss1Item0` (`ITEM_SWORD_STEEL` `pre=2`, `HB_EXTINFO_WEAPON`) -> `ITEM_LANCE_SILVER` (`pre=2`, `HB_EXTINFO_WEAPON`) -> `ITEM_VULNERARY` (`pre=0`, `HB_EXTINFO_NONE`), exercising `DrawHelpBoxWeaponLabels` and `DrawHelpBoxWeaponStats`.
 - **Missing contexts:** `DrawHelpBoxStaffLabels` / `HB_EXTINFO_STAFF`, `Page 2` ranks/supports (`HbRedirect_SSSupports`), empty-slot `HbRedirect_SSItem`, magic `HbPopulate_SSPower`, non-normal `HbPopulate_SSStatus`, non-zero `sHbOrigin`, `StartItemHelpBox`/`HbPopulate_AutoItem`, and item-list/forecast callers (`IS-help-cap`). See [M6-task-scopes](M6-task-scopes.md#is-2a-help-box-sizing-clamping-and-origin) for frozen subsets `IS-2a..g`.
+
+### IS-3 result
+
+`PlayerPhaseStatScreenEntryDifferentialTest` (4 ok over `ram_trace_prologue_statscreen` `f1249..1325`, `f1998..2006`, `f2085`, `f2148..2156`, plus `Fe8Boot` `PlayerPhaseWiring`; 6/6 break-checks):
+- Ported & break-checked: `PlayerPhase_ReReadGameSaveGfx` (`Ported`) and `PlayerPhase_MainIdle`, `CanShowUnitStatScreen`, `TrySetCursorOn`, `TrySwitchViewedUnit`, `ADJUSTFROMXI_MoveCameraOnSomeUnit` (`Partially ported` per Rule 4 for unexercised gorgon-egg/skip/fallback/`unit == NULL` arms).
+- Removed `M6-F` stand-ins `lButton`, `rButton`, `canShowUnitStatScreen`, and `reReadGameSaveGfx` (`STANDINS` `254 -> 252`); `startStatScreen`, `setStatScreenConfig`, and `getLastStatScreenUid` stay hook-backed until `IS-1` integrates `StatScreen`.
+
+### IS-1a result
+
+`StatScreenDifferentialTest` (4 ok over `ram_trace_prologue_statscreen` Eirika `f1325..1331` / `f01350` and Soldier 1 `(8,6)` `f2085..2091` / `f02110`; 4/4 break-checks):
+- Added `fe8.game.statscreen.StatScreenState` (`gStatScreen`, `sStatScreenInfo`, `gUiTmScratchA/B/C`, `STATSCREEN_*` constants, zero per-frame allocs) and `fe8.game.statscreen.StatScreen` (reading `Img_`/`Pal_`/`Tsa_` assets via `RomView` with `Hooks` for unported `IS-1b..k` callbacks and `RegisterBlankTile` / `UnpackUiBarPalette`).
+- Ported & break-checked: `SetStatScreenConfig`, `StartStatScreen`, `StatScreen_BlackenScreen`, `StatScreen_InitDisplay` (`Ported`). `gProcScr_StatScreen`, `GetLastStatScreenUid`, and `SetLastStatScreenUid` remain `Transcribed` (no `@VerifiesPort`).

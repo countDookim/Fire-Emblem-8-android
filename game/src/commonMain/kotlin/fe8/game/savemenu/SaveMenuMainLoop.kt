@@ -40,8 +40,9 @@ public class SaveMenuMainLoop(
      * Partially ported from src/savemenu.c: SameMenu_CtrlLoop (verified: UP and DOWN in the
      * middle of the list, UP/DOWN wrap-around presses and B exit in `ram_trace_title_empty_wrap`
      * and `ram_trace_title_slot_nav`, A on Resume + goto `PL_SCROLL_SLOT`, A on Restart +
-     * `SaveMenuModifySaveSlot` + goto `PL_SCROLL_SLOT`, and A on Copy + `SaveMenuModifySaveSlot`;
-     * not verified: A on Erase, New Game, and Extras; sound effect ids are not in the dumps)
+     * `SaveMenuModifySaveSlot` + goto `PL_SCROLL_SLOT`, A on Copy + `SaveMenuModifySaveSlot`,
+     * and A on Erase + `SaveMenuModifySaveSlot` + goto `PL_SCROLL_SLOT` in `PC-11m`;
+     * not verified: A on New Game and Extras; sound effect ids are not in the dumps)
      */
     public fun sameMenuCtrlLoop(proc: Proc) {
         val state = proc.state as SaveMenuState
@@ -141,11 +142,12 @@ public class SaveMenuMainLoop(
      *
      * Partially ported from src/savedraw.c: SaveMenuTryMoveSaveSlotCursor. Verified (`PC-11l`,
      * `ram_trace_title_empty_wrap` `f1342..1390` and `ram_trace_title_slot_nav` `f1032..1152`,
-     * `f1297..1333`): `MAIN_MENU_OPTION_NEW_GAME` (`0->1->2->0` and `0->2`),
-     * `MAIN_MENU_OPTION_RESTART` (skipping empty slot 2), and `MAIN_MENU_OPTION_COPY` (source
-     * move, initial source-to-empty-dest jump at `f1312`, and single-empty-dest false return at
-     * `f1332`). Unverified: `MAIN_MENU_OPTION_7`, `MAIN_MENU_OPTION_ERASE`,
-     * `MAIN_MENU_OPTION_RESUME`, and `MAIN_MENU_OPTION_INVALID`.
+     * `f1297..1333`, and `PC-11m` `ram_trace_title_copy_erase` `f1170`):
+     * `MAIN_MENU_OPTION_NEW_GAME` (`0->1->2->0` and `0->2`), `MAIN_MENU_OPTION_RESTART` (skipping
+     * empty slot 2), `MAIN_MENU_OPTION_COPY` (source move, initial source-to-empty-dest jump at
+     * `f1312`, and single-empty-dest false return at `f1332`), and `MAIN_MENU_OPTION_ERASE`.
+     * Unverified: `MAIN_MENU_OPTION_7`, `MAIN_MENU_OPTION_RESUME`, and
+     * `MAIN_MENU_OPTION_INVALID`.
      */
     public fun saveMenuTryMoveSaveSlotCursor(state: SaveMenuState, position: Int): Boolean =
         tryMoveSaveSlotCursor(saveLib, state, position)

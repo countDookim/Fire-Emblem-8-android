@@ -58,11 +58,14 @@ public class SaveMenuSlotFlip(
      * `0x30` returns to the main menu. Frames 0..0xF set affine matrix `sus_slot` (a vertical
      * squash that reopens).
      *
-     * Transcribed from src/savemenu.c: SaveMenuWaitSlotBoxScrolling (not verified:
-     * `ram_trace_prologue_end` runs the frame 8 refresh, the affine flip, the frame `0x20` branch
-     * with `main_sel_bitfile == MAIN_MENU_OPTION_INVALID` and no `0x30` frame; the `NEW_GAME`
-     * and has-options branches, the `0x30` branch and the non-zero `sus_slot` and non-empty
-     * title branches are not observed; frames 0..0x20 match f9804..9844 otherwise)
+     * Partially ported from src/savemenu.c: SaveMenuWaitSlotBoxScrolling. Verified (`PC-cap1`
+     * `ram_trace_prologue_end` `f9805..9844` for `MAIN_MENU_OPTION_INVALID` and affine flip;
+     * `PC-11m` `ram_trace_title_copy_erase` and `ram_trace_title_erase_suspend` for frame 8
+     * with non-zero `sus_slot`, valid and empty `chapter_idx`, and slot 4 suspend valid/invalid
+     * `unk_44 = 0xF0`, for frame `0x20` `cursor_slot != 0xFF` restore and
+     * `SaveMenuModifySaveSlot` advance, and for frame `0x30` `PL_SAVEMENU_BACK_TO_MAIN` reset
+     * when the active option leaves `main_options`). Unverified: the `MAIN_MENU_OPTION_NEW_GAME`
+     * branch at frame `0x20`.
      */
     public fun saveMenuWaitSlotBoxScrolling(proc: Proc) {
         val state = proc.state as SaveMenuState

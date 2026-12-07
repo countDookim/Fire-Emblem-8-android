@@ -629,6 +629,40 @@ public class BmSaveLib(public val sram: CartSram) {
     public fun isSaveValid(index: Int): Boolean = readSaveBlockInfo(null, index)
 
     /**
+     * Ported from src/bmsave.c: InvalidateGameSave
+     *
+     * Marks game save descriptor [slot] invalid (`SAVEBLOCK_KIND_INVALID`, which zeroes its size,
+     * offset and `magic16`). When a valid suspend save belongs to [slot], it is also invalidated
+     * via [invalidateSuspendSave].
+     */
+    public fun invalidateGameSave(slot: Int) {
+        if (isValidSuspendSave(L.SAVE_ID_SUSPEND)) {
+            readSuspendSavePlaySt(L.SAVE_ID_SUSPEND, scratchPlaySt)
+            if (scratchPlaySt.gameSaveSlot == slot) invalidateSuspendSave(L.SAVE_ID_SUSPEND)
+        }
+        scratchInfo.fill(0)
+        scratchInfo[L.INFO_KIND] = L.SAVEBLOCK_KIND_INVALID.toByte()
+        writeSaveBlockInfo(scratchInfo, slot)
+    }
+
+    /**
+     * Ported from src/bmsave.c: CopyGameSave
+     *
+     * Copies the chapter save block (`GAME_SIZE` bytes) from [srcSlot] to [destSlot] through
+     * [genericBuffer] and writes a valid `SAVEBLOCK_KIND_GAME` descriptor for [destSlot].
+     */
+    public fun copyGameSave(srcSlot: Int, destSlot: Int) {
+        val src = getSaveReadAddr(srcSlot)
+        val dest = getSaveWriteAddr(destSlot)
+        readSramFast(sram, src, genericBuffer, 0, L.GAME_SIZE)
+        writeAndVerifySramFast(genericBuffer, 0, sram, dest, L.GAME_SIZE)
+        scratchInfo.fill(0)
+        putU32(scratchInfo, L.INFO_MAGIC32, L.SAVEMAGIC32)
+        scratchInfo[L.INFO_KIND] = L.SAVEBLOCK_KIND_GAME.toByte()
+        writeSaveBlockInfo(scratchInfo, destSlot)
+    }
+
+    /**
      * Ported from src/bmsave.c: InvalidateSuspendSave
      *
      * Marks descriptor [slot] invalid (`SAVEBLOCK_KIND_INVALID`, which zeroes its size, offset

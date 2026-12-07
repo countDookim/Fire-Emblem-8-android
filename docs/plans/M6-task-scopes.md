@@ -182,97 +182,100 @@ Window: PC-9cap or sufficiently dense existing New Game run; other menu callback
 
 ## M6-F information screens
 
+### IS-3: Map idle R/L keys and StatScreen return
+
+Frozen source (`IS-0`): `src/playerphase.c`: `PlayerPhase_MainIdle` (R/L branches), `CanShowUnitStatScreen`, `TrySwitchViewedUnit`, `TrySetCursorOn`, `PlayerPhase_ReReadGameSaveGfx`; `src/bmcamadjust.c`: `ADJUSTFROMXI_MoveCameraOnSomeUnit` (6 observed functions; `GetLastStatScreenUid` read via `StatScreen` UID state).
+Window: `ram_trace_prologue_statscreen` `f1275..1325`, `f1998..2006`, `f2085`, `f2148..2156` (unexercised: `CanShowUnitStatScreen` false, `TrySetCursorOn` skip branches, non-blue `TrySwitchViewedUnit`, `PlayerPhase_RangeDisplayIdle` R branch, `unit == NULL`). Compare: `gBmSt.playerCursor`, camera, sound, `gProcScr_PlayerPhase` labels, `StartStatScreen` dispatch. Proposed test: `PlayerPhaseStatScreenEntryDifferentialTest`.
+
 ### IS-1a: Stat-screen display setup
 
-Candidate source: `src/statscreen.c`: `StartStatScreen`, `StatScreen_BlackenScreen`, `StatScreen_InitDisplay`, `SetStatScreenConfig`, `GetLastStatScreenUid`, `SetLastStatScreenUid`.
-Window: IS-cap1; IS-0 fixes per-action subwindows, including enemy-unit screen. Compare: Initial screen state, LCD, tiles and palette. Proposed test: `StatScreenDifferentialTest`.
+Frozen source (`IS-0`): `src/statscreen.c`: `StartStatScreen`, `StatScreen_BlackenScreen`, `StatScreen_InitDisplay`, `SetStatScreenConfig` (`SetLastStatScreenUid` not directly called; `StatScreen_OnClose` writes `sStatScreenInfo.unitId` directly; `GetLastStatScreenUid` moved to `IS-3`).
+Window: `ram_trace_prologue_statscreen` `f1325..1331` (Eirika) and `f2085..2091` (Soldier 1); target `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreen.kt`. Note: earliest post-init full VRAM/PAL/OAM dump is `f1350`. Compare: Initial screen state, LCD, tiles and palette. Proposed test: `StatScreenDifferentialTest` (or `StatScreenSetupDifferentialTest`).
 
 ### IS-1b: Stat-screen left panel
 
-Candidate source: `src/statscreen.c`: `InitTexts`, `DisplayTexts`, `DisplayLeftPanel`, `DisplayBwl`.
-Window: IS-cap1; IS-0 fixes per-action subwindows, including enemy-unit screen. Compare: Portrait/name/class/BWL fields and text tiles. Proposed test: `StatScreenDifferentialTest`.
+Frozen source (`IS-0`): `src/statscreen.c`: `InitTexts`, `DisplayTexts`, `DisplayLeftPanel`, `DisplayBwl` (reuses `TextSystem`, `BattleGenerateUiStats`, `PidStats`; `DisplayBwl` only takes early return in `IS-cap1`; `curHp/maxHp > 99` `--` unexercised).
+Window: `ram_trace_prologue_statscreen` `f1331..1333` (Eirika), `f1480..1482` (Seth), `f1510..1512` (Eirika), `f1540..1542` (Seth), `f2091..2094` (Soldier 1); target `StatScreenLeftPanel.kt` / `StatScreen.kt`. Compare: Portrait/name/class/BWL fields and text tiles. Proposed test: `StatScreenDifferentialTest` (or `StatScreenLeftPanelDifferentialTest`).
 
 ### IS-1c: Stat-screen stats page
 
-Candidate source: `src/statscreen.c`: `DrawStatWithBar`, `DisplayPage0`.
-Window: IS-cap1; IS-0 fixes per-action subwindows, including enemy-unit screen. Compare: Stat values, bars and page tilemap. Proposed test: `StatScreenDifferentialTest`.
+Frozen source (`IS-0`): `src/statscreen.c`: `DrawStatWithBar`, `DisplayPage0` (magic label, `US_RESCUING`, non-normal status, `total > 30` clamp, and bonus values unexercised).
+Window: `ram_trace_prologue_statscreen` `f1331..1333`, `f1445..1458`, `f1480..1482`, `f1510..1512`, `f1540..1542`, `f2091..2094`; target `StatScreenPages.kt`. Compare: Stat values, bars and page tilemap. Proposed test: `StatScreenDifferentialTest`.
 
 ### IS-1d: Stat-screen inventory page
 
-Candidate source: `src/statscreen.c`: `DisplayPage1`.
-Window: IS-cap1; IS-0 fixes per-action subwindows, including enemy-unit screen. Compare: Inventory uses, equipment and battle values; tilemap/icons. Proposed test: `StatScreenDifferentialTest`.
+Frozen source (`IS-0`): `src/statscreen.c`: `DisplayPage1` (`UNIT_IS_GORGON_EGG`, `US_DROP_ITEM`, and unequipped weapon unexercised).
+Window: `ram_trace_prologue_statscreen` `f1355..1367` (Eirika), `f1415..1427` (Eirika), `f1795..1808` (Seth), `f2115..2127` (Soldier 1); target `StatScreenPages.kt`. Compare: Inventory uses, equipment and battle values; tilemap/icons. Proposed test: `StatScreenDifferentialTest`.
 
 ### IS-1e: Stat-screen ranks and supports page
 
-Candidate source: `src/statscreen.c`: `DisplayWeaponExp`, `DisplaySupportList`, `DisplayPage2`.
-Window: IS-cap1; IS-0 fixes per-action subwindows, including enemy-unit screen. Compare: Rank/support fields and tilemaps. Proposed test: `StatScreenDifferentialTest`.
+Frozen source (`IS-0`): `src/statscreen.c`: `DisplayWeaponExp`, `DisplaySupportList` (empty list only — support level == 0), `DisplayPage2` (magic ranks and `WPN_EXP_S` unexercised).
+Window: `ram_trace_prologue_statscreen` `f1385..1397` (Eirika only); target `StatScreenPages.kt`. Compare: Rank/support fields and tilemaps. Proposed test: `StatScreenDifferentialTest`.
 
 ### IS-1f: Stat-screen page slide
 
-Candidate source: `src/statscreen.c`: `PageSlide_OnLoop`, `PageSlide_OnEnd`, `StartPageSlide`.
-Window: IS-cap1; IS-0 fixes per-action subwindows, including enemy-unit screen. Compare: Slide counter, direction, BG offsets and page buffers. Proposed test: `StatScreenDifferentialTest`.
+Frozen source (`IS-0`): `src/statscreen.c`: `PageSlide_OnLoop`, `PageSlide_OnEnd`, `StartPageSlide` (91 loop calls; `Proc_Find` re-entry guard unexercised).
+Window: `ram_trace_prologue_statscreen` `f1355..1368`, `f1385..1398`, `f1415..1428`, `f1445..1459`, `f1795..1809`, `f1975..1989`, `f2115..2128`; target `StatScreenEffects.kt`. Compare: Slide counter, direction, BG offsets and page buffers. Proposed test: `StatScreenDifferentialTest`.
 
 ### IS-1g: Stat-screen unit switch
 
-Candidate source: `src/statscreen.c`: `FindNextUnit`, `UnitSlide_InitFadeOut`, `UnitSlide_FadeOutLoop`, `UnitSlide_InitFadeIn`, `UnitSlide_FadeInLoop`, `UnitSlide_SetNewUnit`, `ClearSlide`, `StartUnitSlide`.
-Window: IS-cap1; IS-0 fixes per-action subwindows, including enemy-unit screen. Compare: Selected unit, fade timing and display refresh. Proposed test: `StatScreenDifferentialTest`.
+Frozen source (`IS-0`): `src/statscreen.c`: `FindNextUnit`, `UnitSlide_InitFadeOut`, `UnitSlide_FadeOutLoop`, `UnitSlide_InitFadeIn`, `UnitSlide_FadeInLoop`, `UnitSlide_SetNewUnit`, `ClearSlide`, `StartUnitSlide` (Red/Green faction and non-valid skip flags unexercised).
+Window: `ram_trace_prologue_statscreen` `f1475..1488` (`DOWN`), `f1505..1518` (`UP`), `f1535..1548` (`DOWN`); target `StatScreenEffects.kt`. Compare: Selected unit, fade timing and display refresh. Proposed test: `StatScreenDifferentialTest`.
 
 ### IS-1h: Stat-screen page-name animation
 
-Candidate source: `src/statscreen.c`: `DisplayPageNameSprite`, `PageNameCtrl_OnInit`, `PageNameCtrl_OnIdle`, `PageNameCtrl_AnimOut`, `PageNameCtrl_AnimIn`.
-Window: IS-cap1; IS-0 fixes per-action subwindows, including enemy-unit screen. Compare: Page-name proc and OAM through slide. Proposed test: `StatScreenDifferentialTest`.
+Frozen source (`IS-0`): `src/statscreen.c`: `DisplayPageNameSprite`, `PageNameCtrl_OnInit`, `PageNameCtrl_OnIdle`, `PageNameCtrl_AnimOut`, `PageNameCtrl_AnimIn`.
+Window: `ram_trace_prologue_statscreen` `f1333..1997`, `f2094..2147`; target `StatScreenChrome.kt`. Compare: Page-name proc and OAM through slide. Proposed test: `StatScreenDifferentialTest`.
 
 ### IS-1i: Stat-screen page indicators
 
-Candidate source: `src/statscreen.c`: `PageNumCtrl_OnInit`, `PageNumCtrl_CheckSlide`, `PageNumCtrl_UpdateArrows`, `PageNumCtrl_UpdatePageNum`, `PageNumCtrl_DisplayMuPlatform`, `PageNumCtrl_DisplayBlinkIcons`.
-Window: IS-cap1; IS-0 fixes per-action subwindows, including enemy-unit screen. Compare: Arrow/page indicators, MU platform and OAM. Proposed test: `StatScreenDifferentialTest`.
+Frozen source (`IS-0`): `src/statscreen.c`: `PageNumCtrl_OnInit`, `PageNumCtrl_CheckSlide`, `PageNumCtrl_UpdateArrows`, `PageNumCtrl_UpdatePageNum`, `PageNumCtrl_DisplayMuPlatform`, `PageNumCtrl_DisplayBlinkIcons` (inner rescue/rescued branches unexercised).
+Window: `ram_trace_prologue_statscreen` `f1333..1997`, `f2094..2147`; target `StatScreenChrome.kt`. Compare: Arrow/page indicators, MU platform and OAM. Proposed test: `StatScreenDifferentialTest`.
 
 ### IS-1j: Stat-screen glow and clipping
 
-Candidate source: `src/statscreen.c`: `GlowBlendCtrl_OnInit`, `GlowBlendCtrl_OnLoop`, `StartGlowBlendCtrl`, `EndGlowBlendCtrl`, `BgOffCtrl_OnLoop`.
-Window: IS-cap1; IS-0 fixes per-action subwindows, including enemy-unit screen. Compare: Blend coefficients, clipping and palette phase. Proposed test: `StatScreenDifferentialTest`.
+Frozen source (`IS-0`): `src/statscreen.c`: `GlowBlendCtrl_OnInit`, `GlowBlendCtrl_OnLoop`, `StartGlowBlendCtrl`, `EndGlowBlendCtrl`, `BgOffCtrl_OnLoop`.
+Window: `ram_trace_prologue_statscreen` `GlowBlendCtrl` `f1333..1474`, `1488..1504`, `1518..1534`, `1548..1997`, `2094..2147`; `BgOffCtrl` `f1333..1997`, `2094..2147`; target `StatScreenChrome.kt`. Compare: Blend coefficients, clipping and palette phase. Proposed test: `StatScreenDifferentialTest`.
 
 ### IS-1k: Stat-screen input and close
 
-Candidate source: `src/statscreen.c`: `DisplayPage`, `StatScreen_Display`, `StatScreen_OnIdle`, `StatScreen_OnClose`, `StatScreen_ResumeFromHelp`.
-Window: IS-cap1; IS-0 fixes per-action subwindows, including enemy-unit screen. Compare: Page/unit input dispatch, close cleanup and map restoration. Proposed test: `StatScreenDifferentialTest`.
+Frozen source (`IS-0`): `src/statscreen.c`: `DisplayPage`, `StatScreen_Display`, `StatScreen_OnIdle`, `StatScreen_OnClose`, `StatScreen_ResumeFromHelp` (`A_BUTTON` rescue jump and `US_BIT23` portrait bump unexercised).
+Window: `ram_trace_prologue_statscreen` `f1331..1998` (player) and `f2091..2148` (enemy); target `StatScreen.kt`. Compare: Page/unit input dispatch, close cleanup and map restoration. Proposed test: `StatScreenDifferentialTest`.
 
-### IS-2a: Help-box rectangle and lifecycle
+### IS-2a: Help-box sizing, clamping and origin
 
-Candidate source: `src/statscreen.c`: `UpdateHelpBoxDisplay`, `HelpBox_OnOpen`, `HelpBox_OnLoop`, `HelpBox_OnClose`, `HelpBox_WaitClose`, `ApplyHelpBoxContentSize`, `ApplyHelpBoxPosition`, `SetHelpBoxInitPosition`.
-Window: IS-cap1 help windows; item-list/forecast contexts use IS-help-cap. Unseen staff/save-help stays out. Compare: Box position/size interpolation and proc lifecycle. Proposed test: `HelpBoxDifferentialTest`.
+Frozen source (`IS-2i`): `src/statscreen.c` reusing `fe8.game.ui.HelpBox` (`PC-11e`): `HelpBox_OnOpen`/`OnLoop`/`OnClose`/`WaitClose` and `UpdateHelpBoxDisplay` already ported; remaining work verifies `ApplyHelpBoxContentSize` (`HB_EXTINFO_WEAPON` arm against `IS-cap1`, `HB_EXTINFO_STAFF` stays Transcribed), `ApplyHelpBoxPosition` (left/right clamp, Y flip, non-zero `sHbOrigin`), `SetHelpBoxInitPosition` (non-zero `sHbOrigin`), and multi-size retargeted `UpdateHelpBoxDisplay`.
+Window: `IS-cap1` `f1566..1780`, `f1826..1960` (`sHbOrigin` for `IS-help-cap`). Target: `fe8.game.ui.HelpBox`. Proposed test: `HelpBoxDifferentialTest`.
 
-### IS-2b: Help-box start and close
+### IS-2b: Help-box retargeting, item kind and start/close
 
-Candidate source: `src/statscreen.c`: `StartHelpBox`, `StartItemHelpBox`, `StartHelpBoxExt`, `CloseHelpBox`, `EndHelpBox`, `ResetHelpBoxInitSize`, `GetHelpBoxItemInfoKind`, `HbPopulate_AutoItem`.
-Window: IS-cap1 help windows; item-list/forecast contexts use IS-help-cap. Unseen staff/save-help stays out. Compare: Message/item selection and cleanup. Proposed test: `HelpBoxDifferentialTest`.
+Frozen source (`IS-2i`): `src/statscreen.c` reusing `fe8.game.ui.HelpBox` (`PC-11e`/`PC-11l`; `StartItemHelpBox`, `CloseHelpBox`, `ResetHelpBoxInitSize` already ported): port `GetHelpBoxItemInfoKind`, `HbPopulate_AutoItem`, `StartHelpBoxExt` (`proc != null` retargeting, `noHelpSprite = true`, `sLastHbi`), `GetLastHelpBoxInfo`, and `StartHelpBox`/`EndHelpBox`/`StartHelpBox_NoHelpSprite` as needed.
+Window: `IS-cap1` `f1565..1780`, `f1825..1960` (`StartItemHelpBox`/`HbPopulate_AutoItem` for `IS-help-cap`). Target: `fe8.game.ui.HelpBox`. Proposed test: `HelpBoxDifferentialTest`.
 
 ### IS-2c: Moving help-box navigation
 
-Candidate source: `src/statscreen.c`: `HbMoveCtrl_OnInitBox`, `HbMoveCtrl_OnIdle`, `HbMoveCtrl_OnEnd`, `StartMovingHelpBox`, `TryRelocateHbUp`, `TryRelocateHbDown`, `TryRelocateHbLeft`, `TryRelocateHbRight`.
-Window: IS-cap1 help windows; item-list/forecast contexts use IS-help-cap. Unseen staff/save-help stays out. Compare: Graph node, direction, skipped fields and target rectangle. Proposed test: `HelpBoxDifferentialTest`.
+Frozen source (`IS-2i`): `src/statscreen.c`: `gProcScr_HelpBoxMoveCtrl` (Transcribed), `HbMoveCtrl_OnInitBox`, `HbMoveCtrl_OnIdle` (reuses `UiHand.displayUiHand`), `StartMovingHelpBox`, `StartMovingHelpBoxExt` (if used in `IS-help-cap`), `TryRelocateHbUp`, `TryRelocateHbDown`, `TryRelocateHbLeft`, `TryRelocateHbRight` (`HbMoveCtrl_OnEnd` is unused in decomp; inject `canMoveRight` predicate).
+Window: `IS-cap1` `f1565..1781` (Window A, 7 Page 0 nodes) and `f1825..1961` (Window B, 3 Page 1 nodes). Target: `fe8.game.ui.HelpBoxMoveCtrl`. Proposed test: `HelpBoxMoveCtrlDifferentialTest`.
 
 ### IS-2d: Stat-screen help content
 
-Candidate source: `src/statscreen.c`: `StartStatScreenHelp`, `HbPopulate_SSItem`, `HbPopulate_SSStatus`, `HbPopulate_SSPower`, `HbPopulate_SSWExp`, `HbPopulate_SSCharacter`, `HbPopulate_SSClass`, `HbRedirect_SSItem`.
-Window: IS-cap1 help windows; item-list/forecast contexts use IS-help-cap. Unseen staff/save-help stays out. Compare: Traversed field contents, item rank/status and redirects. Proposed test: `HelpBoxDifferentialTest`.
+Frozen source (`IS-2i`): `src/statscreen.c`: `StartStatScreenHelp`, `HbPopulate_SSItem`, `HbPopulate_SSStatus`, `HbPopulate_SSPower`, `HbPopulate_SSWExp`, `HbPopulate_SSCharacter`, `HbPopulate_SSClass`, `HbRedirect_SSItem` (plus `HbRedirect_SSSupports` & `gHelpInfo_Ss0*`/`Ss1*`/`Ss2*`; magic/non-normal/empty-slot/Page 2 stay Transcribed unless captured in `IS-help-cap`).
+Window: `IS-cap1` `f1565..1781` and `f1825..1961`. Target: `fe8.game.statscreen.StatScreenHelp`. Proposed test: `StatScreenHelpDifferentialTest`.
 
-### IS-2e: Help-box graphics
+### IS-2e: Help-box graphics (verify `PC-11e` reuse)
 
-Candidate source: `src/helpbox.c`: `LoadHelpBoxGfx`, `sub_80898C4`, `DisplayHelpBoxObj`.
-Window: IS-cap1 help windows; item-list/forecast contexts use IS-help-cap. Unseen staff/save-help stays out. Compare: Box OAM, frame tiles and palette. Proposed test: `HelpBoxDifferentialTest`.
+Frozen source (`IS-2i`): `src/helpbox.c`: `LoadHelpBoxGfx` and `DisplayHelpBoxObj` are ALREADY 100% ported in `HelpBox.kt` (`PC-11e`); `sub_80898C4` has zero callers in decomp and is dropped. Verify `LoadHelpBoxGfx(0, -1)` default arms (`vram = 0x06013000`, `palId = 5 -> 0x15`, `oam2Base = 0x5180`) and partial-width multi-size `DisplayHelpBoxObj` (`r01574`, `f1590..1950`).
+Window: `IS-cap1` `f1565..1960`. Target: `fe8.game.ui.HelpBox`. Proposed test: `HelpBoxDifferentialTest`.
 
-### IS-2f: Help-box text progression
+### IS-2f: Help-box text progression (verify `PC-11f` reuse)
 
-Candidate source: `src/helpbox.c`: `HelpBoxTextScroll_OnLoop`, `HelpBoxDrawOneLineExt`, `HelpBoxSetupstringLines`, `HelpBoxDrawstring`, `HelpBoxIntroDrawTexts`, `StartHelpBoxTextInit`, `ClearHelpBoxText`.
-Window: IS-cap1 help windows; item-list/forecast contexts use IS-help-cap. Unseen staff/save-help stays out. Compare: Text cursor, timing, tile output and clear. Proposed test: `HelpBoxDifferentialTest`.
+Frozen source (`IS-2i`): `src/helpbox.c`: `HelpBoxTextScroll_OnLoop`, `HelpBoxSetupstringLines`, `HelpBoxDrawstring`, `HelpBoxIntroDrawTexts`, `StartHelpBoxTextInit`, `ClearHelpBoxText` are ALREADY 100% ported in `HelpBox.kt` (`PC-11f`); `HelpBoxDrawOneLineExt` is `sioerror.c`-only and dropped. Verify `textSpeed = 1`, `pretextLines = 2`, and `HB_EXTINFO_WEAPON` dispatch once `IS-2g` hooks are wired.
+Window: `IS-cap1` `f1566..1960`. Target: `fe8.game.ui.HelpBox`. Proposed test: `HelpBoxWeaponFieldsDifferentialTest` / `HelpBoxDifferentialTest`.
 
-### IS-2g: Weapon and staff help fields
+### IS-2g: Weapon/staff help fields & item display strings
 
-Candidate source: `src/helpbox.c`: `DrawHelpBoxWeaponLabels`, `DrawHelpBoxWeaponStats`, `DrawHelpBoxStaffLabels`.
-Window: IS-cap1 help windows; item-list/forecast contexts use IS-help-cap. Unseen staff/save-help stays out. Compare: Item labels/stats and layout; staff only if captured. Proposed test: `HelpBoxDifferentialTest`.
-
-Reuse note for `IS-2a..g`: `fe8.game.ui.HelpBox` and `HelpPromptSprite` (completed in `PC-11d..f`) already port `StartHelpPromptSprite`, `HelpPrompt_OnIdle`, `StartHelpBoxExt_NoHelpSprite`, `HelpBox_OnOpen`/`OnLoop`/`OnClose`/`WaitClose`, `CloseHelpBox`, `LoadHelpBoxGfx`, `DisplayHelpBoxObj`, `HelpBoxTextScroll_OnLoop`, `StartHelpBoxTextInit`, `ClearHelpBoxText`, `HelpBoxSetupstringLines`, `HelpBoxDrawstring`, `HelpBoxIntroDrawTexts`, `GetStringTextBox`, and `SpriteText_DrawBackground`. `IS-2i` must reuse those classes and scope `IS-2a..g` to only the unported stat-screen/item/forecast callers, moving-box navigation, and unexercised branches.
+Frozen source (`IS-2i`): `src/bmitem.c`: `GetItemDescId`, `GetWeaponTypeDisplayString`, `GetItemDisplayRankString`, `GetItemDisplayRangeString`; `src/helpbox.c`: `DrawHelpBoxWeaponLabels`, `DrawHelpBoxWeaponStats`, `DrawHelpBoxStaffLabels` (reusing `MenuItemPanel` / `TextSystem.textInsertDrawNumberOrBlank`; `DrawHelpBoxStaffLabels` Transcribed — `HB_EXTINFO_STAFF` uncaptured in `IS-cap1`).
+Window: `IS-cap1` `f1826..1960` (`ITEM_SWORD_STEEL`, `ITEM_LANCE_SILVER`, `ITEM_VULNERARY`). Target: `fe8.game.bm.ItemInfo` and `fe8.game.ui.HelpBoxExtInfo` (wired via `HelpBox.Hooks`). Proposed test: `HelpBoxWeaponFieldsDifferentialTest`.
 
 ### IS-4a: Map menu Suspend command
 

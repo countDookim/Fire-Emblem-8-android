@@ -103,27 +103,25 @@ Start after PP-17. All captures start from `prologue.sav` unless a later fixture
 
 | ID | Kind | Task | Acceptance | Deps | Status |
 |---|---|---|---|---|---|
-| IS-0 | INV | Stat-screen lifecycle, pages and transitions in IS-cap1; separate help inventory IS-2i | StatScreenInventoryTest; observed subsets and subwindows for IS-1a..k; flag extra dependencies | IS-cap1 | todo |
-| IS-1a | PORT | Stat-screen display setup; [scope](plans/M6-task-scopes.md#is-1a-stat-screen-display-setup) | Initial screen state, LCD, tiles and palette | IS-0 | blocked: inventory first |
-| IS-1b | PORT | Stat-screen left panel; [scope](plans/M6-task-scopes.md#is-1b-stat-screen-left-panel) | Portrait/name/class/BWL fields and text tiles | IS-0 | blocked: inventory first |
-| IS-1c | PORT | Stat-screen stats page; [scope](plans/M6-task-scopes.md#is-1c-stat-screen-stats-page) | Stat values, bars and page tilemap | IS-0 | blocked: inventory first |
-| IS-1d | PORT | Stat-screen inventory page; [scope](plans/M6-task-scopes.md#is-1d-stat-screen-inventory-page) | Inventory uses, equipment and battle values; tilemap/icons | IS-0 | blocked: inventory first |
-| IS-1e | PORT | Stat-screen ranks and supports page; [scope](plans/M6-task-scopes.md#is-1e-stat-screen-ranks-and-supports-page) | Rank/support fields and tilemaps | IS-0 | blocked: inventory first |
-| IS-1f | PORT | Stat-screen page slide; [scope](plans/M6-task-scopes.md#is-1f-stat-screen-page-slide) | Slide counter, direction, BG offsets and page buffers | IS-0 | blocked: inventory first |
-| IS-1g | PORT | Stat-screen unit switch; [scope](plans/M6-task-scopes.md#is-1g-stat-screen-unit-switch) | Selected unit, fade timing and display refresh | IS-0 | blocked: inventory first |
-| IS-1h | PORT | Stat-screen page-name animation; [scope](plans/M6-task-scopes.md#is-1h-stat-screen-page-name-animation) | Page-name proc and OAM through slide | IS-0 | blocked: inventory first |
-| IS-1i | PORT | Stat-screen page indicators; [scope](plans/M6-task-scopes.md#is-1i-stat-screen-page-indicators) | Arrow/page indicators, MU platform and OAM | IS-0 | blocked: inventory first |
-| IS-1j | PORT | Stat-screen glow and clipping; [scope](plans/M6-task-scopes.md#is-1j-stat-screen-glow-and-clipping) | Blend coefficients, clipping and palette phase | IS-0 | blocked: inventory first |
-| IS-1k | PORT | Stat-screen input and close; [scope](plans/M6-task-scopes.md#is-1k-stat-screen-input-and-close) | Page/unit input dispatch, close cleanup and map restoration | IS-0 | blocked: inventory first |
-| IS-1 | WIRE | Stat screen through map R/L input; help is integrated by IS-2 | Headless replay matches state and display; allocation check; MANUAL_TEST | IS-3, IS-1a, IS-1b, IS-1c, IS-1d, IS-1e, IS-1f, IS-1g, IS-1h, IS-1i, IS-1j, IS-1k | blocked: IS-0 must freeze IS-1a..k |
-| IS-2i | INV | Help lifecycle in `statscreen.c` plus `helpbox.c` helpers; reuse `fe8.game.ui.HelpBox` and `HelpPromptSprite` (`PC-11d..f`) | `HelpBoxInventoryTest`; update `IS-2a..g` to reuse `PC-11d..f` ports; enumerate traversed fields and missing contexts | IS-cap1 | todo |
-| IS-2a | PORT | Help-box rectangle and lifecycle; [scope](plans/M6-task-scopes.md#is-2a-help-box-rectangle-and-lifecycle) | Box position/size interpolation and proc lifecycle | IS-2i | blocked: inventory first |
-| IS-2b | PORT | Help-box start and close; [scope](plans/M6-task-scopes.md#is-2b-help-box-start-and-close) | Message/item selection and cleanup | IS-2i | blocked: inventory first |
-| IS-2c | PORT | Moving help-box navigation; [scope](plans/M6-task-scopes.md#is-2c-moving-help-box-navigation) | Graph node, direction, skipped fields and target rectangle | IS-2i | blocked: inventory first |
-| IS-2d | PORT | Stat-screen help content; [scope](plans/M6-task-scopes.md#is-2d-stat-screen-help-content) | Traversed field contents, item rank/status and redirects | IS-2i | blocked: inventory first |
-| IS-2e | PORT | Help-box graphics; [scope](plans/M6-task-scopes.md#is-2e-help-box-graphics) | Box OAM, frame tiles and palette | IS-2i | blocked: inventory first |
-| IS-2f | PORT | Help-box text progression; [scope](plans/M6-task-scopes.md#is-2f-help-box-text-progression) | Text cursor, timing, tile output and clear | IS-2i | blocked: inventory first |
-| IS-2g | PORT | Weapon and staff help fields; [scope](plans/M6-task-scopes.md#is-2g-weapon-and-staff-help-fields) | Item labels/stats and layout; staff only if captured | IS-2i | blocked: inventory first |
+| IS-1a | PORT | Stat-screen display setup; [scope](plans/M6-task-scopes.md#is-1a-stat-screen-display-setup) | Initial screen state, LCD, tiles and palette | IS-0 | todo |
+| IS-1b | PORT | Stat-screen left panel; [scope](plans/M6-task-scopes.md#is-1b-stat-screen-left-panel) | Portrait/name/class/BWL fields and text tiles | IS-0 | todo |
+| IS-1c | PORT | Stat-screen stats page; [scope](plans/M6-task-scopes.md#is-1c-stat-screen-stats-page) | Stat values, bars and page tilemap | IS-0 | todo |
+| IS-1d | PORT | Stat-screen inventory page; [scope](plans/M6-task-scopes.md#is-1d-stat-screen-inventory-page) | Inventory uses, equipment and battle values; tilemap/icons | IS-0 | todo |
+| IS-1e | PORT | Stat-screen ranks and supports page; [scope](plans/M6-task-scopes.md#is-1e-stat-screen-ranks-and-supports-page) | Rank/support fields and tilemaps | IS-0 | todo |
+| IS-1f | PORT | Stat-screen page slide; [scope](plans/M6-task-scopes.md#is-1f-stat-screen-page-slide) | Slide counter, direction, BG offsets and page buffers | IS-0 | todo |
+| IS-1g | PORT | Stat-screen unit switch; [scope](plans/M6-task-scopes.md#is-1g-stat-screen-unit-switch) | Selected unit, fade timing and display refresh | IS-0 | todo |
+| IS-1h | PORT | Stat-screen page-name animation; [scope](plans/M6-task-scopes.md#is-1h-stat-screen-page-name-animation) | Page-name proc and OAM through slide | IS-0 | todo |
+| IS-1i | PORT | Stat-screen page indicators; [scope](plans/M6-task-scopes.md#is-1i-stat-screen-page-indicators) | Arrow/page indicators, MU platform and OAM | IS-0 | todo |
+| IS-1j | PORT | Stat-screen glow and clipping; [scope](plans/M6-task-scopes.md#is-1j-stat-screen-glow-and-clipping) | Blend coefficients, clipping and palette phase | IS-0 | todo |
+| IS-1k | PORT | Stat-screen input and close; [scope](plans/M6-task-scopes.md#is-1k-stat-screen-input-and-close) | Page/unit input dispatch, close cleanup and map restoration | IS-0 | todo |
+| IS-1 | WIRE | Stat screen through map R/L input; help is integrated by IS-2 | Headless replay matches state and display; allocation check; MANUAL_TEST | IS-3, IS-1a, IS-1b, IS-1c, IS-1d, IS-1e, IS-1f, IS-1g, IS-1h, IS-1i, IS-1j, IS-1k | blocked: needs IS-3, IS-1a..k |
+| IS-2a | PORT | Help-box sizing, clamping and origin; [scope](plans/M6-task-scopes.md#is-2a-help-box-rectangle-and-lifecycle) | Multi-size sizing, L/R clamp, Y flip, `sHbOrigin` | IS-2i, IS-2g | blocked: needs IS-2g |
+| IS-2b | PORT | Help-box retargeting, item kind and start/close; [scope](plans/M6-task-scopes.md#is-2b-help-box-start-and-close) | Retargeting, `sLastHbi`, item kind and cleanup | IS-2i, IS-2g | blocked: needs IS-2g |
+| IS-2c | PORT | Moving help-box navigation; [scope](plans/M6-task-scopes.md#is-2c-moving-help-box-navigation) | Graph node, direction, skipped fields and target rectangle | IS-2i, IS-2b | blocked: needs IS-2b |
+| IS-2d | PORT | Stat-screen help content; [scope](plans/M6-task-scopes.md#is-2d-stat-screen-help-content) | Traversed field contents, item rank/status and redirects | IS-2i, IS-2c, IS-2g, IS-1a | blocked: needs IS-2c, IS-2g, IS-1a |
+| IS-2e | PORT | Verify help-box graphics (`PC-11e` reuse); [scope](plans/M6-task-scopes.md#is-2e-help-box-graphics) | Default `LoadHelpBoxGfx(0,-1)` and partial-width OAM in `IS-cap1` | IS-2i | todo: coded in PC-11e; verify IS-cap1 |
+| IS-2f | PORT | Verify help-box text progression (`PC-11f` reuse); [scope](plans/M6-task-scopes.md#is-2f-help-box-text-progression) | `textSpeed = 1`, `pretextLines = 2`, weapon text in `IS-cap1` | IS-2i, IS-2g | blocked: coded in PC-11f; needs IS-2g |
+| IS-2g | PORT | Weapon/staff help fields and item strings; [scope](plans/M6-task-scopes.md#is-2g-weapon-and-staff-help-fields) | Item display strings, weapon labels/stats (`DrawHelpBoxStaffLabels` Transcribed) | IS-2i | todo |
 | IS-help-cap | CAP | R help in item list and forecast; move selection, B close and reopen | Context transitions, item data, box proc and graphics; preserve underlying menu state | — | todo |
 | IS-help-inv | INV | Item-list and forecast help callers, excluding shared IS-2a..g | HelpContextInventoryTest; add bounded caller PORT rows; compare menu/forecast resume | IS-help-cap | todo |
 | IS-2 | WIRE | Help in stat screen, item list and forecast | Headless replay matches state and display; allocation check; MANUAL_TEST | IS-1, IS-2a, IS-2b, IS-2c, IS-2d, IS-2e, IS-2f, IS-2g, IS-help-inv | blocked: inventory must add PORT deps |
@@ -352,6 +350,8 @@ Extensive data and executable logic mods ([ADR 0016](decisions/0016-faithful-van
 Readability remains owner-paused until ~2026-11-17 (HANDOFF).
 
 ## Done
+
+- **Antigravity 2026-12-07 (19:40Z):** IS-0 (`StatScreenInventoryTest` 6 ok over `ram_trace_prologue_statscreen` `f1245..2175`: proc lifetimes, keys, map `L` cycling / `R` open / `ADJUSTSFROMXI` return, Eirika & Soldier 1 screens, Pages 0/1/2 slides, `UP`/`DOWN` unit slides, help pause windows, display/RAM dumps, already-ported reuse list, and frozen `IS-3`/`IS-1a..k` subsets; [IS-0 result](plans/M6C-J-breakdown.md#is-0-result)). IS-2i (`HelpBoxInventoryTest` 3 ok over `ram_trace_prologue_statscreen` `f1565..1781` & `f1825..1961`: Window A 7 Page 0 nodes, Window B `ITEM_SWORD_STEEL`/`ITEM_LANCE_SILVER`/`ITEM_VULNERARY`, reuse audit vs `PC-11d..f`/`PC-11l` `HelpBox.kt` & `HelpPromptSprite.kt`, missing contexts, and frozen `IS-2a..g` scopes; [IS-2i result](plans/M6C-J-breakdown.md#is-2i-result)).
 
 - **Antigravity 2026-12-07 (14:55Z):** PC-11b2d (`fc66795a`: verified `BoxDialogue.scrollBoxTextRowsUp` `sub_808A530` `Partially ported` across `ram_trace_boxdialogue_scroll` OBJ VRAM; ported `YesNoChoice` `StartYesNoChoice`/`YesNoChoice_Loop_KeyHandler`/`gProcScr_YesNoChoice` `Ported`, `Talk.setTalkChoiceResult` `SetTalkChoiceResult` `Ported`, `MsgSpecialPrefix.stringInsertSpecialPrefixByCtrl` `Partially ported`, and `[Yes]`/`[No]` `BoxDialogueInterpreter_Main` arms; wired into `Fe8Boot.boxDialogue`, `Fe8Boot.saveMenuDeps`, & `SaveMenuAssembly.wireNewGame`; `BoxDialogueRemainingDifferentialTest` 3 ok; 8 break-checks; `STANDINS` `258 -> 254`, `UNVERIFIED` `698 -> 696`). IS-cap1 (`Fire-Emblem-8-rom` `37955a4` / `assets-37955a4`: `ram_trace_prologue_statscreen` 2175f `prologue.sav` map `L` cycle, Eirika Pages 0/1/2 `LEFT`/`RIGHT`, `UP`/`DOWN` unit slides, Page 0/1 help navigation incl. weapon & Vulnerary, `B` return, Soldier 1 `R` enemy stat screen; registered in `M4aRuns.kt`; unblocks `IS-0` & `IS-2i`).
 

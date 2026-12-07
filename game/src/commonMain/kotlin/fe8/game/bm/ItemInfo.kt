@@ -44,6 +44,13 @@ public class ItemInfo(private val rom: RomView) {
     public fun getItemIndex(item: Int): Int = item and 0xFF
 
     /**
+     * Ported from src/bmitem.c: GetItemDescId
+     *
+     * The description message ID (`descTextId`, `gItemData` offset 0x02) of [item].
+     */
+    public fun getItemDescId(item: Int): Int = rom.u16(getItemData(getItemIndex(item)) + 0x02)
+
+    /**
      * Ported from src/bmitem.c: GetItemType
      *
      * The `weaponType` of [item], an `ITYPE_*` id (0 sword, 1 lance, 2 axe, 3 bow, 4 staff,
@@ -334,6 +341,61 @@ public class ItemInfo(private val rom: RomView) {
     }
 
     /**
+     * Partially ported from src/bmitem.c: GetWeaponTypeDisplayString (verified: `ITYPE_SWORD`
+     * and `ITYPE_LANCE` -> `MSG_505` and `MSG_506` in `HelpBoxWeaponFieldsDifferentialTest`;
+     * unverified: `ITYPE_AXE`..`ITYPE_DRAGN` `MSG_507`..`MSG_50F`).
+     *
+     * Returns the shared [messages] buffer containing the display string for weapon type
+     * [wpnType] (`0..10`).
+     */
+    public fun getWeaponTypeDisplayString(wpnType: Int, messages: MsgStrings): ByteArray =
+        messages.getStringFromIndex(WTYPE_TEXT_IDS[wpnType])
+
+    /**
+     * Partially ported from src/bmitem.c: GetItemDisplayRankString (verified: `WPN_EXP_D` and
+     * `WPN_EXP_A` -> `MSG_52E` and `MSG_531` in `HelpBoxWeaponFieldsDifferentialTest`;
+     * unverified: `WPN_LEVEL_0`/`E`/`C`/`B`/`S` and the `IA_LOCK_ANY` + `WPN_LEVEL_0` ->
+     * `MSG_533` branch).
+     *
+     * Returns the shared [messages] buffer containing the weapon rank display string for [item]
+     * (`MSG_52C`..`MSG_532`, or `MSG_533` when `IA_LOCK_ANY` is set at `WPN_LEVEL_0`).
+     */
+    public fun getItemDisplayRankString(item: Int, messages: MsgStrings): ByteArray {
+        val requiredExp = getItemRequiredExp(item)
+        val level = getWeaponLevelFromExp(requiredExp)
+        val index = if ((getItemAttributes(item) and IA_LOCK_ANY) != 0 && level == WPN_LEVEL_0) {
+            RANK_PRF_INDEX
+        } else {
+            level
+        }
+        return messages.getStringFromIndex(RANK_TEXT_IDS[index])
+    }
+
+    /**
+     * Partially ported from src/bmitem.c: GetItemDisplayRangeString (verified: encoded range
+     * `0x11` -> `MSG_523` in `HelpBoxWeaponFieldsDifferentialTest`; unverified: `0x10`, `0x12`,
+     * `0x13`, `0x22`, `0x23`, `0x3A`, `0x3F`, `0xFF`, and default `MSG_52B`).
+     *
+     * Returns the shared [messages] buffer containing the display range string for [item]
+     * (`MSG_522`..`MSG_52B`).
+     */
+    public fun getItemDisplayRangeString(item: Int, messages: MsgStrings): ByteArray {
+        val msgId = when (getItemEncodedRange(item)) {
+            RANGE_1_TO_MAG_HALF -> MSG_RANGE_MAG_HALF
+            RANGE_1 -> MSG_RANGE_1
+            RANGE_1_2 -> MSG_RANGE_1_2
+            RANGE_1_3 -> MSG_RANGE_1_3
+            RANGE_2 -> MSG_RANGE_2
+            RANGE_2_3 -> MSG_RANGE_2_3
+            RANGE_3_10 -> MSG_RANGE_3_10
+            RANGE_3_15 -> MSG_RANGE_3_15
+            RANGE_TOTAL -> MSG_RANGE_TOTAL
+            else -> MSG_RANGE_NONE
+        }
+        return messages.getStringFromIndex(msgId)
+    }
+
+    /**
      * Ported from src/bmitem.c: MakeNewItem
      *
      * A fresh item word for [item]: full uses in the high byte (0 for unbreakable items, which
@@ -438,6 +500,35 @@ public class ItemInfo(private val rom: RomView) {
         internal const val IA_LOCK_5: Int = 1 shl 19
         internal const val IA_LOCK_6: Int = 1 shl 20
         internal const val IA_LOCK_7: Int = 1 shl 21
+        private const val RANK_PRF_INDEX = 7
+        private const val RANGE_1_TO_MAG_HALF = 0x10
+        private const val RANGE_1 = 0x11
+        private const val RANGE_1_2 = 0x12
+        private const val RANGE_1_3 = 0x13
+        private const val RANGE_2 = 0x22
+        private const val RANGE_2_3 = 0x23
+        private const val RANGE_3_10 = 0x3A
+        private const val RANGE_3_15 = 0x3F
+        private const val RANGE_TOTAL = 0xFF
+        private const val MSG_RANGE_MAG_HALF = 0x522
+        private const val MSG_RANGE_1 = 0x523
+        private const val MSG_RANGE_1_2 = 0x524
+        private const val MSG_RANGE_1_3 = 0x525
+        private const val MSG_RANGE_2 = 0x526
+        private const val MSG_RANGE_2_3 = 0x527
+        private const val MSG_RANGE_3_10 = 0x528
+        private const val MSG_RANGE_3_15 = 0x529
+        private const val MSG_RANGE_TOTAL = 0x52A
+        private const val MSG_RANGE_NONE = 0x52B
+
+        private val WTYPE_TEXT_IDS = intArrayOf(
+            0x505, 0x506, 0x507, 0x508, 0x509, 0x50A, 0x50B, 0x50C, 0x50D, 0x50E, 0x50F,
+        )
+
+        private val RANK_TEXT_IDS = intArrayOf(
+            0x52C, 0x52D, 0x52E, 0x52F, 0x530, 0x531, 0x532, 0x533,
+        )
+
         internal const val IA_LOCK_ANY: Int =
             IA_LOCK_0 or IA_LOCK_1 or IA_LOCK_2 or IA_LOCK_3 or IA_LOCK_4 or IA_LOCK_5 or
                 IA_LOCK_6 or IA_LOCK_7 or IA_UNUSABLE

@@ -27,7 +27,7 @@ Extensive modding scope, separate vanilla tests and replaceable camera/controls/
 
 ## In progress
 
-_(none)_
+- PC-11cap2b: owner PC, until ~14:00Z
 
 ## Current state
 

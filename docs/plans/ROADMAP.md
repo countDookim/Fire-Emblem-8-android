@@ -62,7 +62,7 @@ main files, not all of them reachable.
 | M6-B | Player phase | Select a unit, see range and arrow, move, Wait, End turn | `playerphase.c` 40, `bmidoten.c` 24, `bmpatharrowdisp.c` 18, `uimenu.c` 44, `player_interface.c` 55, part of `bmmenu.c` | Closed (`PP-17`, confirmed 0.1.852) |
 | M6-C | Map combat, no animation | Attack: target, forecast, damage, exp/level, death, weapon uses | `uiselecttarget.c` 18, `bksel.c` 31, rest of `bmbattle.c` (84), part of `bmtarget.c` | Closed (`MC-w2`/`MC-18`, confirmed 0.1.852/856) |
 | M6-D | Enemy phase and AI (Prologue) | Enemies move and attack; phases cycle; enemy banner (D12-2) | `bmphase.c` 6, `cp_phase/order/decide/perform` 48, used parts of `cp_script/utility/battle` | Prologue core closed (`EP-w`, `EP-11` confirmed 0.1.889/892); `D12-2` & scenario `EP12-*` open |
-| M6-E | Prologue completable | Win → ending event → save → Chapter 1 map; game over works | `eventcall.c` 45, `savemenu.c` 66, `savedraw.c` 37, `difficultymenu.c` 21, `gameoverbgfx.c` 11 | Active (`PC-w` Normal, `PC-easy-w` close) |
+| M6-E | Prologue completable | Win → ending event → save → Chapter 1 map; game over works | `eventcall.c` 45, `savemenu.c` 66, `savedraw.c` 37, `difficultymenu.c` 21, `gameoverbgfx.c` 11 | All rows done (`PC-w`, `PC-easy-w`, `PC-11m`, `PC-11b2d`); pending owner device confirmation |
 | M6-F | Info screens | R stat screen, help boxes, unit list, status, options, minimap, suspend | `statscreen.c` 93, `helpbox.c` 71, `unitlistscreen.c` 40, `uiconfig.c` 22, `minimap.c` 34 | Queued (`IS-w`) |
 | M6-G | Battle animation core (melee) | Seth/Valter and melee fights animate (issue #5 item 2) | `banim-ekr*`/`efx*` core, about 400 of 1,495 | In progress (`BA-w`) |
 | M6-H | Chapters 1–4 systems, as first needed | Items, trade, rescue, visit, talk, shops, fog, staves, reinforcements | `bmitemuse.c` 57, `bmtrade.c` 44, `bmusemind.c` 38, `bmshop.c` 81, `mapanim*` 358, spell efx per spell | Queued (`C14-w`) |
@@ -104,7 +104,7 @@ What they reported and is still missing, and where it is tracked:
 | #11 | Restart Chapter confirm help box (`MSG_882`) truncates both lines | `D-25` |
 | #11 | New Game → selecting difficulty turns the save menu black (input still works) | `D-26` |
 | #11 | New Game on highest difficulty (Hard) cannot start | `D-27` (plus `PC-9cap`, `CAP-hard1` → `PORT-hard1`) |
-| #11 | Copy Save cannot move slot cursor to target; Erase Save does nothing | `PC-11cap2a` → `PC-11l`, `PC-11cap2b` → `PC-11m` |
+| #11 | Copy Save cannot move slot cursor to target; Erase Save does nothing | Fixed locally (`PC-11l` & `PC-11m` verified; pending owner device confirmation) |
 | #11 | Easy difficulty tutorial popups render completely black | `PC-10y` (plus `PC-10` wire) |
 
 ## Modding audit (M7-0, 2026-11-11)

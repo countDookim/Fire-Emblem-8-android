@@ -74,4 +74,6 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     // PC-11b2-cap: NEWGAME_EASY scroll prefix (diverges at f975, ch 12) & complete100.sav Lagdou Retreat yes/no prefix (diverges like NEWGAME).
     "ram_trace_boxdialogue_scroll",
     "ram_trace_boxdialogue_yesno",
+    // IS-cap1: same prologue.sav resume prefix as ram_trace_prologue_resume; diverges like the resume run.
+    "ram_trace_prologue_statscreen",
 )

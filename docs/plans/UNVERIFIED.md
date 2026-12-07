@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 698 across 107 decomp files (missing reason: 0).
+Total entries: 696 across 107 decomp files (missing reason: 0).
 
 ## src/bmunit.c (34)
 
@@ -580,21 +580,6 @@ Total entries: 698 across 107 decomp files (missing reason: 0).
 | `SyncLoOam` | `engine/render/src/commonMain/kotlin/gbafe/render/OamBuffer.kt` | no test checks it against a trace yet |
 | `SetObjAffine` | `engine/render/src/commonMain/kotlin/gbafe/render/OamBuffer.kt` | no test checks it against a trace yet |
 
-## src/helpbox.c (10)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `sub_808B0D4` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | the config bit 2 arm is not run |
-| `sub_808B0F8` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | the config bit 2 arm is not run |
-| `sub_808B11C` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | only reached by `[NL2]` and the page codes, which the captured message does not contain |
-| `sub_808B788` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | the `[LoadOverworldFaces]` and config bit 1 `[X]` paths are not run by the capture |
-| `sub_808A530` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | no VRAM dump of the scroll in the capture |
-| `sub_808B804` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | label 5 is not run |
-| `sub_808B870` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | label 6 is not run |
-| `gProcScr_HelpBoxTextScroll` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the proc's step, string offset and strip counts match the capture |
-| `ProcScr_HelpBoxIntro` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the script position matches the capture every frame |
-| `ResetHelpBoxInitSize` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the shared help box differential tests compare the box size only through the drawn tiles |
-
 ## src/gamerankings.c (9)
 
 | Function | Kotlin file | Reason |
@@ -608,6 +593,20 @@ Total entries: 698 across 107 decomp files (missing reason: 0).
 | `GetChapterWinPerc` | `game/src/commonMain/kotlin/fe8/game/save/ChapterRankings.kt` | the percentage is only seen through the combat rank 4, so the `* 100`, the 100 clamp, the `unk_8_1` split and the no-battle 40 survive mutation |
 | `GetChapterExpRank` | `game/src/commonMain/kotlin/fe8/game/save/ChapterRankings.kt` | the previous `unk_8_2` is 0 and only rank 4 occurs, so the difference, the 0xFFFFF clamp and the thresholds survive mutation |
 | `GetOverallRank` | `game/src/commonMain/kotlin/fe8/game/save/ChapterRankings.kt` | only all-4 ranks (sum 550, result 5) occur, so most weights and limits survive mutation |
+
+## src/helpbox.c (9)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `sub_808B0D4` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | the config bit 2 arm is not run |
+| `sub_808B0F8` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | the config bit 2 arm is not run |
+| `sub_808B11C` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | only reached by `[NL2]` and the page codes, which the captured message does not contain |
+| `sub_808B788` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | the `[LoadOverworldFaces]` and config bit 1 `[X]` paths are not run by the capture |
+| `sub_808B804` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | label 5 is not run |
+| `sub_808B870` | `game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt` | label 6 is not run |
+| `gProcScr_HelpBoxTextScroll` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the proc's step, string offset and strip counts match the capture |
+| `ProcScr_HelpBoxIntro` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the script position matches the capture every frame |
+| `ResetHelpBoxInitSize` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the shared help box differential tests compare the box size only through the drawn tiles |
 
 ## src/bmudisp.c (8)
 
@@ -748,16 +747,6 @@ Total entries: 698 across 107 decomp files (missing reason: 0).
 | `Roll1RN` | `engine/core/src/commonMain/kotlin/gbafe/core/rng/Rng.kt` | no test checks it against a trace yet |
 | `Roll2RN` | `engine/core/src/commonMain/kotlin/gbafe/core/rng/Rng.kt` | no test checks it against a trace yet |
 
-## src/savemenu.c (5)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `SaveMenu_SetLcdChapterIdx` | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuPostChapter.kt` | world-map, EVFLAG_136, and non-save_menu_type-2 chapter-override branches are not exercised in ram_trace_prologue_end; LCD, blend, and help-text setup for chapter 1 / save_menu_type 2 are verified at f09444 |
-| `SaveMenu_InitScreen` | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuScreen.kt` | individual setup calls masked by identical `f09444` pre-state are `resetTextFont`, `loadObjUiGfx`, `gEndingTmScratchA` copy, `scrollCnt = 0`, `win0/win1_enableBlend = 1`, `hbEn = false`, `setWinEnable(0, 0, 0)`, `palette[0] = 0`, and the second `enableBgSyncByMask(2)`; graphics, tilemaps, palettes, LCD, OAM affine matrices, and VRAM are differential-checked at `r09458`/ `r09459`/`f09494` in `SaveMenuInitScreenDifferentialTest` |
-| `SaveMenuPutChapterTitle` | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuScreen.kt` | empty-slot `chapterIdx == 0xFF` branch passing `-1` is unexercised in `ram_trace_prologue_end`, where all three slots are valid `[0, 7, 6]`; valid-slot path verified at `r09459`/`f09494` |
-| `SaveMenuCopyPalette` | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuScreen.kt` | `count <= 0` early-return guard is unexercised in `ram_trace_prologue_end`, where calls pass `count = 1` and `count = 2`; `PAL_OBJ(2) -> PAL_OBJ(1)` copy verified at `r09450`/`r09458` |
-| `SaveMenuWaitSlotBoxScrolling` | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuSlotFlip.kt` | `ram_trace_prologue_end` runs the frame 8 refresh, the affine flip, the frame `0x20` branch with `main_sel_bitfile == MAIN_MENU_OPTION_INVALID` and no `0x30` frame; the `NEW_GAME` and has-options branches, the `0x30` branch and the non-zero `sus_slot` and non-empty title branches are not observed; frames 0..0x20 match f9804..9844 otherwise |
-
 ## src/uimenu.c (5)
 
 | Function | Kotlin file | Reason |
@@ -841,6 +830,15 @@ Total entries: 698 across 107 decomp files (missing reason: 0).
 | `gProcScr_OpSubtitle` | `game/src/commonMain/kotlin/fe8/game/opanim/OpSubtitle.kt` | lifecycle and skip |
 | `StartIntroMonologue` | `game/src/commonMain/kotlin/fe8/game/opanim/OpSubtitle.kt` | lifecycle |
 | `gProcScr_08AA2184` | `game/src/commonMain/kotlin/fe8/game/opanim/OpSubtitleScenes.kt` | no @VerifiesPort test names it |
+
+## src/savemenu.c (4)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `SaveMenu_SetLcdChapterIdx` | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuPostChapter.kt` | world-map, EVFLAG_136, and non-save_menu_type-2 chapter-override branches are not exercised in ram_trace_prologue_end; LCD, blend, and help-text setup for chapter 1 / save_menu_type 2 are verified at f09444 |
+| `SaveMenu_InitScreen` | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuScreen.kt` | individual setup calls masked by identical `f09444` pre-state are `resetTextFont`, `loadObjUiGfx`, `gEndingTmScratchA` copy, `scrollCnt = 0`, `win0/win1_enableBlend = 1`, `hbEn = false`, `setWinEnable(0, 0, 0)`, `palette[0] = 0`, and the second `enableBgSyncByMask(2)`; graphics, tilemaps, palettes, LCD, OAM affine matrices, and VRAM are differential-checked at `r09458`/ `r09459`/`f09494` in `SaveMenuInitScreenDifferentialTest` |
+| `SaveMenuPutChapterTitle` | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuScreen.kt` | empty-slot `chapterIdx == 0xFF` branch passing `-1` is unexercised in `ram_trace_prologue_end`, where all three slots are valid `[0, 7, 6]`; valid-slot path verified at `r09459`/`f09494` |
+| `SaveMenuCopyPalette` | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuScreen.kt` | `count <= 0` early-return guard is unexercised in `ram_trace_prologue_end`, where calls pass `count = 1` and `count = 2`; `PAL_OBJ(2) -> PAL_OBJ(1)` copy verified at `r09450`/`r09458` |
 
 ## src/worldmap_face.c (4)
 

@@ -89,11 +89,7 @@ enemy-phase scanline banner (`D12-2`), Ch1 unit-menu event checks (`EP-35b`), an
 
 ### M6-E Prologue completable
 
-`PC-cap1` Prologue ending -> Chapter 1 switch/save/start (`PC-3a..d`, `PC-4`, `PC-5`, `PC-6`) and game-over (`PC-7a/b`, `PC-8`, `PC-8h`) are wired and tested; open rows finish the game-over idle timeout, new-game / title-menu branch coverage, Easy tutorial, and the `PC-w` / `PC-easy-w` gates.
-
-| ID | Kind | Task | Acceptance | Deps | Status |
-|---|---|---|---|---|---|
-| PC-11b2d | PORT | Remaining `BoxDialogue` text branches (`[Yes]`/`[No]` choice, `StringInsertSpecialPrefixByCtrl`, scroll VRAM `sub_808A530`, ≤ 8 functions; split via INV if > 8) | Scroll VRAM, `[Yes]`/`[No]` selection and prefix substitution match `PC-11b2-cap` | PC-11b2-cap | todo |
+M6-E implementation is complete: `PC-cap1` ending/save/Ch1 transition (`PC-3a..d`, `PC-4`, `PC-5`, `PC-6`), game-over (`PC-7a/b`, `PC-8`, `PC-8h`, `PC-8c`), difficulty/title menu + Copy/Erase (`PC-9`, `PC-11`, `PC-11l`, `PC-11m`), `BoxDialogue` + `YesNoChoice` + `StringInsertSpecialPrefixByCtrl` (`PC-11b2a..d`, `PC-10y`), and both closing gates (`PC-w` Normal, `PC-easy-w` Easy + Normal coexistence) are wired and tested; awaiting owner device confirmation.
 
 ## Lane B: player phase (M6-B)
 
@@ -107,7 +103,6 @@ Start after PP-17. All captures start from `prologue.sav` unless a later fixture
 
 | ID | Kind | Task | Acceptance | Deps | Status |
 |---|---|---|---|---|---|
-| IS-cap1 | CAP | `ram_trace_prologue_statscreen`: L to cycle units; R on Eirika; pages left and right; up/down to Seth; R help across fields; B; R on an enemy | Run published | — | todo |
 | IS-0 | INV | Stat-screen lifecycle, pages and transitions in IS-cap1; separate help inventory IS-2i | StatScreenInventoryTest; observed subsets and subwindows for IS-1a..k; flag extra dependencies | IS-cap1 | todo |
 | IS-1a | PORT | Stat-screen display setup; [scope](plans/M6-task-scopes.md#is-1a-stat-screen-display-setup) | Initial screen state, LCD, tiles and palette | IS-0 | blocked: inventory first |
 | IS-1b | PORT | Stat-screen left panel; [scope](plans/M6-task-scopes.md#is-1b-stat-screen-left-panel) | Portrait/name/class/BWL fields and text tiles | IS-0 | blocked: inventory first |
@@ -357,6 +352,8 @@ Extensive data and executable logic mods ([ADR 0016](decisions/0016-faithful-van
 Readability remains owner-paused until ~2026-11-17 (HANDOFF).
 
 ## Done
+
+- **Antigravity 2026-12-07 (14:55Z):** PC-11b2d (`fc66795a`: verified `BoxDialogue.scrollBoxTextRowsUp` `sub_808A530` `Partially ported` across `ram_trace_boxdialogue_scroll` OBJ VRAM; ported `YesNoChoice` `StartYesNoChoice`/`YesNoChoice_Loop_KeyHandler`/`gProcScr_YesNoChoice` `Ported`, `Talk.setTalkChoiceResult` `SetTalkChoiceResult` `Ported`, `MsgSpecialPrefix.stringInsertSpecialPrefixByCtrl` `Partially ported`, and `[Yes]`/`[No]` `BoxDialogueInterpreter_Main` arms; wired into `Fe8Boot.boxDialogue`, `Fe8Boot.saveMenuDeps`, & `SaveMenuAssembly.wireNewGame`; `BoxDialogueRemainingDifferentialTest` 3 ok; 8 break-checks; `STANDINS` `258 -> 254`, `UNVERIFIED` `698 -> 696`). IS-cap1 (`Fire-Emblem-8-rom` `37955a4` / `assets-37955a4`: `ram_trace_prologue_statscreen` 2175f `prologue.sav` map `L` cycle, Eirika Pages 0/1/2 `LEFT`/`RIGHT`, `UP`/`DOWN` unit slides, Page 0/1 help navigation incl. weapon & Vulnerary, `B` return, Soldier 1 `R` enemy stat screen; registered in `M4aRuns.kt`; unblocks `IS-0` & `IS-2i`).
 
 - **Antigravity 2026-12-07 (14:25Z):** PC-11m (`5c62a363`: ported `BmSaveLib.copyGameSave` & `invalidateGameSave` `Ported`; wired in `SaveMenuAssembly.assemble`/`wireNewGame` with `afterWrite()`; upgraded `SaveMenuWaitSlotBoxScrolling` `Partially ported`; `TitleMenuCopyEraseDifferentialTest` 3 ok over `ram_trace_title_copy_erase`/`ram_trace_title_erase_suspend` + live `Fe8Boot` persistence; 8 break-checks; `MANUAL_TEST` updated). PC-11b2-cap (`Fire-Emblem-8-rom` `2d8cdd3` / `assets-2d8cdd3`: `ram_trace_boxdialogue_scroll` 18335f `NEWGAME_EASY` `sub_808A530` scroll OBJ VRAM `f18299..18330`; `ram_trace_boxdialogue_yesno` 2650f `complete100.sav` Lagdou Retreat `0x8FC` `StartYesNoChoice`/`YesNoChoice_Loop_KeyHandler`/`SetTalkChoiceResult` `LEFT`/`RIGHT`/`B`/`A`; registered in `M4aRuns.kt`; unblocks `PC-11b2d`).
 

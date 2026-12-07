@@ -193,8 +193,7 @@ public class HelpBox(
         public var playSoundEffect: (songId: Int) -> Unit = {},
         /**
          * `StringInsertSpecialPrefixByCtrl()`: returns the message just read by
-         * `GetStringFromIndex` with control codes expanded. Stand-in (PC-11cap2): returns a copy
-         * of the message because the captured title message contains no special prefixes.
+         * `GetStringFromIndex` with control codes expanded.
          */
         public var stringInsertSpecialPrefix: (message: ByteArray) -> ByteArray = { it.copyOf() },
         /**

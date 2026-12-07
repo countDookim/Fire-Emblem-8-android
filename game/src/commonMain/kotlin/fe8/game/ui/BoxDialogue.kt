@@ -158,10 +158,10 @@ public class BoxDialogueState {
  * (`sub_808AA04`) starts `gProcScr_BoxDialogue` and [getBoxDialogueSize] measures the inner box
  * dimensions from the message control codes and talk font glyphs.
  *
- * Stand-in ([Hooks]): `stringInsertSpecialPrefix` (deferred to `PC-11b2d`); graphics, palette,
- * sound, wait-for-input, and portrait talk-bit hooks are wired by `Fe8Boot`. The box frame
- * ([drawBoxDialogueFrame]), sizing ([drawBoxDialogueText]), [mergeScript], teardown
- * ([closeBoxDialogue]), and text interpreter (`ProcScr_BoxDialogueDrawTextExt`) are ported.
+ * Graphics, palette, sound, wait-for-input, Yes/No choice, special-prefix expansion, and
+ * portrait talk-bit hooks are wired by `Fe8Boot`. The box frame ([drawBoxDialogueFrame]), sizing
+ * ([drawBoxDialogueText]), [mergeScript], teardown ([closeBoxDialogue]), and text interpreter
+ * (`ProcScr_BoxDialogueDrawTextExt`) are ported.
  *
  * @param engine proc scheduler running the box procs
  * @param textSystem text system whose active font measures and renders glyphs
@@ -217,6 +217,20 @@ public class BoxDialogue(
 
         /** `PlaySoundEffect(SONG_2E7)`: yellow tutorial box closing sound. */
         public var playCloseSound: () -> Unit = {}
+
+        /**
+         * `StartYesNoChoice(gUnknown_08A016D8, text, x, y, color, defaultChoice, parent)`:
+         * renders the Yes/No option strings onto [text] and starts the blocking
+         * `gProcScr_YesNoChoice` child of [parent].
+         */
+        public var startYesNoChoice: (
+            text: Text,
+            x: Int,
+            y: Int,
+            color: Int,
+            defaultChoice: Int,
+            parent: Proc,
+        ) -> Unit = { _, _, _, _, _, _ -> }
 
         /** Observer of every [drawBoxDialogueFrame] call: x, y, width, height (tests). */
         public var frameDrawn: ((Int, Int, Int, Int) -> Unit)? = null
@@ -625,9 +639,9 @@ public class BoxDialogue(
      * under talk glyphs, sets final dimensions and clamped/centered position, clears old text,
      * and schedules text drawing 6 frames later.
      *
-     * Partially ported from src/helpbox.c: DrawBoxDialogueText (verified for config 0x110 by the
-     * merge proc fields of `BoxDialogueMergeDifferentialTest`; the config bit 0 arm and the
-     * special-prefix substitution (a [Hooks] stand-in) are not exercised)
+     * Partially ported from src/helpbox.c: DrawBoxDialogueText (verified for config 0x110 and
+     * 0x190 by the merge proc fields of `BoxDialogueMergeDifferentialTest` and
+     * `BoxDialogueRemainingDifferentialTest`; the config bit 0 arm is not exercised)
      */
     public fun drawBoxDialogueText(x: Int, y: Int, msg: Int) {
         engine.endEach(mergeScript)
@@ -910,9 +924,8 @@ public class BoxDialogue(
      * `ProcScr_BoxDialogueDrawTextExt`, expands special prefixes on the message, and sets the
      * typewriter speed (`sub_808B928` in the decomp).
      *
-     * Partially ported from src/helpbox.c: sub_808B928 (the config 0x110 arm; the config bit 0
-     * arm colours and the `StringInsertSpecialPrefixByCtrl` substitution, a [Hooks] stand-in, are
-     * not exercised)
+     * Partially ported from src/helpbox.c: sub_808B928 (the config 0x110 and 0x190 arms; the
+     * config bit 0 arm colours are not exercised)
      */
     public fun startTextProc(proc: Proc) {
         val delayState = proc.state as BoxDialogueTextDelayState
@@ -1056,10 +1069,10 @@ public class BoxDialogue(
      * pressed and [CONFIG_NO_FAST_FORWARD] is clear), processing dialogue control codes.
      *
      * Partially ported from src/helpbox.c: BoxDialogueInterpreter_Main (the arms run by the
-     * capture: the draw, `[NL]`, `[A]`, `[X]` with the config bit 1 clear, `[ToggleRed]`; the
-     * `[Yes]`, `[No]`, `[LoadOverworldFaces]`, `[ToggleColorInvert]`, `[NormalPrint]`,
-     * `[FastPrint]`, `[CloseSpeechFast]`, `[NL2]` and pause arms are transcribed without a
-     * capture run, and `[Yes]` / `[No]` (`StartYesNoChoice`) are not ported)
+     * captures: the draw, `[NL]`, `[A]`, `[X]` with the config bit 1 clear, `[ToggleRed]`, and
+     * `[No]`; `[Yes]` is transcribed without a capture run, and `[LoadOverworldFaces]`,
+     * `[ToggleColorInvert]`, `[NormalPrint]`, `[FastPrint]`, `[CloseSpeechFast]`, `[NL2]`, and
+     * pause arms are transcribed without a capture run)
      */
     public fun boxDialogueInterpreterMain(proc: Proc) {
         val textState = proc.state as BoxDialogueTextState
@@ -1153,6 +1166,21 @@ public class BoxDialogue(
                     }
                     break@loop
                 }
+                CHFE_L_YES, CHFE_L_NO -> {
+                    stopFaceTalking()
+                    val merge = engine.find(mergeScript)!!.state as HelpBoxState
+                    val defaultChoice = if (code == CHFE_L_YES) 1 else 2
+                    hooks.startYesNoChoice(
+                        textState.texts[textState.currentLine],
+                        merge.xBoxFinal,
+                        merge.yBoxFinal + textState.currentLine * 16,
+                        TEXT_COLOR_BOX_DEFAULT,
+                        defaultChoice,
+                        proc,
+                    )
+                    textState.strPos++
+                    break@loop
+                }
                 CHFE_L_A -> {
                     stopFaceTalking()
                     textState.strPos++
@@ -1241,8 +1269,8 @@ public class BoxDialogue(
      * up by 1 scanline per frame; after 16 frames, resets the active line cursor and breaks
      * (`sub_808B7B8` in the decomp).
      *
-     * Ported from src/helpbox.c: sub_808B7B8 (the timer, break and script position are verified,
-     * f18301..f18316; the scrolled tiles are not: the capture has no VRAM dump there)
+     * Ported from src/helpbox.c: sub_808B7B8 (the timer, break, script position, and scrolled
+     * OBJ VRAM tiles are verified across `f18301..f18316`)
      */
     public fun scrollBoxTextStep(proc: Proc) {
         val textState = proc.state as BoxDialogueTextState
@@ -1260,8 +1288,9 @@ public class BoxDialogue(
      * [BOX_BG_FILL_WORD] (or `0` in [CONFIG_CG_TEXT] mode) or pulling from the tile row below
      * (`sub_808A530` in the decomp).
      *
-     * Transcribed from src/helpbox.c: sub_808A530 (not verified: no VRAM dump of the scroll in
-     * the capture)
+     * Partially ported from src/helpbox.c: sub_808A530 (the `CONFIG_CG_TEXT == 0` yellow-box
+     * fill path is verified bit-for-bit across `ram_trace_boxdialogue_scroll` `f18301..f18316`;
+     * the `CONFIG_CG_TEXT != 0` zero-fill arm is not exercised)
      */
     public fun scrollBoxTextRowsUp(tileColumns: Int, lineCount: Int) {
         val totalTileRows = lineCount * 2

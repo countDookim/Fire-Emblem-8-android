@@ -54,6 +54,7 @@ import fe8.game.bm.PhaseTargets
 import fe8.game.bm.PlayerPhase
 import fe8.game.bm.ResetCursorPosition
 import fe8.game.bm.SelectTargets
+import fe8.game.bm.StructCodec
 import fe8.game.bm.UnitDeployState
 import fe8.game.bm.UnitDeployStateHooks
 import fe8.game.bm.UnitLoader
@@ -61,7 +62,10 @@ import fe8.game.ui.BoxDialogue
 import fe8.game.ui.GotItemPopup
 import fe8.game.ui.UiFrame
 import fe8.game.ui.ItemIcon
+import fe8.game.ui.MsgSpecialPrefix
 import fe8.game.ui.PopupScript
+import fe8.game.ui.UiHand
+import fe8.game.ui.YesNoChoice
 import fe8.game.bm.UnitSpriteHandles
 import fe8.game.bm.UnitSprites
 import fe8.game.bm.UnitSpritesOam
@@ -399,6 +403,7 @@ public class Fe8Boot(
             },
             newKeys = { keys.newKeys },
             playSoundEffect = { control.sound.playSoundEffect(it) },
+            actionItem = { StructCodec.u16(suspendRam.actionData, ACTION_ITEM_OFFSET) },
         )
     }
 
@@ -1051,12 +1056,29 @@ public class Fe8Boot(
     }
 
     /**
-     * The ported box dialogue (`sub_808AA04`, `GetBoxDialogueSize`) over the [scene] text system.
-     * The control-code prefix substitution (`stringInsertSpecialPrefix`, `PC-11b2d`) stays the
-     * no-op default of [BoxDialogue.Hooks].
+     * The ported box dialogue (`sub_808AA04`, `GetBoxDialogueSize`) over the [scene] text system,
+     * wired with [MsgSpecialPrefix] (`StringInsertSpecialPrefixByCtrl`) and [YesNoChoice]
+     * (`StartYesNoChoice` / `SetTalkChoiceResult`).
      */
-    private fun boxDialogue(scene: TalkScene): BoxDialogue =
-        BoxDialogue(
+    private fun boxDialogue(scene: TalkScene): BoxDialogue {
+        val specialPrefix = MsgSpecialPrefix(
+            rom,
+            scene.messages,
+            control.playSt,
+            actionItem = { StructCodec.u16(suspendRam.actionData, ACTION_ITEM_OFFSET) },
+        )
+        val yesNo = YesNoChoice(
+            engine,
+            rom,
+            scene.text,
+            scene.messages,
+            UiHand(rom, loop.sprites),
+            newKeys = { keys.newKeys },
+            clock = { clock.frames.toInt() },
+            playSoundEffect = { control.sound.playSoundEffect(it) },
+            setTalkChoiceResult = scene.talk::setTalkChoiceResult,
+        )
+        return BoxDialogue(
             engine, scene.text, scene.messages, newKeys = { keys.newKeys }, view = rom,
             layers = loop.sprites,
         ).also { box ->
@@ -1064,6 +1086,7 @@ public class Fe8Boot(
             box.hooks.applyPalette = scene::applyPalette
             box.hooks.clearAllTalkFlags = scene.talk::clearAllTalkFlags
             box.hooks.playOpenSound = { control.sound.playSoundEffect(SONG_BOX_OPEN) }
+            box.hooks.stringInsertSpecialPrefix = specialPrefix::stringInsertSpecialPrefixByCtrl
             box.hooks.startTalkWaitForInput = { p, x, y -> scene.talk.startTalkWaitForInput(p, x, y) }
             box.hooks.textDisplaySpeed = scene::textDisplaySpeed
             box.hooks.gameClock = { clock.frames.toInt() }
@@ -1078,7 +1101,11 @@ public class Fe8Boot(
                 }
             }
             box.hooks.playCloseSound = { control.sound.playSoundEffect(SONG_BOX_CLOSE) }
+            box.hooks.startYesNoChoice = { text, x, y, color, choice, parent ->
+                yesNo.startYesNoChoice(text, x, y, color, choice, parent)
+            }
         }
+    }
 
     /**
      * Restores the available parts of `RefreshBMapGraphics` after a conversation background.
@@ -2043,6 +2070,9 @@ private const val EVFLAG_WIN = 3
 
 /** World map nodes tried by `GetPlayChapterId`. */
 private const val WM_NODE_COUNT = 0x1D
+
+/** Offset of `item` in `struct ActionData`. */
+private const val ACTION_ITEM_OFFSET = 0x06
 
 /** Offset of `suspendPointType` in `struct ActionData`. */
 private const val ACTION_SUSPEND_POINT_TYPE = 0x16

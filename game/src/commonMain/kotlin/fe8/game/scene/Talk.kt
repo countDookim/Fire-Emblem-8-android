@@ -509,9 +509,8 @@ public class Talk(
     }
 
     /**
-     * `sTalkChoiceResult`: the choice the player made in the last talk choice. Only the choice
-     * proc writes it (`SetTalkChoiceResult`, not ported: it is not in a captured window), so it
-     * stays 0 here.
+     * `sTalkChoiceResult`: the choice the player made in the last talk choice. Written by
+     * [setTalkChoiceResult] (`SetTalkChoiceResult`) and read by [getTalkChoiceResult].
      */
     private var choiceResult: Int = 0
 
@@ -521,6 +520,16 @@ public class Talk(
      * Ported from src/scene.c: GetTalkChoiceResult
      */
     public fun getTalkChoiceResult(): Int = choiceResult
+
+    /**
+     * `SetTalkChoiceResult`: records the player's choice [result] (`0` = cancel, `1` = Yes,
+     * `2` = No) in `sTalkChoiceResult`.
+     *
+     * Ported from src/scene.c: SetTalkChoiceResult
+     */
+    public fun setTalkChoiceResult(result: Int) {
+        choiceResult = result
+    }
 
     /**
      * Whether a talk scene (`gProcScr_Talk`) is running.

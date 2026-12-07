@@ -34,14 +34,14 @@ import gbafe.proc.ProcScripts.yield
  * unit they set ([active], `UnitBeginAction`) are ported too.
  *
  * Default hooks ([Hooks], no-ops by default; `Fe8Boot` sets `RefreshUnitSprites`,
- * `PutMapCursor` and `StartMapSongBgm`): the L/R/START actions of the idle loop, the side
+ * `PutMapCursor` and `StartMapSongBgm`): the START action of the idle loop, the side
  * windows, `PlayerPhase_Suspend`, the tutorial event, the cursor sound effect, the attack range,
- * the range squares, the path arrow and every call of the script after the range display idle
- * (movement, action) have defaults that do nothing; `Fe8Boot` connects them (PP-17,
- * `PlayerPhaseWiring`), and [Hooks.unitSelectEnabled] is false by default (the tests that do not
- * wire the select flow). The hooks that stay without a port are listed on [Hooks], each with its
- * plan row (M6-C to M6-I). A `PROC_REPEAT` with a default hook never leaves it. Nothing
- * allocates per frame.
+ * the range squares, the path arrow, `StartStatScreen` (`IS-1`), and every call of the script
+ * after the range display idle (movement, action) have defaults that do nothing; `Fe8Boot`
+ * connects them (PP-17, `PlayerPhaseWiring`), and [Hooks.unitSelectEnabled] is false by default
+ * (the tests that do not wire the select flow). The hooks that stay without a port are listed on
+ * [Hooks], each with its plan row (M6-C to M6-I). A `PROC_REPEAT` with a default hook never
+ * leaves it. Nothing allocates per frame.
  */
 public class PlayerPhase(
     /** The proc engine the player phase proc runs on. */
@@ -159,19 +159,6 @@ public class PlayerPhase(
          * `PlayerPhaseSelectDifferentialTest` sets it.
          */
         public var unitSelectEnabled: Boolean = false
-
-        /**
-         * Stand-in until M6-F for the L button branch of `PlayerPhase_MainIdle`
-         * (`TrySwitchViewedUnit` and the sound).
-         */
-        public var lButton: ProcFunc = ProcFunc {}
-
-        /**
-         * Stand-in until M6-F for the whole R button branch of `PlayerPhase_MainIdle` (the stat
-         * screen, `Proc_Goto(proc, 5)`); runs when R is new and the cursor tile holds a unit;
-         * returns true if it left `PlayerPhase_MainIdle`.
-         */
-        public var rButton: ProcBoolFunc = ProcBoolFunc { false }
 
         /**
          * Stand-in until M6-F for the START button branch of `PlayerPhase_MainIdle` (the
@@ -309,14 +296,26 @@ public class PlayerPhase(
          */
         public var hideMoveRangeGraphics: ProcFunc = ProcFunc {}
 
-        /** `CanShowUnitStatScreen(unit)` for unit id [unit]; stand-in until M6-F. */
-        public var canShowUnitStatScreen: (unit: Int) -> Boolean = { false }
+        /**
+         * Stand-in until M6-I for `Proc_Find(gProcScr_SALLYCURSOR)` in [trySetCursorOn]; default
+         * null.
+         */
+        public var findSallyCursor: () -> Proc? = { null }
 
         /**
-         * Stand-in until M6-F for `SetStatScreenConfig` and `StartStatScreen(unit, proc)` (unit
-         * id [unit]).
+         * Stand-in until M6-F (`IS-1a`) for `SetStatScreenConfig(config)`.
+         */
+        public var setStatScreenConfig: (config: Int) -> Unit = {}
+
+        /**
+         * Stand-in until M6-F (`IS-1a`) for `StartStatScreen(unit, proc)` (unit id [unit]).
          */
         public var startStatScreen: (unit: Int, proc: Proc) -> Unit = { _, _ -> }
+
+        /**
+         * Stand-in until M6-F (`IS-1a`) for `GetLastStatScreenUid()`; default 0.
+         */
+        public var getLastStatScreenUid: () -> Int = { 0 }
 
         /** `GetTrapAt(x, y)->type` of src/bmtrick.c; stand-in until M6-H, -1 for no trap. */
         public var trapTypeAt: (x: Int, y: Int) -> Int = { _, _ -> -1 }
@@ -456,10 +455,16 @@ public class PlayerPhase(
          */
         public var displayDangerZone: ProcFunc = ProcFunc {}
 
-        /** Stand-in until M6-F for `PlayerPhase_ReReadGameSaveGfx` (after the stat screen). */
-        public var reReadGameSaveGfx: ProcFunc = ProcFunc {}
+        /** `RefreshBMapGraphics` (src/bmio.c); set by `PlayerPhaseWiring`. */
+        public var refreshBMapGraphics: ProcFunc = ProcFunc {}
 
-        /** Stand-in until M6-F for `gProcScr_ADJUSTSFROMXI`, a script that ends at once. */
+        /** `SetDefaultColorEffects` (src/hardware.c); set by `PlayerPhaseWiring`. */
+        public var setDefaultColorEffects: () -> Unit = {}
+
+        /**
+         * `gProcScr_ADJUSTSFROMXI` (src/bmcamadjust.c); set by `PlayerPhaseWiring` to
+         * [ResetCursorPosition.adjustsFromXiScript]. Default ends at once for standalone tests.
+         */
         public var adjustsFromXiScript: ProcScript =
             ProcScript("gProcScr_ADJUSTSFROMXI", listOf(end()))
     }
@@ -528,7 +533,7 @@ public class PlayerPhase(
             whileTrue(ProcBoolFunc { hooks.doesBmxFadeExist.invoke(it) }),
             goto(1),
             label(5),
-            call(ProcFunc { hooks.reReadGameSaveGfx.invoke(it) }),
+            call(ProcFunc { playerPhaseReReadGameSaveGfx(it) }),
             label(10),
             startChildBlocking { hooks.adjustsFromXiScript },
             goto(9),
@@ -875,12 +880,19 @@ public class PlayerPhase(
     }
 
     /**
-     * Partially ported from src/playerphase.c: PlayerPhase_MainIdle. Ported: the cursor
-     * movement and the A button (see [Hooks.unitSelectEnabled]) with [getPlayerSelectKind].
-     * The unit sprite hover ([hover], through the hooks PlayerPhase sets) runs at the end.
-     * Stand-ins until M6-F: the L, R and START branches ([Hooks.lButton], [Hooks.rButton],
-     * [Hooks.startButton]); `DoesBMXFADEExist` is a hook too, and the cursor sprite is
-     * [Hooks.putMapCursor].
+     * Partially ported from src/playerphase.c: PlayerPhase_MainIdle (verified: cursor movement,
+     * A button select, L unit cycling at f1275/f1300, and R stat screen entry at f1325/f2085 in
+     * `ram_trace_prologue_statscreen`; unverified: START minimap stand-in until M6-F
+     * ([Hooks.startButton]), `DoesBMXFADEExist` true arm, R on empty or gorgon-egg tile, and
+     * non-control A kinds)
+     *
+     * The unit sprite hover ([hover], through the hooks PlayerPhase sets) runs at the end when the
+     * proc does not leave. `DoesBMXFADEExist` and `PutMapCursor` are hooks.
+     *
+     * With L new: cycles the cursor to the next selectable blue unit ([trySwitchViewedUnit]) and
+     * plays `SONG_CANCEL`. With R new on a tile holding a unit passing [canShowUnitStatScreen]:
+     * ends MUs and side windows, sets [STATSCREEN_CONFIG_MAP], calls [Hooks.startStatScreen] and
+     * jumps to label 5.
      *
      * With A new on the cursor tile: no unit or a unit that cannot act opens the map menu
      * (transcribed, not verified: no select run has it) and jumps to label 9; a unit to control
@@ -893,15 +905,23 @@ public class PlayerPhase(
         handlePlayerCursorMovement()
 
         if ((keys.newKeys and KEY_L) != 0) {
-            hooks.lButton.invoke(proc)
+            trySwitchViewedUnit(bm.playerCursorX, bm.playerCursorY)
+            hooks.playSoundEffect.play(SONG_CANCEL)
         } else if (!hooks.doesBmxFadeExist.invoke(proc)) {
             val cursorUnit = map.unit[bm.playerCursorY, bm.playerCursorX]
+            val unit = if (units.unitOffset(cursorUnit) >= 0) cursorUnit else 0
             if ((keys.newKeys and KEY_R) != 0 && cursorUnit != 0) {
-                if (hooks.rButton.invoke(proc)) return
+                if (canShowUnitStatScreen(unit)) {
+                    hooks.endAllMus.invoke(proc)
+                    hooks.endSideWindows.invoke(proc)
+                    hooks.setStatScreenConfig(STATSCREEN_CONFIG_MAP)
+                    hooks.startStatScreen(unit, proc)
+                    engine.goto(proc, 5)
+                    return
+                }
             }
             var handled = false
             if ((keys.newKeys and KEY_A) != 0 && hooks.unitSelectEnabled) {
-                val unit = if (units.unitOffset(cursorUnit) >= 0) cursorUnit else 0
                 when (getPlayerSelectKind(unit)) {
                     SELECT_NOUNIT, SELECT_TURNENDED -> {
                         hooks.endSideWindows.invoke(proc)
@@ -1157,10 +1177,11 @@ public class PlayerPhase(
                     if (active.moveOriginX == bm.playerCursorX &&
                         active.moveOriginY == bm.playerCursorY
                     ) {
-                        uid = units.index(active.unit)
+                        uid = units.index(active.unit) and 0xFF
                     }
-                    if (uid != 0 && hooks.canShowUnitStatScreen(uid)) {
+                    if (uid != 0 && canShowUnitStatScreen(uid)) {
                         hooks.endAllMus.invoke(proc)
+                        hooks.setStatScreenConfig(STATSCREEN_CONFIG_MAP)
                         hooks.startStatScreen(uid, proc)
                         engine.goto(proc, 6)
                         return
@@ -1207,6 +1228,80 @@ public class PlayerPhase(
         hooks.refreshUnitSprites.invoke(proc)
         hooks.playSoundEffect.play(SONG_CANCEL)
         engine.goto(proc, 9)
+    }
+
+    /**
+     * Partially ported from src/playerphase.c: CanShowUnitStatScreen (verified: true arm on Eirika
+     * at f1325 and Soldier 1 at f2085 in `ram_trace_prologue_statscreen`; unverified:
+     * `CLASS_GORGONEGG` / `CLASS_GORGONEGG2` false arm)
+     *
+     * True if [unit] can open the stat screen (every valid unit except gorgon eggs).
+     */
+    public fun canShowUnitStatScreen(unit: Int): Boolean {
+        if (!units.isValid(unit)) return false
+        val cls = units.classId(unit)
+        return cls != CLASS_GORGONEGG && cls != CLASS_GORGONEGG2
+    }
+
+    /**
+     * Partially ported from src/playerphase.c: TrySetCursorOn (verified: valid/invalid blue unit
+     * scan and cursor/camera update at f1275 and f1300 in `ram_trace_prologue_statscreen`;
+     * unverified: unit state skip `US_HIDDEN`/`US_UNSELECTABLE`/`US_DEAD`/`US_BIT16`,
+     * sleep/berserk status skip, and `gProcScr_SALLYCURSOR` fallback)
+     *
+     * Places the cursor and ensures the camera onto [unitId] if it is valid, selectable, and not
+     * asleep or berserk. Returns true if the cursor moved to [unitId].
+     */
+    public fun trySetCursorOn(unitId: Int): Boolean {
+        if (!units.isValid(unitId)) return false
+        if ((units.state(unitId) and (US_HIDDEN or US_UNSELECTABLE or US_DEAD or US_BIT16)) != 0) {
+            return false
+        }
+        val status = units.statusIndex(unitId)
+        if (status == UnitTable.STATUS_BERSERK || status == UnitTable.STATUS_SLEEP) {
+            return false
+        }
+        val proc = engine.find(script) ?: hooks.findSallyCursor()
+        val ux = units.xPos(unitId)
+        val uy = units.yPos(unitId)
+        camMove.ensureCameraOntoPosition(proc, ux, uy)
+        Camera.setCursorMapPosition(bm, ux, uy)
+        return true
+    }
+
+    /**
+     * Partially ported from src/playerphase.c: TrySwitchViewedUnit (verified: blue-unit L cycling
+     * Eirika `(4,5)` -> Seth `(4,4)` at f1275 and Seth `(4,4)` -> Eirika `(4,5)` at f1300 in
+     * `ram_trace_prologue_statscreen`; unverified: non-blue/empty-tile reset to 0 and no-target
+     * fallback)
+     *
+     * Moves the cursor to the next selectable blue unit after the unit at ([x], [y]), wrapping
+     * around from unit id 1.
+     */
+    public fun trySwitchViewedUnit(x: Int, y: Int) {
+        var unitId = map.unit[y, x]
+        if ((unitId and 0xC0) != 0) {
+            unitId = 0
+        }
+        unitId++
+        for (i in unitId until 0x3F) {
+            if (trySetCursorOn(i)) return
+        }
+        for (i in 1..unitId) {
+            if (trySetCursorOn(i)) return
+        }
+    }
+
+    /**
+     * Ported from src/playerphase.c: PlayerPhase_ReReadGameSaveGfx
+     *
+     * Refreshes the battle map graphics ([Hooks.refreshBMapGraphics]) and restores the default
+     * color effects ([Hooks.setDefaultColorEffects]) when returning from the stat screen at
+     * label 5.
+     */
+    public fun playerPhaseReReadGameSaveGfx(proc: Proc) {
+        hooks.refreshBMapGraphics.invoke(proc)
+        hooks.setDefaultColorEffects()
     }
 
     /**
@@ -1640,6 +1735,15 @@ public class PlayerPhase(
 
         /** `BM_FLAG_3`: set while the danger zone shows (label 12). */
         public const val BM_FLAG_3: Int = 1 shl 3
+
+        /**
+         * Map-phase `SetStatScreenConfig` mask (`STATSCREEN_CONFIG_NONDEAD` |
+         * `NONBENCHED` | `NONUNK9` | `NONROOFED` | `NONUNK16`).
+         */
+        public const val STATSCREEN_CONFIG_MAP: Int = 0x1F
+
+        private const val CLASS_GORGONEGG2 = 0x34
+        private const val CLASS_GORGONEGG = 0x62
 
         private const val TRAP_BALLISTA = 1
 

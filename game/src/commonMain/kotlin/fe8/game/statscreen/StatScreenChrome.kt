@@ -14,6 +14,7 @@ import gbafe.proc.ProcScripts.repeat
 import gbafe.proc.ProcScripts.sleep
 import gbafe.proc.ProcScripts.yield
 import gbafe.render.BgHardware
+import gbafe.render.LcdControl
 import gbafe.render.OamBuffer
 import gbafe.render.SpriteLayers
 import gbafe.render.SpriteObject
@@ -58,9 +59,12 @@ public class StatScreenPageNameState {
 /**
  * Stat-screen chrome controllers (`src/statscreen.c`), covering page-name animation
  * ([pageNameCtrlScript], [displayPageNameSprite], [pageNameCtrlOnInit], [pageNameCtrlOnIdle],
- * [pageNameCtrlAnimOut], [pageNameCtrlAnimIn]) and page-number / indicator sprites
+ * [pageNameCtrlAnimOut], [pageNameCtrlAnimIn]), page-number / indicator sprites
  * ([pageNumCtrlScript], [pageNumCtrlOnInit], [pageNumCtrlCheckSlide], [pageNumCtrlUpdateArrows],
- * [pageNumCtrlUpdatePageNum], [pageNumCtrlDisplayMuPlatform], [pageNumCtrlDisplayBlinkIcons]).
+ * [pageNumCtrlUpdatePageNum], [pageNumCtrlDisplayMuPlatform], [pageNumCtrlDisplayBlinkIcons]),
+ * glow alpha blending ([glowBlendCtrlScript], [glowBlendCtrlOnInit], [glowBlendCtrlOnLoop],
+ * [startGlowBlendCtrl], [endGlowBlendCtrl]), and BG vertical offset syncing ([bgOffCtrlScript],
+ * [bgOffCtrlOnLoop]).
  *
  * Pre-loads `sSprite_PageNameBack`, `sPageNameSpriteLut`, `sPageNameChrOffsetLut`, and the
  * shared `gObject_*` sprite shapes from [rom] on first use and performs zero per-frame heap
@@ -77,7 +81,9 @@ public class StatScreenChrome(
     private val units: UnitTable? = null,
     private val updateStatArrowSprites: (x: Int, y: Int, isDown: Boolean) -> Unit =
         { _, _, _ -> },
+    private val lcd: LcdControl? = null,
 ) {
+    private val lcdControl: LcdControl get() = lcd ?: hardware.lcd
     private val pageNameBackSprite: SpriteObject by lazy(LazyThreadSafetyMode.NONE) {
         rom.objN(SPRITE_PAGE_NAME_BACK)
     }
@@ -432,6 +438,111 @@ public class StatScreenChrome(
         }
     }
 
+    /**
+     * Stat-screen glow blend proc script (`gProcScr_SSGlowyBlendCtrl` at `0x08A00844` in
+     * `src/statscreen.c`): yields one frame, initializes BG1-to-BG3 alpha blending via
+     * [glowBlendCtrlOnInit], and loops [glowBlendCtrlOnLoop] to pulse EVA between `0` and `8`.
+     *
+     * Transcribed from src/statscreen.c: gProcScr_SSGlowyBlendCtrl (not verified: script command
+     * order is checked against the procs watch in `StatScreenGlowAndBgOffDifferentialTest`,
+     * which cannot tag a script)
+     */
+    public val glowBlendCtrlScript: ProcScript = ProcScript(
+        "gProcScr_SSGlowyBlendCtrl",
+        listOf(
+            yield(),
+            call(ProcFunc { glowBlendCtrlOnInit(it) }),
+            repeat(ProcFunc { glowBlendCtrlOnLoop(it) }),
+            end(),
+        ),
+        newState = { StatScreenEffectState() },
+    )
+
+    /**
+     * Stat-screen BG vertical offset proc script (`gProcScr_SSBgOffsetCtrl` at `0x08A009C8` in
+     * `src/statscreen.c`): repeats [bgOffCtrlOnLoop] each frame until ended.
+     *
+     * Transcribed from src/statscreen.c: gProcScr_SSBgOffsetCtrl (not verified: script command
+     * order is checked against the procs watch in `StatScreenGlowAndBgOffDifferentialTest`,
+     * which cannot tag a script)
+     */
+    public val bgOffCtrlScript: ProcScript = ProcScript(
+        "gProcScr_SSBgOffsetCtrl",
+        listOf(
+            repeat(ProcFunc { bgOffCtrlOnLoop(it) }),
+            end(),
+        ),
+    )
+
+    /**
+     * Enables all display layers (`BG0..3` and `OBJ`), resets glow [StatScreenEffectState.timer]
+     * and [StatScreenEffectState.blendDirection] to `0`, and configures alpha blending from
+     * `BG1` (target A) to `BG3` (target B) with initial `(EVA = 0, EVB = 0x10)`.
+     *
+     * Ported from src/statscreen.c: GlowBlendCtrl_OnInit
+     */
+    public fun glowBlendCtrlOnInit(proc: Proc) {
+        val eff = proc.state as StatScreenEffectState
+        lcdControl.setDispEnable(1, 1, 1, 1, 1)
+        eff.timer = 0
+        eff.blendDirection = 0
+        lcdControl.setBlendConfig(BLEND_EFFECT_ALPHA, eff.timer, BLEND_MAX, 0)
+        lcdControl.setBlendTargetA(0, 1, 0, 0, 0)
+        lcdControl.setBlendTargetB(0, 0, 0, 1, 0)
+    }
+
+    /**
+     * Advances the glow blend triangle wave (`timer` `0 -> 0x40 -> 0`) and updates alpha blend
+     * coefficients `(timer ushr 3, 0x10)`.
+     *
+     * Ported from src/statscreen.c: GlowBlendCtrl_OnLoop
+     */
+    public fun glowBlendCtrlOnLoop(proc: Proc) {
+        val eff = proc.state as StatScreenEffectState
+        if (eff.blendDirection == 0) {
+            if (++eff.timer >= GLOW_TIMER_MAX) {
+                eff.blendDirection++
+            }
+        } else {
+            if (--eff.timer <= 0) {
+                eff.blendDirection = 0
+            }
+        }
+        lcdControl.setBlendConfig(BLEND_EFFECT_ALPHA, eff.timer ushr 3, BLEND_MAX, 0)
+    }
+
+    /**
+     * Starts [glowBlendCtrlScript] on root proc tree `PROC_TREE_3`.
+     *
+     * Ported from src/statscreen.c: StartGlowBlendCtrl
+     */
+    public fun startGlowBlendCtrl() {
+        engine.start(glowBlendCtrlScript, PROC_TREE_3)
+    }
+
+    /**
+     * Ends every active [glowBlendCtrlScript] proc and disables `BG1` in `DISPCNT` so the halo
+     * layer does not bleed during unit slides.
+     *
+     * Ported from src/statscreen.c: EndGlowBlendCtrl
+     */
+    public fun endGlowBlendCtrl(@Suppress("UNUSED_PARAMETER") proc: Proc? = null) {
+        engine.endEach(glowBlendCtrlScript)
+        lcdControl.setDispEnable(1, 0, 1, 1, 1)
+    }
+
+    /**
+     * Syncs `BG0VOFS` and `BG2VOFS` to `(-gStatScreen.yDispOff) and 0xFF` each frame so the
+     * stat-screen text and box layers track vertical unit-slide offsets.
+     *
+     * Ported from src/statscreen.c: BgOffCtrl_OnLoop
+     */
+    public fun bgOffCtrlOnLoop(@Suppress("UNUSED_PARAMETER") proc: Proc) {
+        val yBg = (-state.yDispOff) and U8_MASK
+        lcdControl.setBgPosition(0, 0, yBg)
+        lcdControl.setBgPosition(2, 0, yBg)
+    }
+
     /** ROM addresses, OAM/palette constants, and animation parameters for stat-screen chrome. */
     public companion object {
         /** ROM address of `sSprite_Page0Name` (`src/statscreen.c`). */
@@ -557,5 +668,10 @@ public class StatScreenChrome(
         private const val AFFINE_IDENTITY_SCALE = 0x100
         private const val COS_ZERO = 0x1000
         private const val AFFINE_PA_SHIFT = 16
+
+        private const val PROC_TREE_3 = 3
+        private const val BLEND_EFFECT_ALPHA = 1
+        private const val BLEND_MAX = 0x10
+        private const val GLOW_TIMER_MAX = 0x40
     }
 }

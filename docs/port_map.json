@@ -9,7 +9,7 @@
     "in_scope_total": 7732,
     "out_of_scope": 620,
     "verified": 1556,
-    "implemented_unverified": 198
+    "implemented_unverified": 202
   },
   "functions": {
     "APProc_Create": {
@@ -526,6 +526,14 @@
       "tests": [
         "fe8.testing.AnimInterpretDifferentialTest#waiting loop f1499 to f1536"
       ]
+    },
+    "ApplyBitmap": {
+      "decomp_file": "src/bmlib.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatBarGfx.kt",
+      "status": "implemented",
+      "tests": []
     },
     "ApplyMenuCursorVScroll": {
       "decomp_file": "src/uimenu.c",
@@ -3093,6 +3101,14 @@
       "tests": [
         "fe8.game.BrownTextBoxReferenceTest#the Prologue box hold frame equals the reference OAM entries"
       ]
+    },
+    "DrawStatBarGfx": {
+      "decomp_file": "src/statbar.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatBarGfx.kt",
+      "status": "implemented",
+      "tests": []
     },
     "DrawTerrainDisplayWindow": {
       "decomp_file": "src/player_interface.c",
@@ -6187,6 +6203,14 @@
       "tests": [
         "fe8.testing.UnitTableDifferentialTest#unitOffset matches gUnitLookup table in ROM for all 256 unit ids"
       ]
+    },
+    "GetUnitAffinityIcon": {
+      "decomp_file": "src/bmreliance.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/SupportReliance.kt",
+      "status": "implemented",
+      "tests": []
     },
     "GetUnitBurstMapUiOrientationAt": {
       "decomp_file": "src/player_interface.c",
@@ -10778,6 +10802,14 @@
       "tests": [
         "fe8.testing.TitleScreenDifferentialTest#title screen start matches the per-frame RAM trace"
       ]
+    },
+    "PutAppliedBitmap": {
+      "decomp_file": "src/bmlib.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatBarGfx.kt",
+      "status": "implemented",
+      "tests": []
     },
     "PutBattleForecastItemName": {
       "decomp_file": "src/bksel.c",

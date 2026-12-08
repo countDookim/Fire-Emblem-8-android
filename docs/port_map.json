@@ -9,7 +9,7 @@
     "in_scope_total": 7732,
     "out_of_scope": 620,
     "verified": 1556,
-    "implemented_unverified": 168
+    "implemented_unverified": 186
   },
   "functions": {
     "APProc_Create": {
@@ -2175,6 +2175,14 @@
         "fe8.testing.TalkInterpretDifferentialTest#the first talk runs frame by frame as traced"
       ]
     },
+    "ClearSlide": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt",
+      "status": "implemented",
+      "tests": []
+    },
     "ClearSprites": {
       "decomp_file": "src/ctc.c",
       "system": "presentation",
@@ -2855,6 +2863,14 @@
         "fe8.testing.MoveLimitViewDifferentialTest#cancel_end range squares match the game",
         "fe8.testing.MoveLimitViewDifferentialTest#select_move range squares match the game"
       ]
+    },
+    "DisplayPageNameSprite": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
+      "status": "implemented",
+      "tests": []
     },
     "DisplayUiHand": {
       "decomp_file": "src/uiutils.c",
@@ -4903,7 +4919,7 @@
       "decomp_file": "src/eventscr.c",
       "system": "events",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventScriptBattle.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt",
       "status": "verified",
       "tests": [
         "fe8.testing.BattleScriptedDifferentialTest#scripted battle hits and stats match the dumped structs",
@@ -5718,6 +5734,14 @@
         "fe8.testing.TextSystemRomTest#resetText sets up gDefaultFont with system font and palette"
       ]
     },
+    "GetLastHelpBoxInfo": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt",
+      "status": "implemented",
+      "tests": []
+    },
     "GetLastSuspendSaveId": {
       "decomp_file": "src/bmsave.c",
       "system": "save",
@@ -6021,7 +6045,7 @@
       "decomp_file": "src/bmbattle.c",
       "system": "battle_logic",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt",
       "status": "implemented",
       "tests": []
     },
@@ -7203,6 +7227,14 @@
         "fe8.testing.MapAnimFlowDifferentialTest#map anim popup checks and helpers reproduce captured trace steps f4880 to f4892",
         "fe8.testing.MapAnimFlowDifferentialTest#map animation battle runs rounds, death and exp bar through the end script f4275 to f4891"
       ]
+    },
+    "HbMoveCtrl_OnInitBox": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpBoxMoveCtrl.kt",
+      "status": "implemented",
+      "tests": []
     },
     "HelpBoxDrawstring": {
       "decomp_file": "src/helpbox.c",
@@ -9678,6 +9710,54 @@
         "fe8.testing.OpSubtitleInitDifferentialTest#scene setup matches BG3 data after sub_80C5218"
       ]
     },
+    "PageNameCtrl_AnimIn": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "PageNameCtrl_AnimOut": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "PageNameCtrl_OnIdle": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "PageNameCtrl_OnInit": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "PageSlide_OnEnd": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "PageSlide_OnLoop": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt",
+      "status": "implemented",
+      "tests": []
+    },
     "ParseBattleHitToBanimCmd": {
       "decomp_file": "src/banim-battleparse.c",
       "system": "battle_anim",
@@ -12131,7 +12211,7 @@
       "decomp_file": "src/bmunit.c",
       "system": "battle_map",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt",
       "status": "implemented",
       "tests": []
     },
@@ -12869,6 +12949,14 @@
         "fe8.testing.MenuDifferentialTest#unit menu opens, moves to Wait and closes on A like the game"
       ]
     },
+    "StartMovingHelpBox": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpBoxMoveCtrl.kt",
+      "status": "implemented",
+      "tests": []
+    },
     "StartMu": {
       "decomp_file": "src/mu.c",
       "system": "battle_map",
@@ -13122,6 +13210,14 @@
       "tests": [
         "fe8.testing.TitleScreenDifferentialTest#title screen start matches the per-frame RAM trace"
       ]
+    },
+    "StartUnitSlide": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt",
+      "status": "implemented",
+      "tests": []
     },
     "StartUnitWeaponSelect": {
       "decomp_file": "src/bmmenu.c",
@@ -14204,6 +14300,46 @@
         "fe8.testing.UnitStatusDisplayDifferentialTest#Burst window passes the clock boundaries"
       ]
     },
+    "UnitSlide_FadeInLoop": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "UnitSlide_FadeOutLoop": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "UnitSlide_InitFadeIn": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "UnitSlide_InitFadeOut": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "UnitSlide_SetNewUnit": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt",
+      "status": "implemented",
+      "tests": []
+    },
     "UnitSpriteHoverUpdate": {
       "decomp_file": "src/bmudisp.c",
       "system": "battle_map",
@@ -14344,6 +14480,14 @@
       "tests": [
         "fe8.testing.HBlankHandlersDifferentialTest#HBlank handler state matches mGBA"
       ]
+    },
+    "UpdateHelpBoxDisplay": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt",
+      "status": "implemented",
+      "tests": []
     },
     "UpdateKeyStatus": {
       "decomp_file": "src/hardware.c",

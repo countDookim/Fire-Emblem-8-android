@@ -354,8 +354,9 @@ public class HelpBox(
      * negative [palId] selects bank 5.
      *
      * Ported from src/helpbox.c: LoadHelpBoxGfx
-     * (verified for the save menu's call: tiles, palette bank and `oam2_base` at `f1154`; the
-     * default [vram] and [palId] arms are not exercised)
+     * (verified for explicit `(0x06014000, 9)` in `PC-11e` at `f1154` and `f1175`, and for the
+     * default `(0, -1)` arms -> `0x06013000`, palette bank `5` (`0x15`), and `oam2Base = 0x5180`
+     * in `IS-2e` `HelpBoxGraphicsDifferentialTest` against `ram_trace_prologue_statscreen`)
      */
     public fun loadHelpBoxGfx(vram: Int, palId: Int) {
         val vramDest = if (vram == 0) DEFAULT_VRAM else vram
@@ -983,6 +984,10 @@ public class HelpBox(
      * sprite at `(x, y - 0xB)` unless [noHelpSprite] is true.
      *
      * Ported from src/helpbox.c: DisplayHelpBoxObj
+     * (verified for `noHelpSprite = true` in `PC-11e` `TitleHelpBoxDifferentialTest`, and in
+     * `IS-2e` `HelpBoxGraphicsDifferentialTest` against `ram_trace_prologue_statscreen` across
+     * multi-size interpolation, narrow column, partial-width edges/corners, and `"HELP"` header
+     * tab sprite with `noHelpSprite = false`)
      */
     public fun displayHelpBoxObj(x: Int, y: Int, width: Int, height: Int, noHelpSprite: Boolean) {
         // `flag` and `anotherFlag` in the decomp: choose narrow 16 px right column and 8 px fill.

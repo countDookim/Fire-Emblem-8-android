@@ -2626,3 +2626,39 @@ IS-cap1 result (2026-12-07): Published `Fire-Emblem-8-rom` `37955a4` / `assets-3
 `HelpBoxWeaponFieldsDifferentialTest` (1 ok over `ram_trace_prologue_statscreen` Window B `f1825..1961`: `ITEM_SWORD_STEEL` `0x1E03`, `ITEM_LANCE_SILVER` `0x1417`, `ITEM_VULNERARY` `0x036C`; 6/6 break-checks):
 - Added `ItemInfo.getItemDescId`, `getWeaponTypeDisplayString`, `getItemDisplayRankString`, `getItemDisplayRangeString` in `ItemInfo.kt`, exposed `HelpBox.HB_EXTINFO_*`, and added `fe8.game.ui.HelpBoxExtInfo` (`DrawHelpBoxWeaponLabels`, `DrawHelpBoxWeaponStats`, `DrawHelpBoxStaffLabels`, `wireExtInfo` delegating `HB_EXTINFO_SAVEINFO`).
 - Ported & break-checked: `GetItemDescId`, `DrawHelpBoxWeaponLabels`, `DrawHelpBoxWeaponStats` (`Ported`), and `GetWeaponTypeDisplayString`, `GetItemDisplayRankString`, `GetItemDisplayRangeString` (`Partially ported` for `ITYPE_SWORD`/`ITYPE_LANCE`, `WPN_EXP_D`/`WPN_EXP_A`, range `0x11`). `DrawHelpBoxStaffLabels` remains `Transcribed` (`HB_EXTINFO_STAFF` uncaptured in `IS-cap1`). Unblocks `IS-2a`, `IS-2b`, and `IS-2f`.
+
+### IS-1f result
+
+`StatScreenPageSlideDifferentialTest` (2 ok over `ram_trace_prologue_statscreen` all 7 slide windows `f1355..1368`, `f1385..1398`, `f1415..1428`, `f1445..1459`, `f1795..1809`, `f1975..1989`, `f2115..2128` across 91 loop calls; 3/3 break-checks):
+- Added `fe8.game.statscreen.StatScreenEffects` & `StatScreenEffectState` implementing `sPageSlideOffsetLut`, `BG0`/`BG2` page tilemap slides, `SONG_6F`, `inTransition`, and `DisplayPage` hook trigger.
+- Ported & break-checked: `PageSlide_OnLoop`, `PageSlide_OnEnd` (`Ported`), `StartPageSlide` (`Partially ported`: `Proc_Find` re-entry guard unexercised in `IS-cap1`). `gProcScr_SSPageSlide` remains `Transcribed`.
+
+### IS-2b result
+
+`HelpBoxRetargetDifferentialTest` (1 ok over `ram_trace_prologue_statscreen` Windows A `f1565..1780` & B `f1825..1960`; 3/3 break-checks):
+- Extended `fe8.game.ui.HelpBox` (`lastHelpBoxInfo`/`sLastHbi`, `getLastHelpBoxInfo`, `getHelpBoxItemInfoKind`, `hbPopulateAutoItem` using `ItemInfo.getItemDescId`, `startHelpBox`, `endHelpBox`) and wired `HelpBoxExtInfo.wireExtInfo` without breaking `PC-11` callers.
+- Ported & break-checked: `GetLastHelpBoxInfo` (`Ported`), `StartHelpBoxExt`, `GetHelpBoxItemInfoKind`, `HbPopulate_AutoItem` (`Partially ported`). `StartHelpBox` and `EndHelpBox` remain `Transcribed`.
+
+### IS-1g result
+
+`StatScreenUnitSlideDifferentialTest` (5 ok over `ram_trace_prologue_statscreen` unit slide windows `f1475..1488`, `f1505..1518`, `f1535..1548` & `ClearSlide`; 8/8 break-checks):
+- Extended `StatScreenEffects` with unit-slide fade-out/in LCD priorities, `BLDCNT`/`BLDALPHA`, MU vertical interpolation (`80, 138 + yDispOff`), `SONG_C8`, and `ClearSlide`.
+- Ported & break-checked: `StartUnitSlide`, `UnitSlide_InitFadeOut`, `UnitSlide_FadeOutLoop`, `UnitSlide_InitFadeIn`, `UnitSlide_FadeInLoop`, `UnitSlide_SetNewUnit`, `ClearSlide` (`Ported`), and `FindNextUnit` (`Partially ported`: Blue faction only). `gProcScr_SSUnitSlide` remains `Transcribed`.
+
+### IS-2a result
+
+`HelpBoxSizingDifferentialTest` (1 ok over `ram_trace_prologue_statscreen` Windows A & B plus `SAVE_INFO_ITEM`; 4/4 break-checks):
+- Exposed `originX`/`originY`, sizing/positioning helpers, and wired `DEFAULT_STRING_TEXT_LEN` in `HelpBox` (`TextSystem.GLYPHS_SYSTEM`), verifying multi-size interpolation (`RCUBIC`/`LINEAR`), L/R edge clamps, Y-above flips, `HB_EXTINFO_WEAPON` min-width `0x90`, and hardware OAM sprites.
+- Tagged & break-checked: `UpdateHelpBoxDisplay` (`Ported`), `ApplyHelpBoxContentSize`, `ApplyHelpBoxPosition`, `SetHelpBoxInitPosition` (`Partially ported`).
+
+### IS-1h result
+
+`StatScreenPageNameDifferentialTest` (3 ok over `ram_trace_prologue_statscreen` `f1333..1997` & `f2094..2147`; 5/5 break-checks):
+- Added `fe8.game.statscreen.StatScreenChrome` & `StatScreenPageNameState`, reading `gUnknown_08A027FC` palette cycle colors via `RomView` (`0xA027FC`), setting OAM affine slot 8 (`Div(+COS(0)*16, yScale*0x100/6)`), layer 4 backdrop/name sprites, and `PAL_OBJ(3)+0xE`.
+- Ported & break-checked: `DisplayPageNameSprite`, `PageNameCtrl_OnInit`, `PageNameCtrl_OnIdle`, `PageNameCtrl_AnimOut`, `PageNameCtrl_AnimIn` (`Ported`). `gProcScr_SSPageNameCtrl` remains `Transcribed`.
+
+### IS-2c result
+
+`HelpBoxMoveCtrlDifferentialTest` (2 ok over `ram_trace_prologue_statscreen` Windows A `f1565..1781` & B `f1825..1961`; 7/7 break-checks):
+- Extended `HelpBoxInfo` (`adjUp/Down/Left/Right`, `redirect`) and added `fe8.game.ui.HelpBoxMoveCtrl` & `HelpBoxMoveState`, driving `UiHand.displayUiHand`, D-pad relocations, `SONG_SE_SYS_CURSOR_LR1`, and `B_BUTTON` close.
+- Ported & break-checked: `StartMovingHelpBox`, `HbMoveCtrl_OnInitBox` (`Ported`), and `HbMoveCtrl_OnIdle`, `TryRelocateHbUp/Down/Left/Right` (`Partially ported`). `gProcScr_HelpBoxMoveCtrl` and `StartMovingHelpBoxExt` remain `Transcribed`. Unblocks `IS-2d`.

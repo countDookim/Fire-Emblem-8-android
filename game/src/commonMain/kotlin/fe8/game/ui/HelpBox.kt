@@ -661,6 +661,9 @@ public class HelpBox(
      * `CHFE_L_PAUSE8` is skipped, and `CHFE_L_X` ends the scroll proc.
      *
      * Ported from src/helpbox.c: HelpBoxTextScroll_OnLoop
+     * (verified for `textSpeed = 2` in `TitleHelpBoxTextDifferentialTest` and for `textSpeed = 1`
+     * with `pretextLines = 0`, `CHFE_L_NL` strip advance, and `pretextLines = 2` weapon boxes in
+     * `HelpBoxTextProgressionDifferentialTest` over `IS-cap1`)
      */
     public fun helpBoxTextScrollOnLoop(proc: Proc) {
         val state = proc.state as HelpBoxScrollState
@@ -694,9 +697,11 @@ public class HelpBox(
      *
      * Ported from src/helpbox.c: HelpBoxSetupstringLines
      * (verified for `HB_EXTINFO_NONE` in `TitleHelpBoxTextDifferentialTest`,
-     * `HB_EXTINFO_SAVEINFO` in `TitleMenuNavigationDifferentialTest`, and `HB_EXTINFO_WEAPON`
-     * via [HelpBoxExtInfo.wireExtInfo] in `HelpBoxWeaponFieldsDifferentialTest`; `HB_EXTINFO_STAFF`
-     * remains unverified)
+     * `HB_EXTINFO_SAVEINFO` in `TitleMenuNavigationDifferentialTest`, `HB_EXTINFO_WEAPON` via
+     * [HelpBoxExtInfo.wireExtInfo] in `HelpBoxWeaponFieldsDifferentialTest`, and `pretextLines = 0`
+     * / `pretextLines = 2` weapon boxes plus multi-node retargets in
+     * `HelpBoxTextProgressionDifferentialTest` over `IS-cap1`; `HB_EXTINFO_STAFF` remains
+     * unverified)
      */
     public fun helpBoxSetupstringLines(proc: Proc) {
         val state = proc.state as HelpBoxIntroState
@@ -724,8 +729,10 @@ public class HelpBox(
      *
      * Ported from src/helpbox.c: HelpBoxDrawstring
      * (verified for `HB_EXTINFO_NONE` in `TitleHelpBoxTextDifferentialTest`,
-     * `HB_EXTINFO_SAVEINFO` in `TitleMenuNavigationDifferentialTest`, and `HB_EXTINFO_WEAPON`
-     * via [HelpBoxExtInfo.wireExtInfo] in `HelpBoxWeaponFieldsDifferentialTest`)
+     * `HB_EXTINFO_SAVEINFO` in `TitleMenuNavigationDifferentialTest`, `HB_EXTINFO_WEAPON` via
+     * [HelpBoxExtInfo.wireExtInfo] in `HelpBoxWeaponFieldsDifferentialTest`, and `pretextLines = 0`
+     * / `pretextLines = 2` weapon boxes plus multi-node retargets in
+     * `HelpBoxTextProgressionDifferentialTest` over `IS-cap1`)
      */
     public fun helpBoxDrawstring(proc: Proc) {
         val state = proc.state as HelpBoxIntroState
@@ -790,7 +797,10 @@ public class HelpBox(
      * 3: whole text immediately).
      *
      * Ported from src/helpbox.c: HelpBoxIntroDrawTexts
-     * (verified for text speed 2, the captured option; the other speeds are not exercised)
+     * (verified for `textSpeed = 2` in `TitleHelpBoxTextDifferentialTest` and for `textSpeed = 1`
+     * / 1 char per frame across `pretextLines = 0` and `pretextLines = 2` weapon boxes in
+     * `HelpBoxTextProgressionDifferentialTest` over `IS-cap1`; `textSpeed = 0` and
+     * `textSpeed = 3` remain unverified)
      */
     public fun helpBoxIntroDrawTexts(proc: Proc) {
         val introState = proc.state as HelpBoxIntroState
@@ -828,6 +838,9 @@ public class HelpBox(
      * Starts `ProcScr_HelpBoxIntro` on `PROC_TREE_3` for [item] and message [msgId].
      *
      * Ported from src/helpbox.c: StartHelpBoxTextInit
+     * (verified in `TitleHelpBoxTextDifferentialTest` and across `pretextLines = 0`,
+     * `pretextLines = 2` weapon boxes, and multi-node retargets in
+     * `HelpBoxTextProgressionDifferentialTest` over `IS-cap1`)
      */
     public fun startHelpBoxTextInit(item: Int, msgId: Int) {
         val proc = engine.start(introScript, PROC_TREE_3)
@@ -841,6 +854,9 @@ public class HelpBox(
      * and ends any active `gProcScr_HelpBoxTextScroll` and `ProcScr_HelpBoxIntro` procs.
      *
      * Ported from src/helpbox.c: ClearHelpBoxText
+     * (verified on box close in `TitleHelpBoxTextDifferentialTest` and across multi-node retarget
+     * clearing, `pretextLines = 0` / `pretextLines = 2` weapon boxes, and box close in
+     * `HelpBoxTextProgressionDifferentialTest` over `IS-cap1`)
      */
     public fun clearHelpBoxText() {
         text.setTextFont(font)

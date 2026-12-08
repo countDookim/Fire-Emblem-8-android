@@ -1,6 +1,7 @@
 package fe8.game.statscreen
 
 import fe8.game.RomView
+import fe8.game.bm.UnitTable
 import gbafe.proc.Proc
 import gbafe.proc.ProcEngine
 import gbafe.proc.ProcFunc
@@ -11,6 +12,7 @@ import gbafe.proc.ProcScripts.goto
 import gbafe.proc.ProcScripts.label
 import gbafe.proc.ProcScripts.repeat
 import gbafe.proc.ProcScripts.sleep
+import gbafe.proc.ProcScripts.yield
 import gbafe.render.BgHardware
 import gbafe.render.OamBuffer
 import gbafe.render.SpriteLayers
@@ -20,10 +22,29 @@ import gbafe.render.SpriteObject
  * Per-proc state for stat-screen page-name and page-number sprite controllers
  * (`struct StatScreenPageNameProc` in `include/statscreen.h`).
  *
- * `IS-1h` uses [pageNum] and [yScale] for `gProcScr_SSPageNameCtrl`; `IS-1j` will add the
- * `PageNumCtrl` cursor/timer fields here.
+ * Uses [xLeftCursor], [xRightCursor], [animTimerLeft], [animTimerRight], [animSpeedLeft], and
+ * [animSpeedRight] for `gProcScr_SSPageNumCtrl`, and [pageNum] and [yScale] for
+ * `gProcScr_SSPageNameCtrl`.
  */
 public class StatScreenPageNameState {
+    /** `xLeftCursor` (s16, +0x2A): screen X of the left page-arrow cursor. */
+    public var xLeftCursor: Int = 0
+
+    /** `xRightCursor` (s16, +0x2C): screen X of the right page-arrow cursor. */
+    public var xRightCursor: Int = 0
+
+    /** `animTimerLeft` (u16, +0x2E): animation frame accumulator for the left arrow. */
+    public var animTimerLeft: Int = 0
+
+    /** `animTimerRight` (u16, +0x30): animation frame accumulator for the right arrow. */
+    public var animTimerRight: Int = 0
+
+    /** `animSpeedLeft` (s16, +0x32): per-frame increment for [animTimerLeft]. */
+    public var animSpeedLeft: Int = 0
+
+    /** `animSpeedRight` (s16, +0x34): per-frame increment for [animTimerRight]. */
+    public var animSpeedRight: Int = 0
+
     /** `pageNum` (u8, +0x36): page index currently displayed by `gProcScr_SSPageNameCtrl`. */
     public var pageNum: Int = 0
 
@@ -35,12 +56,15 @@ public class StatScreenPageNameState {
 }
 
 /**
- * Stat-screen chrome controllers (`src/statscreen.c`), starting with page-name animation
+ * Stat-screen chrome controllers (`src/statscreen.c`), covering page-name animation
  * ([pageNameCtrlScript], [displayPageNameSprite], [pageNameCtrlOnInit], [pageNameCtrlOnIdle],
- * [pageNameCtrlAnimOut], [pageNameCtrlAnimIn]).
+ * [pageNameCtrlAnimOut], [pageNameCtrlAnimIn]) and page-number / indicator sprites
+ * ([pageNumCtrlScript], [pageNumCtrlOnInit], [pageNumCtrlCheckSlide], [pageNumCtrlUpdateArrows],
+ * [pageNumCtrlUpdatePageNum], [pageNumCtrlDisplayMuPlatform], [pageNumCtrlDisplayBlinkIcons]).
  *
- * Pre-loads `sSprite_PageNameBack`, `sPageNameSpriteLut`, and `sPageNameChrOffsetLut` from
- * [rom] on first use and performs zero per-frame heap allocations.
+ * Pre-loads `sSprite_PageNameBack`, `sPageNameSpriteLut`, `sPageNameChrOffsetLut`, and the
+ * shared `gObject_*` sprite shapes from [rom] on first use and performs zero per-frame heap
+ * allocations.
  */
 public class StatScreenChrome(
     private val engine: ProcEngine,
@@ -50,6 +74,9 @@ public class StatScreenChrome(
     private val layers: SpriteLayers,
     private val state: StatScreenState,
     private val gameClock: () -> Int,
+    private val units: UnitTable? = null,
+    private val updateStatArrowSprites: (x: Int, y: Int, isDown: Boolean) -> Unit =
+        { _, _, _ -> },
 ) {
     private val pageNameBackSprite: SpriteObject by lazy(LazyThreadSafetyMode.NONE) {
         rom.objN(SPRITE_PAGE_NAME_BACK)
@@ -65,6 +92,22 @@ public class StatScreenChrome(
         IntArray(PAGE_COUNT) { pageId ->
             rom.u16(PAGE_NAME_CHR_OFFSET_LUT + pageId * U16_BYTES)
         }
+    }
+
+    private val object8x8: SpriteObject by lazy(LazyThreadSafetyMode.NONE) {
+        rom.objN(G_OBJECT_8X8)
+    }
+
+    private val object8x16: SpriteObject by lazy(LazyThreadSafetyMode.NONE) {
+        rom.objN(G_OBJECT_8X16)
+    }
+
+    private val object32x16: SpriteObject by lazy(LazyThreadSafetyMode.NONE) {
+        rom.objN(G_OBJECT_32X16)
+    }
+
+    private val object8x16HFlipped: SpriteObject by lazy(LazyThreadSafetyMode.NONE) {
+        rom.objN(G_OBJECT_8X16_HFLIPPED)
     }
 
     /**
@@ -206,6 +249,189 @@ public class StatScreenChrome(
         )
     }
 
+    /**
+     * Stat-screen page-number and indicator sprite proc script (`gProcScr_SSPageNumCtrl` in
+     * `src/statscreen.c`): initializes cursor positions and timers, yields one frame, then on each
+     * frame checks slide kickback, updates arrow animations, draws the `page/pageAmt` counter,
+     * draws the MU platform, and draws rescue/rescued blink icons before looping.
+     *
+     * Transcribed from src/statscreen.c: gProcScr_SSPageNumCtrl (not verified: script command
+     * order is checked against the procs watch in `StatScreenPageNumDifferentialTest`, which
+     * cannot tag a script)
+     */
+    public val pageNumCtrlScript: ProcScript = ProcScript(
+        "gProcScr_SSPageNumCtrl",
+        listOf(
+            call(ProcFunc { pageNumCtrlOnInit(it) }),
+            label(0),
+            yield(),
+            call(ProcFunc { pageNumCtrlCheckSlide(it) }),
+            call(ProcFunc { pageNumCtrlUpdateArrows(it) }),
+            call(ProcFunc { pageNumCtrlUpdatePageNum(it) }),
+            call(ProcFunc { pageNumCtrlDisplayMuPlatform(it) }),
+            call(ProcFunc { pageNumCtrlDisplayBlinkIcons(it) }),
+            goto(0),
+            end(),
+        ),
+        newState = { StatScreenPageNameState() },
+    )
+
+    /**
+     * Initializes the left/right page arrow cursor X positions, zeroes both animation timers, and
+     * sets both animation speeds to [PAGENUM_ANIMSPEED].
+     *
+     * Ported from src/statscreen.c: PageNumCtrl_OnInit
+     */
+    public fun pageNumCtrlOnInit(proc: Proc) {
+        val ps = proc.state as StatScreenPageNameState
+        ps.xLeftCursor = PAGENUM_LEFTARROW_X
+        ps.xRightCursor = PAGENUM_RIGHTARROW_X
+        ps.animTimerRight = 0
+        ps.animTimerLeft = 0
+        ps.animSpeedRight = PAGENUM_ANIMSPEED
+        ps.animSpeedLeft = PAGENUM_ANIMSPEED
+    }
+
+    /**
+     * Reacts to `gStatScreen.pageSlideKey` by kicking the corresponding arrow outward by
+     * [PAGENUM_SELECT_XOFF] and boosting its animation speed to [PAGENUM_SELECT_ANIMSPEED], then
+     * clears `gStatScreen.pageSlideKey`.
+     *
+     * Ported from src/statscreen.c: PageNumCtrl_CheckSlide
+     */
+    public fun pageNumCtrlCheckSlide(proc: Proc) {
+        val ps = proc.state as StatScreenPageNameState
+        if (state.pageSlideKey and DPAD_LEFT != 0) {
+            ps.animSpeedLeft = PAGENUM_SELECT_ANIMSPEED
+            ps.xLeftCursor = PAGENUM_LEFTARROW_X - PAGENUM_SELECT_XOFF
+        }
+        if (state.pageSlideKey and DPAD_RIGHT != 0) {
+            ps.animSpeedRight = PAGENUM_SELECT_ANIMSPEED
+            ps.xRightCursor = PAGENUM_RIGHTARROW_X + PAGENUM_SELECT_XOFF
+        }
+        state.pageSlideKey = 0
+    }
+
+    /**
+     * Advances the left and right page-arrow animation timers, decays boosted speeds toward
+     * [PAGENUM_ANIMSPEED], nudges displaced cursors back toward rest every 4th game-clock tick,
+     * and submits both arrow sprites on layer 0.
+     *
+     * Ported from src/statscreen.c: PageNumCtrl_UpdateArrows
+     */
+    public fun pageNumCtrlUpdateArrows(proc: Proc) {
+        val ps = proc.state as StatScreenPageNameState
+        val baseref = ARROW_CHR_BASE + (StatScreenState.OBJPAL_4 shl 12) + (1 shl 10)
+
+        ps.animTimerLeft = (ps.animTimerLeft + ps.animSpeedLeft) and U16_MASK
+        ps.animTimerRight = (ps.animTimerRight + ps.animSpeedRight) and U16_MASK
+
+        if (ps.animSpeedLeft > PAGENUM_ANIMSPEED) {
+            ps.animSpeedLeft--
+        }
+        if (ps.animSpeedRight > PAGENUM_ANIMSPEED) {
+            ps.animSpeedRight--
+        }
+
+        if ((gameClock() % ARROW_NUDGE_PERIOD) == 0) {
+            if (ps.xLeftCursor < PAGENUM_LEFTARROW_X) {
+                ps.xLeftCursor++
+            }
+            if (ps.xRightCursor > PAGENUM_RIGHTARROW_X) {
+                ps.xRightCursor--
+            }
+        }
+
+        val leftTile = baseref + ARROW_TILE_OFFSET + ((ps.animTimerLeft shr 5) % ARROW_FRAME_COUNT)
+        layers.put(
+            LAYER_ARROWS,
+            state.xDispOff + ps.xLeftCursor,
+            state.yDispOff + PAGENUM_LEFTARROW_Y,
+            object8x16,
+            leftTile,
+        )
+
+        val rightTile =
+            baseref + ARROW_TILE_OFFSET + ((ps.animTimerRight shr 5) % ARROW_FRAME_COUNT)
+        layers.put(
+            LAYER_ARROWS,
+            state.xDispOff + ps.xRightCursor,
+            state.yDispOff + PAGENUM_RIGHTARROW_Y,
+            object8x16HFlipped,
+            rightTile,
+        )
+    }
+
+    /**
+     * Submits the `page + 1`, slash, and `pageAmt` 8x8 sprites on layer 2 at
+     * ([PAGENUM_DISPLAY_X], [PAGENUM_DISPLAY_Y]) offset by `gStatScreen.xDispOff` / `yDispOff`.
+     *
+     * Ported from src/statscreen.c: PageNumCtrl_UpdatePageNum
+     */
+    public fun pageNumCtrlUpdatePageNum(@Suppress("UNUSED_PARAMETER") proc: Proc) {
+        val baseOam2 = PAGENUM_CHR + (StatScreenState.OBJPAL_4 shl 12) + (3 shl 10)
+        val xBase = state.xDispOff + PAGENUM_DISPLAY_X
+        val y = state.yDispOff + PAGENUM_DISPLAY_Y
+
+        layers.put(
+            LAYER_PAGE_NUM,
+            xBase + PAGENUM_AMT_X_OFF,
+            y,
+            object8x8,
+            baseOam2 + state.pageAmt,
+        )
+        layers.put(LAYER_PAGE_NUM, xBase + PAGENUM_SLASH_X_OFF, y, object8x8, baseOam2)
+        layers.put(LAYER_PAGE_NUM, xBase, y, object8x8, baseOam2 + state.page + 1)
+    }
+
+    /**
+     * Submits the 32x16 map-unit platform sprite on layer 11 at `(64 + xDispOff, 131 + yDispOff)`.
+     *
+     * Ported from src/statscreen.c: PageNumCtrl_DisplayMuPlatform
+     */
+    public fun pageNumCtrlDisplayMuPlatform(@Suppress("UNUSED_PARAMETER") proc: Proc) {
+        layers.put(
+            LAYER_MU_PLATFORM,
+            state.xDispOff + MU_PLATFORM_X,
+            state.yDispOff + MU_PLATFORM_Y,
+            object32x16,
+            MU_PLATFORM_OAM2,
+        )
+    }
+
+    /**
+     * Displays stat-boost arrows and rescue/rescued blink icons on layer 4 when not in transition.
+     *
+     * Partially ported from src/statscreen.c: PageNumCtrl_DisplayBlinkIcons (verified:
+     * non-rescuing/non-rescued guards emit no layer 4 blink icon against hardware OAM in IS-cap1;
+     * unverified: US_RESCUING/US_RESCUED true branches unexercised in IS-cap1)
+     */
+    public fun pageNumCtrlDisplayBlinkIcons(@Suppress("UNUSED_PARAMETER") proc: Proc) {
+        val displayIcon = (gameClock() % BLINK_PERIOD) < BLINK_ON_FRAMES
+        val unitTable = units
+        val unitId = state.unit
+        if (!state.inTransition && unitTable != null && unitId != 0) {
+            val unitState = unitTable.state(unitId)
+            val rescuePal = PALID_LUT[unitTable.rescue(unitId) shr 6] and 0xF
+            val oam2 = BLINK_ICON_CHR + (rescuePal shl 12) + (2 shl 10)
+            if (
+                state.page == StatScreenState.PAGE_0 &&
+                (unitState and UnitTable.US_RESCUING) != 0
+            ) {
+                updateStatArrowSprites(120, 40, true)
+                updateStatArrowSprites(120, 56, true)
+                if (displayIcon) {
+                    layers.put(LAYER_PAGE_NAME, 184, 78, object8x8, oam2)
+                }
+            }
+            if ((unitState and UnitTable.US_RESCUED) != 0) {
+                if (displayIcon) {
+                    layers.put(LAYER_PAGE_NAME, 10, 86, object8x8, oam2)
+                }
+            }
+        }
+    }
+
     /** ROM addresses, OAM/palette constants, and animation parameters for stat-screen chrome. */
     public companion object {
         /** ROM address of `sSprite_Page0Name` (`src/statscreen.c`). */
@@ -241,12 +467,84 @@ public class StatScreenChrome(
         /** `gPaletteBuffer` index for `PAL_OBJ(3) + 0xE` (`(0x10 + 3) * 16 + 0xE = 0x13E`). */
         public const val PAL_PAGE_NAME_INDEX: Int = (0x10 + 3) * 16 + 0xE
 
+        /** `PAGENUM_LEFTARROW_X` (`src/statscreen.c`): neutral X coordinate of the left arrow. */
+        public const val PAGENUM_LEFTARROW_X: Int = 103
+
+        /** `PAGENUM_LEFTARROW_Y` (`src/statscreen.c`): neutral Y coordinate of the left arrow. */
+        public const val PAGENUM_LEFTARROW_Y: Int = 3
+
+        /** `PAGENUM_RIGHTARROW_X` (`src/statscreen.c`): neutral X coordinate of the right arrow. */
+        public const val PAGENUM_RIGHTARROW_X: Int = 217
+
+        /** `PAGENUM_RIGHTARROW_Y` (`src/statscreen.c`): neutral Y coordinate of the right arrow. */
+        public const val PAGENUM_RIGHTARROW_Y: Int = 3
+
+        /** `PAGENUM_SELECT_XOFF` (`src/statscreen.c`): horizontal kickback on page slide. */
+        public const val PAGENUM_SELECT_XOFF: Int = 6
+
+        /** `PAGENUM_ANIMSPEED` (`src/statscreen.c`): idle arrow animation speed. */
+        public const val PAGENUM_ANIMSPEED: Int = 4
+
+        /** `PAGENUM_SELECT_ANIMSPEED` (`src/statscreen.c`): boosted arrow speed on page slide. */
+        public const val PAGENUM_SELECT_ANIMSPEED: Int = 31
+
+        /** `PAGENUM_DISPLAY_X` (`src/statscreen.c`): base X coordinate of the page counter. */
+        public const val PAGENUM_DISPLAY_X: Int = 215
+
+        /** `PAGENUM_DISPLAY_Y` (`src/statscreen.c`): base Y coordinate of the page counter. */
+        public const val PAGENUM_DISPLAY_Y: Int = 17
+
+        /** ROM address of `gObject_8x8` (`src/ctc.c`). */
+        public const val G_OBJECT_8X8: Int = 0x08590F44
+
+        /** ROM address of `gObject_8x16` (`src/ctc.c`). */
+        public const val G_OBJECT_8X16: Int = 0x08590F64
+
+        /** ROM address of `gObject_32x16` (`src/ctc.c`). */
+        public const val G_OBJECT_32X16: Int = 0x08590F8C
+
+        /** ROM address of `gObject_8x16_HFlipped` (`src/ctc.c`). */
+        public const val G_OBJECT_8X16_HFLIPPED: Int = 0x08590FB4
+
+        /** Palette bank LUT indexed by `unit.rescue shr 6` in `PageNumCtrl_DisplayBlinkIcons`. */
+        public val PALID_LUT: IntArray = intArrayOf(0xC, 0xE, 0xD)
+
         private const val PAGE_COUNT = StatScreenState.PAGE_MAX
         private const val PAL_CYCLE_COLORS = 16
         private const val PAL_CYCLE_DIVISOR = 4
         private const val U16_BYTES = 2
         private const val PTR_BYTES = 4
         private const val U8_MASK = 0xFF
+        private const val U16_MASK = 0xFFFF
+
+        private const val DPAD_RIGHT = 0x0010
+        private const val DPAD_LEFT = 0x0020
+
+        /** Sprite layer used by `PageNumCtrl_UpdateArrows` (`PutSprite(0, ...)`). */
+        public const val LAYER_ARROWS: Int = 0
+
+        /** Sprite layer used by `PageNumCtrl_UpdatePageNum` (`PutSprite(2, ...)`). */
+        public const val LAYER_PAGE_NUM: Int = 2
+
+        /** Sprite layer used by `PageNumCtrl_DisplayMuPlatform` (`PutSprite(11, ...)`). */
+        public const val LAYER_MU_PLATFORM: Int = 11
+
+        private const val ARROW_CHR_BASE = 0x240
+        private const val ARROW_TILE_OFFSET = 0x5A
+        private const val ARROW_FRAME_COUNT = 6
+        private const val ARROW_NUDGE_PERIOD = 4
+
+        private const val PAGENUM_CHR = 0x289
+        private const val PAGENUM_AMT_X_OFF = 13
+        private const val PAGENUM_SLASH_X_OFF = 7
+
+        private const val MU_PLATFORM_X = 64
+        private const val MU_PLATFORM_Y = 131
+        private const val MU_PLATFORM_OAM2 = 0x28F + (StatScreenState.OBJPAL_4 shl 12) + (3 shl 10)
+
+        private const val BLINK_PERIOD = 32
+        private const val BLINK_ON_FRAMES = 20
+        private const val BLINK_ICON_CHR = 3
 
         private const val BACK_X = 111
         private const val BACK_Y = 1

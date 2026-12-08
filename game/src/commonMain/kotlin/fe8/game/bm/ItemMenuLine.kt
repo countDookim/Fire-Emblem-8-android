@@ -50,6 +50,31 @@ public class ItemMenuLine(
         )
     }
 
+    /**
+     * Partially ported from src/bmitem.c: DrawItemStatScreenLine (verified: TEXT_COLOR_SYSTEM_WHITE
+     * items across Eirika, Seth, and Soldier 1 in IS-cap1; unverified: TEXT_COLOR_SYSTEM_GRAY and
+     * TEXT_COLOR_SYSTEM_GREEN colors).
+     */
+    public fun drawItemStatScreenLine(row: Text, item: Int, nameColor: Int, tm: ShortArray, at: Int) {
+        text.clearText(row)
+        text.setColor(row, nameColor)
+        text.drawString(row, items.getItemName(item, messages))
+
+        val slashColor = if (nameColor == COLOR_GRAY) COLOR_GRAY else COLOR_WHITE
+        text.putSpecialChar(tm, at + 12, slashColor, SPECIAL_SLASH)
+
+        val numColor = if (nameColor != COLOR_GRAY) COLOR_BLUE else COLOR_GRAY
+        text.putNumberOrBlank(tm, at + 11, numColor, items.getItemUses(item))
+        text.putNumberOrBlank(tm, at + 14, numColor, items.getItemMaxUses(item))
+
+        text.putText(row, tm, at + 2)
+
+        ItemIcon.drawIcon(
+            tm, at, items.getItemIconId(item), ICON_PALETTE_BASE, drawnIconLookupTable,
+            iconGfxIdLookupTable, hardware, rom,
+        )
+    }
+
     private companion object {
         /** `TEXT_COLOR_SYSTEM_WHITE` (`TEXT_COLOR_0123`). */
         const val COLOR_WHITE = 0
@@ -59,6 +84,9 @@ public class ItemMenuLine(
 
         /** `TEXT_COLOR_SYSTEM_BLUE` (`TEXT_COLOR_0789`). */
         const val COLOR_BLUE = 2
+
+        /** `TEXT_SPECIAL_SLASH` (`include/fontgrp.h`). */
+        const val SPECIAL_SLASH = 0x16
 
         /** The `DrawIcon` palette argument of the decomp: bank 4 (`BGPAL_ICONS`) in bits 12-15. */
         const val ICON_PALETTE_BASE = 0x4000

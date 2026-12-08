@@ -1075,7 +1075,7 @@ public class UnitLoader(
     }
 
     /** `UNIT_IS_GORGON_EGG`: the unit at [o] is of a gorgon egg class (0x62 or 0x34). */
-    private fun isGorgonEgg(o: Int): Boolean {
+    internal fun isGorgonEgg(o: Int): Boolean {
         val number = rom.u8(u32(table.bytes, o + OFF_CLASS) + 4)
         return number == CLASS_GORGONEGG || number == CLASS_GORGONEGG2
     }

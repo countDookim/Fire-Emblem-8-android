@@ -9,7 +9,7 @@
     "in_scope_total": 7732,
     "out_of_scope": 620,
     "verified": 1556,
-    "implemented_unverified": 186
+    "implemented_unverified": 198
   },
   "functions": {
     "APProc_Create": {
@@ -1312,6 +1312,14 @@
       "tests": [
         "fe8.testing.TitleScreenDifferentialTest#title screen start matches the per-frame RAM trace"
       ]
+    },
+    "BgOffCtrl_OnLoop": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
+      "status": "implemented",
+      "tests": []
     },
     "BitfileToIndex": {
       "decomp_file": "src/savemenu.c",
@@ -3429,6 +3437,14 @@
         "fe8.testing.TalkEventDifferentialTest#the soldiers dialogue in the enemy phase matches the captured procs and talk state"
       ]
     },
+    "EndGlowBlendCtrl": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
+      "status": "implemented",
+      "tests": []
+    },
     "EndGmMuEntry": {
       "decomp_file": "src/worldmap_entry.c",
       "system": "worldmap",
@@ -4919,7 +4935,7 @@
       "decomp_file": "src/eventscr.c",
       "system": "events",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventScriptBattle.kt",
       "status": "verified",
       "tests": [
         "fe8.testing.BattleScriptedDifferentialTest#scripted battle hits and stats match the dumped structs",
@@ -6045,7 +6061,7 @@
       "decomp_file": "src/bmbattle.c",
       "system": "battle_logic",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt",
       "status": "implemented",
       "tests": []
     },
@@ -6448,6 +6464,22 @@
       "tests": [
         "fe8.testing.UnitActionMenuDifferentialTest#unit menu build at f4181 evaluates usability B callbacks to NOTSHOWN"
       ]
+    },
+    "GlowBlendCtrl_OnInit": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "GlowBlendCtrl_OnLoop": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
+      "status": "implemented",
+      "tests": []
     },
     "GmDataInit": {
       "decomp_file": "src/worldmap_path.c",
@@ -7233,6 +7265,22 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpBoxMoveCtrl.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "HbPopulate_SSClass": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenHelp.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "HbPopulate_SSItem": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenHelp.kt",
       "status": "implemented",
       "tests": []
     },
@@ -9742,6 +9790,46 @@
       "status": "implemented",
       "tests": []
     },
+    "PageNumCtrl_CheckSlide": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "PageNumCtrl_DisplayMuPlatform": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "PageNumCtrl_OnInit": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "PageNumCtrl_UpdateArrows": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "PageNumCtrl_UpdatePageNum": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
+      "status": "implemented",
+      "tests": []
+    },
     "PageSlide_OnEnd": {
       "decomp_file": "src/statscreen.c",
       "system": "menus",
@@ -12211,7 +12299,7 @@
       "decomp_file": "src/bmunit.c",
       "system": "battle_map",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt",
       "status": "implemented",
       "tests": []
     },
@@ -12710,6 +12798,14 @@
       "system": "presentation",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/GameOverScreen.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "StartGlowBlendCtrl": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
       "status": "implemented",
       "tests": []
     },

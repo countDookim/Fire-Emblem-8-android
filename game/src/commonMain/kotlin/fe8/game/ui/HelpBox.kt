@@ -205,9 +205,11 @@ public class HelpBox(
         public var itemInfoKind: (item: Int) -> Int = DEFAULT_ITEM_INFO_KIND,
         /**
          * `GetStringTextLen(GetStringFromIndex(msgId))`, used in `ApplyHelpBoxContentSize` to check
-         * whether a weapon has description text wider than 8 pixels. Stand-in (PC-11cap2).
+         * whether a weapon has description text wider than 8 pixels. Defaults to measuring
+         * `messages.getStringFromIndex(msgId)` via `text.getStringTextLen(...)` under
+         * [TextSystem.GLYPHS_SYSTEM].
          */
-        public var stringTextLen: (msgId: Int) -> Int = { 0 },
+        public var stringTextLen: (msgId: Int) -> Int = DEFAULT_STRING_TEXT_LEN,
         /**
          * `DrawHelpBoxWeaponLabels` / `DrawHelpBoxStaffLabels` / `DrawHelpBoxSaveMenuLabels` for
          * [kind] 1, 2, 3 (`HB_EXTINFO_*`). By default all arms are no-ops; save-slot info is wired
@@ -242,9 +244,17 @@ public class HelpBox(
     public var oam2Base: Int = 0
         private set
 
-    /** `sHbOrigin` (`src/statscreen.c`): tile-unit origin offset; always `(0, 0)` in captures. */
-    private var originX: Int = 0
-    private var originY: Int = 0
+    /**
+     * `sHbOrigin.x` (`src/statscreen.c`): horizontal tile-unit origin offset (multiplied by 8 px
+     * in [setHelpBoxInitPosition] and [applyHelpBoxPosition]).
+     */
+    public var originX: Int = 0
+
+    /**
+     * `sHbOrigin.y` (`src/statscreen.c`): vertical tile-unit origin offset (multiplied by 8 px in
+     * [setHelpBoxInitPosition] and [applyHelpBoxPosition]).
+     */
+    public var originY: Int = 0
 
     /** `sLastHbi` (`src/statscreen.c`): descriptor of the most recently started/retargeted box. */
     private var lastHelpBoxInfo: HelpBoxInfo? = null
@@ -257,6 +267,12 @@ public class HelpBox(
         }
         if (hooks.getItemDescId === DEFAULT_GET_ITEM_DESC_ID) {
             hooks.getItemDescId = itemInfo::getItemDescId
+        }
+        if (hooks.stringTextLen === DEFAULT_STRING_TEXT_LEN) {
+            hooks.stringTextLen = { msgId ->
+                text.setTextFontGlyphs(TextSystem.GLYPHS_SYSTEM)
+                text.getStringTextLen(messages.getStringFromIndex(msgId))
+            }
         }
     }
 
@@ -825,9 +841,13 @@ public class HelpBox(
 
     /**
      * Interpolates the box rectangle (`xBox`, `yBox`, `wBox`, `hBox`) between `*Init` and `*Final`
-     * using [method] (`UpdateHelpBoxDisplay` in `src/statscreen.c`) and submits the frame OAM.
+     * using [method] and submits the frame OAM via [displayHelpBoxObj].
+     *
+     * Ported from src/statscreen.c: UpdateHelpBoxDisplay
+     * (verified across opening `RCUBIC`, multi-size retargeted opening, and closing `LINEAR`
+     * interpolation in `IS-cap1` and `PC-11`).
      */
-    private fun updateHelpBoxDisplay(state: HelpBoxState, method: Int) {
+    public fun updateHelpBoxDisplay(state: HelpBoxState, method: Int) {
         state.xBox = Interpolate.interpolate(
             method, state.xBoxInit, state.xBoxFinal, state.timer, state.timerMax,
         )
@@ -845,19 +865,28 @@ public class HelpBox(
 
     /**
      * Sets the opening/closing initial box coordinates from `([x], [y])` plus the tile-scaled
-     * `sHbOrigin` offset (`SetHelpBoxInitPosition` in `src/statscreen.c`).
+     * `sHbOrigin` offset ([originX], [originY]).
+     *
+     * Partially ported from src/statscreen.c: SetHelpBoxInitPosition
+     * (zero `sHbOrigin` verified across `IS-cap1` and `PC-11`; non-zero `sHbOrigin` remains
+     * unverified until `IS-help-cap`).
      */
-    private fun setHelpBoxInitPosition(state: HelpBoxState, x: Int, y: Int) {
+    public fun setHelpBoxInitPosition(state: HelpBoxState, x: Int, y: Int) {
         state.xBoxInit = x + originX * TILE_SIZE_PX
         state.yBoxInit = y + originY * TILE_SIZE_PX
     }
 
     /**
      * Rounds [width] up to a 16-pixel multiple (`0xF0 and (width + 15)`) and applies minimum width
-     * and extra header height for weapon, staff, or save-info boxes (`ApplyHelpBoxContentSize` in
-     * `src/statscreen.c`).
+     * and extra header height for weapon, staff, or save-info boxes.
+     *
+     * Partially ported from src/statscreen.c: ApplyHelpBoxContentSize
+     * (plain text `HB_EXTINFO_NONE`, `HB_EXTINFO_SAVEINFO`, and `HB_EXTINFO_WEAPON` min-width
+     * `0x90` / `<= 8` px description `+0x10` header height verified across `IS-cap1` and `PC-11`;
+     * weapon `> 8` px description `+0x20` height, weapon width `>= 0x90`, and `HB_EXTINFO_STAFF`
+     * remain unverified).
      */
-    private fun applyHelpBoxContentSize(state: HelpBoxState, width: Int, height: Int) {
+    public fun applyHelpBoxContentSize(state: HelpBoxState, width: Int, height: Int) {
         var boxWidth = WIDTH_ALIGN_MASK and (width + WIDTH_ALIGN_ROUND)
         var boxHeight = height
         when (hooks.itemInfoKind(state.item)) {
@@ -884,12 +913,15 @@ public class HelpBox(
     }
 
     /**
-     * Computes `xBoxFinal` / `yBoxFinal` from anchor `([anchorX], [anchorY])` plus `sHbOrigin`,
-     * clamping horizontally within `0..DISPLAY_WIDTH`, flipping above the anchor if placing below
-     * overflows `DISPLAY_HEIGHT`, and adding the 8 px frame border inset (`ApplyHelpBoxPosition` in
-     * `src/statscreen.c`).
+     * Computes `xBoxFinal` / `yBoxFinal` from anchor `([anchorX], [anchorY])` plus `sHbOrigin`
+     * ([originX], [originY]), clamping horizontally within `0..DISPLAY_WIDTH`, flipping above the
+     * anchor if placing below overflows `DISPLAY_HEIGHT`, and adding the 8 px frame border inset.
+     *
+     * Partially ported from src/statscreen.c: ApplyHelpBoxPosition
+     * (left clamp, right clamp, and Y-above flip verified across `IS-cap1`; non-zero `sHbOrigin`
+     * remains unverified until `IS-help-cap`).
      */
-    private fun applyHelpBoxPosition(state: HelpBoxState, anchorX: Int, anchorY: Int) {
+    public fun applyHelpBoxPosition(state: HelpBoxState, anchorX: Int, anchorY: Int) {
         val outerWidth = state.wBoxFinal + FRAME_BORDER_TOTAL_PX
         val outerHeight = state.hBoxFinal + FRAME_BORDER_TOTAL_PX
         val originAdjustedX = anchorX + originX * TILE_SIZE_PX
@@ -1085,6 +1117,7 @@ public class HelpBox(
             if (it == SAVE_INFO_ITEM) HB_EXTINFO_SAVEINFO else HB_EXTINFO_NONE
         }
         private val DEFAULT_GET_ITEM_DESC_ID: (Int) -> Int = { 0 }
+        private val DEFAULT_STRING_TEXT_LEN: (Int) -> Int = { 0 }
 
         /** `TEXT_COLOR_4DEF` (`include/fontgrp.h`): default dark-on-cream help box text color. */
         private const val TEXT_COLOR_BOX_DEFAULT = 6

@@ -7,46 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 714 across 108 decomp files (missing reason: 0).
-
-## src/bmunit.c (34)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `GetUnitWeaponUsabilityBits` | `game/src/commonMain/kotlin/fe8/game/PlayerPhaseWiring.kt` | no magic-seal capture; the staff bit is omitted until M6-C, which needs `CanUnitUseStaff` |
-| `GetUnitPower` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no traced unit has a power bonus item, so the bonus term is not exercised |
-| `GetUnitSkill` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no bonus item and no rescuing unit in the trace |
-| `GetUnitSpeed` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no bonus item and no rescuing unit in the trace |
-| `GetUnitDefense` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no bonus item in the trace |
-| `GetUnitResistance` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no bonus item and no barrier in the trace |
-| `GetUnitLuck` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no bonus item in the trace |
-| `UnitRemoveInvalidItems` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no trace runs it yet |
-| `CanUnitRescue` | `game/src/commonMain/kotlin/fe8/game/bm/MenuTargets.kt` | f4181 never reaches it, every adjacent unit is an enemy |
-| `GetUnitAid` | `game/src/commonMain/kotlin/fe8/game/bm/MenuTargets.kt` | no capture reaches it |
-| `UnitFinalizeMovement` | `game/src/commonMain/kotlin/fe8/game/bm/MuCtrl.kt` | rescuee only; no ballistae |
-| `TickActiveFactionTurn` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseStartEnd.kt` | no unit in a capture has a barrier, torch or status duration, so the decrements and the redraw never run; the zero guards and the empty target list are seen on the Prologue enemy phase |
-| `UnitBeginCantoAction` | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | no capture begins a canto action |
-| `UnitFinalizeMovement` | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | rescuer and ballista, no capture has either |
-| `IsUnitMagicSealed` | `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | no magic weapon |
-| `UnitAutolevelRealistic` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no blue autolevel unit is loaded in the traced runs |
-| `UnitApplyBonusLevels` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | the traced runs return at once (level count 0) |
-| `UnitAutolevelPenalty` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | the traced runs return at once (level count 0) |
-| `UnitAutolevelWExp` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
-| `GetUnitItemCount` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
-| `GetUnitMaxHp` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
-| `SetUnitStatusExt` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no Prologue capture applies non-zero duration status via SetUnitStatusExt |
-| `SetUnitStatusExt` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no Prologue capture applies non-zero duration status via SetUnitStatusExt |
-| `GetUnitFromCharIdAndFaction` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
-| `CopyUnit` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
-| `UnitChangeFaction` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
-| `FixROMUnitStructPtr` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no traced unit has `CA_BIT_23`, so a broken repoint survives |
-| `UnitCheckStatCaps` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
-| `CountGreenUnits` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | no capture reads it |
-| `ClearTemporaryUnits` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | the Prologue at f9863 has no phantom, green or red unit left to clear; the blue `US_HIDDEN` part is checked against `f10300` of `ram_trace_prologue_end` by `PrologueEndingWireTest` |
-| `SetUnitStatusExt` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | no Prologue capture applies non-zero duration status via SetUnitStatusExt |
-| `UnitHasMagicRank` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | no unit in the captures has a magic rank, and no captured decision or output depends on it |
-| `SetAllUnitNotBackSprite` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | it runs in the select window, but no unit has `US_BIT8` set there, so the clearing is unobserved |
-| `SetUnitStatusExt` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | no Prologue capture applies non-zero duration status via SetUnitStatusExt |
+Total entries: 715 across 108 decomp files (missing reason: 0).
 
 ## src/scene.c (34)
 
@@ -86,6 +47,44 @@ Total entries: 714 across 108 decomp files (missing reason: 0).
 | `TalkToggleInvertedPalette` | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | no @VerifiesPort test names it |
 | `InitTalkTextWin` | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | no @VerifiesPort test names it |
 | `TalkOpen_InitBlend` | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | no |
+
+## src/bmunit.c (33)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `GetUnitWeaponUsabilityBits` | `game/src/commonMain/kotlin/fe8/game/PlayerPhaseWiring.kt` | no magic-seal capture; the staff bit is omitted until M6-C, which needs `CanUnitUseStaff` |
+| `GetUnitPower` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no traced unit has a power bonus item, so the bonus term is not exercised |
+| `GetUnitSkill` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no bonus item and no rescuing unit in the trace |
+| `GetUnitSpeed` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no bonus item and no rescuing unit in the trace |
+| `GetUnitDefense` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no bonus item in the trace |
+| `GetUnitResistance` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no bonus item and no barrier in the trace |
+| `GetUnitLuck` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no bonus item in the trace |
+| `UnitRemoveInvalidItems` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no trace runs it yet |
+| `CanUnitRescue` | `game/src/commonMain/kotlin/fe8/game/bm/MenuTargets.kt` | f4181 never reaches it, every adjacent unit is an enemy |
+| `UnitFinalizeMovement` | `game/src/commonMain/kotlin/fe8/game/bm/MuCtrl.kt` | rescuee only; no ballistae |
+| `TickActiveFactionTurn` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseStartEnd.kt` | no unit in a capture has a barrier, torch or status duration, so the decrements and the redraw never run; the zero guards and the empty target list are seen on the Prologue enemy phase |
+| `UnitBeginCantoAction` | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | no capture begins a canto action |
+| `UnitFinalizeMovement` | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | rescuer and ballista, no capture has either |
+| `IsUnitMagicSealed` | `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | no magic weapon |
+| `UnitAutolevelRealistic` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no blue autolevel unit is loaded in the traced runs |
+| `UnitApplyBonusLevels` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | the traced runs return at once (level count 0) |
+| `UnitAutolevelPenalty` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | the traced runs return at once (level count 0) |
+| `UnitAutolevelWExp` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
+| `GetUnitItemCount` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
+| `GetUnitMaxHp` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
+| `SetUnitStatusExt` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no Prologue capture applies non-zero duration status via SetUnitStatusExt |
+| `SetUnitStatusExt` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no Prologue capture applies non-zero duration status via SetUnitStatusExt |
+| `GetUnitFromCharIdAndFaction` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
+| `CopyUnit` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
+| `UnitChangeFaction` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
+| `FixROMUnitStructPtr` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no traced unit has `CA_BIT_23`, so a broken repoint survives |
+| `UnitCheckStatCaps` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
+| `CountGreenUnits` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | no capture reads it |
+| `ClearTemporaryUnits` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | the Prologue at f9863 has no phantom, green or red unit left to clear; the blue `US_HIDDEN` part is checked against `f10300` of `ram_trace_prologue_end` by `PrologueEndingWireTest` |
+| `SetUnitStatusExt` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | no Prologue capture applies non-zero duration status via SetUnitStatusExt |
+| `UnitHasMagicRank` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | no unit in the captures has a magic rank, and no captured decision or output depends on it |
+| `SetAllUnitNotBackSprite` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | it runs in the select window, but no unit has `US_BIT8` set there, so the clearing is unobserved |
+| `SetUnitStatusExt` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | no Prologue capture applies non-zero duration status via SetUnitStatusExt |
 
 ## src/bmitem.c (31)
 
@@ -316,7 +315,7 @@ Total entries: 714 across 108 decomp files (missing reason: 0).
 | `EvCheck0D_Never` | `game/src/commonMain/kotlin/fe8/game/event/EventInfo.kt` | not reached by a trace |
 | `ShouldCallBattleQuote` | `game/src/commonMain/kotlin/fe8/game/event/EventInfo.kt` | no capture checks it |
 
-## src/statscreen.c (18)
+## src/statscreen.c (17)
 
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
@@ -329,7 +328,6 @@ Total entries: 714 across 108 decomp files (missing reason: 0).
 | `gProcScr_SSUnitSlide` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt` | script command order checked against the procs watch in StatScreenUnitSlideDifferentialTest, which cannot tag a script |
 | `HbPopulate_SSWExp` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenHelp.kt` | Page 2 help uncaptured in IS-cap1 |
 | `HbRedirect_SSSupports` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenHelp.kt` | Page 2 help uncaptured in IS-cap1 |
-| `DisplayTexts` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenLeftPanel.kt` | callers DisplayPage0/1/2 belong to IS-1c/d/e |
 | `GetLastStatScreenUid` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenState.kt` | no differential test exercises this getter directly in IS-1a |
 | `SetLastStatScreenUid` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenState.kt` | no differential test exercises this setter directly in IS-1a |
 | `gProcScr_HelpBox` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the cursor positions match the capture every frame |
@@ -618,6 +616,20 @@ Total entries: 714 across 108 decomp files (missing reason: 0).
 | `ResetHelpBoxInitSize` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the shared help box differential tests compare the box size only through the drawn tiles |
 | `DrawHelpBoxStaffLabels` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBoxExtInfo.kt` | HB_EXTINFO_STAFF uncaptured in IS-cap1 |
 
+## src/fontgrp.c (9)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `ResetTextFont` | `engine/text/src/commonMain/kotlin/gbafe/text/TextSystem.kt` | the captured window starts after its caller, `PlayerPhase_ApplyUnitMovement`; the tests call it as that caller does |
+| `SpriteText_Clear` | `engine/text/src/commonMain/kotlin/gbafe/text/TextSystem.kt` | the bytes 0x340..0x360 of a row are never glyph data in the capture; WorldMapEventHostTest checks the rest |
+| `SpriteText_DrawBackgroundExt` | `engine/text/src/commonMain/kotlin/gbafe/text/TextSystem.kt` | compared only through the Prologue brown text box tiles |
+| `Text_DrawCharacter` | `engine/text/src/commonMain/kotlin/gbafe/text/TextSystem.kt` | the US ROM has no Shift-JIS glyph lists and the trace runs with lang = 1 |
+| `Text_DrawString` | `engine/text/src/commonMain/kotlin/gbafe/text/TextSystem.kt` | see above |
+| `PutNumberSmall` | `engine/text/src/commonMain/kotlin/gbafe/text/TextSystem.kt` | no unit in IS-cap1 has a stat bonus or non-normal status |
+| `GetStringTextLen` | `engine/text/src/commonMain/kotlin/gbafe/text/TextSystem.kt` | the US ROM has no Shift-JIS glyph lists and the trace runs with lang = 1 |
+| `GetCharTextLen` | `engine/text/src/commonMain/kotlin/gbafe/text/TextSystem.kt` | see above |
+| `EndGreenText` | `game/src/commonMain/kotlin/fe8/game/ui/GreenText.kt` | only `sProc_MenuMain` calls it after the menu's idle callback breaks, which no capture does |
+
 ## src/gamerankings.c (9)
 
 | Function | Kotlin file | Reason |
@@ -644,19 +656,6 @@ Total entries: 714 across 108 decomp files (missing reason: 0).
 | `ResetUnitSpritesB` | `game/src/commonMain/kotlin/fe8/game/bm/UnitSprites.kt` | never called in the trace |
 | `ApplyUnitSpriteImage32x32` | `game/src/commonMain/kotlin/fe8/game/bm/UnitSprites.kt` | no 32x32 sprite is loaded in the traced frames |
 | `PutChapterMarkedTileIconOam` | `game/src/commonMain/kotlin/fe8/game/bm/UnitSpritesOam.kt` | the trace chapter has no goal tile (destPosX == 0xFF) |
-
-## src/fontgrp.c (8)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `ResetTextFont` | `engine/text/src/commonMain/kotlin/gbafe/text/TextSystem.kt` | the captured window starts after its caller, `PlayerPhase_ApplyUnitMovement`; the tests call it as that caller does |
-| `SpriteText_Clear` | `engine/text/src/commonMain/kotlin/gbafe/text/TextSystem.kt` | the bytes 0x340..0x360 of a row are never glyph data in the capture; WorldMapEventHostTest checks the rest |
-| `SpriteText_DrawBackgroundExt` | `engine/text/src/commonMain/kotlin/gbafe/text/TextSystem.kt` | compared only through the Prologue brown text box tiles |
-| `Text_DrawCharacter` | `engine/text/src/commonMain/kotlin/gbafe/text/TextSystem.kt` | the US ROM has no Shift-JIS glyph lists and the trace runs with lang = 1 |
-| `Text_DrawString` | `engine/text/src/commonMain/kotlin/gbafe/text/TextSystem.kt` | see above |
-| `GetStringTextLen` | `engine/text/src/commonMain/kotlin/gbafe/text/TextSystem.kt` | the US ROM has no Shift-JIS glyph lists and the trace runs with lang = 1 |
-| `GetCharTextLen` | `engine/text/src/commonMain/kotlin/gbafe/text/TextSystem.kt` | see above |
-| `EndGreenText` | `game/src/commonMain/kotlin/fe8/game/ui/GreenText.kt` | only `sProc_MenuMain` calls it after the menu's idle callback breaks, which no capture does |
 
 ## src/muctrl.c (8)
 
@@ -717,6 +716,17 @@ Total entries: 714 across 108 decomp files (missing reason: 0).
 | `RefreshMinesOnBmMap` | `game/src/commonMain/kotlin/fe8/game/bm/EntityBmMaps.kt` | the Prologue has no trap |
 | `GetTerrainHealAmount` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseTargets.kt` | no unit in a capture stands on a terrain that heals, and the map of the Prologue has none |
 | `GetTerrainHealsStatus` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseTargets.kt` | no unit in a capture stands on a terrain that heals a status, and the map of the Prologue has none |
+
+## src/bmreliance.c (6)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `GetUnitSupportBonuses` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | the traced units have no supporter on the map, so only the empty sum is compared |
+| `GetCharacterAffinityIcon` | `game/src/commonMain/kotlin/fe8/game/bm/SupportReliance.kt` | DisplaySupportList finds zero active supports in IS-cap1 |
+| `GetSupportLevelUiChar` | `game/src/commonMain/kotlin/fe8/game/bm/SupportReliance.kt` | DisplaySupportList finds zero active supports in IS-cap1 |
+| `GetUnitSupportLevel` | `game/src/commonMain/kotlin/fe8/game/bm/SupportReliance.kt` | every traced support exp is 80 or less, so only level 0 is compared |
+| `GetUnitTotalSupportLevel` | `game/src/commonMain/kotlin/fe8/game/bm/SupportReliance.kt` | every traced support level is 0, so only the empty sum is compared |
+| `GetUnitSupportBonuses` | `game/src/commonMain/kotlin/fe8/game/bm/SupportReliance.kt` | the traced units have no supporter on the map, so only the empty sum is compared |
 
 ## src/event.c (6)
 
@@ -818,15 +828,6 @@ Total entries: 714 across 108 decomp files (missing reason: 0).
 | `GenerateMovementMapForActiveUnit` | `game/src/commonMain/kotlin/fe8/game/bm/PathArrow.kt` | only the re-route branches call it |
 | `ResetPathArrow` | `game/src/commonMain/kotlin/fe8/game/bm/PathArrow.kt` | the capture's cursor never leaves the range or crosses the path, so no re-route runs |
 | `PathContainsNoCycle` | `game/src/commonMain/kotlin/fe8/game/bm/PathArrow.kt` | only the re-route branch calls it |
-
-## src/bmreliance.c (4)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `GetUnitSupportBonuses` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | the traced units have no supporter on the map, so only the empty sum is compared |
-| `GetUnitSupportLevel` | `game/src/commonMain/kotlin/fe8/game/bm/SupportReliance.kt` | every traced support exp is 80 or less, so only level 0 is compared |
-| `GetUnitTotalSupportLevel` | `game/src/commonMain/kotlin/fe8/game/bm/SupportReliance.kt` | every traced support level is 0, so only the empty sum is compared |
-| `GetUnitSupportBonuses` | `game/src/commonMain/kotlin/fe8/game/bm/SupportReliance.kt` | the traced units have no supporter on the map, so only the empty sum is compared |
 
 ## src/bmtarget.c (4)
 

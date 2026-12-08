@@ -2685,3 +2685,26 @@ IS-cap1 result (2026-12-07): Published `Fire-Emblem-8-rom` `37955a4` / `assets-3
 
 `HelpBoxGraphicsDifferentialTest` (2 ok over `ram_trace_prologue_statscreen` Windows A `f1565..1780` & B `f1825..1960`; 6/6 break-checks):
 - Verified existing `PC-11e` `HelpBox.loadHelpBoxGfx(0, -1)` defaults (`0x06013000`, palette bank `5 -> 0x15`, `oam2Base = 0x5180`, 5 decompressed `gGfx_HelpTextBox*` VRAM blocks across 10 snapshots) and `HelpBox.displayHelpBoxObj` across all 350 active frames (multi-size interpolation, narrow column, partial-width edges/corners, and `"HELP"` tab sprite `noHelpSprite = false`). Updated `HelpBox.kt` KDocs (`LoadHelpBoxGfx`, `DisplayHelpBoxObj`).
+
+### IS-1c result
+
+`StatScreenPage0DifferentialTest` (14 tests across `ram_trace_prologue_statscreen` Eirika `uid = 2` `call_StatScreen_Display_1`/`f01350`, Seth `uid = 1` `call_StatScreen_Display_2`/`f01481`/`f01500`, and Soldier 1 `uid = 0x82` `call_StatScreen_Display_5`/`f02110`, plus 1 untagged synthetic unit test; 13/13 break-checks):
+- Added `fe8.game.statscreen.StatBarGfx`, `fe8.game.statscreen.StatScreenPage0`, `TextSystem.putNumberSmall`/`putNumberBonus`, `UnitTable.getUnitAid` (shared with `MenuTargets`), `SupportReliance.getUnitAffinityIcon`, and `internal` `BmBattle` stat helpers (`unitConBase`, `unitCon`, `unitMovBase`, `unitMov`), with zero per-frame allocations.
+- Ported & break-checked: `ApplyBitmap`, `PutAppliedBitmap`, `DrawStatBarGfx`, `GetUnitAffinityIcon` (`Ported`), and `PutNumberBonus`, `DrawStatBar`, `GetUnitAid`, `GetUnitAidIconId`, `GetUnitRescueName`, `GetUnitStatusName`, `DisplayTexts`, `DrawStatWithBar`, `DisplayPage0` (`Partially ported`). `PutNumberSmall` remains `Transcribed` (no bonus or non-normal status in `IS-cap1`).
+
+### IS-2f result
+
+`HelpBoxTextProgressionDifferentialTest` (1 test over `ram_trace_prologue_statscreen` Windows A `f1565..1781` and B `f1825..1961` + 10 settled OBJ VRAM dumps `f01590..f01950`; 6/6 break-checks):
+- Verified `PC-11f` `HelpBox` text progression unchanged for `textSpeed = 1`, `pretextLines = 0` with `CHFE_L_NL` strip advance, `pretextLines = 2` (`ITEM_SWORD_STEEL`/`ITEM_LANCE_SILVER`) vs `0` (`ITEM_VULNERARY`), multi-node `ClearHelpBoxText` clears (`6 + 2` retargets + `2` closes), and per-frame `ProcScr_HelpBoxIntro`/`gProcScr_HelpBoxTextScroll`/`gHelpBoxSt`. Updated KDocs in `HelpBox.kt`.
+
+### IS-1d result
+
+`StatScreenPage1DifferentialTest` (1 differential test over `ram_trace_prologue_statscreen` Eirika `call_PageSlide_OnLoop_6`/`f01361`/`f01380`, Seth `call_PageSlide_OnLoop_58`/`f01820`, Soldier 1 `call_PageSlide_OnLoop_84`/`f02140` + 1 untagged synthetic unit test; 4/4 break-checks):
+- Added `fe8.game.statscreen.StatScreenPage1`, `ItemMenuLine.drawItemStatScreenLine`, and exposed `UnitLoader.isGorgonEgg` (`Tsa_StatscreenEquipmentBG` LZ77 + 34-byte `Tsa_StatscreenEquipedWeaponHighlight`, zero per-frame allocations).
+- Ported & break-checked: `DisplayPage1`, `DrawItemStatScreenLine`, `IsItemDisplayUsable`, `IsItemDanceRing` (`Partially ported`: unexercised `UNIT_IS_GORGON_EGG`, `US_DROP_ITEM` green, unusable gray, staff/status/dance-ring/lockpick, and unequipped weapon arms).
+
+### IS-1e result
+
+`StatScreenPage2DifferentialTest` (5 differential assertions over `ram_trace_prologue_statscreen` Eirika Page 2 slide `1->2` `call_PageSlide_OnLoop_19` `f1390`, `f01391`/`f01410` + 1 untagged synthetic unit test; 5/5 break-checks):
+- Added `fe8.game.statscreen.StatScreenPage2` (reusing `StatBarGfx`, zero per-frame allocations), `ItemInfo.getDisplayRankStringFromExp`, `ItemInfo.getWeaponExpProgressState`, and `SupportReliance.getCharacterAffinityIcon`/`getSupportLevelUiChar`.
+- Ported & break-checked: `DisplayWeaponExp`, `DisplaySupportList`, `DisplayPage2`, `GetDisplayRankStringFromExp`, `GetWeaponExpProgressState` (`Partially ported`: physical Sword E + `--` ranks and empty active support list only). `GetCharacterAffinityIcon` and `GetSupportLevelUiChar` remain `Transcribed` (no active supports in `IS-cap1`).

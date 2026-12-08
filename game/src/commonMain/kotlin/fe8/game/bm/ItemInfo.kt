@@ -396,6 +396,52 @@ public class ItemInfo(private val rom: RomView) {
     }
 
     /**
+     * Partially ported from src/bmitem.c: GetDisplayRankStringFromExp (verified: WPN_LEVEL_0 -> 0x14
+     * and WPN_LEVEL_E -> 0x1D on Eirika in IS-cap1; unverified: WPN_LEVEL_D..S).
+     *
+     * Returns the special-character ID (`TEXT_SPECIAL_*`) for the weapon rank corresponding to
+     * [wexp].
+     */
+    public fun getDisplayRankStringFromExp(wexp: Int): Int =
+        RANK_SPECIAL_CHAR_LOOKUP[getWeaponLevelFromExp(wexp)]
+
+    /**
+     * Partially ported from src/bmitem.c: GetWeaponExpProgressState (verified: WPN_LEVEL_0 (0, 0)
+     * and WPN_LEVEL_E (0, 30) on Eirika in IS-cap1; unverified: WPN_LEVEL_D..S).
+     *
+     * Writes the current rank progress `(value, max)` for [wexp] into [out] (`out[0] = value`,
+     * `out[1] = max`) without allocating.
+     */
+    public fun getWeaponExpProgressState(wexp: Int, out: IntArray) {
+        when (getWeaponLevelFromExp(wexp)) {
+            WPN_LEVEL_0, WPN_LEVEL_S -> {
+                out[0] = 0
+                out[1] = 0
+            }
+            WPN_LEVEL_E -> {
+                out[0] = wexp - WPN_EXP_E
+                out[1] = WPN_EXP_D - WPN_EXP_E
+            }
+            WPN_LEVEL_D -> {
+                out[0] = wexp - WPN_EXP_D
+                out[1] = WPN_EXP_C - WPN_EXP_D
+            }
+            WPN_LEVEL_C -> {
+                out[0] = wexp - WPN_EXP_C
+                out[1] = WPN_EXP_B - WPN_EXP_C
+            }
+            WPN_LEVEL_B -> {
+                out[0] = wexp - WPN_EXP_B
+                out[1] = WPN_EXP_A - WPN_EXP_B
+            }
+            WPN_LEVEL_A -> {
+                out[0] = wexp - WPN_EXP_A
+                out[1] = WPN_EXP_S - WPN_EXP_A
+            }
+        }
+    }
+
+    /**
      * Ported from src/bmitem.c: MakeNewItem
      *
      * A fresh item word for [item]: full uses in the high byte (0 for unbreakable items, which
@@ -527,6 +573,10 @@ public class ItemInfo(private val rom: RomView) {
 
         private val RANK_TEXT_IDS = intArrayOf(
             0x52C, 0x52D, 0x52E, 0x52F, 0x530, 0x531, 0x532, 0x533,
+        )
+
+        private val RANK_SPECIAL_CHAR_LOOKUP = intArrayOf(
+            0x14, 0x1D, 0x1C, 0x1B, 0x1A, 0x19, 0x18,
         )
 
         internal const val IA_LOCK_ANY: Int =

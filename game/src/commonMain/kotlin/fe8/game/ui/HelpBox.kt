@@ -137,9 +137,9 @@ public class HelpBoxScrollState {
 }
 
 /**
- * Subset of `struct HelpBoxInfo` (`include/statscreen.h`) read by [HelpBox.startHelpBoxExt]: the
- * anchor position, message ID, and optional `populate` callback (`adj*` and `redirect` belong to
- * `gProcScr_HelpBoxMoveCtrl` on the stat screen).
+ * Help-box node descriptor (`struct HelpBoxInfo` in `include/statscreen.h`): directional
+ * adjacency links, screen anchor position, message ID, and optional [redirect] / [populate]
+ * callbacks used by [HelpBox.startHelpBoxExt] and [HelpBoxMoveCtrl].
  */
 public class HelpBoxInfo(
     /** `xDisplay`: horizontal anchor position on screen in pixels. */
@@ -150,7 +150,44 @@ public class HelpBoxInfo(
     public var msgId: Int,
     /** `populate`: optional callback to populate `HelpBoxState.item` and `msgId` before sizing. */
     public val populate: ((HelpBoxState) -> Unit)? = null,
-)
+) {
+    /** `adjUp`: target help entry when pressing Up, or `null`. */
+    public var adjUp: HelpBoxInfo? = null
+
+    /** `adjDown`: target help entry when pressing Down, or `null`. */
+    public var adjDown: HelpBoxInfo? = null
+
+    /** `adjLeft`: target help entry when pressing Left, or `null`. */
+    public var adjLeft: HelpBoxInfo? = null
+
+    /** `adjRight`: target help entry when pressing Right, or `null`. */
+    public var adjRight: HelpBoxInfo? = null
+
+    /** `redirect`: optional redirect callback invoked on node entry or D-pad relocation. */
+    public var redirect: ((HelpBoxMoveState) -> Unit)? = null
+
+    /**
+     * Full `DECL_INFO` constructor matching the field order of `struct HelpBoxInfo` in
+     * `include/statscreen.h`.
+     */
+    public constructor(
+        adjUp: HelpBoxInfo?,
+        adjDown: HelpBoxInfo?,
+        adjLeft: HelpBoxInfo?,
+        adjRight: HelpBoxInfo?,
+        xDisplay: Int,
+        yDisplay: Int,
+        msgId: Int,
+        redirect: ((HelpBoxMoveState) -> Unit)? = null,
+        populate: ((HelpBoxState) -> Unit)? = null,
+    ) : this(xDisplay, yDisplay, msgId, populate) {
+        this.adjUp = adjUp
+        this.adjDown = adjDown
+        this.adjLeft = adjLeft
+        this.adjRight = adjRight
+        this.redirect = redirect
+    }
+}
 
 /**
  * The expanding/shrinking help tooltip box of the stat screen, save menu, and menus

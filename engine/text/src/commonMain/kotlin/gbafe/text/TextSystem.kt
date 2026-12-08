@@ -812,6 +812,30 @@ public class TextSystem(
     }
 
     /**
+     * Writes [number] in the small digits ending at [at].
+     *
+     * Transcribed from src/fontgrp.c: PutNumberSmall (not verified: no unit in IS-cap1 has a stat
+     * bonus or non-normal status)
+     */
+    public fun putNumberSmall(tm: ShortArray, at: Int, color: Int, number: Int) {
+        putNumberExt(tm, at, color, number, SPECIAL_SMALLNUM_0)
+    }
+
+    /**
+     * Writes `+`[number] in green small digits starting at [at], or does nothing when [number] is
+     * 0.
+     *
+     * Partially ported from src/fontgrp.c: PutNumberBonus (verified: number == 0 early return in
+     * IS-cap1; unverified: non-zero bonus +N small-number draw)
+     */
+    public fun putNumberBonus(number: Int, tm: ShortArray, at: Int) {
+        if (number == 0) return
+
+        putSpecialChar(tm, at, COLOR_SYSTEM_GREEN, SPECIAL_PLUS)
+        putNumberSmall(tm, at + if (number >= 10) 2 else 1, COLOR_SYSTEM_GREEN, number)
+    }
+
+    /**
      * Writes [number] ending at [at], or two dashes ending at [at] for a negative number or 255
      * (the dash branch is not verified: no captured row has it).
      *
@@ -966,6 +990,11 @@ public class TextSystem(
         public const val COLOR_SYSTEM_WHITE: Int = 0
 
         /**
+         * `TEXT_COLOR_SYSTEM_GREEN` (= `TEXT_COLOR_0DEF`): colour index 4, used for stat bonuses.
+         */
+        public const val COLOR_SYSTEM_GREEN: Int = 4
+
+        /**
          * `CHAR_NEWLINE` (`src/fontgrp.c`): the byte `[NL]` that ends a string's drawn/measured
          * line.
          */
@@ -985,8 +1014,14 @@ public class TextSystem(
         /** `TEXT_SPECIAL_BIGNUM_0`. */
         private const val SPECIAL_BIGNUM_0 = 0x00
 
+        /** `TEXT_SPECIAL_SMALLNUM_0`. */
+        public const val SPECIAL_SMALLNUM_0: Int = 0x0A
+
         /** `TEXT_SPECIAL_DASH`. */
         private const val SPECIAL_DASH = 0x14
+
+        /** `TEXT_SPECIAL_PLUS`. */
+        public const val SPECIAL_PLUS: Int = 0x15
 
         /** `TEXT_SPECIAL_HP_A` and `_B`: the two halves of the HP symbol. */
         public const val SPECIAL_HP_A: Int = 0x22

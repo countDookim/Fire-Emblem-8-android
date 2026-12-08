@@ -35,6 +35,25 @@ public class SupportReliance(
         rom.u32(u32(bytes, offset + OFF_CHARACTER) + 0x2C)
 
     /**
+     * Icon index (`0x79 + affinity`) for the affinity of the unit at [offset] in [bytes], or `-1`
+     * when the unit's character has no affinity (`affinity == 0`).
+     *
+     * Ported from src/bmreliance.c: GetUnitAffinityIcon
+     */
+    public fun getUnitAffinityIcon(bytes: ByteArray, offset: Int): Int {
+        val affinity = rom.u8(u32(bytes, offset + OFF_CHARACTER) + 0x09)
+        return if (affinity == 0) -1 else AFFINITY_ICON_BASE + affinity
+    }
+
+    /**
+     * Icon index (`0x79 + affinity`) for unit [id]'s affinity, or `-1` when none.
+     *
+     * Ported from src/bmreliance.c: GetUnitAffinityIcon
+     */
+    public fun getUnitAffinityIcon(id: Int): Int =
+        getUnitAffinityIcon(table.bytes, table.unitOffset(id))
+
+    /**
      * `GetUnitSupporterCount`: `supportCount` (`SupportData` 0x15), 0 without support data.
      */
     public fun getUnitSupporterCount(bytes: ByteArray, offset: Int): Int {
@@ -348,6 +367,7 @@ public class SupportReliance(
         private const val PLAY_FLAG_EXTRA_MAP = 1 shl 7
         private const val US_RESCUED = 1 shl 5
         private const val AFFINITY_BONUSES = 0x088B05F8
+        private const val AFFINITY_ICON_BASE = 0x79
 
         private const val OFF_CHARACTER = 0x00
         private const val OFF_INDEX = 0x0B

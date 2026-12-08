@@ -284,33 +284,17 @@ public class MenuTargets(
      * Whether the unit [actor]'s aid ([getUnitAid]) is at least the Con of the unit [target].
      */
     public fun canUnitRescue(actor: Int, target: Int): Boolean =
-        getUnitAid(actor) >= unitCon(target)
+        getUnitAid(actor) >= units.unitCon(target)
 
     /**
-     * Transcribed from src/bmunit.c: GetUnitAid (not verified: no capture reaches it)
-     *
-     * The Con a unit can carry: its Con less 1 on foot, 20 less its Con when mounted (a
-     * `CA_MOUNTEDAID` class) and female, 25 less its Con when mounted and not.
+     * Returns unit [id]'s rescue Aid capacity; delegates to [UnitTable.getUnitAid].
      */
-    public fun getUnitAid(id: Int): Int {
-        val attributes = units.cAttributes(id)
-        if (attributes and CA_MOUNTEDAID == 0) return unitCon(id) - 1
-        return if (attributes and CA_FEMALE != 0) 20 - unitCon(id) else 25 - unitCon(id)
-    }
-
-    /** `UNIT_CON`: the class and character base Con plus the unit's `conBonus` (s8, 0x1A). */
-    private fun unitCon(id: Int): Int {
-        val offset = units.unitOffset(id)
-        return rom.u8(u32(units.bytes, offset + UnitTable.OFF_CLASS) + 0x11).toByte() +
-            rom.u8(u32(units.bytes, offset) + 0x13).toByte() + s8(units.bytes, offset + 0x1A)
-    }
+    public fun getUnitAid(id: Int): Int = units.getUnitAid(id)
 
     private companion object {
         const val CLASS_PHANTOM = 0x51
         const val FACTION_MASK = 0xC0
         const val FACTION_BLUE = 0x00
-        const val CA_MOUNTEDAID = 1 shl 0
         const val CA_SUPPLY = 1 shl 9
-        const val CA_FEMALE = 1 shl 14
     }
 }

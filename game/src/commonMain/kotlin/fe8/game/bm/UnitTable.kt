@@ -380,6 +380,30 @@ public class UnitTable(
     }
 
     /**
+     * `UNIT_CON`: class and character base Con plus the unit's `conBonus` (s8, 0x1A).
+     */
+    internal fun unitCon(id: Int): Int {
+        val offset = unitOffset(id)
+        return rom.u8(u32(bytes, offset + OFF_CLASS) + 0x11).toByte() +
+            rom.u8(u32(bytes, offset + OFF_CHARACTER) + 0x13).toByte() +
+            s8(bytes, offset + OFF_CON_BONUS)
+    }
+
+    /**
+     * The Con a unit can carry: its Con less 1 on foot, 20 less its Con when mounted (a
+     * `CA_MOUNTEDAID` class) and female, 25 less its Con when mounted and not.
+     *
+     * Partially ported from src/bmunit.c: GetUnitAid (verified: mounted male Seth 25 - con and
+     * unmounted Eirika/Soldier 1 con - 1 in IS-cap1; unverified: mounted female 20 - con)
+     */
+    public fun getUnitAid(id: Int): Int {
+        val con = unitCon(id)
+        val attributes = cAttributes(id)
+        if ((attributes and CA_MOUNTEDAID) == 0) return con - 1
+        return if ((attributes and CA_FEMALE) != 0) 20 - con else 25 - con
+    }
+
+    /**
      * Transcribed from src/bmunit.c: UnitHasMagicRank (not verified: no unit in the captures has a
      * magic rank, and no captured decision or output depends on it)
      *
@@ -674,6 +698,9 @@ public class UnitTable(
         /** `index` (s8, 0x0B) in `struct Unit`. */
         public const val OFF_INDEX: Int = 0x0B
 
+        /** `conBonus` (s8, 0x1A) in `struct Unit`. */
+        private const val OFF_CON_BONUS = 0x1A
+
         /** `rescue` (u8, 0x1B) in `struct Unit`. */
         public const val OFF_RESCUE: Int = 0x1B
 
@@ -772,8 +799,14 @@ public class UnitTable(
             US_DEAD or US_GROWTH_BOOST or US_SOLOANIM_1 or US_SOLOANIM_2 or
                 US_BIT16 or US_BIT20 or US_BIT21 or US_BIT25 or US_BIT26
 
+        /** `CA_MOUNTEDAID` (bmunit.h, bit 0). */
+        private const val CA_MOUNTEDAID = 1 shl 0
+
         /** `CA_SUPPLY` (bmunit.h, bit 9). */
         private const val CA_SUPPLY = 1 shl 9
+
+        /** `CA_FEMALE` (bmunit.h, bit 14). */
+        private const val CA_FEMALE = 1 shl 14
 
         /** `US_UNAVAILABLE`. */
         public const val US_UNAVAILABLE: Int = US_DEAD or US_NOT_DEPLOYED or US_BIT16

@@ -68,8 +68,8 @@ public class StatScreenLeftPanel(
      * draws the decoded message string when `msgId != null`, or places the existing text strip
      * via `PutText` when `msgId == null`.
      *
-     * Transcribed from src/statscreen.c: DisplayTexts (not verified: callers DisplayPage0/1/2
-     * belong to IS-1c/d/e)
+     * Partially ported from src/statscreen.c: DisplayTexts (verified: msgId != null PutDrawText path
+     * in IS-cap1; unverified: msgId == null PutText path)
      */
     public fun displayTexts(
         infos: Array<SSTextDispInfo>,

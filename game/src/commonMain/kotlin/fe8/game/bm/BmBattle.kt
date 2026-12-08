@@ -847,17 +847,21 @@ public class BmBattle(
             items.getItemLckBonus(loader.getUnitEquippedWeapon(bytes, offset))
 
     /** `UNIT_CON_BASE`: class base con plus character base con. */
-    private fun unitConBase(bytes: ByteArray, offset: Int): Int =
+    internal fun unitConBase(bytes: ByteArray, offset: Int): Int =
         rom.u8(u32(bytes, offset + OFF_CLASS) + 0x11).toByte() +
             rom.u8(u32(bytes, offset + OFF_CHARACTER) + 0x13).toByte()
 
     /** `UNIT_CON`: [unitConBase] plus the unit's `conBonus` (bonus Con). */
-    private fun unitCon(bytes: ByteArray, offset: Int): Int =
+    internal fun unitCon(bytes: ByteArray, offset: Int): Int =
         unitConBase(bytes, offset) + s8(bytes, offset + OFF_CON_BONUS)
 
-    /** `UNIT_MOV`: the unit's `movBonus` plus the class base Mov (`ClassData` 0x12). */
-    private fun unitMov(bytes: ByteArray, offset: Int): Int =
-        s8(bytes, offset + OFF_MOV_BONUS) + rom.u8(u32(bytes, offset + OFF_CLASS) + 0x12).toByte()
+    /** `UNIT_MOV_BASE`: class base Mov (`ClassData` 0x12). */
+    internal fun unitMovBase(bytes: ByteArray, offset: Int): Int =
+        rom.u8(u32(bytes, offset + OFF_CLASS) + 0x12).toByte().toInt()
+
+    /** `UNIT_MOV`: the unit's `movBonus` plus [unitMovBase]. */
+    internal fun unitMov(bytes: ByteArray, offset: Int): Int =
+        s8(bytes, offset + OFF_MOV_BONUS) + unitMovBase(bytes, offset)
 
     /** `gBmSt.gameStateBits & BM_FLAG_LINKARENA`. */
     internal val isLinkArena: Boolean get() = (bmSt.gameStateBits and 0x40) != 0

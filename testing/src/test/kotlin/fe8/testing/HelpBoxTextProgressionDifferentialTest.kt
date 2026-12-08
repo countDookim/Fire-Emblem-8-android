@@ -217,7 +217,7 @@ class HelpBoxTextProgressionDifferentialTest {
         assertEquals(setOf(0, 1), summaryA.scrollPretextValues, "Window A CHFE_L_NL strip advance")
         assertEquals(7, summaryA.clearEvents, "Window A 6 retarget clears + 1 close clear")
 
-        // Window B (f1825..1961): Seth Page 1, Steel Sword (2), Silver Lance (2), Vulnerary (0).
+        // Window B (f1825..1961): Seth Page 1, ITEM_SWORD_STEEL (2), ITEM_LANCE_SILVER (2), ITEM_VULNERARY (0).
         val rigB = newRig(view)
         val ew1825 = run.region("r01825", "ewram")
         rigB.units.loadFrom(ew1825)

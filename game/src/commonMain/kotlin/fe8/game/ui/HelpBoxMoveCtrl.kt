@@ -100,10 +100,8 @@ public class HelpBoxMoveCtrl(
 
     /**
      * Displays the pointing [uiHand] at `sHbOrigin * 8 + (xDisplay, yDisplay)`, processes D-pad
-     * navigation via [tryRelocateHbUp] / [tryRelocateHbDown] / [tryRelocateHbLeft] /
-     * [tryRelocateHbRight], breaks the proc on `B_BUTTON | R_BUTTON`, and otherwise plays
-     * [SONG_SE_SYS_CURSOR_LR1] and jumps back to label 0 when the box relocated. Allocates nothing
-     * per frame.
+     * navigation via the D-pad relocation helpers, exits the proc via `Proc_Break` on
+     * `B_BUTTON | R_BUTTON`, or plays [SONG_SE_SYS_CURSOR_LR1] and jumps to label 0 when moved.
      *
      * Partially ported from src/statscreen.c: HbMoveCtrl_OnIdle
      * (verified in `IS-cap1` Windows A & B: `DisplayUiHand` with zero `sHbOrigin`, all four D-pad

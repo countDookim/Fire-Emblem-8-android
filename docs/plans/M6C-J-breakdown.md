@@ -2662,3 +2662,26 @@ IS-cap1 result (2026-12-07): Published `Fire-Emblem-8-rom` `37955a4` / `assets-3
 `HelpBoxMoveCtrlDifferentialTest` (2 ok over `ram_trace_prologue_statscreen` Windows A `f1565..1781` & B `f1825..1961`; 7/7 break-checks):
 - Extended `HelpBoxInfo` (`adjUp/Down/Left/Right`, `redirect`) and added `fe8.game.ui.HelpBoxMoveCtrl` & `HelpBoxMoveState`, driving `UiHand.displayUiHand`, D-pad relocations, `SONG_SE_SYS_CURSOR_LR1`, and `B_BUTTON` close.
 - Ported & break-checked: `StartMovingHelpBox`, `HbMoveCtrl_OnInitBox` (`Ported`), and `HbMoveCtrl_OnIdle`, `TryRelocateHbUp/Down/Left/Right` (`Partially ported`). `gProcScr_HelpBoxMoveCtrl` and `StartMovingHelpBoxExt` remain `Transcribed`. Unblocks `IS-2d`.
+
+### IS-1i result
+
+`StatScreenPageNumDifferentialTest` (6 ok over `ram_trace_prologue_statscreen` `f1333..1997` & `f2094..2147`; 6/6 break-checks):
+- Extended `StatScreenChrome` & `StatScreenPageNameState` with `PageNumCtrl` cursor/timer/speed fields, optional `units` / `updateStatArrowSprites` parameters, and lazily pre-loaded ROM `gObject_*` templates (`0x08590F44`, `0x08590F64`, `0x08590F8C`, `0x08590FB4`).
+- Ported & break-checked: `PageNumCtrl_OnInit`, `PageNumCtrl_CheckSlide`, `PageNumCtrl_UpdateArrows`, `PageNumCtrl_UpdatePageNum`, `PageNumCtrl_DisplayMuPlatform` (`Ported`), and `PageNumCtrl_DisplayBlinkIcons` (`Partially ported`: non-rescuing/non-rescued guard). `gProcScr_SSPageNumCtrl` remains `Transcribed`.
+
+### IS-2d result
+
+`StatScreenHelpDifferentialTest` (2 ok over `ram_trace_prologue_statscreen` Windows A `f1565..1781` & B `f1825..1961` + synthetic Page 2/status test; 7/7 break-checks):
+- Added `fe8.game.statscreen.StatScreenHelp` pre-allocating all 42 `HelpBoxInfo` nodes across Pages 0/1/2 and wiring `HelpBoxMoveCtrl.hooks.canMoveRight`.
+- Ported & break-checked: `HbPopulate_SSItem`, `HbPopulate_SSClass` (`Ported`), `StartStatScreenHelp`, `HbPopulate_SSStatus`, `HbPopulate_SSPower`, `HbRedirect_SSItem`, `HbPopulate_SSCharacter` (`Partially ported`). `HbPopulate_SSWExp` and `HbRedirect_SSSupports` remain `Transcribed` (Page 2 help uncaptured in `IS-cap1`).
+
+### IS-1j result
+
+`StatScreenGlowAndBgOffDifferentialTest` (2 ok over `ram_trace_prologue_statscreen` 5 glow windows `f1333..1474`, `f1488..1504`, `f1518..1534`, `f1548..1997`, `f2094..2147`, unit slides `f1475..1488`/`1505..1518`/`1535..1548`, and `BgOffCtrl` `f1333..1997`/`2094..2147`; 5/5 break-checks):
+- Extended `StatScreenChrome` with optional `lcd: LcdControl? = null`, `glowBlendCtrlScript` (`gProcScr_SSGlowyBlendCtrl`), and `bgOffCtrlScript` (`gProcScr_SSBgOffsetCtrl`), reusing `StatScreenEffectState`.
+- Ported & break-checked: `GlowBlendCtrl_OnInit`, `GlowBlendCtrl_OnLoop`, `StartGlowBlendCtrl`, `EndGlowBlendCtrl`, `BgOffCtrl_OnLoop` (`Ported`), matching EWRAM `procs` and hardware `DISPCNT`/`BLDCNT`/`BLDALPHA`/`BG0VOFS`/`BG2VOFS`.
+
+### IS-2e result
+
+`HelpBoxGraphicsDifferentialTest` (2 ok over `ram_trace_prologue_statscreen` Windows A `f1565..1780` & B `f1825..1960`; 6/6 break-checks):
+- Verified existing `PC-11e` `HelpBox.loadHelpBoxGfx(0, -1)` defaults (`0x06013000`, palette bank `5 -> 0x15`, `oam2Base = 0x5180`, 5 decompressed `gGfx_HelpTextBox*` VRAM blocks across 10 snapshots) and `HelpBox.displayHelpBoxObj` across all 350 active frames (multi-size interpolation, narrow column, partial-width edges/corners, and `"HELP"` tab sprite `noHelpSprite = false`). Updated `HelpBox.kt` KDocs (`LoadHelpBoxGfx`, `DisplayHelpBoxObj`).

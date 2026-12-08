@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 709 across 108 decomp files (missing reason: 0).
+Total entries: 714 across 108 decomp files (missing reason: 0).
 
 ## src/bmunit.c (34)
 
@@ -316,6 +316,29 @@ Total entries: 709 across 108 decomp files (missing reason: 0).
 | `EvCheck0D_Never` | `game/src/commonMain/kotlin/fe8/game/event/EventInfo.kt` | not reached by a trace |
 | `ShouldCallBattleQuote` | `game/src/commonMain/kotlin/fe8/game/event/EventInfo.kt` | no capture checks it |
 
+## src/statscreen.c (18)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `gProcScr_StatScreen` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreen.kt` | commands after `PROC_SLEEP(2)` depend on unported `IS-1b..k` display, child proc, idle, and close hooks |
+| `gProcScr_SSPageNameCtrl` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt` | script command order is checked against the procs watch in `StatScreenPageNameDifferentialTest`, which cannot tag a script |
+| `gProcScr_SSPageNumCtrl` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt` | script command order is checked against the procs watch in `StatScreenPageNumDifferentialTest`, which cannot tag a script |
+| `gProcScr_SSGlowyBlendCtrl` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt` | script command order is checked against the procs watch in `StatScreenGlowAndBgOffDifferentialTest`, which cannot tag a script |
+| `gProcScr_SSBgOffsetCtrl` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt` | script command order is checked against the procs watch in `StatScreenGlowAndBgOffDifferentialTest`, which cannot tag a script |
+| `gProcScr_SSPageSlide` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt` | script order checked against the procs watch in StatScreenPageSlideDifferentialTest, which cannot tag a script |
+| `gProcScr_SSUnitSlide` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt` | script command order checked against the procs watch in StatScreenUnitSlideDifferentialTest, which cannot tag a script |
+| `HbPopulate_SSWExp` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenHelp.kt` | Page 2 help uncaptured in IS-cap1 |
+| `HbRedirect_SSSupports` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenHelp.kt` | Page 2 help uncaptured in IS-cap1 |
+| `DisplayTexts` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenLeftPanel.kt` | callers DisplayPage0/1/2 belong to IS-1c/d/e |
+| `GetLastStatScreenUid` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenState.kt` | no differential test exercises this getter directly in IS-1a |
+| `SetLastStatScreenUid` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenState.kt` | no differential test exercises this setter directly in IS-1a |
+| `gProcScr_HelpBox` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the cursor positions match the capture every frame |
+| `StartHelpBox` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | uncalled in IS-cap1 and PC-11 |
+| `EndHelpBox` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | uncalled in IS-cap1 and PC-11 |
+| `gProcScr_HelpBoxMoveCtrl` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBoxMoveCtrl.kt` | the procs watch cannot tag a script; per-frame `scrCur` and parent unblock match `IS-cap1` Windows A & B |
+| `StartMovingHelpBoxExt` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBoxMoveCtrl.kt` | non-zero `sHbOrigin` unexercised until `IS-help-cap` |
+| `gProcScr_HelpPromptSpr` | `game/src/commonMain/kotlin/fe8/game/ui/HelpPromptSprite.kt` | the procs watch cannot tag a script; the one-frame yield shows as the proc's first drawn frame |
+
 ## src/worldmap_gmapunit.c (17)
 
 | Function | Kotlin file | Reason |
@@ -434,24 +457,6 @@ Total entries: 709 across 108 decomp files (missing reason: 0).
 | `EnableMuCamera` | `game/src/commonMain/kotlin/fe8/game/bm/Mu.kt` | trivial setter |
 | `DisableMuCamera` | `game/src/commonMain/kotlin/fe8/game/bm/Mu.kt` | trivial setter, driven by the test only as the event code's input |
 | `EndMuMovement` | `game/src/commonMain/kotlin/fe8/game/bm/Mu.kt` | the function has no body |
-
-## src/statscreen.c (13)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `gProcScr_StatScreen` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreen.kt` | commands after `PROC_SLEEP(2)` depend on unported `IS-1b..k` display, child proc, idle, and close hooks |
-| `gProcScr_SSPageNameCtrl` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt` | script command order is checked against the procs watch in `StatScreenPageNameDifferentialTest`, which cannot tag a script |
-| `gProcScr_SSPageSlide` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt` | script order checked against the procs watch in StatScreenPageSlideDifferentialTest, which cannot tag a script |
-| `gProcScr_SSUnitSlide` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt` | script command order checked against the procs watch in StatScreenUnitSlideDifferentialTest, which cannot tag a script |
-| `DisplayTexts` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenLeftPanel.kt` | callers DisplayPage0/1/2 belong to IS-1c/d/e |
-| `GetLastStatScreenUid` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenState.kt` | no differential test exercises this getter directly in IS-1a |
-| `SetLastStatScreenUid` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenState.kt` | no differential test exercises this setter directly in IS-1a |
-| `gProcScr_HelpBox` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the cursor positions match the capture every frame |
-| `StartHelpBox` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | uncalled in IS-cap1 and PC-11 |
-| `EndHelpBox` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | uncalled in IS-cap1 and PC-11 |
-| `gProcScr_HelpBoxMoveCtrl` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBoxMoveCtrl.kt` | the procs watch cannot tag a script; per-frame `scrCur` and parent unblock match `IS-cap1` Windows A & B |
-| `StartMovingHelpBoxExt` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBoxMoveCtrl.kt` | non-zero `sHbOrigin` unexercised until `IS-help-cap` |
-| `gProcScr_HelpPromptSpr` | `game/src/commonMain/kotlin/fe8/game/ui/HelpPromptSprite.kt` | the procs watch cannot tag a script; the one-frame yield shows as the proc's first drawn frame |
 
 ## src/bm.c (12)
 

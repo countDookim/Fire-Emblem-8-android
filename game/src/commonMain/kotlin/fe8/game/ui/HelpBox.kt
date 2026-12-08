@@ -1,6 +1,7 @@
 package fe8.game.ui
 
 import fe8.game.RomView
+import fe8.game.bm.ItemInfo
 import gbafe.core.math.Interpolate
 import gbafe.proc.Proc
 import gbafe.proc.ProcEngine
@@ -199,11 +200,9 @@ public class HelpBox(
         /**
          * `GetHelpBoxItemInfoKind(item)` (`src/statscreen.c`): returns `HB_EXTINFO_NONE` (0),
          * `HB_EXTINFO_WEAPON` (1), `HB_EXTINFO_STAFF` (2), or `HB_EXTINFO_SAVEINFO` (3).
-         * Stand-in (PC-11cap2): handles `SAVE_INFO_ITEM` and falls back to `HB_EXTINFO_NONE`.
+         * Defaults to [HelpBox.getHelpBoxItemInfoKind] backed by `ItemInfo(rom)`.
          */
-        public var itemInfoKind: (item: Int) -> Int = {
-            if (it == SAVE_INFO_ITEM) HB_EXTINFO_SAVEINFO else HB_EXTINFO_NONE
-        },
+        public var itemInfoKind: (item: Int) -> Int = DEFAULT_ITEM_INFO_KIND,
         /**
          * `GetStringTextLen(GetStringFromIndex(msgId))`, used in `ApplyHelpBoxContentSize` to check
          * whether a weapon has description text wider than 8 pixels. Stand-in (PC-11cap2).
@@ -223,6 +222,11 @@ public class HelpBox(
         public var drawExtInfoStats: (kind: Int, item: Int) -> Unit = { _, _ -> },
         /** `GetUiHandPrevDisplayX/Y` (`src/uiutils.c`), used when starting at negative coords. */
         public var uiHandPrevDisplay: () -> Pair<Int, Int> = { 0 to 0 },
+        /**
+         * `GetItemDescId(item)` (`src/bmitem.c`): description message ID resolved by
+         * `HbPopulate_AutoItem`. Defaults to `ItemInfo(rom).getItemDescId`.
+         */
+        public var getItemDescId: (item: Int) -> Int = DEFAULT_GET_ITEM_DESC_ID,
     )
 
     /** `gHelpBoxSt.font` (`struct HelpBoxSt` in `include/helpbox.h`): sprite font for box text. */
@@ -242,6 +246,20 @@ public class HelpBox(
     private var originX: Int = 0
     private var originY: Int = 0
 
+    /** `sLastHbi` (`src/statscreen.c`): descriptor of the most recently started/retargeted box. */
+    private var lastHelpBoxInfo: HelpBoxInfo? = null
+
+    private val itemInfo = ItemInfo(rom)
+
+    init {
+        if (hooks.itemInfoKind === DEFAULT_ITEM_INFO_KIND) {
+            hooks.itemInfoKind = { getHelpBoxItemInfoKind(it) }
+        }
+        if (hooks.getItemDescId === DEFAULT_GET_ITEM_DESC_ID) {
+            hooks.getItemDescId = itemInfo::getItemDescId
+        }
+    }
+
     private val gObject8x8 = rom.objN(G_OBJECT_8X8)
     private val gObject16x16 = rom.objN(G_OBJECT_16X16)
     private val gObject32x16 = rom.objN(G_OBJECT_32X16)
@@ -249,15 +267,11 @@ public class HelpBox(
     private val gObject32x8 = rom.objN(G_OBJECT_32X8)
     private val gObject8x16 = rom.objN(G_OBJECT_8X16)
 
-    private val itemHelpInfo = HelpBoxInfo(0, 0, 0) { state ->
-        val item = state.info!!.msgId
-        state.item = item
-        if (hooks.itemInfoKind(item) == HB_EXTINFO_SAVEINFO) {
-            state.msgId = 0
-        } else {
-            error("GetItemDescId not ported for item 0x${item.toString(16)}")
-        }
-    }
+    /** `sMutableHbi` (`src/statscreen.c`) for [startHelpBox] (`populate = null`). */
+    private val plainHelpInfo = HelpBoxInfo(0, 0, 0)
+
+    /** `sMutableHbi` (`src/statscreen.c`) for [startItemHelpBox] (`HbPopulate_AutoItem`). */
+    private val itemHelpInfo = HelpBoxInfo(0, 0, 0, ::hbPopulateAutoItem)
 
     /**
      * `gProcScr_HelpBox`: yields 1 frame, opens, loops growing until [closeHelpBox] jumps to
@@ -310,29 +324,48 @@ public class HelpBox(
     }
 
     /**
+     * Starts a plain help box with `"HELP"` tab at `([x], [y])` displaying message [msgId]
+     * (`sMutableHbi`, `sHbOrigin = (0, 0)`).
+     *
+     * Transcribed from src/statscreen.c: StartHelpBox (not verified: uncalled in IS-cap1 and
+     * PC-11)
+     */
+    public fun startHelpBox(x: Int, y: Int, msgId: Int): Proc {
+        plainHelpInfo.xDisplay = x
+        plainHelpInfo.yDisplay = y
+        plainHelpInfo.msgId = msgId
+        originX = 0
+        originY = 0
+        return startHelpBoxExt(plainHelpInfo, noHelpSprite = false)
+    }
+
+    /**
      * Starts a help box with `"HELP"` tab at `([x], [y])` describing [item] (or save-slot info
-     * when [item] is [SAVE_INFO_ITEM]) via `HbPopulate_AutoItem`.
+     * when [item] is [SAVE_INFO_ITEM]) via [hbPopulateAutoItem].
      *
      * Ported from src/statscreen.c: StartItemHelpBox (verified for `SAVE_INFO_ITEM` in
-     * `ram_trace_title_slot_nav`; weapon/staff `GetItemDescId` items fail loudly until ported)
+     * `ram_trace_title_slot_nav`; non-save items via `GetItemDescId` await `IS-help-cap`)
      */
     public fun startItemHelpBox(x: Int, y: Int, item: Int): Proc {
         itemHelpInfo.xDisplay = x
         itemHelpInfo.yDisplay = y
-        itemHelpInfo.msgId = item
+        itemHelpInfo.msgId = item and U16_MASK
+        originX = 0
+        originY = 0
         return startHelpBoxExt(itemHelpInfo, noHelpSprite = false)
     }
 
     /**
      * Starts `gProcScr_HelpBox` (or retargets the running box from its current rectangle) using
      * [info], calling `info.populate` if present, measuring and positioning the box, clearing old
-     * text, and launching `ProcScr_HelpBoxIntro`. Shows the `"HELP"` tab sprite unless
-     * [noHelpSprite] is true.
+     * text, launching `ProcScr_HelpBoxIntro`, and recording [info] in `sLastHbi`
+     * ([getLastHelpBoxInfo]). Shows the `"HELP"` tab sprite unless [noHelpSprite] is true.
      *
-     * Partially ported from src/statscreen.c: StartHelpBoxExt. Verified (`PC-11l`,
-     * `ram_trace_title_slot_nav` `f1095..1128` and `f1170..1207`): starting a new box with
-     * `noHelpSprite = false` and `populate`. Unverified: retargeting an existing box (`proc !=
-     * null`) and `noHelpSprite = true`.
+     * Partially ported from src/statscreen.c: StartHelpBoxExt. Verified (`PC-11l`
+     * `ram_trace_title_slot_nav`, and `IS-2b` `HelpBoxRetargetDifferentialTest` against
+     * `ram_trace_prologue_statscreen` Windows A & B): starting a new box (`proc == null`) with
+     * `noHelpSprite = false` and `populate`, retargeting an existing box (`proc != null`) from
+     * `(xBox, yBox, wBox, hBox)`, and updating `sLastHbi`. Unverified: `noHelpSprite = true`.
      */
     public fun startHelpBoxExt(info: HelpBoxInfo, noHelpSprite: Boolean): Proc {
         var proc = engine.find(script)
@@ -361,7 +394,60 @@ public class HelpBox(
         applyHelpBoxPosition(state, info.xDisplay, info.yDisplay)
         clearHelpBoxText()
         startHelpBoxTextInit(state.item, state.msgId)
+        lastHelpBoxInfo = info
         return proc
+    }
+
+    /**
+     * Returns the [HelpBoxInfo] passed to the most recent [startHelpBoxExt] call (`sLastHbi`), or
+     * `null` before any help box has been started.
+     *
+     * Ported from src/statscreen.c: GetLastHelpBoxInfo
+     */
+    public fun getLastHelpBoxInfo(): HelpBoxInfo? = lastHelpBoxInfo
+
+    /**
+     * Returns the extended help-box header kind (`HB_EXTINFO_*`) for [item] using
+     * [getItemAttributes] (defaulting to [ItemInfo.getItemAttributes] on `rom`):
+     * [HB_EXTINFO_SAVEINFO] for [SAVE_INFO_ITEM], [HB_EXTINFO_NONE] for monster-locked
+     * (`IA_LOCK_3`) or non-weapon/staff items, [HB_EXTINFO_WEAPON] for weapons (`IA_WEAPON`),
+     * and [HB_EXTINFO_STAFF] for staves (`IA_STAFF`).
+     *
+     * Partially ported from src/statscreen.c: GetHelpBoxItemInfoKind. Verified (`IS-2b`
+     * `HelpBoxRetargetDifferentialTest` against `ram_trace_prologue_statscreen` Window B and
+     * `ram_trace_title_slot_nav`): `ITEM_SWORD_STEEL` / `ITEM_LANCE_SILVER` -> `HB_EXTINFO_WEAPON`,
+     * `ITEM_VULNERARY` -> `HB_EXTINFO_NONE`, `SAVE_INFO_ITEM` -> `HB_EXTINFO_SAVEINFO`. Unverified:
+     * `IA_LOCK_3` and `IA_STAFF` arms.
+     */
+    public fun getHelpBoxItemInfoKind(
+        item: Int,
+        getItemAttributes: (Int) -> Int = itemInfo::getItemAttributes,
+    ): Int {
+        if (item == SAVE_INFO_ITEM) return HB_EXTINFO_SAVEINFO
+        val attrs = getItemAttributes(item)
+        if ((attrs and ItemInfo.IA_LOCK_3) != 0) return HB_EXTINFO_NONE
+        if ((attrs and ItemInfo.IA_WEAPON) != 0) return HB_EXTINFO_WEAPON
+        if ((attrs and ItemInfo.IA_STAFF) != 0) return HB_EXTINFO_STAFF
+        return HB_EXTINFO_NONE
+    }
+
+    /**
+     * Populates [state] for an item or save-info help box (`HbPopulate_AutoItem` in
+     * `src/statscreen.c`): copies `info.msgId` into `state.item`, sets `state.msgId` to `0` on
+     * [HB_EXTINFO_SAVEINFO], else calls `GetItemDescId(item)`.
+     *
+     * Partially ported from src/statscreen.c: HbPopulate_AutoItem. Verified (`PC-11l`
+     * `ram_trace_title_slot_nav`): `SAVE_INFO_ITEM` clears `msgId` to `0`. Unverified: non-save
+     * `GetItemDescId` arm (uncalled in `IS-cap1` and `PC-11`).
+     */
+    private fun hbPopulateAutoItem(state: HelpBoxState) {
+        val item = state.info!!.msgId
+        state.item = item
+        state.msgId = if (hooks.itemInfoKind(item) == HB_EXTINFO_SAVEINFO) {
+            0
+        } else {
+            hooks.getItemDescId(item)
+        }
     }
 
     /**
@@ -469,6 +555,18 @@ public class HelpBox(
         val proc = engine.find(script) ?: return
         clearHelpBoxText()
         engine.goto(proc, LABEL_CLOSE)
+    }
+
+    /**
+     * Clears the box text strips and immediately terminates the active `gProcScr_HelpBox` proc
+     * (if any) without a closing animation.
+     *
+     * Transcribed from src/statscreen.c: EndHelpBox (not verified: uncalled in IS-cap1 and PC-11)
+     */
+    public fun endHelpBox() {
+        val proc = engine.find(script) ?: return
+        clearHelpBoxText()
+        engine.end(proc)
     }
 
     /**
@@ -981,6 +1079,12 @@ public class HelpBox(
         private const val CHFE_L_NL = 0x01
         private const val CHFE_L_PAUSE8 = 0x04
         private const val BYTE_MASK = 0xFF
+        private const val U16_MASK = 0xFFFF
+
+        private val DEFAULT_ITEM_INFO_KIND: (Int) -> Int = {
+            if (it == SAVE_INFO_ITEM) HB_EXTINFO_SAVEINFO else HB_EXTINFO_NONE
+        }
+        private val DEFAULT_GET_ITEM_DESC_ID: (Int) -> Int = { 0 }
 
         /** `TEXT_COLOR_4DEF` (`include/fontgrp.h`): default dark-on-cream help box text color. */
         private const val TEXT_COLOR_BOX_DEFAULT = 6

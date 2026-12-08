@@ -113,11 +113,20 @@ public class HelpBoxExtInfo(
     }
 
     /**
-     * Wires [HelpBox.Hooks.drawExtInfoLabels] and [HelpBox.Hooks.drawExtInfoStats] on [helpBox]
-     * for `HB_EXTINFO_WEAPON` and `HB_EXTINFO_STAFF`, delegating any other kind (such as
-     * `HB_EXTINFO_SAVEINFO`) to the previously installed callbacks.
+     * Wires [HelpBox.Hooks.itemInfoKind], [HelpBox.Hooks.getItemDescId],
+     * [HelpBox.Hooks.stringTextLen], [HelpBox.Hooks.drawExtInfoLabels], and
+     * [HelpBox.Hooks.drawExtInfoStats] on [helpBox] for `HB_EXTINFO_WEAPON` and
+     * `HB_EXTINFO_STAFF`, delegating any other label/stat kind (such as `HB_EXTINFO_SAVEINFO`) to
+     * the previously installed callbacks.
      */
     public fun wireExtInfo(helpBox: HelpBox) {
+        helpBox.hooks.itemInfoKind = { item ->
+            helpBox.getHelpBoxItemInfoKind(item, items::getItemAttributes)
+        }
+        helpBox.hooks.getItemDescId = items::getItemDescId
+        helpBox.hooks.stringTextLen = { msgId ->
+            text.getStringTextLen(messages.getStringFromIndex(msgId))
+        }
         val prevLabels = helpBox.hooks.drawExtInfoLabels
         helpBox.hooks.drawExtInfoLabels = { kind, item ->
             when (kind) {

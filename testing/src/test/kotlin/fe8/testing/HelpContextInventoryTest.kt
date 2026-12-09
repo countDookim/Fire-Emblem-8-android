@@ -318,7 +318,7 @@ class HelpContextInventoryTest {
             assertEquals(0, bk.s8(BK_EFF_B), "BKSEL effB f$step")
         }
 
-        // gBattleActor (Seth, ITEM_SWORD_STEEL, wtHit=+15) and gBattleTarget (Soldier, wtHit=-15)
+        // gBattleActor (uid 0x01, ITEM_SWORD_STEEL, wtHit=+15) and gBattleTarget (uid 0x82, ITEM_AXE_IRON, wtHit=-15)
         // drive HbPopulate_BkselWTriEffA (0x056D) and HbPopulate_BkselWTriEffB (0x056F).
         for (step in listOf(1925, 2011, 2431, 2540)) {
             assertEquals(0x01, bactor.u8(step, 0x0B), "actor uid f$step")

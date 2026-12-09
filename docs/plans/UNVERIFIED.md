@@ -315,28 +315,6 @@ Total entries: 715 across 108 decomp files (missing reason: 0).
 | `EvCheck0D_Never` | `game/src/commonMain/kotlin/fe8/game/event/EventInfo.kt` | not reached by a trace |
 | `ShouldCallBattleQuote` | `game/src/commonMain/kotlin/fe8/game/event/EventInfo.kt` | no capture checks it |
 
-## src/statscreen.c (17)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `gProcScr_StatScreen` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreen.kt` | commands after `PROC_SLEEP(2)` depend on unported `IS-1b..k` display, child proc, idle, and close hooks |
-| `gProcScr_SSPageNameCtrl` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt` | script command order is checked against the procs watch in `StatScreenPageNameDifferentialTest`, which cannot tag a script |
-| `gProcScr_SSPageNumCtrl` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt` | script command order is checked against the procs watch in `StatScreenPageNumDifferentialTest`, which cannot tag a script |
-| `gProcScr_SSGlowyBlendCtrl` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt` | script command order is checked against the procs watch in `StatScreenGlowAndBgOffDifferentialTest`, which cannot tag a script |
-| `gProcScr_SSBgOffsetCtrl` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt` | script command order is checked against the procs watch in `StatScreenGlowAndBgOffDifferentialTest`, which cannot tag a script |
-| `gProcScr_SSPageSlide` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt` | script order checked against the procs watch in StatScreenPageSlideDifferentialTest, which cannot tag a script |
-| `gProcScr_SSUnitSlide` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt` | script command order checked against the procs watch in StatScreenUnitSlideDifferentialTest, which cannot tag a script |
-| `HbPopulate_SSWExp` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenHelp.kt` | Page 2 help uncaptured in IS-cap1 |
-| `HbRedirect_SSSupports` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenHelp.kt` | Page 2 help uncaptured in IS-cap1 |
-| `GetLastStatScreenUid` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenState.kt` | no differential test exercises this getter directly in IS-1a |
-| `SetLastStatScreenUid` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenState.kt` | no differential test exercises this setter directly in IS-1a |
-| `gProcScr_HelpBox` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the cursor positions match the capture every frame |
-| `StartHelpBox` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | uncalled in IS-cap1 and PC-11 |
-| `EndHelpBox` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | uncalled in IS-cap1 and PC-11 |
-| `gProcScr_HelpBoxMoveCtrl` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBoxMoveCtrl.kt` | the procs watch cannot tag a script; per-frame `scrCur` and parent unblock match `IS-cap1` Windows A & B |
-| `StartMovingHelpBoxExt` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBoxMoveCtrl.kt` | non-zero `sHbOrigin` unexercised until `IS-help-cap` |
-| `gProcScr_HelpPromptSpr` | `game/src/commonMain/kotlin/fe8/game/ui/HelpPromptSprite.kt` | the procs watch cannot tag a script; the one-frame yield shows as the proc's first drawn frame |
-
 ## src/worldmap_gmapunit.c (17)
 
 | Function | Kotlin file | Reason |
@@ -379,6 +357,27 @@ Total entries: 715 across 108 decomp files (missing reason: 0).
 | `AP_Find` | `engine/render/src/commonMain/kotlin/gbafe/render/SpriteAnim.kt` | no @VerifiesPort test names it |
 | `APProc_SetParameters` | `game/src/commonMain/kotlin/fe8/game/mapanim/ApProcs.kt` | PC-cap1 only calls it with `tileBase != -1`; exercised through SaveDrawSlotsDifferentialTest, which compares sprites but not the handle's tile base |
 | `APProc_Delete` | `game/src/commonMain/kotlin/fe8/game/mapanim/ApProcs.kt` | not run in PC-cap1 before the suspend bookmark is deleted |
+
+## src/statscreen.c (16)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `gProcScr_SSPageNameCtrl` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt` | script command order is checked against the procs watch in `StatScreenPageNameDifferentialTest`, which cannot tag a script |
+| `gProcScr_SSPageNumCtrl` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt` | script command order is checked against the procs watch in `StatScreenPageNumDifferentialTest`, which cannot tag a script |
+| `gProcScr_SSGlowyBlendCtrl` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt` | script command order is checked against the procs watch in `StatScreenGlowAndBgOffDifferentialTest`, which cannot tag a script |
+| `gProcScr_SSBgOffsetCtrl` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt` | script command order is checked against the procs watch in `StatScreenGlowAndBgOffDifferentialTest`, which cannot tag a script |
+| `gProcScr_SSPageSlide` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt` | script order checked against the procs watch in StatScreenPageSlideDifferentialTest, which cannot tag a script |
+| `gProcScr_SSUnitSlide` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt` | script command order checked against the procs watch in StatScreenUnitSlideDifferentialTest, which cannot tag a script |
+| `HbPopulate_SSWExp` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenHelp.kt` | Page 2 help uncaptured in IS-cap1 |
+| `HbRedirect_SSSupports` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenHelp.kt` | Page 2 help uncaptured in IS-cap1 |
+| `GetLastStatScreenUid` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenState.kt` | no differential test exercises this getter directly in IS-1a |
+| `SetLastStatScreenUid` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenState.kt` | no differential test exercises this setter directly in IS-1a |
+| `gProcScr_HelpBox` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the cursor positions match the capture every frame |
+| `StartHelpBox` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | uncalled in IS-cap1 and PC-11 |
+| `EndHelpBox` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | uncalled in IS-cap1 and PC-11 |
+| `gProcScr_HelpBoxMoveCtrl` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBoxMoveCtrl.kt` | the procs watch cannot tag a script; per-frame `scrCur` and parent unblock match `IS-cap1` Windows A & B |
+| `StartMovingHelpBoxExt` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBoxMoveCtrl.kt` | non-zero `sHbOrigin` unexercised until `IS-help-cap` |
+| `gProcScr_HelpPromptSpr` | `game/src/commonMain/kotlin/fe8/game/ui/HelpPromptSprite.kt` | the procs watch cannot tag a script; the one-frame yield shows as the proc's first drawn frame |
 
 ## src/worldmap_scrollmanage.c (15)
 
@@ -438,6 +437,24 @@ Total entries: 715 across 108 decomp files (missing reason: 0).
 | `MapRoute_TransitionLoop` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRoute.kt` | the transition never starts in the Prologue capture |
 | `MapRoute_TransitionEnd` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRoute.kt` | the transition never starts in the Prologue capture |
 
+## src/face.c (13)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `SetupFaceGfxData` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | only checked together with the faces that use it; the world map's `gUnknown_08A3D728` is checked through the `oam2` of its faces |
+| `Face_OnInit` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | no @VerifiesPort test names it |
+| `sub_8006134` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | the smaller eye object |
+| `sub_8006324` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | held-eye path |
+| `sub_800632C` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | held-eye path |
+| `sub_8006370` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | held-eye path |
+| `sub_8006378` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | held-eye path |
+| `sub_80063BC` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | held-eye path |
+| `sub_80063C4` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | held-eye path |
+| `StartFaceAuto` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | no @VerifiesPort test names it |
+| `SetFaceDisplayBits` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | independently of refresh |
+| `PutFace80x72_Raised` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenFace.kt` | no raised-face portrait in IS-cap1 |
+| `EndFaceById` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapFace.kt` | checked through the faded-out faces of [handleWmFaceFade] |
+
 ## src/mu.c (13)
 
 | Function | Kotlin file | Reason |
@@ -489,23 +506,6 @@ Total entries: 715 across 108 decomp files (missing reason: 0).
 | `StartMidFadeToBlack` | `engine/render/src/commonMain/kotlin/gbafe/render/ScreenFade.kt` | never called by a traced path |
 | `StartMidFadeFromBlack` | `engine/render/src/commonMain/kotlin/gbafe/render/ScreenFade.kt` | never called by a traced path |
 | `Copy2dChr` | `game/src/commonMain/kotlin/fe8/game/bm/ChapterMapGfx.kt` | no test checks it against a trace yet |
-
-## src/face.c (12)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `SetupFaceGfxData` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | only checked together with the faces that use it; the world map's `gUnknown_08A3D728` is checked through the `oam2` of its faces |
-| `Face_OnInit` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | no @VerifiesPort test names it |
-| `sub_8006134` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | the smaller eye object |
-| `sub_8006324` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | held-eye path |
-| `sub_800632C` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | held-eye path |
-| `sub_8006370` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | held-eye path |
-| `sub_8006378` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | held-eye path |
-| `sub_80063BC` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | held-eye path |
-| `sub_80063C4` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | held-eye path |
-| `StartFaceAuto` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | no @VerifiesPort test names it |
-| `SetFaceDisplayBits` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | independently of refresh |
-| `EndFaceById` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapFace.kt` | checked through the faded-out faces of [handleWmFaceFade] |
 
 ## src/chapterintrofx.c (11)
 

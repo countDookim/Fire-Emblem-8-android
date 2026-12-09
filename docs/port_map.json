@@ -9,7 +9,7 @@
     "in_scope_total": 7732,
     "out_of_scope": 620,
     "verified": 1556,
-    "implemented_unverified": 202
+    "implemented_unverified": 209
   },
   "functions": {
     "APProc_Create": {
@@ -4951,7 +4951,7 @@
       "decomp_file": "src/eventscr.c",
       "system": "events",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventScriptBattle.kt",
       "status": "verified",
       "tests": [
         "fe8.testing.BattleScriptedDifferentialTest#scripted battle hits and stats match the dumped structs",
@@ -6077,7 +6077,7 @@
       "decomp_file": "src/bmbattle.c",
       "system": "battle_logic",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt",
       "status": "implemented",
       "tests": []
     },
@@ -10879,6 +10879,22 @@
         "fe8.testing.TargetSelectionDifferentialTest#the target selection follows the game from the pick to B and to A"
       ]
     },
+    "PutFace80x72": {
+      "decomp_file": "src/face.c",
+      "system": "text_face",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenFace.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "PutFace80x72_Standard": {
+      "decomp_file": "src/face.c",
+      "system": "text_face",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenFace.kt",
+      "status": "implemented",
+      "tests": []
+    },
     "PutFaceChibi": {
       "decomp_file": "src/face.c",
       "system": "text_face",
@@ -11388,6 +11404,14 @@
         "fe8.testing.TalkEventDifferentialTest#the boss turn event talk matches the captured procs and talk state per step",
         "fe8.testing.TalkEventDifferentialTest#the soldiers dialogue in the enemy phase matches the captured procs and talk state"
       ]
+    },
+    "RegisterBlankTile": {
+      "decomp_file": "src/hardware.c",
+      "system": "core",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreen.kt",
+      "status": "implemented",
+      "tests": []
     },
     "RegisterEkrDragonStatusType": {
       "decomp_file": "src/banim-ekrdragon-myrrh.c",
@@ -12168,6 +12192,14 @@
         "fe8.testing.PlayerPhaseMoveDifferentialTest#move after the confirm in select_move matches the game f1295 to f1314"
       ]
     },
+    "SetMuScreenPosition": {
+      "decomp_file": "src/mu.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/Mu.kt",
+      "status": "implemented",
+      "tests": []
+    },
     "SetNextChapterId": {
       "decomp_file": "src/gamecontrol.c",
       "system": "core",
@@ -12331,7 +12363,7 @@
       "decomp_file": "src/bmunit.c",
       "system": "battle_map",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt",
       "status": "implemented",
       "tests": []
     },
@@ -13339,6 +13371,14 @@
         "fe8.testing.TitleScreenDifferentialTest#title screen start matches the per-frame RAM trace"
       ]
     },
+    "StartUiMu": {
+      "decomp_file": "src/mu.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/Mu.kt",
+      "status": "implemented",
+      "tests": []
+    },
     "StartUnitSlide": {
       "decomp_file": "src/statscreen.c",
       "system": "menus",
@@ -13416,6 +13456,22 @@
       "tests": []
     },
     "StatScreen_InitDisplay": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreen.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "StatScreen_OnClose": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreen.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "StatScreen_ResumeFromHelp": {
       "decomp_file": "src/statscreen.c",
       "system": "menus",
       "in_scope": true,

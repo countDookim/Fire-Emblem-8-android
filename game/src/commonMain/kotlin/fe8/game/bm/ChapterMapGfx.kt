@@ -11,8 +11,7 @@ import gbafe.render.BgHardware
  *
  * The `ResetText`, `LoadLegacyUiFrameGraphics`, `LoadUiFrameGraphics`, `ResetFaces`,
  * `ResetIconGraphics_` and `LoadIconPalettes` calls of [sub80156D4] and [readGameSaveCoreGfx] are
- * the hooks [resetText] and friends; `Fe8Boot` wires all but `ResetFaces` (a stand-in until M6-F, the stat screen
- * faces).
+ * the hooks [resetText] and friends; `Fe8Boot` wires all of them.
  */
 public class ChapterMapGfx(
     /** ROM the tileset and UI graphics are read from. */
@@ -29,7 +28,7 @@ public class ChapterMapGfx(
     public var loadLegacyUiFrameGraphics: () -> Unit = {},
     /** `LoadUiFrameGraphics` ([fe8.game.ui.UiFrame.loadUiFrameGraphics]); set by `Fe8Boot`. */
     public var loadUiFrameGraphics: () -> Unit = {},
-    /** Stand-in until M6-F for `ResetFaces` (the stat screen faces). */
+    /** `ResetFaces` ([fe8.game.scene.TalkFace.resetFaces]); set by `Fe8Boot`. */
     public var resetFaces: () -> Unit = {},
     /** `ResetIconGraphics_`; set by `Fe8Boot`. */
     public var resetIconGraphics: () -> Unit = {},
@@ -62,7 +61,7 @@ public class ChapterMapGfx(
      * window frame graphics ([loadUiFrameGraphics]), resets faces and item icon graphics, loads
      * the item icon palettes into BG palettes 4-5 ([ICON_PAL_ID]), then [loadObjUiGfx]. The
      * text, face and icon resets are the hooks ([resetText], [resetFaces], [resetIconGraphics]),
-     * as in [sub80156D4]; `ResetFaces` is a stand-in until M6-F.
+     * as in [sub80156D4].
      */
     public fun readGameSaveCoreGfx() {
         resetText()

@@ -31,6 +31,7 @@ import fe8.game.bm.MapMenu
 import fe8.game.bm.MoveLimitView
 import fe8.game.bm.Mu
 import fe8.game.bm.MuProc
+import fe8.game.bm.MuUnit
 import fe8.game.bm.PlaySt
 import fe8.game.bm.PlayerInterface
 import fe8.game.bm.PlayerPhase
@@ -54,6 +55,16 @@ import fe8.game.scene.IntConsumer
 import fe8.game.scene.IntSupplier
 import fe8.game.scene.IntUnaryOperator
 import fe8.game.scene.TalkScene
+import fe8.game.statscreen.StatBarGfx
+import fe8.game.statscreen.StatScreen
+import fe8.game.statscreen.StatScreenChrome
+import fe8.game.statscreen.StatScreenEffects
+import fe8.game.statscreen.StatScreenFace
+import fe8.game.statscreen.StatScreenLeftPanel
+import fe8.game.statscreen.StatScreenPage0
+import fe8.game.statscreen.StatScreenPage1
+import fe8.game.statscreen.StatScreenPage2
+import fe8.game.statscreen.StatScreenState
 import fe8.game.ui.GreenText
 import fe8.game.ui.Menu
 import fe8.game.ui.UiFrame
@@ -120,6 +131,14 @@ internal class PlayerPhaseWiring(
     private val battleEventEngineExists: () -> Boolean = { false },
     /** Per-unit battle stats (`gPidStatsData`). */
     private val pidStats: PidStats? = null,
+    /** `ApplyUnitSpritePalettes` for the stat screen graphics setup. */
+    private val applyUnitSpritePalettes: () -> Unit = {},
+    /** `BMapDispSuspend` for suspending map display while the stat screen is open. */
+    private val bMapDispSuspend: () -> Unit = {},
+    /** `BMapDispResume` for resuming map display when the stat screen closes. */
+    private val bMapDispResume: () -> Unit = {},
+    /** `IsFirstPlaythrough` for BWL record visibility on Page 0. */
+    private val isFirstPlaythrough: () -> Boolean = { true },
 ) {
     private val items = ItemInfo(rom)
 
@@ -198,6 +217,94 @@ internal class PlayerPhaseWiring(
     private val adjustFromXi = ResetCursorPosition(engine, bm, playSt, units, camMove)
     private lateinit var playerPhaseScript: () -> gbafe.proc.ProcScript
 
+    private val greenText = GreenText(engine, rom, hw, clock)
+    private val effectivePidStats: PidStats = pidStats ?: PidStats(rom)
+    private val statBarGfx = StatBarGfx()
+    private val statScreenFace = StatScreenFace(rom)
+    private val uiMuUnit = MuUnit(address = 0, xPos = 0, yPos = 0, classId = 0, state = 0)
+    internal val statScreenState = StatScreenState()
+    private val statScreenLeftPanel = StatScreenLeftPanel(
+        state = statScreenState,
+        hardware = hw,
+        rom = rom,
+        units = units,
+        unitLoader = unitLoader,
+        battle = battle,
+        pidStats = effectivePidStats,
+        playSt = playSt,
+        bmSt = bm,
+        text = talk.text,
+        messages = talk.messages,
+        isFirstPlaythrough = isFirstPlaythrough,
+    )
+    private val statScreenPage0 = StatScreenPage0(
+        state = statScreenState,
+        hardware = hw,
+        rom = rom,
+        units = units,
+        battle = battle,
+        reliance = battle.supportReliance,
+        leftPanel = statScreenLeftPanel,
+        text = talk.text,
+        messages = talk.messages,
+        statBarGfx = statBarGfx,
+        drawnIconLookupTable = drawnIconLookupTable,
+        iconGfxIdLookupTable = iconGfxIdLookupTable,
+    )
+    private val statScreenPage1 = StatScreenPage1(
+        state = statScreenState,
+        rom = rom,
+        units = units,
+        unitLoader = unitLoader,
+        items = items,
+        battle = battle,
+        leftPanel = statScreenLeftPanel,
+        text = talk.text,
+        messages = talk.messages,
+        itemMenuLine = itemLine,
+    )
+    private val statScreenPage2 = StatScreenPage2(
+        state = statScreenState,
+        hardware = hw,
+        rom = rom,
+        units = units,
+        items = items,
+        reliance = battle.supportReliance,
+        text = talk.text,
+        messages = talk.messages,
+        statBarGfx = statBarGfx,
+        drawnIconLookupTable = drawnIconLookupTable,
+        iconGfxIdLookupTable = iconGfxIdLookupTable,
+    )
+    private val statScreenChrome = StatScreenChrome(
+        engine = engine,
+        rom = rom,
+        hardware = hw,
+        oam = loop.oam,
+        layers = loop.sprites,
+        state = statScreenState,
+        gameClock = { clock() },
+        units = units,
+        updateStatArrowSprites = { x, y, isDown -> forecast.updateStatArrowSprites(x, y, isDown) },
+        lcd = hw.lcd,
+    ).also { it.clockSource = clock }
+    private val statScreenEffects = StatScreenEffects(
+        engine = engine,
+        hardware = hw,
+        state = statScreenState,
+        units = units,
+        lcd = hw.lcd,
+    )
+    internal val statScreen = StatScreen(
+        engine = engine,
+        rom = rom,
+        hardware = hw,
+        playSt = playSt,
+        units = units,
+        pidStats = effectivePidStats,
+        state = statScreenState,
+    )
+
     private fun fe8PlayerPhaseScript() = playerPhaseScript()
 
     /**
@@ -212,14 +319,93 @@ internal class PlayerPhaseWiring(
         wireRange(phase)
         wireMovement(phase)
         wireAction(phase, main, infos)
+        wireStatScreen(phase)
         wireStatScreenReturn(phase)
         wireStandIns(phase)
+    }
+
+    private fun wireStatScreen(phase: PlayerPhase) {
+        statScreen.wireCoreCallbacks()
+        statScreen.hooks.apply {
+            sub80156D4 = { mapGfx.sub80156D4() }
+            applyUnitSpritePalettes = this@PlayerPhaseWiring.applyUnitSpritePalettes
+            unpackUiBarPalette = { palId ->
+                UiFrame.unpackUiBarPalette(hw, rom, playSt.windowColor, palId)
+            }
+            clearSlide = { proc -> statScreenEffects.clearSlide(proc) }
+            bMapDispSuspend = this@PlayerPhaseWiring.bMapDispSuspend
+            bMapDispResume = this@PlayerPhaseWiring.bMapDispResume
+            endAllMus = { mu.endAllMus() }
+            startGreenText = { proc -> greenText.startGreenText(proc) }
+            endGreenText = { greenText.endGreenText() }
+            playSoundEffect = { song -> sound.playSoundEffect(song) }
+            glowyBlendCtrlScript = { statScreenChrome.glowBlendCtrlScript }
+            pageNameCtrlScript = { statScreenChrome.pageNameCtrlScript }
+            pageNumCtrlScript = { statScreenChrome.pageNumCtrlScript }
+            bgOffsetCtrlScript = { statScreenChrome.bgOffCtrlScript }
+            newKeys = { keys.newKeys }
+            repeatedKeys = { keys.repeatedKeys }
+            resetText = { talk.text.resetText() }
+            resetIconGraphics = resetIcons
+            initTexts = { statScreenLeftPanel.initTexts() }
+            displayLeftPanel = { statScreenLeftPanel.displayLeftPanel() }
+            displayPage0 = { statScreenPage0.displayPage0() }
+            displayPage1 = { statScreenPage1.displayPage1() }
+            displayPage2 = { statScreenPage2.displayPage2() }
+            putFace80x72 = { proc, tm, at, fid, tileId, palId ->
+                statScreenFace.putFace80x72(proc, hw, rom, statBarGfx, tm, at, fid, tileId, palId)
+            }
+            getUnitPortraitId = { uid -> unitLoader.getUnitPortraitId(uid, playSt.chapterIndex) }
+            startUiMu = { uid, x, y ->
+                uiMuUnit.address = UnitTable.BLUE_ADDRESS + units.unitOffset(uid)
+                uiMuUnit.xPos = units.xPos(uid)
+                uiMuUnit.yPos = units.yPos(uid)
+                uiMuUnit.classId = units.classId(uid)
+                uiMuUnit.state = units.state(uid)
+                uiMuUnit.ballistaItem = 0
+                uiMuUnit.spritePalette = handles.getUnitSpritePalette(uid)
+                mu.startUiMu(uiMuUnit, x, y)
+            }
+            startPageSlide = { key, newPage, parent ->
+                statScreenEffects.startPageSlide(key, newPage, parent)
+            }
+            findNextUnit = { uid, dir -> statScreenEffects.findNextUnit(uid, dir) }
+            startUnitSlide = { uid, dir, parent ->
+                statScreenEffects.startUnitSlide(uid, dir, parent)
+            }
+            // Stand-in until M6-F (IS-2): StartStatScreenHelp (stat screen R help is integrated by IS-2).
+            getLastHelpBoxInfo = { null }
+            clearVCountInterrupt = { hw.hblank.setPrimary(null) }
+        }
+
+        statScreenEffects.hooks.apply {
+            displayPage = { pageId -> statScreen.displayPage(pageId) }
+            playSoundEffect = { song -> sound.playSoundEffect(song) }
+            setMuScreenPosition = { muProc, x, y ->
+                if (muProc is Proc) mu.setMuScreenPosition(muProc, x, y)
+            }
+            statScreenDisplay = { proc -> statScreen.display(checkNotNull(proc)) }
+            findStatScreenProc = { engine.find(statScreen.script) }
+            endGlowBlendCtrl = { proc -> statScreenChrome.endGlowBlendCtrl(proc) }
+            startGlowBlendCtrl = { statScreenChrome.startGlowBlendCtrl() }
+        }
+
+        phase.hooks.setStatScreenConfig = { config ->
+            statScreen.state.setStatScreenConfig(config)
+        }
+        phase.hooks.startStatScreen = { uid, proc ->
+            statScreen.startStatScreen(uid, proc)
+        }
+        phase.hooks.getLastStatScreenUid = {
+            statScreen.state.getLastStatScreenUid()
+        }
     }
 
     private fun wireStatScreenReturn(phase: PlayerPhase) {
         val h = phase.hooks
         mapGfx.resetText = { talk.text.resetText() }
         mapGfx.loadUiFrameGraphics = { UiFrame.loadUiFrameGraphics(hw, rom, playSt.windowColor) }
+        mapGfx.resetFaces = { talk.face.resetFaces() }
         mapGfx.resetIconGraphics = resetIcons
         mapGfx.loadIconPalettes = { palId -> loadIconPalettes(palId) }
         h.refreshBMapGraphics = ProcFunc { proc ->

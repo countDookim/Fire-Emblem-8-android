@@ -129,6 +129,7 @@ import fe8.game.save.SuspendRam
 import fe8.game.scene.IntConsumer
 import fe8.game.scene.IntSupplier
 import fe8.game.scene.TalkScene
+import fe8.game.statscreen.StatScreen
 import fe8.game.title.TitleScreen
 import fe8.game.worldmap.GmData
 import fe8.game.worldmap.WmNodeData
@@ -1231,6 +1232,10 @@ public class Fe8Boot(
     public val battleForecast: BattleForecast?
         get() = playerWiring?.takeIf { it.isForecastReady }?.forecast
 
+    /** The stat screen controller of the player phase wiring (null before it ran). */
+    public val statScreen: StatScreen?
+        get() = playerWiring?.statScreen
+
     /** The active unit (`gActiveUnit`), set by the battle map wiring. */
     private var activeUnit: ActiveUnit? = null
 
@@ -1534,9 +1539,8 @@ public class Fe8Boot(
     }
 
     /**
-     * The `ChapterMapGfx` of the battle map start with the text, UI frame and icon resets of
-     * `sub_80156D4` wired (the menus and side windows need them). Stand-in until M6-F:
-     * `ResetFaces` (the stat screen faces are not ported).
+     * The `ChapterMapGfx` of the battle map start with the text, UI frame, face and icon resets of
+     * `sub_80156D4` wired.
      */
     private fun battleMapGfx(chapters: ChapterData): ChapterMapGfx =
         ChapterMapGfx(rom, chapters, hw, control.playSt).also {
@@ -1545,6 +1549,7 @@ public class Fe8Boot(
             it.loadUiFrameGraphics = {
                 UiFrame.loadUiFrameGraphics(hw, rom, control.playSt.windowColor)
             }
+            if (rom.isWholeRom) it.resetFaces = { talkScene.face.resetFaces() }
             it.resetIconGraphics = { resetIcons() }
             it.loadIconPalettes = { palId -> loadIconPalettes(palId) }
         }
@@ -1572,11 +1577,17 @@ public class Fe8Boot(
 
     /**
      * `ReadGameSaveCoreGfx` (bm.c) for the resumed game and the end of an event:
-     * [ChapterMapGfx.readGameSaveCoreGfx] with the hooks of [battleMapGfx]. Stand-in until M6-F:
-     * `ResetFaces`.
+     * [ChapterMapGfx.readGameSaveCoreGfx] with the hooks of [battleMapGfx].
      */
     private fun readGameSaveCoreGfx(chapters: ChapterData) {
         battleMapGfx(chapters).readGameSaveCoreGfx()
+    }
+
+    /** `IsFirstPlaythrough` (`src/bmio.c`): true until a playthrough save exists or when `unk41x5` is set. */
+    private fun isFirstPlaythrough(): Boolean {
+        if (!saveLib.isGamePlayedThrough()) return true
+        if (control.playSt.chapterStateBits and GameControl.PLAY_FLAG_EXTRA_MAP != 0) return false
+        return control.playSt.unk41x5 != 0
     }
 
     /**
@@ -1612,7 +1623,7 @@ public class Fe8Boot(
             engine, rom, hw, loop.bmSt, playSt, battleBmMap, units, flags, keys,
             IntSupplier { clock.get().toInt() }, control.sound, loop, camMove, bmapRender,
             battleEntityMaps, talkScene, handles,
-            ChapterMapGfx(rom, battleChapters, hw, control.playSt),
+            battleMapGfx(battleChapters),
             MapAnimScanline.PaletteLineWriter { line, index, color ->
                 state.lines.writePalette(line, index, color)
             },
@@ -1624,6 +1635,10 @@ public class Fe8Boot(
             { eventEngine.eventEngineExists() },
             { eventEngine.battleEventEngineExists() },
             pidStats,
+            applyUnitSpritePalettes = { unitSprites?.applyUnitSpritePalettes() },
+            bMapDispSuspend = { battleMap.bMapDispSuspend() },
+            bMapDispResume = { battleMap.bMapDispResume() },
+            isFirstPlaythrough = { isFirstPlaythrough() },
         ).also { playerWiring = it }.wire(phase, main, eventInfos)
         // The enemy phase (EP-2a, EP-3a/b): `AiPhaseInit`, the unit order and the decision loop.
         // The script interpreter (EP-4), the attack search (EP-5), the score (EP-6a) and the reach

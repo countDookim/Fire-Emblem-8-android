@@ -10,7 +10,7 @@ one, else `-`) and the comment sentence. The plan reference is a row id or miles
 same comment; `unassigned` means the comment names none. Regenerate with
 `python3 tools/standins.py --write`; CI runs `--check`. Do not edit by hand.
 
-Total entries: 248 across 58 Kotlin files.
+Total entries: 241 across 57 Kotlin files.
 
 | Plan reference | Entries |
 | --- | --- |
@@ -18,7 +18,7 @@ Total entries: 248 across 58 Kotlin files.
 | M6-C | 5 |
 | M6-D | 12 |
 | M6-E | 37 |
-| M6-F | 13 |
+| M6-F | 6 |
 | M6-G | 5 |
 | M6-H | 44 |
 | M6-I | 26 |
@@ -129,22 +129,15 @@ Total entries: 248 across 58 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | `TalkScene` | Stand-ins until M6-E (no behaviour is invented; each is a no-op or the smallest working substitute): - talk choices (`StartTalkChoice`), `[G]` numbers (`NumberToStringAscii`) and the tactician name... |
 | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | `setFaceEyes` | Stand-in (M6-E): `sub_80064D4`, the face eye state, is not ported; the call is ignored. |
 
-## M6-F (13)
+## M6-F (6)
 
 | Kotlin file | Declaration | Stand-in |
 | --- | --- | --- |
-| `game/src/commonMain/kotlin/fe8/game/Fe8Boot.kt` | `battleMapGfx` | Stand-in until M6-F: `ResetFaces` (the stat screen faces are not ported). |
 | `game/src/commonMain/kotlin/fe8/game/Fe8Boot.kt` | `loadLegacyUiFrame` | Stand-in until M6-F for `LoadLegacyUiFrameGraphics` (uiutils.c): the window frame image of `gPlaySt.config.windowColor` to BG tile 0 and its palette to palette 1, from the ROM lookup tables (not ve... |
-| `game/src/commonMain/kotlin/fe8/game/Fe8Boot.kt` | `readGameSaveCoreGfx` | Stand-in until M6-F: `ResetFaces`. |
+| `game/src/commonMain/kotlin/fe8/game/PlayerPhaseWiring.kt` | `wireStatScreen` | Stand-in until M6-F (IS-2): StartStatScreenHelp (stat screen R help is integrated by IS-2). |
 | `game/src/commonMain/kotlin/fe8/game/WorldMapBoot.kt` | `loadLegacyUiFrameGraphics` | Stand-in until M6-F: `LoadLegacyUiFrameGraphics` (BG UI frame tiles) is not ported. |
-| `game/src/commonMain/kotlin/fe8/game/bm/ChapterMapGfx.kt` | `ChapterMapGfx` | The `ResetText`, `LoadLegacyUiFrameGraphics`, `LoadUiFrameGraphics`, `ResetFaces`, `ResetIconGraphics_` and `LoadIconPalettes` calls of [sub80156D4] and [readGameSaveCoreGfx] are the hooks [resetTe... |
-| `game/src/commonMain/kotlin/fe8/game/bm/ChapterMapGfx.kt` | `readGameSaveCoreGfx` | The text, face and icon resets are the hooks ([resetText], [resetFaces], [resetIconGraphics]), as in [sub80156D4]; `ResetFaces` is a stand-in until M6-F. |
-| `game/src/commonMain/kotlin/fe8/game/bm/ChapterMapGfx.kt` | `resetFaces` | Stand-in until M6-F for `ResetFaces` (the stat screen faces). |
-| `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `getLastStatScreenUid` | Stand-in until M6-F (`IS-1a`) for `GetLastStatScreenUid()`; default 0. |
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `playerPhaseMainIdle` | Partially ported from src/playerphase.c: PlayerPhase_MainIdle (verified: cursor movement, A button select, L unit cycling at f1275/f1300, and R stat screen entry at f1325/f2085 in `ram_trace_prolog... |
-| `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `setStatScreenConfig` | Stand-in until M6-F (`IS-1a`) for `SetStatScreenConfig(config)`. |
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `startButton` | Stand-in until M6-F for the START button branch of `PlayerPhase_MainIdle` (the minimap, `Proc_Goto(proc, 9)`); runs when START is new and SELECT is not held, and A did not select (A not new, or the... |
-| `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `startStatScreen` | Stand-in until M6-F (`IS-1a`) for `StartStatScreen(unit, proc)` (unit id [unit]). |
 | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapMain.kt` | `loadLegacyUiFrameGraphics` | `LoadLegacyUiFrameGraphics`: stand-in until M6-F (shared with `ChapterMapGfx`). |
 
 ## M6-G (5)

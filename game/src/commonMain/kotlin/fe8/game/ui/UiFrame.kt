@@ -36,6 +36,17 @@ public object UiFrame {
     /** `BGPAL_WINDOW_FRAME`: the BG palette bank (1) the frame tiles and their palette use. */
     public const val BGPAL_WINDOW_FRAME: Int = 1
 
+    /** `BGPAL_UI_STATBAR`: the default BG palette bank (6) for stat bars (`include/constants/video-global.h`). */
+    public const val BGPAL_UI_STATBAR: Int = 6
+
+    /** `sStatBarPaletteLookup` (`src/uiutils.c`): `gUiBarPaletteA..D` addresses by `windowColor`. */
+    private val STAT_BAR_PALETTE_LOOKUP = intArrayOf(
+        0x085B7580,
+        0x085B7E74,
+        0x085B8734,
+        0x085B8FB0,
+    )
+
     /**
      * Loads the window frame graphics: the frame image to the start of BG tile VRAM
      * (`BGCHR_WINDOW_FRAME`, tile 0) and its 16-colour palette into palette bank
@@ -84,6 +95,29 @@ public object UiFrame {
         val bank = if (palId < 0) BGPAL_WINDOW_FRAME else palId
         val palAddr = rom.u32(UI_FRAME_PALETTE_LOOKUP + 4 * windowColor)
         rom.pal(palAddr, 16).copyInto(hardware.palette, bank * 16)
+        hardware.enablePaletteSync()
+    }
+
+    /**
+     * Applies the stat-bar palette for [windowColor] (`sStatBarPaletteLookup`) to BG palette bank
+     * [palId] (defaulting to [BGPAL_UI_STATBAR] when [palId] is negative) and enables palette sync.
+     *
+     * Partially ported from src/uiutils.c: UnpackUiBarPalette (verified: windowColor = 0 ->
+     * gUiBarPaletteA into BGPAL_6 in IS-cap1; unverified: windowColor 1..3 gUiBarPaletteB..D and
+     * palId < 0 default)
+     */
+    public fun unpackUiBarPalette(
+        hardware: BgHardware,
+        rom: RomView,
+        windowColor: Int,
+        palId: Int = -1,
+    ) {
+        val targetPal = if (palId < 0) BGPAL_UI_STATBAR else palId
+        val palAddr = STAT_BAR_PALETTE_LOOKUP[windowColor]
+        val dstStart = targetPal * 16
+        for (i in 0 until 16) {
+            hardware.palette[dstStart + i] = rom.u16(palAddr + 2 * i).toShort()
+        }
         hardware.enablePaletteSync()
     }
 

@@ -303,17 +303,20 @@ public class PlayerPhase(
         public var findSallyCursor: () -> Proc? = { null }
 
         /**
-         * Stand-in until M6-F (`IS-1a`) for `SetStatScreenConfig(config)`.
+         * `SetStatScreenConfig(config)`; `PlayerPhaseWiring` sets
+         * `StatScreenState.setStatScreenConfig`.
          */
         public var setStatScreenConfig: (config: Int) -> Unit = {}
 
         /**
-         * Stand-in until M6-F (`IS-1a`) for `StartStatScreen(unit, proc)` (unit id [unit]).
+         * `StartStatScreen(unit, proc)` for unit id [unit]; `PlayerPhaseWiring` sets
+         * `StatScreen.startStatScreen`.
          */
         public var startStatScreen: (unit: Int, proc: Proc) -> Unit = { _, _ -> }
 
         /**
-         * Stand-in until M6-F (`IS-1a`) for `GetLastStatScreenUid()`; default 0.
+         * `GetLastStatScreenUid()`; `PlayerPhaseWiring` sets
+         * `StatScreenState.getLastStatScreenUid` (default 0).
          */
         public var getLastStatScreenUid: () -> Int = { 0 }
 

@@ -30,7 +30,7 @@ public class ResetCursorPosition(
 ) {
     /**
      * `GetLastStatScreenUid` (src/statscreen.c): returns the last stat screen unit id, or 0
-     * when none. Default 0 until `IS-1` integrates `StatScreen`.
+     * when none. `PlayerPhaseWiring` sets `StatScreenState.getLastStatScreenUid`.
      */
     public var getLastStatScreenUid: () -> Int = { 0 }
 

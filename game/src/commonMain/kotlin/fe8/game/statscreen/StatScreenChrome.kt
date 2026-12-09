@@ -2,6 +2,7 @@ package fe8.game.statscreen
 
 import fe8.game.RomView
 import fe8.game.bm.UnitTable
+import fe8.game.scene.IntSupplier
 import gbafe.proc.Proc
 import gbafe.proc.ProcEngine
 import gbafe.proc.ProcFunc
@@ -84,6 +85,14 @@ public class StatScreenChrome(
     private val lcd: LcdControl? = null,
 ) {
     private val lcdControl: LcdControl get() = lcd ?: hardware.lcd
+
+    /** Unboxed clock source; when set, read instead of [gameClock] to avoid per-frame boxing. */
+    public var clockSource: IntSupplier? = null
+
+    private fun now(): Int {
+        val source = clockSource
+        return if (source != null) source() else gameClock()
+    }
     private val pageNameBackSprite: SpriteObject by lazy(LazyThreadSafetyMode.NONE) {
         rom.objN(SPRITE_PAGE_NAME_BACK)
     }
@@ -165,7 +174,7 @@ public class StatScreenChrome(
             NAME_OAM2_BASE + pageNameChrOffsets[pageId],
         )
 
-        val colorId = (gameClock() / PAL_CYCLE_DIVISOR) % PAL_CYCLE_COLORS
+        val colorId = (now() / PAL_CYCLE_DIVISOR) % PAL_CYCLE_COLORS
         val palColor = rom.u16(
             PAL_PAGE_NAME_CYCLE + (pageId * PAL_CYCLE_COLORS + colorId) * U16_BYTES,
         )
@@ -339,7 +348,7 @@ public class StatScreenChrome(
             ps.animSpeedRight--
         }
 
-        if ((gameClock() % ARROW_NUDGE_PERIOD) == 0) {
+        if ((now() % ARROW_NUDGE_PERIOD) == 0) {
             if (ps.xLeftCursor < PAGENUM_LEFTARROW_X) {
                 ps.xLeftCursor++
             }
@@ -413,7 +422,7 @@ public class StatScreenChrome(
      * unverified: US_RESCUING/US_RESCUED true branches unexercised in IS-cap1)
      */
     public fun pageNumCtrlDisplayBlinkIcons(@Suppress("UNUSED_PARAMETER") proc: Proc) {
-        val displayIcon = (gameClock() % BLINK_PERIOD) < BLINK_ON_FRAMES
+        val displayIcon = (now() % BLINK_PERIOD) < BLINK_ON_FRAMES
         val unitTable = units
         val unitId = state.unit
         if (!state.inTransition && unitTable != null && unitId != 0) {

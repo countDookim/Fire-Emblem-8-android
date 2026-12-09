@@ -27,7 +27,8 @@ Extensive modding scope, separate vanilla tests and replaceable camera/controls/
 
 ## In progress
 
-_(none)_
+- `IS-1k`: owner PC, until ~12:15Z (`wip/is-1k`)
+- `IS-help-cap`: owner PC, until ~12:15Z (ROM repo)
 
 ## Current state
 

@@ -357,6 +357,21 @@ public class Mu(
     }
 
     /**
+     * Starts a UI-mode MU for [unit] at fixed screen position ([x], [y]), entering
+     * `MU_STATE_DISPLAY_UI`; returns `null` when no MU slot is free.
+     *
+     * Ported from src/mu.c: StartUiMu
+     */
+    public fun startUiMu(unit: MuUnit, x: Int, y: Int): Proc? {
+        val proc = startMu(unit) ?: return null
+        val mu = proc.state as MuProc
+        mu.xQ4 = (x shl MU_SUBPIXEL_PRECISION).toShort().toInt()
+        mu.yQ4 = (y shl MU_SUBPIXEL_PRECISION).toShort().toInt()
+        mu.state = MU_STATE_DISPLAY_UI
+        return proc
+    }
+
+    /**
      * Starts a MU for [unit].
      *
      * Ported from src/mu.c: StartMu
@@ -504,6 +519,17 @@ public class Mu(
         hooks.putSmsObject(
             hooks.spriteAnimObjLayer(proc.spriteAnim), x - 8, y - 16, oam2, proc.jid, proc.slot,
         )
+    }
+
+    /**
+     * Updates [proc]'s fixed screen position to ([x], [y]) in 1/16 pixel units.
+     *
+     * Ported from src/mu.c: SetMuScreenPosition
+     */
+    public fun setMuScreenPosition(proc: Proc, x: Int, y: Int) {
+        val mu = proc.state as MuProc
+        mu.xQ4 = (x shl MU_SUBPIXEL_PRECISION).toShort().toInt()
+        mu.yQ4 = (y shl MU_SUBPIXEL_PRECISION).toShort().toInt()
     }
 
     /**

@@ -76,4 +76,6 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     "ram_trace_boxdialogue_yesno",
     // IS-cap1: same prologue.sav resume prefix as ram_trace_prologue_resume; diverges like the resume run.
     "ram_trace_prologue_statscreen",
+    // IS-help-cap: same prologue.sav resume prefix as ram_trace_prologue_resume; diverges like the resume run.
+    "ram_trace_prologue_help_contexts",
 )

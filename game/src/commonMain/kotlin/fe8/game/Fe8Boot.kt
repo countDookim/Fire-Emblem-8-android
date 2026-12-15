@@ -2,6 +2,7 @@ package fe8.game
 
 import fe8.game.bm.ActiveUnit
 import fe8.game.bm.BattleDeamonFlag
+import fe8.game.bm.BattleForecastHelp
 import fe8.game.bm.AiBattleSimulation
 import fe8.game.bm.AiIntStep
 import fe8.game.bm.AiStep
@@ -60,6 +61,9 @@ import fe8.game.bm.UnitDeployStateHooks
 import fe8.game.bm.UnitLoader
 import fe8.game.ui.BoxDialogue
 import fe8.game.ui.GotItemPopup
+import fe8.game.ui.HelpBox
+import fe8.game.ui.HelpBoxMoveCtrl
+import fe8.game.ui.Menu
 import fe8.game.ui.UiFrame
 import fe8.game.ui.ItemIcon
 import fe8.game.ui.MsgSpecialPrefix
@@ -130,6 +134,7 @@ import fe8.game.scene.IntConsumer
 import fe8.game.scene.IntSupplier
 import fe8.game.scene.TalkScene
 import fe8.game.statscreen.StatScreen
+import fe8.game.statscreen.StatScreenHelp
 import fe8.game.title.TitleScreen
 import fe8.game.worldmap.GmData
 import fe8.game.worldmap.WmNodeData
@@ -1236,6 +1241,26 @@ public class Fe8Boot(
     public val statScreen: StatScreen?
         get() = playerWiring?.statScreen
 
+    /** The shared help box controller of the player phase wiring (null before it ran). */
+    public val helpBox: HelpBox?
+        get() = playerWiring?.helpBox
+
+    /** The moving help-box navigator of the player phase wiring (null before it ran). */
+    public val helpBoxMoveCtrl: HelpBoxMoveCtrl?
+        get() = playerWiring?.helpBoxMoveCtrl
+
+    /** The stat screen help controller of the player phase wiring (null before it ran). */
+    public val statScreenHelp: StatScreenHelp?
+        get() = playerWiring?.statScreenHelp
+
+    /** The battle forecast help controller of the player phase wiring (null before it ran). */
+    public val battleForecastHelp: BattleForecastHelp?
+        get() = playerWiring?.takeIf { it.isBattleForecastHelpReady }?.battleForecastHelp
+
+    /** The player phase menu controller (null before it ran). */
+    public val playerMenu: Menu?
+        get() = playerWiring?.menu
+
     /** The active unit (`gActiveUnit`), set by the battle map wiring. */
     private var activeUnit: ActiveUnit? = null
 
@@ -1639,6 +1664,7 @@ public class Fe8Boot(
             bMapDispSuspend = { battleMap.bMapDispSuspend() },
             bMapDispResume = { battleMap.bMapDispResume() },
             isFirstPlaythrough = { isFirstPlaythrough() },
+            actionItem = IntSupplier { StructCodec.u16(suspendRam.actionData, ACTION_ITEM_OFFSET) },
         ).also { playerWiring = it }.wire(phase, main, eventInfos)
         // The enemy phase (EP-2a, EP-3a/b): `AiPhaseInit`, the unit order and the decision loop.
         // The script interpreter (EP-4), the attack search (EP-5), the score (EP-6a) and the reach

@@ -6,6 +6,7 @@ import fe8.game.bm.AttackRange
 import fe8.game.bm.AttackTargets
 import fe8.game.bm.BMapMain
 import fe8.game.bm.BattleForecast
+import fe8.game.bm.BattleForecastHelp
 import fe8.game.bm.BattleGenerate
 import fe8.game.bm.BattleMapStart
 import fe8.game.bm.BmBattle
@@ -60,13 +61,19 @@ import fe8.game.statscreen.StatScreen
 import fe8.game.statscreen.StatScreenChrome
 import fe8.game.statscreen.StatScreenEffects
 import fe8.game.statscreen.StatScreenFace
+import fe8.game.statscreen.StatScreenHelp
 import fe8.game.statscreen.StatScreenLeftPanel
 import fe8.game.statscreen.StatScreenPage0
 import fe8.game.statscreen.StatScreenPage1
 import fe8.game.statscreen.StatScreenPage2
 import fe8.game.statscreen.StatScreenState
 import fe8.game.ui.GreenText
+import fe8.game.ui.HelpBox
+import fe8.game.ui.HelpBoxExtInfo
+import fe8.game.ui.HelpBoxMoveCtrl
+import fe8.game.ui.HelpPromptSprite
 import fe8.game.ui.Menu
+import fe8.game.ui.MsgSpecialPrefix
 import fe8.game.ui.UiFrame
 import fe8.game.ui.UiHand
 import fe8.game.worldmap.WorldMapApHost
@@ -139,18 +146,54 @@ internal class PlayerPhaseWiring(
     private val bMapDispResume: () -> Unit = {},
     /** `IsFirstPlaythrough` for BWL record visibility on Page 0. */
     private val isFirstPlaythrough: () -> Boolean = { true },
+    /** `gActionData.item` (`u16` packed item ID), read by `StringInsertSpecialPrefixByCtrl`. */
+    private val actionItem: IntSupplier = IntSupplier { 0 },
 ) {
     private val items = ItemInfo(rom)
+    private val uiHand = UiHand(rom, loop.sprites)
+    private val helpPrompt = HelpPromptSprite(engine, loop.sprites, hw, rom)
+    private val specialPrefix = MsgSpecialPrefix(rom, talk.messages, playSt, actionItem::invoke)
+
+    /** The shared help box controller of the stat screen, menus, and battle forecast. */
+    internal val helpBox: HelpBox = HelpBox(
+        engine = engine,
+        layers = loop.sprites,
+        hardware = hw,
+        rom = rom,
+        text = talk.text,
+        helpPrompt = helpPrompt,
+        messages = talk.messages,
+        textSpeed = { playSt.textSpeed },
+    ).also { box ->
+        box.hooks.playSoundEffect = { song -> sound.playSoundEffect(song) }
+        box.hooks.stringInsertSpecialPrefix = specialPrefix::stringInsertSpecialPrefixByCtrl
+        box.hooks.uiHandPrevDisplay = { uiHand.prevX to uiHand.prevY }
+        HelpBoxExtInfo(items, talk.messages, talk.text).wireExtInfo(box)
+    }
+
+    /** The moving help-box navigator shared by the stat screen and battle forecast. */
+    internal val helpBoxMoveCtrl: HelpBoxMoveCtrl = HelpBoxMoveCtrl(
+        engine = engine,
+        helpBox = helpBox,
+        uiHand = uiHand,
+    ).also {
+        it.hooks.newKeysSource = IntSupplier { keys.newKeys }
+        it.hooks.repeatedKeysSource = IntSupplier { keys.repeatedKeys }
+        it.hooks.clockSource = clock
+        it.hooks.playSoundEffect = { song -> sound.playSoundEffect(song) }
+    }
 
     /** The unit menu, the map menu and their callbacks. */
     val menu: Menu = Menu(
-        engine, rom, hw, talk.text, talk.messages, keys, UiHand(rom, loop.sprites),
+        engine, rom, hw, talk.text, talk.messages, keys, uiHand,
         GreenText(engine, rom, hw, clock), camMove.script,
     ).also {
         it.hooks.lockGame = { loop.lockGame() }
         it.hooks.unlockGame = { loop.unlockGame() }
         it.hooks.playSoundEffect = { song -> sound.playSoundEffect(song) }
         it.hooks.gameClock = clock
+        it.hooks.loadHelpBoxGfx = helpBox::loadHelpBoxGfx
+        it.hooks.closeHelpBox = helpBox::closeHelpBox
     }
 
     /** The range squares of the movement and attack range. */
@@ -177,6 +220,13 @@ internal class PlayerPhaseWiring(
 
     /** Whether [forecast] has been built. */
     val isForecastReady: Boolean get() = this::forecast.isInitialized
+
+    /** The battle forecast help controller; set once [wire] has run the attack select. */
+    internal lateinit var battleForecastHelp: BattleForecastHelp
+        private set
+
+    /** Whether [battleForecastHelp] has been built. */
+    val isBattleForecastHelpReady: Boolean get() = this::battleForecastHelp.isInitialized
 
     /** The map battle exp bar; set by [wireAction]. */
     lateinit var expBar: MapAnimExpBar
@@ -304,6 +354,15 @@ internal class PlayerPhaseWiring(
         pidStats = effectivePidStats,
         state = statScreenState,
     )
+    internal val statScreenHelp = StatScreenHelp(
+        state = statScreenState,
+        helpBox = helpBox,
+        moveCtrl = helpBoxMoveCtrl,
+        rom = rom,
+        units = units,
+        itemInfo = items,
+        supportReliance = battle.supportReliance,
+    )
 
     private fun fe8PlayerPhaseScript() = playerPhaseScript()
 
@@ -373,8 +432,10 @@ internal class PlayerPhaseWiring(
             startUnitSlide = { uid, dir, parent ->
                 statScreenEffects.startUnitSlide(uid, dir, parent)
             }
-            // Stand-in until M6-F (IS-2): StartStatScreenHelp (stat screen R help is integrated by IS-2).
-            getLastHelpBoxInfo = { null }
+            startStatScreenHelp = { pageId, proc ->
+                statScreenHelp.startStatScreenHelp(pageId, proc)
+            }
+            getLastHelpBoxInfo = { helpBox.getLastHelpBoxInfo() }
             clearVCountInterrupt = { hw.hblank.setPrimary(null) }
         }
 
@@ -452,6 +513,8 @@ internal class PlayerPhaseWiring(
             loop.sprites, clock, keys,
         )
         forecast.hooks.eventEngineExists = eventEngineExists
+        val bfHelp = BattleForecastHelp(forecast, battle, helpBox, helpBoxMoveCtrl)
+        battleForecastHelp = bfHelp
         val select = AttackMapSelect(
             engine, attackTargets.targets, active, units, facing, camMove, forecast, hw,
         )
@@ -460,6 +523,7 @@ internal class PlayerPhaseWiring(
         select.hooks.lockGame = { loop.lockGame() }
         select.hooks.unlockGame = { loop.unlockGame() }
         select.hooks.restartWeaponList = { unitMenu.unitActionMenuAttackFromProc() }
+        select.hooks.startForecastHelp = bfHelp::startBattleForecastHelpBox
         attackSelect = select
     }
 
@@ -526,6 +590,7 @@ internal class PlayerPhaseWiring(
         unitMenu.hooks.hideMoveRangeGraphics = { moveLimitView.hideMoveRangeGraphics() }
         // The unit menu commands without a port are hidden.
         unitMenu.hooks.unportedUsability = { _, _ -> Menu.MENU_NOTSHOWN }
+        unitMenu.hooks.startItemHelpBox = { x, y, item -> helpBox.startItemHelpBox(x, y, item) }
         unitMenu.install(menu, rom)
         mapMenu.hooks.battleMapKind = battleMapKind
         // The map menu's Guide entry is never locked and always uses the normal text color.

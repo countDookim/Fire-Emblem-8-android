@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Timeout
  *    `(8,6)`, `R` open, Page `0 -> 1`, `B` close, matching `IS-cap1` checkpoints `f1350`,
  *    `f1380`, `f1410`, `f1481`, `f1500`, `f1511`, `f1530`, `f2110`, `f2140` (`BG0`/`BG2`
  *    tilemaps, portrait/class-card/stat-bar/text VRAM, `gStatScreen`, LCD `BG0VOFS`/`BG2VOFS`),
- *    plus verifying `R` inside Stat Screen safely resumes idle while `IS-2` is a stand-in.
+ *    plus verifying `R` inside Stat Screen opens help and `B` resumes idle before a second `B` closes.
  * 2. `@Tag("serial")` steady-state `0 B/frame` allocation check while idling on the Stat Screen.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -257,28 +257,37 @@ class StatScreenWireTest {
     }
 
     @Test
-    fun `stat screen R press safely resumes idle while IS-2 help is a stand-in`() {
+    fun `stat screen R press opens help box and B resumes idle before second B closes`() {
         assumeInputs()
-        val inputs = IntArray(1400)
+        val inputs = IntArray(1420)
         inputs[1249] = KEY_LEFT
         inputs[1324] = KEY_R
-        inputs[1360] = KEY_R // R inside StatScreen
-        inputs[1380] = KEY_B
+        inputs[1360] = KEY_R // R inside StatScreen opens help box
+        inputs[1380] = KEY_B // First B closes help box and resumes StatScreen idle
+        inputs[1400] = KEY_B // Second B closes StatScreen
 
         val rig = Rig(inputs, withPack = false)
         val boot = rig.boot
         val ss = checkNotNull(boot.statScreen) { "Fe8Boot.statScreen missing" }
+        val ssHelp = checkNotNull(boot.statScreenHelp) { "Fe8Boot.statScreenHelp missing" }
         rig.runTo(1355)
         assertEquals(16, boot.engine.find(ss.script)?.scrCur, "StatScreen at OnIdle before R")
 
         rig.runTo(1370)
         val ssProc = boot.engine.find(ss.script)
-        assertNotNull(ssProc, "StatScreen remains open after stand-in R")
-        assertEquals(16, ssProc!!.scrCur, "StatScreen safely resumed OnIdle after R")
-        assertNull(ss.state.help, "stand-in help keeps state.help null")
+        assertNotNull(ssProc, "StatScreen remains open during R help")
+        assertEquals(1, ssProc!!.lockCnt, "StatScreen locked while HelpBoxMoveCtrl is active")
+        assertEquals(ssHelp.helpInfoSs0Pow, ss.state.help, "R opens Page 0 initial help node")
+        assertNotNull(boot.engine.find(boot.helpBox!!.script), "gProcScr_HelpBox active")
 
         rig.runTo(1395)
-        assertNull(boot.engine.find(ss.script), "StatScreen closed on B after stand-in R")
+        assertNotNull(boot.engine.find(ss.script), "StatScreen remains open after first B")
+        assertEquals(0, ssProc.lockCnt, "StatScreen unlocked after help closes")
+        assertEquals(16, ssProc.scrCur, "StatScreen resumed OnIdle after help closes")
+        assertEquals(ssHelp.helpInfoSs0Pow, ss.state.help, "state.help preserved by ResumeFromHelp")
+
+        rig.runTo(1415)
+        assertNull(boot.engine.find(ss.script), "StatScreen closed on second B")
     }
 
     @Test

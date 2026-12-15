@@ -41,7 +41,10 @@ Install the next CI APK built after commit `f86b6953` (Wait until `Latest APK` a
   - Press `LEFT`/`RIGHT` to slide horizontally across Pages 0 (Personal Data), 1 (Items & Battle Stats), and 2 (Weapon Level & Supports).
   - Press `UP`/`DOWN` to slide vertically between same-faction units (`Eirika <-> Seth`), and verify the portrait, MU, left panel, and active page update cleanly.
   - Press `B` to close the Stat Screen back to the map, confirming the cursor/camera snaps to the last viewed unit (`ADJUSTFROMXI`) and the active page persists on reopen.
-  - Known limit: pressing `R` inside the Stat Screen does not open help boxes yet (awaits `IS-2`).
+- **IS-2 (Live `R` help boxes in Stat Screen, weapon list, and battle forecast):**
+  - **Stat Screen `R` help:** Open the Stat Screen (`R` on `Eirika` or `Seth`), press `R` on Page 0 to open the help box (`gHelpInfo_Ss0Pow`) with the pointing hand (`UiHand`), move across nodes with the D-pad (including character/class/stat/status nodes), press `B` (or `R`) to shrink-close the box and resume Stat Screen navigation, then switch to Page 1 (`RIGHT`), press `R` on slot 0 (`ITEM_SWORD_STEEL` weapon header + description), press `DOWN` through `ITEM_LANCE_SILVER` and `ITEM_VULNERARY` (plain non-weapon description), and press `B` to resume Stat Screen.
+  - **Attack weapon list `R` help (`gWeaponSelectMenuDef`):** Open the unit action menu (`gUnitActionMenuDef`) on `Seth`, choose `Attack`, press `R` on slot 0 (`ITEM_SWORD_STEEL`), press `DOWN` to retarget to `ITEM_LANCE_SILVER` (confirming the menu cursor, `MenuItemPanel`, and portrait remain intact), press `B` to close the help box (confirming the cursor stays on slot 1), press `R` to reopen on slot 1, and press `B` twice to close help and return to `gUnitActionMenuDef`. Note: the `Item` unit-menu command (`gItemSelectMenuDef`) still awaits `M6-H` (only beeps).
+  - **Battle Forecast `R` help (`gProcScr_BKSEL`):** From `Attack`, select a weapon to open the Battle Forecast on both the left side (`side = -1`, `sHbOrigin = (0, 0)`) and right side (`side = +1`, `sHbOrigin = (20, 0)`), press `R` to open `gHelpInfo_MbpHp`, use `UP`/`DOWN` to step through all six `gHelpInfo_Mbp*` nodes (including weapon-triangle / effectiveness nodes at top and bottom), verify the right-side box stays clamped inside the screen while the hand tracks the right panel, and press `B` (or `R`) to close the help box cleanly with `TargetSelection` and `gProcScr_BKSEL` intact.
 
 ## 2. Open bugs (no fix yet)
 
@@ -58,9 +61,9 @@ Retest these only when a change to them is announced.
   not reachable on-device in vanilla Prologue or Chapter 1; reference-capture / device verification remains
   deferred to `EP-21cap`/`EP-21b` and `LG-dragon-*`.
 - **Commands and screens:**
-  - The Item command only beeps (item menus: M6-F, M6-H).
-  - The map menu's Unit, Status, Guide, Options and Suspend do nothing, and Start (minimap) does nothing on the map (`L` unit cycling and `R` stat screen are wired via `IS-1` and pending confirmation above).
-  - There is no help box or inventory screen (M6-F, M6-H; Stat Screen is wired via `IS-1`, with in-screen `R` help boxes awaiting `IS-2`).
+  - The `Item` unit-menu command (`gItemSelectMenuDef`) still awaits `M6-H` (only beeps).
+  - The map menu's Unit, Status, Guide, Options and Suspend do nothing, and Start (minimap) does nothing on the map (`L` unit cycling and `R` stat screen are wired via `IS-1`, and `R` help boxes across Stat Screen, weapon list, and Battle Forecast are wired via `IS-2`, pending confirmation above).
+  - There is no `Item` inventory command or map-menu info screens (`M6-F`, `M6-H`).
 - **Chapter 1 and saves:**
   - Selecting a unit and opening its menu crashes ("EvCheck05_LOCA is not ported yet", EP-35b).
   - Battle animations in the Chapter 1 opening are skipped (M6-G).

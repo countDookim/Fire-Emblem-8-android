@@ -55,8 +55,8 @@ public class AttackMapSelect(
 
         /**
          * `StartBattleForecastHelpBox(parent, target)` (R on a target: the help box of the
-         * forecast's arrows and marks). Stand-in until IS-2 wires [BattleForecastHelp]: returns
-         * `0`.
+         * forecast's arrows and marks). `PlayerPhaseWiring` sets
+         * [BattleForecastHelp.startBattleForecastHelpBox]; the default returns `0`.
          */
         public var startForecastHelp: (parent: Proc, target: Int) -> Int = { _, _ -> 0 }
     }

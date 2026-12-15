@@ -38,8 +38,8 @@ import gbafe.text.TextSystem
  * icon palettes; the slide copies it onto BG 0 and 1; the display puts the weapon triangle
  * arrows and the multiplier marks as sprites and flashes the icon palettes. Never run by the
  * capture and not written: the extended layout
- * (`DrawBattleForecastContentsExtended`, `PutBattleForecastTilemaps`), the help box
- * (`StartBattleForecastHelpBox`), the ballista and obstacle forecasts.
+ * (`DrawBattleForecastContentsExtended`, `PutBattleForecastTilemaps`), the ballista and obstacle
+ * forecasts. The help box (`StartBattleForecastHelpBox`) lives in [BattleForecastHelp].
  */
 public class BattleForecast(
     private val engine: ProcEngine,

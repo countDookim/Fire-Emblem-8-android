@@ -927,8 +927,9 @@ public class HelpBox(
      * `sHbOrigin` offset ([originX], [originY]).
      *
      * Partially ported from src/statscreen.c: SetHelpBoxInitPosition
-     * (zero `sHbOrigin` verified across `IS-cap1` and `PC-11`; non-zero `sHbOrigin` remains
-     * unverified until `IS-help-cap`).
+     * (`sHbOrigin = (0, 0)` verified across `IS-cap1`, `PC-11`, and `IS-help-cap` Context B1;
+     * `sHbOrigin = (20, 0)` verified in `IS-help-cap` Context B2; `sHbOrigin.y != 0` remains
+     * unverified).
      */
     public fun setHelpBoxInitPosition(state: HelpBoxState, x: Int, y: Int) {
         state.xBoxInit = x + originX * TILE_SIZE_PX
@@ -977,8 +978,9 @@ public class HelpBox(
      * anchor if placing below overflows `DISPLAY_HEIGHT`, and adding the 8 px frame border inset.
      *
      * Partially ported from src/statscreen.c: ApplyHelpBoxPosition
-     * (left clamp, right clamp, and Y-above flip verified across `IS-cap1`; non-zero `sHbOrigin`
-     * remains unverified until `IS-help-cap`).
+     * (left clamp, right clamp, and Y-above flip with `sHbOrigin = (0, 0)` verified across
+     * `IS-cap1` and `IS-help-cap` Context B1; non-zero `sHbOrigin = (20, 0)` right clamp verified
+     * in `IS-help-cap` Context B2; `sHbOrigin.y != 0` remains unverified).
      */
     public fun applyHelpBoxPosition(state: HelpBoxState, anchorX: Int, anchorY: Int) {
         val outerWidth = state.wBoxFinal + FRAME_BORDER_TOTAL_PX

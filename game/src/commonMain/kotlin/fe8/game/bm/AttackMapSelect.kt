@@ -54,10 +54,11 @@ public class AttackMapSelect(
         public var restartWeaponList: () -> Unit = {}
 
         /**
-         * `StartBattleForecastHelpBox` (R on a target: the help box of the forecast's arrows and
-         * marks). Stand-in until IS-2 (help boxes): nothing happens (the selection's `onHelp`).
+         * `StartBattleForecastHelpBox(parent, target)` (R on a target: the help box of the
+         * forecast's arrows and marks). Stand-in until IS-2 wires [BattleForecastHelp]: returns
+         * `0`.
          */
-        public var startForecastHelp: () -> Unit = {}
+        public var startForecastHelp: (parent: Proc, target: Int) -> Int = { _, _ -> 0 }
     }
 
     /** The hooks, set by the game. */
@@ -180,10 +181,7 @@ public class AttackMapSelect(
     }
 
     /** `StartBattleForecastHelpBox` through [Hooks.startForecastHelp]. */
-    override fun onHelp(proc: Proc, target: Int): Int {
-        hooks.startForecastHelp()
-        return 0
-    }
+    override fun onHelp(proc: Proc, target: Int): Int = hooks.startForecastHelp(proc, target)
 
     private companion object {
         const val PROC_TREE_3 = 3

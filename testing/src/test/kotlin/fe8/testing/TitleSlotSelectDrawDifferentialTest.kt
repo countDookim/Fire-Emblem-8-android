@@ -101,15 +101,15 @@ class TitleSlotSelectDrawDifferentialTest {
         menu.susSlot = sm.u8(0x2C)
         menu.cursorSlot = sm.u8(0x2D)
         menu.jumpLabel = sm.u8(0x2E)
-        menu.unk2f = sm.u8(0x2F)
+        menu.menuXOffset = sm.u8(0x2F)
         menu.mainOptions = sm.u8(0x30)
-        menu.unk31 = sm.u8(0x31)
+        menu.mainOptionCount = sm.u8(0x31)
         menu.extraSelBitfile = sm.u8(0x35)
         menu.cursorConfig = sm.u8(0x36)
         menu.susSlotCur = sm.u8(0x3F)
         menu.mainSelBitfile = sm.u16(0x42)
-        menu.unk44 = sm.u16(0x44)
-        menu.unk46 = sm.u16(0x46)
+        menu.bookmarkAngleScale = sm.u16(0x44)
+        menu.extrasXOffset = sm.u16(0x46)
         for (i in 0 until 3) menu.slots.playedTime[i] = sm.u32(0x48 + 4 * i)
         menu.slots.totalTime = sm.u32(0x54)
     }
@@ -122,7 +122,9 @@ class TitleSlotSelectDrawDifferentialTest {
     private fun preEffect(menu: SaveMenuState, prev: ProcArrayDump.Proc, sm: ProcArrayDump.Proc) {
         menu.susSlotCur = prev.u8(0x3F)
         val after = sm.u16(0x44)
-        if (menu.susSlotCur != 0xFF && after != 0x100) menu.unk44 = (after + 16) and 0xFFFF
+        if (menu.susSlotCur != 0xFF && after != 0x100) {
+            menu.bookmarkAngleScale = (after + 16) and 0xFFFF
+        }
     }
 
     private fun trackedObjects(view: RomView): Set<Int> {
@@ -216,7 +218,7 @@ class TitleSlotSelectDrawDifferentialTest {
             assertEquals(captured.sortedBy { key(it) }, own.sortedBy { key(it) }, "$name f$step")
 
             cov.compared++
-            if (menu.unk2f != 0) {
+            if (menu.menuXOffset != 0) {
                 cov.slotBoxFrames++
                 if (menu.mainSelBitfile == 1) cov.totalTimeFrames++ else cov.playedTimeFrames++
                 if (menu.susSlotCur != 0xFF) cov.bookmarkFrames++
@@ -330,12 +332,12 @@ class TitleSlotSelectDrawDifferentialTest {
             state.frameCounter = sdNext.u16(0x2A) - 1
             state.lastSelectedSlot = menu.susSlot // the slot-change branch is not part of this check
 
-            val wasSpin = menu.susSlotCur != 0xFF && menu.unk44 != 0x100
-            val wasHide = wasSpin && menu.unk44 < 0x10
+            val wasSpin = menu.susSlotCur != 0xFF && menu.bookmarkAngleScale != 0x100
+            val wasHide = wasSpin && menu.bookmarkAngleScale < 0x10
             effects.updatePalettesAndBookmark(sdProc)
 
             assertEquals(next.u8(0x3F), menu.susSlotCur, "sus_slot_cur f$step")
-            assertEquals(next.u16(0x44), menu.unk44, "unk_44 f$step")
+            assertEquals(next.u16(0x44), menu.bookmarkAngleScale, "unk_44 f$step")
             assertEquals(sdNext.u16(0x2A), state.frameCounter, "unk_2a f$step")
             assertEquals(oamAffine(iw, 3), oamAffine(oam, 3), "OAM affine 3 f$step")
             if (wasSpin) spinFrames++

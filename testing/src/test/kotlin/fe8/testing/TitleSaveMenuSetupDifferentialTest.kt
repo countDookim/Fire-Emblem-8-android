@@ -168,14 +168,14 @@ class TitleSaveMenuSetupDifferentialTest {
         val menu = r.engine.start(r.bridge.script, 3)
         val state = menu.state as SaveMenuState
         for (i in 0 until 3) state.slots.chapterIdx[i] = seed.u8(CHAPTER_IDX + i)
-        state.slots.unk44 = seed.u16(UNK_44)
+        state.slots.bookmarkAngleScale = seed.u16(UNK_44)
         state.mainSelBitfile = 0x100
         // Non-zero so that each write of the original is visible.
         state.susSlot = 9
         state.mainSelect = 9
         state.extraSelect = 9
-        state.unk46 = 9
-        state.unk2f = 9
+        state.extrasXOffset = 9
+        state.menuXOffset = 9
         state.jumpLabel = 9
         r.start.saveMenuLoadExtraMenuGraphics(menu)
         val cap = capMenu(r, 943)
@@ -183,10 +183,10 @@ class TitleSaveMenuSetupDifferentialTest {
         assertEquals(cap.u8(SUS_SLOT), state.susSlot)
         assertEquals(cap.u8(MAIN_SELECT), state.mainSelect)
         assertEquals(cap.u8(EXTRA_SELECT), state.extraSelect)
-        assertEquals(cap.u16(UNK_46), state.unk46)
-        assertEquals(cap.u8(UNK_2F), state.unk2f)
+        assertEquals(cap.u16(UNK_46), state.extrasXOffset)
+        assertEquals(cap.u8(UNK_2F), state.menuXOffset)
         assertEquals(cap.u8(MAIN_OPTIONS), state.mainOptions)
-        assertEquals(cap.u8(MENU_COUNT), state.unk31)
+        assertEquals(cap.u8(MENU_COUNT), state.mainOptionCount)
         assertEquals(cap.u8(EXTRA_OPTIONS), state.extraOptions)
         assertEquals(cap.u16(MAIN_SEL_BITFILE), state.mainSelBitfile)
         // The decompressed object graphics sit in the full VRAM dump at f1000.

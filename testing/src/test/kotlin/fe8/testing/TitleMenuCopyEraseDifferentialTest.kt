@@ -243,9 +243,9 @@ class TitleMenuCopyEraseDifferentialTest {
             assertEquals(want.u8(0x2C), state.susSlot, "$label sus_slot f$capStep")
             assertEquals(want.u8(0x2D), state.cursorSlot, "$label cursor_slot f$capStep")
             assertEquals(want.u8(0x2E), state.jumpLabel, "$label jump_label f$capStep")
-            assertEquals(want.u8(0x2F), state.unk2f, "$label unk_2f f$capStep")
+            assertEquals(want.u8(0x2F), state.menuXOffset, "$label unk_2f f$capStep")
             assertEquals(want.u8(0x30), state.mainOptions, "$label main_options f$capStep")
-            assertEquals(want.u8(0x31), state.unk31, "$label unk_31 f$capStep")
+            assertEquals(want.u8(0x31), state.mainOptionCount, "$label unk_31 f$capStep")
             assertEquals(want.u8(0x36), state.cursorConfig, "$label cursor_config f$capStep")
             assertEquals(
                 listOf(want.u8(0x37), want.u8(0x38), want.u8(0x39)),
@@ -255,7 +255,7 @@ class TitleMenuCopyEraseDifferentialTest {
             assertEquals(want.u8(0x3F), state.susSlotCur, "$label sus_slot_cur f$capStep")
             assertEquals(want.u8(0x40), state.ctrlTimer, "$label ctrl_timer f$capStep")
             assertEquals(want.u16(0x42), state.mainSelBitfile, "$label main_sel_bitfile f$capStep")
-            assertEquals(want.u16(0x44), state.unk44, "$label unk_44 f$capStep")
+            assertEquals(want.u16(0x44), state.bookmarkAngleScale, "$label unk_44 f$capStep")
         }
 
         fun sramBytes(): ByteArray = ByteArray(L.SRAM_SIZE).also { sram.copyOut(it) }
@@ -817,7 +817,7 @@ class TitleMenuCopyEraseDifferentialTest {
         val (boot4, _) = bootToMainMenu(storage, run.inputs)
         val state4 = menuState(boot4)
         assertEquals(0x30, state4.mainOptions, "Boot 4 mopt = 0x30 after reboot")
-        assertEquals(2, state4.unk31, "Boot 4 New Game + Extras only")
+        assertEquals(2, state4.mainOptionCount, "Boot 4 New Game + Extras only")
         assertEquals(0xFF, state4.susSlotCur)
         assertEquals(listOf(0xFF, 0xFF, 0xFF), state4.slots.chapterIdx.toList())
     }

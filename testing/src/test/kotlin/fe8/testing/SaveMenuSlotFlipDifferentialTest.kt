@@ -95,16 +95,16 @@ class SaveMenuSlotFlipDifferentialTest {
             s.cursorSlot = sm.u8(SM_CURSOR_SLOT)
             s.jumpLabel = sm.u8(SM_JUMP_LABEL)
             s.mainOptions = sm.u8(SM_MAIN_OPTIONS)
-            s.unk31 = sm.u8(SM_UNK_31)
+            s.mainOptionCount = sm.u8(SM_UNK_31)
             s.mainSelBitfile = sm.u16(SM_MAIN_SEL_BITFILE)
             for (i in 0 until 3) {
                 s.slots.chapterIdx[i] = sm.u8(SM_CHAPTER_IDX + i)
-                s.slots.unk3a[i] = sm.u8(SM_UNK_3A + i)
+                s.slots.slotFlags[i] = sm.u8(SM_UNK_3A + i)
                 s.slots.playedTime[i] = sm.u32(SM_PLAYED_TIME + i * 4)
             }
             s.slots.totalTime = sm.u32(SM_TOTAL_TIME)
             s.susSlotCur = sm.u8(SM_SUS_SLOT_CUR)
-            s.slots.unk44 = sm.u16(SM_UNK_44)
+            s.slots.bookmarkAngleScale = sm.u16(SM_UNK_44)
             return parent
         }
 
@@ -143,8 +143,8 @@ class SaveMenuSlotFlipDifferentialTest {
         h.hardware.vram.fill(0, TITLE_GFX_0, TITLE_GFX_0 + 0x800)
         val proc = h.procAt(9803)
         val s = proc.state as SaveMenuState
-        h.choice.hooks.linkArena = { s.slots.unk3a.any { it and 1 != 0 } }
-        h.choice.hooks.freeMap = { s.slots.unk3a.any { it and 4 != 0 } }
+        h.choice.hooks.linkArena = { s.slots.slotFlags.any { it and 1 != 0 } }
+        h.choice.hooks.freeMap = { s.slots.slotFlags.any { it and 4 != 0 } }
 
         h.flip.saveMenuRegisterSlotSelected(proc)
         val registered = h.dump(9804)
@@ -190,7 +190,7 @@ class SaveMenuSlotFlipDifferentialTest {
 
         val done = h.dump(9844)
         assertEquals(done.u8(SM_MAIN_OPTIONS), s.mainOptions, "main_options")
-        assertEquals(done.u8(SM_UNK_31), s.unk31, "unk_31")
+        assertEquals(done.u8(SM_UNK_31), s.mainOptionCount, "unk_31")
         assertEquals(done.u8(SM_EXTRA_OPTIONS), s.extraOptions, "extra_options")
         assertEquals(done.u8(SM_MAX_CHOICE), s.maxChoice, "max_choice")
         assertEquals(done.u8(SM_JUMP_LABEL), s.jumpLabel, "jump_label")

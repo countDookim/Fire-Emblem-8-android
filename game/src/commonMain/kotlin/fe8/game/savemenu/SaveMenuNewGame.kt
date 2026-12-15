@@ -259,7 +259,7 @@ public class SaveMenuNewGame(
         if (state.difficulty != DIFFICULTY_CANCEL) {
             // Confirming a difficulty proceeds to picking which save slot receives the new game.
             state.jumpLabel = PL_SAVE_SLOT_SEL
-            state.unk2f = MENU_X_OFFSET
+            state.menuXOffset = MENU_X_OFFSET
         }
         hardware.enablePaletteSync()
     }

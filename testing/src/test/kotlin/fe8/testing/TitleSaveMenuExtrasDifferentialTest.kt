@@ -50,14 +50,14 @@ class TitleSaveMenuExtrasDifferentialTest {
         val seed = menuAt(run, 936)
         val state = SaveMenuState()
         for (i in 0 until 3) state.slots.chapterIdx[i] = seed.u8(CHAPTER_IDX + i)
-        state.slots.unk44 = seed.u16(UNK_44)
+        state.slots.bookmarkAngleScale = seed.u16(UNK_44)
         SaveMenuChoice(extras = extras).initSaveMenuChoice(state)
         assertEquals(c.u8(EXTRA_OPTIONS), state.extraOptions)
         assertEquals(c.u8(MAX_CHOICE), state.maxChoice)
         assertEquals(mainOptions, c.u8(MAIN_OPTIONS))
         assertEquals(c.u8(MAIN_OPTIONS), state.mainOptions)
         assertEquals(menuCount, c.u8(MENU_COUNT))
-        assertEquals(c.u8(MENU_COUNT), state.unk31)
+        assertEquals(c.u8(MENU_COUNT), state.mainOptionCount)
     }
 
     @Test

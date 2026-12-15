@@ -214,7 +214,7 @@ class SaveDrawEffectsDifferentialTest {
         val menuState = menuProc.state as SaveMenuState
         syncMenuView(menuState, sm9458, sm9458)
         menuState.susSlotCur = sm9458.u8(SM_SUS_SLOT_CUR)
-        menuState.unk44 = sm9458.u16(SM_UNK_44)
+        menuState.bookmarkAngleScale = sm9458.u16(SM_UNK_44)
         h.gameClock = u32(iw9458, ADDR_GAME_CLOCK - IWRAM)
 
         // Step 9459: SaveDraw_Init + first SaveDraw_Loop_Main.
@@ -280,7 +280,11 @@ class SaveDrawEffectsDifferentialTest {
             if (step == 9815) {
                 h.saveLib.sram.copyIn(h.run.sram("s09813"))
                 h.slotData.saveMenuInitSaveSlotData(4, menuState.slots)
-                assertEquals(0xF0, menuState.unk44, "SaveMenuInitSaveSlotData(4) sets unk_44=0xF0")
+                assertEquals(
+                    0xF0,
+                    menuState.bookmarkAngleScale,
+                    "SaveMenuInitSaveSlotData(4) sets unk_44=0xF0",
+                )
             }
 
             val smNext = h.procs(step + 1).find("gProcScr_SaveMenuPostChapter") ?: smDump
@@ -308,7 +312,7 @@ class SaveDrawEffectsDifferentialTest {
             assertEquals(sdDump.u16(SD_UNK2A), sdState.frameCounter, "unk_2a at f$step")
             assertEquals(sdDump.u8(SD_UNK3C), sdState.lastSelectedSlot, "unk_3c at f$step")
             assertEquals(smDump.u8(SM_SUS_SLOT_CUR), menuState.susSlotCur, "susSlotCur at f$step")
-            assertEquals(smDump.u16(SM_UNK_44), menuState.unk44, "unk_44 at f$step")
+            assertEquals(smDump.u16(SM_UNK_44), menuState.bookmarkAngleScale, "unk_44 at f$step")
 
             // Verify OAM affine matrix 3 (bookmark spin/scale f9815..9829 and rest/frozen state).
             assertEquals(oamAffine(iw, 3), oamAffine(h.oam, 3), "OAM affine 3 at f$step")
@@ -384,11 +388,11 @@ class SaveDrawEffectsDifferentialTest {
         menu.susSlot = sm.u8(SM_SUS_SLOT)
         menu.cursorSlot = sm.u8(SM_CURSOR_SLOT)
         menu.jumpLabel = sm.u8(SM_JUMP_LABEL)
-        menu.unk2f = sm.u8(SM_UNK_2F)
+        menu.menuXOffset = sm.u8(SM_UNK_2F)
         menu.cursorConfig = sm.u8(SM_CURSOR_CONFIG)
         menu.mainSelBitfile = sm.u16(SM_MAIN_SEL_BITFILE)
         menu.extraSelBitfile = sm.u8(SM_EXTRA_SEL_BITFILE)
-        menu.unk46 = sm.u16(SM_UNK_46)
+        menu.extrasXOffset = sm.u16(SM_UNK_46)
         for (i in 0 until 3) menu.slots.playedTime[i] = smNext.u32(SM_PLAYED_TIME + 4 * i)
         menu.slots.totalTime = smNext.u32(SM_TOTAL_TIME)
     }

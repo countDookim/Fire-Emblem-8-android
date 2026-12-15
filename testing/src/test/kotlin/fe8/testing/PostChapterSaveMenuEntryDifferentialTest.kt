@@ -106,12 +106,12 @@ class PostChapterSaveMenuEntryDifferentialTest {
         assertEquals(sm9444.u8(0x2B), state.mainSelect, "main_select")
         assertEquals(sm9444.u8(0x2C), state.susSlot, "sus_slot")
         assertEquals(sm9444.u8(0x2E), state.jumpLabel, "jump_label")
-        assertEquals(sm9444.u8(0x2F), state.unk2f, "unk_2f")
+        assertEquals(sm9444.u8(0x2F), state.menuXOffset, "unk_2f")
         assertEquals(sm9444.u8(0x30), state.mainOptions, "main_options")
-        assertEquals(sm9444.u8(0x31), state.unk31, "unk_31")
+        assertEquals(sm9444.u8(0x31), state.mainOptionCount, "unk_31")
         assertEquals(sm9444.u8(0x34), state.extraSelect, "extra_select")
         assertEquals(sm9444.u16(0x42), state.mainSelBitfile, "main_sel_bitfile")
-        assertEquals(sm9444.u16(0x46), state.unk46, "unk_46")
+        assertEquals(sm9444.u16(0x46), state.extrasXOffset, "unk_46")
 
         // Verify SaveMenuInit overwrites pre-populated non-zero sentinel values.
         val sentinelProc = engine.start(menu.script, 3)
@@ -120,21 +120,21 @@ class PostChapterSaveMenuEntryDifferentialTest {
         sentinelState.susSlot = 0x55
         sentinelState.mainSelect = 0x55
         sentinelState.extraSelect = 0x55
-        sentinelState.unk46 = 0x55
+        sentinelState.extrasXOffset = 0x55
         sentinelState.mainOptions = 0x55
         sentinelState.mainSelBitfile = 0x55
-        sentinelState.unk31 = 0x55
-        sentinelState.unk2f = 0x55
+        sentinelState.mainOptionCount = 0x55
+        sentinelState.menuXOffset = 0x55
         menu.saveMenuInit(sentinelProc)
         assertEquals(sm9444.u8(0x2E), sentinelState.jumpLabel, "sentinel jump_label")
         assertEquals(sm9444.u8(0x2C), sentinelState.susSlot, "sentinel sus_slot")
         assertEquals(sm9444.u8(0x2B), sentinelState.mainSelect, "sentinel main_select")
         assertEquals(sm9444.u8(0x34), sentinelState.extraSelect, "sentinel extra_select")
-        assertEquals(sm9444.u16(0x46), sentinelState.unk46, "sentinel unk_46")
+        assertEquals(sm9444.u16(0x46), sentinelState.extrasXOffset, "sentinel unk_46")
         assertEquals(sm9444.u8(0x30), sentinelState.mainOptions, "sentinel main_options")
         assertEquals(sm9444.u16(0x42), sentinelState.mainSelBitfile, "sentinel main_sel_bitfile")
-        assertEquals(sm9444.u8(0x31), sentinelState.unk31, "sentinel unk_31")
-        assertEquals(sm9444.u8(0x2F), sentinelState.unk2f, "sentinel unk_2f")
+        assertEquals(sm9444.u8(0x31), sentinelState.mainOptionCount, "sentinel unk_31")
+        assertEquals(sm9444.u8(0x2F), sentinelState.menuXOffset, "sentinel unk_2f")
         engine.end(sentinelProc)
 
         // Check gSaveMenuRTextData against f09444.

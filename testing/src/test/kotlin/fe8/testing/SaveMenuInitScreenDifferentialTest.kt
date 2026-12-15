@@ -310,7 +310,7 @@ class SaveMenuInitScreenDifferentialTest {
         state.susSlot = sm9444.u8(SM_SUS_SLOT)
         state.cursorSlot = sm9444.u8(SM_CURSOR_SLOT)
         state.jumpLabel = sm9444.u8(SM_JUMP_LABEL)
-        state.unk2f = sm9444.u8(SM_UNK_2F)
+        state.menuXOffset = sm9444.u8(SM_UNK_2F)
         state.mainOptions = sm9444.u8(SM_MAIN_OPTIONS)
         state.cursorConfig = sm9444.u8(SM_CURSOR_CONFIG)
         state.unk3d = sm9444.u8(SM_UNK_3D)
@@ -318,7 +318,7 @@ class SaveMenuInitScreenDifferentialTest {
         state.susSlotCur = sm9444.u8(SM_SUS_SLOT_CUR)
         state.ctrlTimer = sm9444.u8(SM_CTRL_TIMER)
         state.mainSelBitfile = sm9444.u16(SM_MAIN_SEL_BITFILE)
-        state.slots.unk44 = sm9444.u16(SM_UNK_44)
+        state.slots.bookmarkAngleScale = sm9444.u16(SM_UNK_44)
 
         // Execute SaveMenu_InitScreen (yields at scrCur = 7 and starts ProcScr_savedraw).
         h.engine.run(h.engine.root(3))
@@ -333,7 +333,7 @@ class SaveMenuInitScreenDifferentialTest {
         assertEquals(sm9459.u8(SM_HB_EN) != 0, state.hbEn, "hb_en")
         assertEquals(sm9459.u8(SM_SUS_SLOT_CUR), state.susSlotCur, "sus_slot_cur")
         assertEquals(sm9459.u8(SM_CTRL_TIMER), state.ctrlTimer, "ctrl_timer")
-        assertEquals(sm9459.u16(SM_UNK_44), state.slots.unk44, "unk_44")
+        assertEquals(sm9459.u16(SM_UNK_44), state.slots.bookmarkAngleScale, "unk_44")
         assertEquals(
             (0 until 3).map { sm9459.u8(SM_CHAPTER_IDX + it) },
             state.slots.chapterIdx.toList(),
@@ -341,7 +341,7 @@ class SaveMenuInitScreenDifferentialTest {
         )
         assertEquals(
             (0 until 3).map { sm9459.u8(SM_UNK_3A + it) },
-            state.slots.unk3a.toList(),
+            state.slots.slotFlags.toList(),
             "unk_3a",
         )
         assertEquals(

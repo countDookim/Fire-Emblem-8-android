@@ -134,7 +134,7 @@ public class SaveMenuSelectLoop(
                     return
                 }
                 PostSaveMenu.MAIN_MENU_OPTION_7 -> {
-                    if (state.susSlotCur != NO_SLOT) state.unk44 = 0xF0
+                    if (state.susSlotCur != NO_SLOT) state.bookmarkAngleScale = 0xF0
                     hooks.playSoundEffect(SONG_SE_SYS_WINDOW_SELECT1)
                     hooks.newGame(proc)
                     return
@@ -245,7 +245,7 @@ public class SaveMenuSelectLoop(
         when (state.mainSelBitfile) {
             PostSaveMenu.MAIN_MENU_OPTION_EXTRAS -> {
                 if (state.cursorConfig == 1) {
-                    state.unk44 = 0xF0
+                    state.bookmarkAngleScale = 0xF0
                     hooks.readGameSave(state.susSlot)
                     hooks.playSoundEffect(SONG_SE_SYS_WINDOW_SELECT1)
                     if (state.extraSelBitfile != PostSaveMenu.EXTRA_MENU_OPTION_MAP) {
@@ -261,7 +261,7 @@ public class SaveMenuSelectLoop(
             }
             PostSaveMenu.MAIN_MENU_OPTION_RESTART -> {
                 if (state.cursorConfig == 1) {
-                    state.unk44 = 0xF0
+                    state.bookmarkAngleScale = 0xF0
                     hooks.playSoundEffect(SONG_SE_SYS_WINDOW_SELECT1)
                     hooks.newGame(proc)
                 } else {

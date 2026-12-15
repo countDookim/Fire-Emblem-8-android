@@ -54,9 +54,10 @@ public class SaveMenuSlotFlip(
 
     /**
      * One frame of the slot box flip: at frame 8 refreshes the data, title image and palette of
-     * slot `sus_slot` and of slot 4; at frame `0x20` rebuilds the options and jumps on; at
-     * `0x30` returns to the main menu. Frames 0..0xF set affine matrix `sus_slot` (a vertical
-     * squash that reopens).
+     * slot `sus_slot` and of suspend slot `SAVE_ID_SUSPEND_ALT` (4); at frame `0x20` rebuilds the
+     * options and jumps on; at `0x30` returns to the main menu. Frames `0..0xF` update OBJ affine
+     * matrix `sus_slot` so the slot box squashes vertically to frame 7 and reopens through
+     * frame 16.
      *
      * Partially ported from src/savemenu.c: SaveMenuWaitSlotBoxScrolling. Verified (`PC-cap1`
      * `ram_trace_prologue_end` `f9805..9844` for `MAIN_MENU_OPTION_INVALID` and affine flip;
@@ -69,35 +70,41 @@ public class SaveMenuSlotFlip(
      */
     public fun saveMenuWaitSlotBoxScrolling(proc: Proc) {
         val state = proc.state as SaveMenuState
-        if (state.scrollCnt == 8) {
+        if (state.scrollCnt == SCROLL_FRAME_REFRESH_DATA) {
             slotData.saveMenuInitSaveSlotData(state.susSlot, state.slots)
-            slotData.saveMenuInitSaveSlotData(4, state.slots)
+            slotData.saveMenuInitSaveSlotData(SAVE_ID_SUSPEND_ALT, state.slots)
             val chapterIdx = state.slots.chapterIdx[state.susSlot]
             val titleBase = (OBJ_PRIORITY_2 + OBJCHR_SAVEMENU_TITLEGFX) * TILE_SIZE_4BPP
             val chr = ((state.susSlot * TITLE_SLOT_BYTES + titleBase) and VRAM_OFFSET_MASK) /
                 TILE_SIZE_4BPP
-            chapterTitle.putChapterTitleGfx(chr, if (chapterIdx != 0xFF) chapterIdx else -1)
+            val titleId = if (chapterIdx != EMPTY_SLOT_IDX) chapterIdx else EMPTY_TITLE_ID
+            chapterTitle.putChapterTitleGfx(chr, titleId)
             slotData.saveMenuInitSlotPalette(state.susSlot)
-        } else if (state.scrollCnt == 0x20) {
+        } else if (state.scrollCnt == SCROLL_FRAME_NEXT_STATE) {
             choice.initSaveMenuChoice(state)
 
             if (state.mainSelBitfile == PostSaveMenu.MAIN_MENU_OPTION_NEW_GAME) {
                 engine.goto(proc, PL_SAVEMENU_NEW_GAME)
-                hooks.startBgmVolumeChange(0xC0, 0, 0x10, null)
+                hooks.startBgmVolumeChange(
+                    BGM_FADE_START_VOL,
+                    BGM_FADE_END_VOL,
+                    BGM_FADE_DURATION,
+                    null,
+                )
             } else if (state.mainSelBitfile == PostSaveMenu.MAIN_MENU_OPTION_INVALID) {
                 engine.goto(proc, SaveMenuPostChapter.PL_SAVEMENU_EXIT_FADE)
             } else if (state.mainSelBitfile and state.mainOptions != 0) {
-                if (state.cursorSlot != 0xFF) {
+                if (state.cursorSlot != EMPTY_SLOT_IDX) {
                     state.susSlot = state.cursorSlot
-                    state.cursorSlot = 0xFF
+                    state.cursorSlot = EMPTY_SLOT_IDX
                 } else {
-                    state.susSlot = hooks.modifySaveSlot(state.susSlot, true, 1)
+                    state.susSlot = hooks.modifySaveSlot(state.susSlot, true, SLOT_SEARCH_FORWARD)
                 }
                 engine.goto(proc, SaveMenuPostChapter.PL_SAVEMENU_SAVE_SLOT_SEL)
             }
-        } else if (state.scrollCnt == 0x30) {
+        } else if (state.scrollCnt == SCROLL_FRAME_RETURN_TO_MAIN) {
             state.susSlot = 0
-            state.cursorSlot = 0xFF
+            state.cursorSlot = EMPTY_SLOT_IDX
             state.scrollCnt = 0
             state.mainSelect = 0
             state.mainSelBitfile = SaveMenuChoice.saveMenuGetBitfile(state.mainOptions, 0)
@@ -106,27 +113,30 @@ public class SaveMenuSlotFlip(
             return
         }
 
-        val cnt = state.scrollCnt
-        if (cnt == 0x10) {
-            setAffine(state.susSlot, UNIT)
-        } else if (cnt <= 7) {
-            setAffine(state.susSlot, 0x100 - cnt * 0x20)
-        } else if (cnt < 0x10) {
-            setAffine(state.susSlot, cnt * 0x20 - 0xE0)
+        val frame = state.scrollCnt
+        if (frame == FLIP_END_FRAME) {
+            setAffine(state.susSlot, AFFINE_UNIT)
+        } else if (frame <= FLIP_COLLAPSE_END_FRAME) {
+            setAffine(state.susSlot, AFFINE_UNIT - frame * FLIP_SCALE_STEP)
+        } else if (frame < FLIP_END_FRAME) {
+            setAffine(state.susSlot, frame * FLIP_SCALE_STEP - FLIP_REOPEN_BASE)
         }
-        state.scrollCnt = (cnt + 1) and 0xFF
+        state.scrollCnt = (frame + 1) and BYTE_MASK
     }
 
-    /** `SetObjAffine(slot, COS, -SIN, SIN, COS)` of angle 0 with the y scale [yScale]. */
+    /**
+     * Writes OAM affine matrix [slot] (`0..2`) at angle 0 with vertical reciprocal scale [yScale]
+     * (`0x100` = 1x height, smaller values squash the slot box vertically during the flip).
+     */
     private fun setAffine(slot: Int, yScale: Int) {
         val sin0 = rom.u16(SIN_LOOKUP).toShort().toInt()
-        val cos0 = rom.u16(SIN_LOOKUP + COS_OFFSET * 2).toShort().toInt()
+        val cos0 = rom.u16(SIN_LOOKUP + COS_OFFSET * S16_BYTES).toShort().toInt()
         oam.setObjAffine(
             slot,
-            cos0 * 16 / UNIT,
-            -sin0 * 16 / yScale,
-            sin0 * 16 / UNIT,
-            cos0 * 16 / yScale,
+            cos0 * AFFINE_NUMERATOR_SCALE / AFFINE_UNIT,
+            -sin0 * AFFINE_NUMERATOR_SCALE / yScale,
+            sin0 * AFFINE_NUMERATOR_SCALE / AFFINE_UNIT,
+            cos0 * AFFINE_NUMERATOR_SCALE / yScale,
         )
     }
 
@@ -136,7 +146,24 @@ public class SaveMenuSlotFlip(
         const val SONG_SE_SYS_WINDOW_CANSEL1 = 0x6B
         const val SIN_LOOKUP = SaveMenuScreen.SIN_LOOKUP_ADDRESS
         const val COS_OFFSET = 0x40
-        const val UNIT = 0x100
+        const val S16_BYTES = 2
+        const val AFFINE_UNIT = 0x100
+        const val AFFINE_NUMERATOR_SCALE = 16
+        const val SAVE_ID_SUSPEND_ALT = 4
+        const val EMPTY_SLOT_IDX = 0xFF
+        const val EMPTY_TITLE_ID = -1
+        const val SLOT_SEARCH_FORWARD = 1
+        const val SCROLL_FRAME_REFRESH_DATA = 8
+        const val SCROLL_FRAME_NEXT_STATE = 0x20
+        const val SCROLL_FRAME_RETURN_TO_MAIN = 0x30
+        const val FLIP_COLLAPSE_END_FRAME = 7
+        const val FLIP_END_FRAME = 0x10
+        const val FLIP_SCALE_STEP = 0x20
+        const val FLIP_REOPEN_BASE = 0xE0
+        const val BGM_FADE_START_VOL = 0xC0
+        const val BGM_FADE_END_VOL = 0
+        const val BGM_FADE_DURATION = 0x10
+        const val BYTE_MASK = 0xFF
         const val OBJ_PRIORITY_2 = 2 shl 10
         const val TILE_SIZE_4BPP = 0x20
         const val TITLE_SLOT_BYTES = 0x800

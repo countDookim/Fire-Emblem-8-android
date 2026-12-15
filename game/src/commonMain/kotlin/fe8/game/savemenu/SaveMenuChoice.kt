@@ -56,7 +56,7 @@ public class SaveMenuChoice(
      */
     public fun addMainMenuOption(state: SaveMenuState, option: Int) {
         state.mainOptions = (state.mainOptions or option) and 0xFF
-        state.unk31 = (state.unk31 + 1) and 0xFF
+        state.mainOptionCount = (state.mainOptionCount + 1) and 0xFF
     }
 
     /**
@@ -80,10 +80,10 @@ public class SaveMenuChoice(
      */
     public fun initSaveMenuChoice(state: SaveMenuState) {
         var count = 0
-        state.unk31 = 0
+        state.mainOptionCount = 0
         state.mainOptions = 0
 
-        if (state.slots.unk44 == 0x100) {
+        if (state.slots.bookmarkAngleScale == 0x100) {
             addMainMenuOption(state, PostSaveMenu.MAIN_MENU_OPTION_RESUME)
         }
 
@@ -110,7 +110,7 @@ public class SaveMenuChoice(
 
         if (state.extraOptions != 0) {
             state.mainOptions = (state.mainOptions or PostSaveMenu.MAIN_MENU_OPTION_EXTRAS) and 0xFF
-            state.unk31 = (state.unk31 + 1) and 0xFF
+            state.mainOptionCount = (state.mainOptionCount + 1) and 0xFF
         }
     }
 

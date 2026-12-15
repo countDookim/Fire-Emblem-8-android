@@ -100,17 +100,17 @@ class PostChapterSaveMenuDifferentialTest {
         val f = fixture(run.sram("s09449"))
         val slots = SaveSlotData.Slots()
         slots.susSlotCur = 0xFF
-        slots.unk44 = 0x100
+        slots.bookmarkAngleScale = 0x100
         for (i in 0 until 4) f.data.saveMenuInitSaveSlotData(i, slots)
         f.data.saveMenuInitSlotPalette(0)
 
         val sm = proc(run, 9458)
         assertEquals((0 until 3).map { sm.u8(SM_CHAPTER_IDX + it) }, slots.chapterIdx.toList())
-        assertEquals((0 until 3).map { sm.u8(SM_UNK_3A + it) }, slots.unk3a.toList())
+        assertEquals((0 until 3).map { sm.u8(SM_UNK_3A + it) }, slots.slotFlags.toList())
         assertEquals((0 until 3).map { sm.u32(SM_PLAYED_TIME + it * 4) }, slots.playedTime.toList())
         assertEquals(sm.u32(SM_TOTAL_TIME), slots.totalTime)
         assertEquals(sm.u8(SM_SUS_SLOT_CUR), slots.susSlotCur)
-        assertEquals(sm.u16(SM_UNK_44), slots.unk44)
+        assertEquals(sm.u16(SM_UNK_44), slots.bookmarkAngleScale)
         val ewram = run.region("r09458", "ewram")
         compareTables(f.data, ewram, "f9458")
         comparePalette(f.hardware, run.region("r09459", "ewram"), "f9459")
@@ -127,11 +127,11 @@ class PostChapterSaveMenuDifferentialTest {
         val slots = SaveSlotData.Slots()
         for (i in 0 until 3) {
             slots.chapterIdx[i] = before.u8(SM_CHAPTER_IDX + i)
-            slots.unk3a[i] = before.u8(SM_UNK_3A + i)
+            slots.slotFlags[i] = before.u8(SM_UNK_3A + i)
             slots.playedTime[i] = before.u32(SM_PLAYED_TIME + i * 4)
         }
         slots.susSlotCur = before.u8(SM_SUS_SLOT_CUR)
-        slots.unk44 = before.u16(SM_UNK_44)
+        slots.bookmarkAngleScale = before.u16(SM_UNK_44)
         val e0 = run.region("r09811", "ewram")
         for (i in 0 until 4) {
             f.data.playStChapterBits[i] = u8(e0, BITS + i)
@@ -146,13 +146,13 @@ class PostChapterSaveMenuDifferentialTest {
 
         val after = proc(run, 9814)
         assertEquals((0 until 3).map { after.u8(SM_CHAPTER_IDX + it) }, slots.chapterIdx.toList())
-        assertEquals((0 until 3).map { after.u8(SM_UNK_3A + it) }, slots.unk3a.toList())
+        assertEquals((0 until 3).map { after.u8(SM_UNK_3A + it) }, slots.slotFlags.toList())
         val times = (0 until 3).map { after.u32(SM_PLAYED_TIME + it * 4) }
         assertEquals(times, slots.playedTime.toList())
         assertEquals(after.u8(SM_SUS_SLOT_CUR), slots.susSlotCur)
         // Slot 4 runs in f9815; the same frame's sub_80AACBC already steps unk_44 by 0x10.
-        assertEquals(0xF0, slots.unk44)
-        assertEquals(proc(run, 9815).u16(SM_UNK_44) + 0x10, slots.unk44)
+        assertEquals(0xF0, slots.bookmarkAngleScale)
+        assertEquals(proc(run, 9815).u16(SM_UNK_44) + 0x10, slots.bookmarkAngleScale)
         // The call spans the f9814 / f9815 frame boundary: the option bits land in f9815.
         val e1 = run.region("r09815", "ewram")
         compareTables(f.data, e1, "f9815")

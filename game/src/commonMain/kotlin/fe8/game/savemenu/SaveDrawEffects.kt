@@ -117,7 +117,7 @@ public class SaveDrawEffects(
         hardware.enablePaletteSync()
 
         if (menu.susSlotCur != NO_SUSPEND_SLOT) {
-            val angleScale = menu.unk44 and UINT16_MASK
+            val angleScale = menu.bookmarkAngleScale and UINT16_MASK
             if (angleScale != REST_ANGLE_SCALE) {
                 if (angleScale < MIN_SPIN_ANGLE_SCALE) {
                     menu.susSlotCur = NO_SUSPEND_SLOT
@@ -132,7 +132,7 @@ public class SaveDrawEffects(
                         (cosVal * AFFINE_NUMERATOR_SCALE) / angleScale,
                     )
                 }
-                menu.unk44 = (angleScale - SPIN_STEP) and UINT16_MASK
+                menu.bookmarkAngleScale = (angleScale - SPIN_STEP) and UINT16_MASK
             }
         }
 

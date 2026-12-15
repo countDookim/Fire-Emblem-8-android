@@ -143,15 +143,15 @@ class TitleSlotSelectLoopDifferentialTest {
             state.susSlot = r.u8(0x2C)
             state.cursorSlot = r.u8(0x2D)
             state.jumpLabel = r.u8(0x2E)
-            state.unk2f = r.u8(0x2F)
+            state.menuXOffset = r.u8(0x2F)
             state.mainOptions = r.u8(0x30)
-            state.unk31 = r.u8(0x31)
+            state.mainOptionCount = r.u8(0x31)
             state.cursorConfig = r.u8(0x36)
             state.hbEn = r.u8(0x3E) != 0
             state.susSlotCur = r.u8(0x3F)
             state.ctrlTimer = r.u8(0x40)
             state.mainSelBitfile = r.u16(0x42)
-            state.unk44 = r.u16(0x44)
+            state.bookmarkAngleScale = r.u16(0x44)
         }
 
         /** Runs capture frame [step]: the key log entry before it is the pressed mask. */
@@ -172,7 +172,7 @@ class TitleSlotSelectLoopDifferentialTest {
             assertEquals(r.u8(0x3F), state.susSlotCur, "sus_slot_cur f$step")
             assertEquals(r.u8(0x40), state.ctrlTimer, "ctrl_timer f$step")
             assertEquals(r.u16(0x42), state.mainSelBitfile, "main_sel_bitfile f$step")
-            assertEquals(r.u16(0x44) + unk44Offset, state.unk44, "unk_44 f$step")
+            assertEquals(r.u16(0x44) + unk44Offset, state.bookmarkAngleScale, "unk_44 f$step")
         }
     }
 
@@ -218,7 +218,7 @@ class TitleSlotSelectLoopDifferentialTest {
         assertEquals(listOf("se6A", "newGame", "closeHelpBox"), r.events)
         assertEquals(entry.scrCur, r.newGameEntryScr, "SaveMenu_NewGame entry scrCur")
         assertEquals(exit.scrCur, r.newGameExitScr, "SaveMenu_NewGame exit scrCur")
-        assertEquals(0xF0, r.state.unk44)
+        assertEquals(0xF0, r.state.bookmarkAngleScale)
     }
 
     @Test

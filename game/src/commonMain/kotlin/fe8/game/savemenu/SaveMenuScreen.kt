@@ -82,17 +82,17 @@ public class SaveMenuScreen(
         state.cursorSlot = EMPTY_SLOT_IDX
         state.unk3d = 0
 
-        val cos0 = rom.u16(SIN_LOOKUP_ADDRESS + COS_OFFSET * 2).toShort().toInt()
+        val cos0 = rom.u16(SIN_LOOKUP_ADDRESS + COS_OFFSET * S16_BYTES).toShort().toInt()
         val sin0 = rom.u16(SIN_LOOKUP_ADDRESS).toShort().toInt()
-        val pa = (cos0 * 16) / AFFINE_UNIT
-        val pb = (-sin0 * 16) / AFFINE_UNIT
-        val pc = (sin0 * 16) / AFFINE_UNIT
-        val pd = (cos0 * 16) / AFFINE_UNIT
+        val pa = (cos0 * AFFINE_NUMERATOR_SCALE) / AFFINE_UNIT
+        val pb = (-sin0 * AFFINE_NUMERATOR_SCALE) / AFFINE_UNIT
+        val pc = (sin0 * AFFINE_NUMERATOR_SCALE) / AFFINE_UNIT
+        val pd = (cos0 * AFFINE_NUMERATOR_SCALE) / AFFINE_UNIT
         for (i in 0 until AFFINE_MATRIX_COUNT) {
             oam.setObjAffine(i, pa, pb, pc, pd)
         }
 
-        state.slots.unk44 = AFFINE_UNIT
+        state.slots.bookmarkAngleScale = AFFINE_UNIT
         state.susSlotCur = EMPTY_SLOT_IDX
         state.hbEn = false
         state.ctrlTimer = 0
@@ -114,7 +114,8 @@ public class SaveMenuScreen(
 
     /**
      * Reloads the save menu BG/OBJ graphics, palettes, main-choice OBJ tiles, sub-box text,
-     * chapter titles and slot palettes for `SaveMenu_ReloadScreenFormDifficulty` (`src/savemenu.c`).
+     * chapter titles and slot palettes for `SaveMenu_ReloadScreenFormDifficulty`
+     * (`src/savemenu.c`).
      */
     public fun reloadScreenGraphics(proc: Proc) {
         val state = proc.state as SaveMenuState
@@ -129,40 +130,49 @@ public class SaveMenuScreen(
         slotData.saveMenuInitSlotPalette(state.susSlot)
     }
 
+    /**
+     * Loads the shared save-menu UI frame, BG3 backdrop tiles/map/palettes, BG2 drifting fog
+     * tiles/map/palette, OBJ screen sprites/palettes, and copies `PAL_OBJ(2)` into `PAL_OBJ(1)`
+     * for cursor highlighting.
+     */
     private fun loadBaseScreenGraphics() {
         text.resetTextFont()
 
         UiFrame.loadUiFrameGraphics(hardware, rom, playSt.windowColor)
         loadObjUiGfx()
 
-        val bg3Tiles = hardware.tileDataOffset(3)
+        val bg3Tiles = hardware.tileDataOffset(BG_LAYER_3)
         applyPalettes(PAL_SAVE_MENU_BG, OBJPAL_SAVEMENU_TITLEBG, SAVE_MENU_BG_PAL_COUNT)
         rom.decompressInto(IMG_SAVE_MENU_BG, hardware.vram, bg3Tiles)
-        applyRomTsa(hardware.mapBuffer(3), TSA_SAVE_MENU_BG, BG3_TILE_BASE)
+        applyRomTsa(hardware.mapBuffer(BG_LAYER_3), TSA_SAVE_MENU_BG, BG3_TILE_BASE)
 
-        applyPalettes(PAL_MAIN_MENU_BG_FOG, BGPAL_SAVEMENU_BGFOG, 1)
+        applyPalettes(PAL_MAIN_MENU_BG_FOG, BGPAL_SAVEMENU_BGFOG, SINGLE_PAL_BANK)
         rom.decompressInto(
             IMG_MAIN_MENU_BG_FOG,
             hardware.vram,
             bg3Tiles + BGCHR_SAVEMENU_BGFOG * TILE_SIZE_4BPP,
         )
         rom.decompressInto(TSA_MAIN_MENU_BG_FOG, genericBuffer, 0)
-        BgTilemap.applyTsa(hardware.mapBuffer(2), 0, genericBuffer, 0, BG2_TILE_BASE)
+        BgTilemap.applyTsa(hardware.mapBuffer(BG_LAYER_2), 0, genericBuffer, 0, BG2_TILE_BASE)
 
         rom.decompressInto(
             IMG_SAVE_SCREEN_SPRITES,
             hardware.vram,
             OBJ_VRAM_OFFSET + OBJCHR_SAVEMENU_SPRITES * TILE_SIZE_4BPP,
         )
-        applyPalettes(PAL_SAVE_SCREEN_SPRITES, OBJPAL_SAVEMENU_SPRITES + 0x10, SPRITE_PAL_COUNT)
+        applyPalettes(
+            PAL_SAVE_SCREEN_SPRITES,
+            OBJ_PALETTE_BANK_BASE + OBJPAL_SAVEMENU_SPRITES,
+            SPRITE_PAL_COUNT,
+        )
 
-        applyPalettes(PAL_08A295B4, BG_PAL_2, 1)
+        applyPalettes(PAL_08A295B4, BG_PAL_2, SINGLE_PAL_BANK)
         saveMenuCopyPalette(
             hardware.palette,
             PAL_OBJ_2_BANK * PALETTE_BANK_COLORS,
             hardware.palette,
             PAL_OBJ_1_BANK * PALETTE_BANK_COLORS,
-            1,
+            SINGLE_PAL_BANK,
         )
     }
 
@@ -180,7 +190,7 @@ public class SaveMenuScreen(
             val baseBytes = (OBJ_PRIORITY_2 + OBJCHR_SAVEMENU_TITLEGFX) * TILE_SIZE_4BPP
             val chr = ((baseBytes + i * TITLE_SLOT_BYTES) and VRAM_OFFSET_MASK) / TILE_SIZE_4BPP
             val chapterIdx = state.slots.chapterIdx[i]
-            val titleId = if (chapterIdx != EMPTY_SLOT_IDX) chapterIdx else -1
+            val titleId = if (chapterIdx != EMPTY_SLOT_IDX) chapterIdx else EMPTY_TITLE_ID
             chapterTitle.putChapterTitleGfx(chr, titleId)
         }
     }
@@ -224,11 +234,19 @@ public class SaveMenuScreen(
         text.initText(subBoxText, SUBBOX_TEXT_TILES)
     }
 
+    /**
+     * Copies [bankCount] 16-color palette banks from ROM address [romAddr] into `hardware.palette`
+     * starting at palette bank [bankId] and marks palettes dirty for sync.
+     */
     private fun applyPalettes(romAddr: Int, bankId: Int, bankCount: Int) {
         loadPaletteWords(romAddr, hardware.palette, bankCount, bankId * PALETTE_BANK_COLORS)
         hardware.enablePaletteSync()
     }
 
+    /**
+     * Reads [bankCount] 16-color palette banks (`bankCount * 16` BGR555 halfwords) from ROM address
+     * [romAddr] into [dst] starting at [dstOffset].
+     */
     private fun loadPaletteWords(
         romAddr: Int,
         dst: ShortArray,
@@ -237,14 +255,18 @@ public class SaveMenuScreen(
     ) {
         val count = bankCount * PALETTE_BANK_COLORS
         for (i in 0 until count) {
-            dst[dstOffset + i] = rom.u16(romAddr + 2 * i).toShort()
+            dst[dstOffset + i] = rom.u16(romAddr + U16_BYTES * i).toShort()
         }
     }
 
+    /**
+     * Stages an uncompressed ROM TSA rectangle from [romAddr] into [genericBuffer] and applies it
+     * to [tilemap] with base tile attributes [tileBase].
+     */
     private fun applyRomTsa(tilemap: ShortArray, romAddr: Int, tileBase: Int) {
-        val wMinus1 = rom.u8(romAddr)
-        val hMinus1 = rom.u8(romAddr + 1)
-        val size = 2 + 2 * (wMinus1 + 1) * (hMinus1 + 1)
+        val widthMinus1 = rom.u8(romAddr)
+        val heightMinus1 = rom.u8(romAddr + 1)
+        val size = TSA_HEADER_BYTES + TSA_ENTRY_BYTES * (widthMinus1 + 1) * (heightMinus1 + 1)
         for (i in 0 until size) {
             genericBuffer[i] = rom.u8(romAddr + i).toByte()
         }
@@ -310,10 +332,10 @@ public class SaveMenuScreen(
         /** `Pal_SaveScreenSprits` (`data/data_A21658.s`). */
         public const val PAL_SAVE_SCREEN_SPRITES: Int = 0x08A27F68
 
-        /** `Pal_08A295B4` (`data/data_A21658.s`). */
+        /** `Pal_08A295B4` (`data/data_A21658.s`), loaded to BG palette bank 2. */
         public const val PAL_08A295B4: Int = 0x08A295B4
 
-        /** `gUnknown_08A2C23C` (`data/data_A21658.s`). */
+        /** `gUnknown_08A2C23C` (`data/data_A21658.s`), 2 palettes copied to `gEndingTmScratchA`. */
         public const val PAL_08A2C23C: Int = 0x08A2C23C
 
         /** `gSinLookup` (`data/trig_rodata.s`). */
@@ -322,9 +344,13 @@ public class SaveMenuScreen(
         private const val GENERIC_BUFFER_SIZE = 0x2000
         private const val PALETTE_BANK_COLORS = 16
         private const val COPY_PALETTE_BANKS = 2
+        private const val SINGLE_PAL_BANK = 1
         private const val SAVE_MENU_BG_PAL_COUNT = 8
         private const val SPRITE_PAL_COUNT = 8
+        private const val BG_LAYER_2 = 2
+        private const val BG_LAYER_3 = 3
         private const val BG_PAL_2 = 2
+        private const val OBJ_PALETTE_BANK_BASE = 0x10
         private const val PAL_OBJ_1_BANK = 0x11
         private const val PAL_OBJ_2_BANK = 0x12
         private const val BG3_TILE_BASE = 0x8000
@@ -338,9 +364,15 @@ public class SaveMenuScreen(
         private const val SLOT_COUNT = 3
         private const val INIT_SLOT_DATA_COUNT = 4
         private const val EMPTY_SLOT_IDX = 0xFF
+        private const val EMPTY_TITLE_ID = -1
         private const val AFFINE_MATRIX_COUNT = 4
         private const val AFFINE_UNIT = 0x100
+        private const val AFFINE_NUMERATOR_SCALE = 16
         private const val COS_OFFSET = 0x40
+        private const val U16_BYTES = 2
+        private const val S16_BYTES = 2
+        private const val TSA_HEADER_BYTES = 2
+        private const val TSA_ENTRY_BYTES = 2
         private const val SUBBOX_TEXT_TILES = 10
         private const val BG_ALL_SYNC_MASK = 0x0F
         private const val BG1_SYNC_BIT = 0x02

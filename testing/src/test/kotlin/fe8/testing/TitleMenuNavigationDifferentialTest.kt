@@ -222,14 +222,14 @@ class TitleMenuNavigationDifferentialTest {
             assertEquals(want.u8(0x2C), state.susSlot, "$label sus_slot f$capStep")
             assertEquals(want.u8(0x2D), state.cursorSlot, "$label cursor_slot f$capStep")
             assertEquals(want.u8(0x2E), state.jumpLabel, "$label jump_label f$capStep")
-            assertEquals(want.u8(0x2F), state.unk2f, "$label unk_2f f$capStep")
+            assertEquals(want.u8(0x2F), state.menuXOffset, "$label unk_2f f$capStep")
             assertEquals(want.u8(0x30), state.mainOptions, "$label main_options f$capStep")
-            assertEquals(want.u8(0x31), state.unk31, "$label unk_31 f$capStep")
+            assertEquals(want.u8(0x31), state.mainOptionCount, "$label unk_31 f$capStep")
             assertEquals(want.u8(0x36), state.cursorConfig, "$label cursor_config f$capStep")
             assertEquals(want.u8(0x3F), state.susSlotCur, "$label sus_slot_cur f$capStep")
             assertEquals(want.u8(0x40), state.ctrlTimer, "$label ctrl_timer f$capStep")
             assertEquals(want.u16(0x42), state.mainSelBitfile, "$label main_sel_bitfile f$capStep")
-            assertEquals(want.u16(0x44), state.unk44, "$label unk_44 f$capStep")
+            assertEquals(want.u16(0x44), state.bookmarkAngleScale, "$label unk_44 f$capStep")
         }
     }
 
@@ -250,8 +250,8 @@ class TitleMenuNavigationDifferentialTest {
         rig.assertSaveMenuMatches(949, "empty SRAM settled")
         assertEquals(listOf(0xFF, 0xFF, 0xFF), rig.state.slots.chapterIdx.toList())
         assertEquals(0x30, rig.state.mainOptions)
-        assertEquals(2, rig.state.unk31)
-        assertEquals(0xF0, rig.state.unk44)
+        assertEquals(2, rig.state.mainOptionCount)
+        assertEquals(0xF0, rig.state.bookmarkAngleScale)
         assertEquals(0xFF, rig.state.susSlotCur)
 
         // Main-list wrap: UP (0->1), DOWN (1->0), DOWN (0->1), UP (1->0).
@@ -337,7 +337,7 @@ class TitleMenuNavigationDifferentialTest {
         rig.assertSaveMenuMatches(957, "main loop settled")
         assertEquals(listOf(87, 87, 0xFF), rig.state.slots.chapterIdx.toList())
         assertEquals(0x3E, rig.state.mainOptions)
-        assertEquals(5, rig.state.unk31)
+        assertEquals(5, rig.state.mainOptionCount)
 
         // Main-list wrap: UP (0->4), DOWN (4->0).
         rig.step(DPAD_UP)
@@ -576,8 +576,8 @@ class TitleMenuNavigationDifferentialTest {
         assertTrue("ProcScr_SaveMenu" in live(emptyBoot), "SaveMenu started from boot: ${live(emptyBoot)}")
         repeat(40) { emptyKeys.step(emptyBoot, 0) }
         assertEquals(0x30, menuState(emptyBoot).mainOptions)
-        assertEquals(2, menuState(emptyBoot).unk31)
-        assertEquals(0xF0, menuState(emptyBoot).unk44)
+        assertEquals(2, menuState(emptyBoot).mainOptionCount)
+        assertEquals(0xF0, menuState(emptyBoot).bookmarkAngleScale)
         assertEquals(0xFF, menuState(emptyBoot).susSlotCur)
 
         emptyKeys.step(emptyBoot, DPAD_UP)
@@ -663,7 +663,7 @@ class TitleMenuNavigationDifferentialTest {
         assertTrue("ProcScr_SaveMenu" in live(navBoot), "nav SaveMenu started from boot: ${live(navBoot)}")
         repeat(40) { navKeys.step(navBoot, 0) }
         assertEquals(0x3E, menuState(navBoot).mainOptions)
-        assertEquals(5, menuState(navBoot).unk31)
+        assertEquals(5, menuState(navBoot).mainOptionCount)
         navKeys.step(navBoot, DPAD_UP)
         assertEquals(4, menuState(navBoot).mainSelect)
         navKeys.step(navBoot, DPAD_DOWN)

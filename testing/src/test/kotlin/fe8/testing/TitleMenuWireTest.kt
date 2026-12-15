@@ -111,8 +111,8 @@ class TitleMenuWireTest {
     ).map { p.u8(it) } + p.u16(0x42)
 
     private fun menuFields(m: SaveMenuState) = listOf(
-        m.mainSelect, m.susSlot, m.cursorSlot, m.jumpLabel, m.unk2f, m.mainOptions, m.unk31,
-        m.cursorConfig, m.susSlotCur, m.mainSelBitfile,
+        m.mainSelect, m.susSlot, m.cursorSlot, m.jumpLabel, m.menuXOffset, m.mainOptions,
+        m.mainOptionCount, m.cursorConfig, m.susSlotCur, m.mainSelBitfile,
     )
 
     private fun checkMenu(s: Session, cap: Int, names: Map<Int, String>, what: String) {
@@ -324,7 +324,7 @@ class TitleMenuWireTest {
         val state = m!!.state as SaveMenuState
         assertEquals(1, state.difficulty, "selected Normal difficulty")
         assertEquals(5, state.jumpLabel, "PL_SAVEMENU_SAVE_SLOT_SEL")
-        assertEquals(0xDC, state.unk2f, "slot select x offset")
+        assertEquals(0xDC, state.menuXOffset, "slot select x offset")
         assertTrue("ProcScr_NewGameDifficultySelect" !in live(s), "difficulty select ended")
         val hw = s.boot.ui.env.hardware
         assertEquals(0x1F00, hw.lcd.dispcnt and 0x1F00, "BG0..3 and OBJ enabled")

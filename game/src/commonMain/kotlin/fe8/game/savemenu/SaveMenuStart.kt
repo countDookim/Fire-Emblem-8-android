@@ -83,13 +83,13 @@ public class SaveMenuStart(
             state.susSlot = 0
             state.mainSelect = 0
             state.extraSelect = 0
-            state.unk46 = 0
+            state.extrasXOffset = 0
             state.mainSelBitfile =
                 SaveMenuChoice.saveMenuGetBitfile(state.mainOptions, state.mainSelect)
         }
 
-        if (state.jumpLabel == SaveMenuNewGame.PL_MAIN_LOOP) state.unk2f = 0
-        if (state.jumpLabel == SaveMenuNewGame.PL_SAVE_SLOT_SEL) state.unk2f = MENU_X_OFFSET
+        if (state.jumpLabel == SaveMenuNewGame.PL_MAIN_LOOP) state.menuXOffset = 0
+        if (state.jumpLabel == SaveMenuNewGame.PL_SAVE_SLOT_SEL) state.menuXOffset = MENU_X_OFFSET
     }
 
     /** Decompresses `Img_GameMainMenuObjs` to the main choice string tiles. */
@@ -111,7 +111,7 @@ public class SaveMenuStart(
         state.jumpLabel = SaveMenuNewGame.PL_BACK_TO_MAIN
         state.scrollCnt = (state.scrollCnt + 1) and 0xFF
         val unk = SCROLL_FRAMES - state.scrollCnt
-        state.unk2f = (unk * MENU_X_OFFSET * unk / SCROLL_DIVISOR) and 0xFF
+        state.menuXOffset = (unk * MENU_X_OFFSET * unk / SCROLL_DIVISOR) and 0xFF
         if (state.scrollCnt == SCROLL_FRAMES) {
             loadMainChoiceGraphics()
             engine.breakProc(proc)

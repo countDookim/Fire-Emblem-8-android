@@ -171,7 +171,7 @@ class SaveDrawLifecycleDifferentialTest {
         menuState.susSlot = sm9458.u8(SM_SUS_SLOT)
         menuState.susSlotCur = sm9458.u8(SM_SUS_SLOT_CUR)
         menuState.mainSelBitfile = sm9458.u16(SM_MAIN_SEL_BITFILE)
-        menuState.slots.unk44 = sm9458.u16(SM_UNK_44)
+        menuState.slots.bookmarkAngleScale = sm9458.u16(SM_UNK_44)
 
         // Frame 9459: SaveMenu_InitScreen calls StartSaveDraw -> SaveDraw_Init, yields at scrCur 7,
         // and ProcEngine immediately executes child ProcScr_savedraw's SaveDraw_Loop_Main once.

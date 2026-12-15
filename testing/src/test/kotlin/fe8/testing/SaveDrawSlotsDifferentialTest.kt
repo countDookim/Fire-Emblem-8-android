@@ -54,14 +54,14 @@ class SaveDrawSlotsDifferentialTest {
         override var extraSelBitfile = 0
         override var approc: Proc? = null
         override var jumpLabel = 0
-        override var unk2f = 0
+        override var menuXOffset = 0
         override var mainSelect = 0
         override var mainOptions = 0
-        override var unk31 = 0
+        override var mainOptionCount = 0
         override var cursorSlot = 0
         override var cursorConfig = 0
-        override var unk44 = 0
-        override var unk46 = 0
+        override var bookmarkAngleScale = 0
+        override var extrasXOffset = 0
         val played = IntArray(3)
         override var totalTime = 0
 
@@ -138,13 +138,13 @@ class SaveDrawSlotsDifferentialTest {
             menu.susSlot = sm.u8(0x2C)
             menu.cursorSlot = sm.u8(0x2D)
             menu.jumpLabel = sm.u8(0x2E)
-            menu.unk2f = sm.u8(0x2F)
+            menu.menuXOffset = sm.u8(0x2F)
             menu.cursorConfig = sm.u8(0x36)
             menu.susSlotCur = smPrev.u8(0x3F)
             menu.mainSelBitfile = sm.u16(0x42)
             menu.extraSelBitfile = sm.u8(0x35)
-            menu.unk44 = sm.u16(0x44)
-            menu.unk46 = sm.u16(0x46)
+            menu.bookmarkAngleScale = sm.u16(0x44)
+            menu.extrasXOffset = sm.u16(0x46)
             for (i in 0 until 3) menu.played[i] = smNext.u32(0x48 + 4 * i)
             menu.totalTime = smNext.u32(0x54)
             clock = GbaMem.u32(iwram, GbaMem.IWRAM, ADDR_GAME_CLOCK)
@@ -160,11 +160,11 @@ class SaveDrawSlotsDifferentialTest {
             val captured = readPool(ewram, iwram).filter { it.obj in tracked }
             assertEquals(captured, own, "slot sprites at f$step")
             sawConfirm = sawConfirm || menu.cursorConfig != 0
-            sawBookmarkRest = sawBookmarkRest || menu.unk44 == 0x100
-            sawBookmarkSpin = sawBookmarkSpin || menu.unk44 != 0x100
+            sawBookmarkRest = sawBookmarkRest || menu.bookmarkAngleScale == 0x100
+            sawBookmarkSpin = sawBookmarkSpin || menu.bookmarkAngleScale != 0x100
             sawSlotSelected = sawSlotSelected || menu.jumpLabel == 6
             sawTotalTime = sawTotalTime || menu.mainSelBitfile == 1
-            sawExtras = sawExtras || menu.unk46 != 0
+            sawExtras = sawExtras || menu.extrasXOffset != 0
             sawStaticCursor = sawStaticCursor || menu.cursorSlot != 0xFF
             maxHours = maxOf(maxHours, menu.played[menu.susSlot] / 216000)
             bitfiles += menu.mainSelBitfile

@@ -139,7 +139,7 @@ class NewGameSaveMenuDifferentialTest {
         val start = capSaveMenu(r, 963, names)!!
         state.difficulty = start.u8(0x2A)
         state.jumpLabel = start.u8(0x2E)
-        state.unk2f = start.u8(0x2F)
+        state.menuXOffset = start.u8(0x2F)
         state.unk3d = start.u8(0x3D)
         state.scrollCnt = start.u8(0x29)
         // The capture's SaveMenu_ReloadScreenFormDifficulty (decompression of the whole menu
@@ -164,7 +164,7 @@ class NewGameSaveMenuDifferentialTest {
             assertEquals(cap.u8(0x2A), state.difficulty, "difficulty at f$capStep")
             assertEquals(cap.u8(0x3D), state.unk3d, "unk_3d at f$capStep")
             assertEquals(cap.u8(0x2E), state.jumpLabel, "jump_label at f$capStep")
-            assertEquals(cap.u8(0x2F), state.unk2f, "unk_2f at f$capStep")
+            assertEquals(cap.u8(0x2F), state.menuXOffset, "unk_2f at f$capStep")
             assertEquals(cap.u8(0x29), state.scrollCnt, "scroll_cnt at f$capStep")
             if (step == 965 || step == 1089) {
                 // SaveMenu_ResetLcdFormDifficulty: window enables off, WIN0 on all layers.
@@ -342,7 +342,7 @@ class NewGameSaveMenuDifferentialTest {
         state.difficulty = cap1088.u8(0x2A)
         state.susSlot = cap1088.u8(0x2C)
         state.jumpLabel = cap1088.u8(0x2E)
-        state.unk2f = cap1088.u8(0x2F)
+        state.menuXOffset = cap1088.u8(0x2F)
         for (i in 0 until 4) slotData.saveMenuInitSaveSlotData(i, state.slots)
         assertEquals((0 until 3).map { cap1088.u8(0x37 + it) }, state.slots.chapterIdx.toList())
 
@@ -369,9 +369,9 @@ class NewGameSaveMenuDifferentialTest {
         val cap1098 = capSaveMenu(r, 1098, names)!!
         val cap1116 = capSaveMenu(r, 1116, names)!!
         assertEquals(cap1098.u8(0x2E), state.jumpLabel, "jump_label at r01098")
-        assertEquals(cap1098.u8(0x2F), state.unk2f, "unk_2f at r01098")
+        assertEquals(cap1098.u8(0x2F), state.menuXOffset, "unk_2f at r01098")
         assertEquals(cap1116.u8(0x2E), state.jumpLabel, "jump_label at r01116")
-        assertEquals(cap1116.u8(0x2F), state.unk2f, "unk_2f at r01116")
+        assertEquals(cap1116.u8(0x2F), state.menuXOffset, "unk_2f at r01116")
 
         for (bg in 0..3) {
             val tmOff = BG0_TILEMAP - EWRAM + bg * 0x800
@@ -570,7 +570,7 @@ class NewGameSaveMenuDifferentialTest {
         cancelState.difficulty = cap1283.u8(0x2A)
         cancelState.susSlot = cap1283.u8(0x2C)
         cancelState.jumpLabel = cap1283.u8(0x2E)
-        cancelState.unk2f = cap1283.u8(0x2F)
+        cancelState.menuXOffset = cap1283.u8(0x2F)
         assertEquals(3, cancelState.difficulty)
         for (i in 0 until 4) slotData.saveMenuInitSaveSlotData(i, cancelState.slots)
 
@@ -595,9 +595,9 @@ class NewGameSaveMenuDifferentialTest {
         val cap1293 = capSaveMenu(r, 1293, names)!!
         val cap1315 = capSaveMenu(r, 1315, names)!!
         assertEquals(cap1293.u8(0x2E), cancelState.jumpLabel, "jump_label stays PL_MAIN_LOOP at r1293")
-        assertEquals(cap1293.u8(0x2F), cancelState.unk2f, "unk_2f stays 0 at r1293")
+        assertEquals(cap1293.u8(0x2F), cancelState.menuXOffset, "unk_2f stays 0 at r1293")
         assertEquals(cap1315.u8(0x2E), cancelState.jumpLabel, "jump_label at f1315")
-        assertEquals(cap1315.u8(0x2F), cancelState.unk2f, "unk_2f at f1315")
+        assertEquals(cap1315.u8(0x2F), cancelState.menuXOffset, "unk_2f at f1315")
         for (bg in 0..3) {
             val tmOff = BG0_TILEMAP - EWRAM + bg * 0x800
             val actual = r.hardware.mapBuffer(bg).map { it.toInt() and 0xFFFF }
@@ -673,7 +673,7 @@ class NewGameSaveMenuDifferentialTest {
         val start = capSaveMenu(flow, 963, names)!!
         flowState.difficulty = start.u8(0x2A)
         flowState.jumpLabel = start.u8(0x2E)
-        flowState.unk2f = start.u8(0x2F)
+        flowState.menuXOffset = start.u8(0x2F)
         flowState.unk3d = start.u8(0x3D)
         flowState.scrollCnt = start.u8(0x29)
 
@@ -717,7 +717,7 @@ class NewGameSaveMenuDifferentialTest {
         }
         assertEquals(15, flowMenu.scrCur, "SaveMenu_PostDifficultHandler jumped to PL_MAIN_LOOP")
         assertEquals(SaveMenuNewGame.PL_MAIN_LOOP, flowState.jumpLabel)
-        assertEquals(0, flowState.unk2f)
+        assertEquals(0, flowState.menuXOffset)
         assertEquals(15, capSaveMenu(flow, 1311, names)!!.scrCur)
         assertEquals(15, capSaveMenu(flow, 1315, names)!!.scrCur)
 
@@ -736,7 +736,7 @@ class NewGameSaveMenuDifferentialTest {
         }
         assertEquals(0, flowState.difficulty, "Easy difficulty 0 stored on re-entry")
         assertEquals(SaveMenuNewGame.PL_SAVE_SLOT_SEL, flowState.jumpLabel)
-        assertEquals(0xDC, flowState.unk2f)
+        assertEquals(0xDC, flowState.menuXOffset)
         assertEquals(32, flowMenu.scrCur, "entered SaveMenu_SaveSlotSelectLoop after Easy confirm")
         assertEquals(32, capSaveMenu(flow, 1427, names)!!.scrCur)
         assertEquals(32, capSaveMenu(flow, 1435, names)!!.scrCur)

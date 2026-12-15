@@ -53,11 +53,11 @@ public class SaveMenuMainLoop(
                 state.mainSelect--
                 hooks.playSoundEffect(SONG_SE_SYS_CURSOR_UD1)
             } else if (keys.newKeys and DPAD_UP != 0) {
-                state.mainSelect = (state.unk31 - 1) and 0xFF
+                state.mainSelect = (state.mainOptionCount - 1) and 0xFF
                 hooks.playSoundEffect(SONG_SE_SYS_CURSOR_UD1)
             }
         } else if (keys.repeatedKeys and DPAD_DOWN != 0) {
-            if (state.mainSelect < state.unk31 - 1) {
+            if (state.mainSelect < state.mainOptionCount - 1) {
                 state.mainSelect++
                 hooks.playSoundEffect(SONG_SE_SYS_CURSOR_UD1)
             } else if (keys.newKeys and DPAD_DOWN != 0) {
@@ -115,7 +115,7 @@ public class SaveMenuMainLoop(
         state.scrollCnt = (state.scrollCnt + 1) and 0xFF
 
         val unk = SCROLL_FRAMES - state.scrollCnt
-        state.unk2f = (-MENU_BASE_OFFSET - unk * SCROLL_DISTANCE * unk / SCROLL_DIVISOR) and 0xFF
+        state.menuXOffset = (-MENU_BASE_OFFSET - unk * SCROLL_DISTANCE * unk / SCROLL_DIVISOR) and 0xFF
 
         if (state.scrollCnt == SCROLL_FRAMES) engine.breakProc(proc)
     }

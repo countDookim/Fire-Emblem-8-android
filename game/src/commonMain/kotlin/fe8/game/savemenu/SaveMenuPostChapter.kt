@@ -74,14 +74,14 @@ public class SaveMenuState : SaveDrawSlotsParent {
     /** `jump_label` (u8, 0x2E): target proc label (`PL_SAVEMENU_*`). */
     public override var jumpLabel: Int = 0
 
-    /** `unk_2f` (u8, 0x2F): horizontal menu offset (`0xDC` for post-chapter slot select). */
-    public override var unk2f: Int = 0
+    /** `unk_2f` (u8, 0x2F in the decomp): horizontal menu offset (`0xDC` for post-chapter slot select). */
+    public override var menuXOffset: Int = 0
 
     /** `main_options` (u8, 0x30): bitfield of active main menu options (`MAIN_MENU_OPTION_*`). */
     public override var mainOptions: Int = 0
 
-    /** `unk_31` (u8, 0x31): number of visible main menu options. */
-    public override var unk31: Int = 0
+    /** `unk_31` (u8, 0x31 in the decomp): number of visible main menu options. */
+    public override var mainOptionCount: Int = 0
 
     /** `extra_options` (u8, 0x32): bitfield of enabled Extras options (`EXTRA_MENU_OPTION_*`). */
     public var extraOptions: Int = 0
@@ -121,17 +121,17 @@ public class SaveMenuState : SaveDrawSlotsParent {
             selection.mainSelBitfile = value
         }
 
-    /** `unk_46` (u16, 0x46): unknown halfword cleared in `SaveMenuInit`. */
-    public override var unk46: Int = 0
+    /** `unk_46` (u16, 0x46 in the decomp): horizontal offset of the extras menu. */
+    public override var extrasXOffset: Int = 0
 
     /** Per-slot metadata (`chapter_idx`, `unk_3a`, `sus_slot_cur`, `unk_44`, `played_time`). */
     public val slots: SaveSlotData.Slots = SaveSlotData.Slots()
 
-    /** `unk_44` (+0x44, `u16`): suspend bookmark spin angle (`0x100` when at rest). */
-    public override var unk44: Int
-        get() = slots.unk44
+    /** `unk_44` (+0x44, `u16` in the decomp): suspend bookmark spin angle (`0x100` when at rest). */
+    public override var bookmarkAngleScale: Int
+        get() = slots.bookmarkAngleScale
         set(value) {
-            slots.unk44 = value
+            slots.bookmarkAngleScale = value
         }
 
     /** `sus_slot_cur` (u8, 0x3F): game slot of the active suspend save, or `0xFF` if none. */
@@ -309,11 +309,11 @@ public class SaveMenuPostChapter(
         state.susSlot = saveLib.readLastGameSaveId()
         state.mainSelect = 0
         state.extraSelect = 0
-        state.unk46 = 0
+        state.extrasXOffset = 0
         state.mainOptions = PostSaveMenu.MAIN_MENU_OPTION_INVALID
         state.mainSelBitfile = PostSaveMenu.MAIN_MENU_OPTION_INVALID
-        state.unk31 = 0
-        state.unk2f = POST_CHAPTER_MENU_X_OFFSET
+        state.mainOptionCount = 0
+        state.menuXOffset = POST_CHAPTER_MENU_X_OFFSET
     }
 
     /**

@@ -67,7 +67,7 @@ class TitleSaveMenuLoopDifferentialTest {
         fun seed(step: Int) {
             val c = cap(step)
             state.mainOptions = c.u8(MAIN_OPTIONS)
-            state.unk31 = c.u8(MENU_COUNT)
+            state.mainOptionCount = c.u8(MENU_COUNT)
             state.mainSelect = c.u8(MAIN_SELECT)
             state.susSlotCur = c.u8(SUS_SLOT_CUR)
             state.mainSelBitfile = c.u16(MAIN_SEL_BITFILE)
@@ -88,7 +88,7 @@ class TitleSaveMenuLoopDifferentialTest {
                 val stepNum = first + k - 1
                 val c = cap(stepNum)
                 assertEquals(c.u8(SCROLL_CNT), state.scrollCnt, "$label scroll_cnt f$stepNum")
-                assertEquals(c.u8(SCROLL_X), state.unk2f, "$label unk_2f f$stepNum")
+                assertEquals(c.u8(SCROLL_X), state.menuXOffset, "$label unk_2f f$stepNum")
                 assertEquals(c.u8(JUMP_LABEL), state.jumpLabel, "$label jump_label f$stepNum")
                 assertEquals(c.scrCur, proc.scrCur, "$label scrCur f$stepNum")
             }

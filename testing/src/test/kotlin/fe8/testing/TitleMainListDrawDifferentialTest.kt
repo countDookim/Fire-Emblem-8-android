@@ -140,14 +140,14 @@ class TitleMainListDrawDifferentialTest {
             menu.susSlot = sm.u8(0x2C)
             menu.cursorSlot = sm.u8(0x2D)
             menu.jumpLabel = sm.u8(0x2E)
-            menu.unk2f = sm.u8(0x2F)
+            menu.menuXOffset = sm.u8(0x2F)
             menu.mainOptions = sm.u8(0x30)
-            menu.unk31 = sm.u8(0x31)
+            menu.mainOptionCount = sm.u8(0x31)
             menu.cursorConfig = sm.u8(0x36)
             menu.mainSelBitfile = sm.u16(0x42)
             menu.extraSelBitfile = sm.u8(0x35)
-            menu.unk44 = sm.u16(0x44)
-            menu.unk46 = sm.u16(0x46)
+            menu.bookmarkAngleScale = sm.u16(0x44)
+            menu.extrasXOffset = sm.u16(0x46)
             clock = GbaMem.u32(iwram, GbaMem.IWRAM, ADDR_GAME_CLOCK)
             val sd = ProcArrayDump.ofEwram(ewram, names).find("ProcScr_savedraw")
             if (sd == null) continue
@@ -195,14 +195,14 @@ class TitleMainListDrawDifferentialTest {
             )
             if (sdActive == 0) inactive++
             if (cs.settleFrames != 0) idle++
-            if (menu.unk46 != 0) extras++
-            if (menu.unk2f != 0) banner++
+            if (menu.extrasXOffset != 0) extras++
+            if (menu.menuXOffset != 0) banner++
             if (cs.cursorMode == 0 && cs.settleFrames == 0) halfStep++
             if (cs.staticCursorEnabled != 0) staticCopy++
             compared++
-            if (menu.unk2f + menu.unk46 < 220 && menu.unk31 > 0) {
+            if (menu.menuXOffset + menu.extrasXOffset < 220 && menu.mainOptionCount > 0) {
                 listFrames++
-                maxOffset = maxOf(maxOffset, menu.unk2f)
+                maxOffset = maxOf(maxOffset, menu.menuXOffset)
             }
             labels += menu.mainSelect
         }

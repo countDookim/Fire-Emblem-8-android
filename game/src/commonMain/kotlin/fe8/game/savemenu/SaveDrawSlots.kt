@@ -18,34 +18,46 @@ public interface SaveDrawSlotsParent : SaveMenuParent {
     /** `jump_label` (+0x2E, `u8`): target proc label (`PL_SAVEMENU_*`). */
     public val jumpLabel: Int
 
-    /** `unk_2f` (+0x2F, `u8`): horizontal menu offset (`0xDC` once the slots are shown). */
-    public val unk2f: Int
+    /**
+     * `unk_2f` (+0x2F, `u8` in the decomp): horizontal menu scroll offset (`0` on the main menu
+     * list, `0xDC` = 220 once scrolled into the save slot list).
+     */
+    public val menuXOffset: Int
 
     /** `main_select` (+0x2B, `u8`): index of the highlighted main menu option. */
     public val mainSelect: Int
 
-    /** `main_options` (+0x30, `u8`): bitfield of the main menu options. */
+    /** `main_options` (+0x30, `u8`): bitfield of the main menu options (`MAIN_MENU_OPTION_*`). */
     public val mainOptions: Int
 
-    /** `unk_31` (+0x31, `u8`): number of main menu options. */
-    public val unk31: Int
+    /** `unk_31` (+0x31, `u8` in the decomp): number of visible main menu options. */
+    public val mainOptionCount: Int
 
-    /** `cursor_slot` (+0x2D, `u8`): static cursor slot, `0xFF` when none is shown. */
+    /** `cursor_slot` (+0x2D, `u8`): static copy-source cursor slot, `0xFF` when none is shown. */
     public val cursorSlot: Int
 
-    /** `cursor_config` (+0x36, `u8`): non-zero while the confirm prompt box is shown. */
+    /**
+     * `cursor_config` (+0x36, `u8`): confirm prompt box cursor state (`0` = hidden, `1` = confirm,
+     * `2` = cancel).
+     */
     public val cursorConfig: Int
 
-    /** `unk_44` (+0x44, `u16`): suspend bookmark spin angle (`0x100` when at rest). */
-    public var unk44: Int
+    /**
+     * `unk_44` (+0x44, `u16` in the decomp): suspend bookmark dismissal spin angle and reciprocal
+     * scale (`0x100` at rest; starts at `0xF0` and decrements by `16` per frame during dismissal).
+     */
+    public var bookmarkAngleScale: Int
 
-    /** `unk_46` (+0x46, `u16`): horizontal offset of the extras menu. */
-    public val unk46: Int
+    /**
+     * `unk_46` (+0x46, `u16` in the decomp): horizontal scroll offset of the extras menu (`0` when
+     * hidden, `0xDC` = 220 when shown, `0x1B8` = 440 when scrolled past to an extras slot select).
+     */
+    public val extrasXOffset: Int
 
     /** `played_time[slot]` (+0x48, `int`): play time in frames of save slot [slot]. */
     public fun playedTime(slot: Int): Int
 
-    /** `total_time` (+0x54, `int`): total play time in frames. */
+    /** `total_time` (+0x54, `int`): play time in frames of the active suspend save. */
     public val totalTime: Int
 }
 
@@ -86,14 +98,18 @@ public class SaveDrawSlots(
 
     private val sprites = IntKeyMap<SpriteObject>()
 
+    /** Loads and caches the OAM [SpriteObject] at ROM address [address]. */
     private fun sprite(address: Int): SpriteObject {
         val cached = sprites[address]
         if (cached != null) return cached
         return rom.objN(address).also { sprites[address] = it }
     }
 
-    private fun sprite(table: Int, index: Int): SpriteObject = sprite(rom.u32(table + 4 * index))
+    /** Loads the OAM [SpriteObject] at slot [index] of ROM pointer table [table]. */
+    private fun sprite(table: Int, index: Int): SpriteObject =
+        sprite(rom.u32(table + POINTER_SIZE * index))
 
+    /** Returns the parent `SaveMenuProc` view ([SaveDrawSlotsParent]) attached to [proc]. */
     private fun parent(proc: Proc): SaveDrawSlotsParent =
         checkNotNull(proc.parent?.state as? SaveDrawSlotsParent) {
             "SaveDrawProc requires a SaveDrawSlotsParent parent"
@@ -110,11 +126,13 @@ public class SaveDrawSlots(
         for (i in 0 until BITS_PER_BYTE) {
             if (((bitfile shr i) and 1) != 0) return i
         }
-        return 0xFF
+        return NO_SLOT
     }
 
     /**
-     * Draws the play time (hours, minutes and seconds) above the slot boxes on layer 13.
+     * Draws the play time (hours, minutes and seconds) above the slot boxes on sprite layer 13
+     * (`sub_80AA7EC` in the decomp). Shows `total_time` when Resume (`MAIN_MENU_OPTION_RESUME`) is
+     * selected and `played_time[sus_slot]` otherwise.
      *
      * Partially ported from src/savedraw.c: sub_80AA7EC. Verified (`PC-11h`, title continue and
      * resume runs): the `total_time` branch (`main_sel_bitfile == 1`), the `played_time` branch,
@@ -122,112 +140,228 @@ public class SaveDrawSlots(
      * hours > 9 and hours > 99 digits (no captured play time is that long); `FormatTime` is
      * inlined.
      */
-    public fun sub80AA7EC(proc: Proc) {
+    public fun drawPlayTime(proc: Proc) {
         val menu = parent(proc)
-        // ((a << 24) + 0x92000000) >> 24: the unsigned literal makes it a logical shift, so y is
-        // the unsigned byte of (a + 0x92).
-        val a = 0x20 - (menu.unk2f * 0x20) / 220
-        val y = (a + 0x92) and 0xFF
-        val x = 143
+        // ((slideOffset << 24) + 0x92000000) >> 24: unsigned byte of (slideOffset + 0x92).
+        val slideOffset =
+            TIME_SLIDE_DISTANCE - (menu.menuXOffset * TIME_SLIDE_DISTANCE) / MENU_SCROLL_MAX_X
+        val y = (slideOffset + TIME_BASE_Y) and BYTE_MASK
+        val x = TIME_BASE_X
 
-        val frames = if (menu.mainSelBitfile == 1) {
+        val frames = if (menu.mainSelBitfile == MAIN_MENU_OPTION_RESUME) {
             menu.totalTime
         } else {
             menu.playedTime(menu.susSlot)
         }
-        var hours = (frames.toUInt() / FRAMES_PER_HOUR).toInt() and 0xFFFF
-        val minutes = ((frames.toUInt() / FRAMES_PER_MINUTE) % 60u).toInt()
-        val seconds = ((frames.toUInt() / FRAMES_PER_SECOND) % 60u).toInt()
+        var hours = (frames.toUInt() / FRAMES_PER_HOUR).toInt() and UINT16_MASK
+        val minutes = ((frames.toUInt() / FRAMES_PER_MINUTE) % MINUTES_PER_HOUR).toInt()
+        val seconds = ((frames.toUInt() / FRAMES_PER_SECOND) % SECONDS_PER_MINUTE).toInt()
 
-        layers.putExt(13, x + 6, y - 14, sprite(SPRITE_TIME_LABEL), pal(2))
-        if (hours > 99) {
-            layers.putExt(13, x + 10, y - 8, sprite(DIGITS_LARGE, hours / 100), pal(7))
-            hours -= (hours / 100) * 100
+        layers.putExt(
+            PLAY_TIME_SPRITE_LAYER,
+            x + TIME_LABEL_X_OFFSET,
+            y + TIME_LABEL_Y_OFFSET,
+            sprite(SPRITE_TIME_LABEL),
+            oam2Palette(PLAY_TIME_LABEL_PAL),
+        )
+        val digitsPal = oam2Palette(PLAY_TIME_DIGITS_PAL)
+        if (hours > MAX_TWO_DIGIT_HOURS) {
+            layers.putExt(
+                PLAY_TIME_SPRITE_LAYER,
+                x + HOURS_HUNDREDS_X_OFFSET,
+                y + LARGE_DIGIT_Y_OFFSET,
+                sprite(DIGITS_LARGE, hours / DIGITS_PER_HUNDRED),
+                digitsPal,
+            )
+            hours -= (hours / DIGITS_PER_HUNDRED) * DIGITS_PER_HUNDRED
         }
-        if (hours > 9) {
-            layers.putExt(13, x + 18, y - 8, sprite(DIGITS_LARGE, hours / 10), pal(7))
+        if (hours > MAX_ONE_DIGIT_HOURS) {
+            layers.putExt(
+                PLAY_TIME_SPRITE_LAYER,
+                x + HOURS_TENS_X_OFFSET,
+                y + LARGE_DIGIT_Y_OFFSET,
+                sprite(DIGITS_LARGE, hours / DECIMAL_BASE),
+                digitsPal,
+            )
         }
-        layers.putExt(13, x + 26, y - 8, sprite(DIGITS_LARGE, hours % 10), pal(7))
-        layers.putExt(13, x + 34, y - 7, sprite(DIGITS_LARGE, 10), pal(7))
-        layers.putExt(13, x + 42, y - 8, sprite(DIGITS_LARGE, minutes / 10), pal(7))
-        layers.putExt(13, x + 50, y - 8, sprite(DIGITS_LARGE, minutes % 10), pal(7))
-        layers.putExt(13, x + 58, y + 1, sprite(DIGITS_SMALL, 10), pal(7))
-        layers.putExt(13, x + 66, y, sprite(DIGITS_SMALL, seconds / 10), pal(7))
-        layers.putExt(13, x + 74, y, sprite(DIGITS_SMALL, seconds % 10), pal(7))
+        layers.putExt(
+            PLAY_TIME_SPRITE_LAYER,
+            x + HOURS_ONES_X_OFFSET,
+            y + LARGE_DIGIT_Y_OFFSET,
+            sprite(DIGITS_LARGE, hours % DECIMAL_BASE),
+            digitsPal,
+        )
+        layers.putExt(
+            PLAY_TIME_SPRITE_LAYER,
+            x + HOURS_COLON_X_OFFSET,
+            y + HOURS_COLON_Y_OFFSET,
+            sprite(DIGITS_LARGE, COLON_SPRITE_INDEX),
+            digitsPal,
+        )
+        layers.putExt(
+            PLAY_TIME_SPRITE_LAYER,
+            x + MINUTES_TENS_X_OFFSET,
+            y + LARGE_DIGIT_Y_OFFSET,
+            sprite(DIGITS_LARGE, minutes / DECIMAL_BASE),
+            digitsPal,
+        )
+        layers.putExt(
+            PLAY_TIME_SPRITE_LAYER,
+            x + MINUTES_ONES_X_OFFSET,
+            y + LARGE_DIGIT_Y_OFFSET,
+            sprite(DIGITS_LARGE, minutes % DECIMAL_BASE),
+            digitsPal,
+        )
+        layers.putExt(
+            PLAY_TIME_SPRITE_LAYER,
+            x + SECONDS_COLON_X_OFFSET,
+            y + SECONDS_COLON_Y_OFFSET,
+            sprite(DIGITS_SMALL, COLON_SPRITE_INDEX),
+            digitsPal,
+        )
+        layers.putExt(
+            PLAY_TIME_SPRITE_LAYER,
+            x + SECONDS_TENS_X_OFFSET,
+            y,
+            sprite(DIGITS_SMALL, seconds / DECIMAL_BASE),
+            digitsPal,
+        )
+        layers.putExt(
+            PLAY_TIME_SPRITE_LAYER,
+            x + SECONDS_ONES_X_OFFSET,
+            y,
+            sprite(DIGITS_SMALL, seconds % DECIMAL_BASE),
+            digitsPal,
+        )
     }
 
     /**
-     * Draws the banner box and the label of the chosen main (or extras) option on layer 4.
+     * Draws the top-left banner box and the label of the chosen main (or extras) option on sprite
+     * layer 4 (`sub_80AADE0` in the decomp).
      *
      * Partially ported from src/savedraw.c: sub_80AADE0. Verified (`PC-11g`, title resume run
      * `f1003..f1062`, sprite output per frame): the banner position while scrolling and settled,
      * and the main option label for `unk_46 == 0`. Unverified: the `unk_46 != 0` extras label
      * (no run scrolls into the extras menu).
      */
-    public fun sub80AADE0(proc: Proc) {
+    public fun drawSelectedOptionBanner(proc: Proc) {
         val menu = parent(proc)
-        val y = ((menu.unk2f * 48) / 0xDC + 0x1D0) and 0xFF
+        val y =
+            ((menu.menuXOffset * BANNER_SLIDE_HEIGHT) / MENU_SCROLL_MAX_X + BANNER_START_Y_OAM0) and
+                BYTE_MASK
 
-        layers.putExt(4, 48, y, sprite(SPRITE_BANNER), pal(2))
-        val label = if (menu.unk46 != 0) {
-            if ((menu.extraSelBitfile and EXTRA_MENU_OPTION_MAP) != 0) 10 else 8
-        } else {
-            bitfileToIndex(menu.mainSelBitfile and 0xFF) and 0xFF
-        }
-        layers.putExt(4, 56, y + 8, sprite(LABEL_TABLE, label), pal(4))
-    }
-
-    /**
-     * Draws one main menu option box: the box frame on layer 4 at ([x], [y]) with palette
-     * [palIdA], then the option label [spriteIdx] 8 pixels right and down with palette [palIdB].
-     *
-     * Ported from src/savedraw.c: sub_80AABC4
-     */
-    public fun sub80AABC4(x: Int, y: Int, spriteIdx: Int, palIdA: Int, palIdB: Int) {
-        layers.putExt(4, x and OAM1_X_MASK, y, sprite(SPRITE_BANNER), pal(palIdA))
         layers.putExt(
-            4, (x + 8) and OAM1_X_MASK, y + 8, sprite(LABEL_TABLE, spriteIdx and 0xFF), pal(palIdB),
+            MENU_SPRITE_LAYER,
+            BANNER_X,
+            y,
+            sprite(SPRITE_BANNER),
+            oam2Palette(BANNER_BOX_PAL),
+        )
+        val label = if (menu.extrasXOffset != 0) {
+            if ((menu.extraSelBitfile and EXTRA_MENU_OPTION_MAP) != 0) {
+                EXTRA_BANNER_MAP_LABEL
+            } else {
+                EXTRA_BANNER_DEFAULT_LABEL
+            }
+        } else {
+            bitfileToIndex(menu.mainSelBitfile and BYTE_MASK) and BYTE_MASK
+        }
+        layers.putExt(
+            MENU_SPRITE_LAYER,
+            BANNER_LABEL_X,
+            y + OPTION_LABEL_OFFSET,
+            sprite(LABEL_TABLE, label),
+            oam2Palette(OPTION_LABEL_PAL),
         )
     }
 
     /**
-     * Draws the main menu option boxes, which exist only while the menu is not fully scrolled to
-     * the slot list, and moves the cursor onto the highlighted one while the main loop runs.
+     * Draws one main menu option box: the box frame on sprite layer 4 at ([x], [y]) with OBJ
+     * palette [boxPalId], then the option label [spriteIdx] 8 pixels right and down with OBJ
+     * palette [labelPalId] (`sub_80AABC4` in the decomp).
+     *
+     * Ported from src/savedraw.c: sub_80AABC4
+     */
+    public fun drawMainMenuOptionBox(
+        x: Int,
+        y: Int,
+        spriteIdx: Int,
+        boxPalId: Int,
+        labelPalId: Int,
+    ) {
+        layers.putExt(
+            MENU_SPRITE_LAYER,
+            x and OAM1_X_MASK,
+            y,
+            sprite(SPRITE_BANNER),
+            oam2Palette(boxPalId),
+        )
+        layers.putExt(
+            MENU_SPRITE_LAYER,
+            (x + OPTION_LABEL_OFFSET) and OAM1_X_MASK,
+            y + OPTION_LABEL_OFFSET,
+            sprite(LABEL_TABLE, spriteIdx and BYTE_MASK),
+            oam2Palette(labelPalId),
+        )
+    }
+
+    /**
+     * Draws the main menu option boxes while the menu is not fully scrolled to the slot list or
+     * extras menu (`xOffset < 220`), and sets the cursor target onto the highlighted option while
+     * `PL_SAVEMENU_MAIN_LOOP` is active (`sub_80AAE90` in the decomp).
      *
      * Ported from src/savedraw.c: sub_80AAE90
      */
-    public fun sub80AAE90(proc: Proc) {
+    public fun drawMainMenuOptions(proc: Proc) {
         val menu = parent(proc)
-        val xOffset = menu.unk2f + menu.unk46
-        if (xOffset >= 220) return
-        var y = 68 - ((menu.unk31 * 25) shr 1)
-        if (y < 2) y = 2
-        for (i in 0 until menu.unk31) {
+        val xOffset = menu.menuXOffset + menu.extrasXOffset
+        if (xOffset >= MENU_SCROLL_MAX_X) return
+        var y = MAIN_LIST_CENTER_Y - ((menu.mainOptionCount * MAIN_OPTION_STEP_Y) shr 1)
+        if (y < MAIN_LIST_MIN_Y) y = MAIN_LIST_MIN_Y
+        for (i in 0 until menu.mainOptionCount) {
             val spriteIdx =
                 bitfileToIndex(SaveMenuChoice.saveMenuGetBitfile(menu.mainOptions, i))
-            val palA = if (i == menu.mainSelect) 1 else 6
-            sub80AABC4(48 - xOffset, y + i * 25, spriteIdx, palA, 4)
+            val boxPalId = if (i == menu.mainSelect) {
+                MAIN_OPTION_SELECTED_PAL
+            } else {
+                MAIN_OPTION_UNSELECTED_PAL
+            }
+            drawMainMenuOptionBox(
+                BANNER_X - xOffset,
+                y + i * MAIN_OPTION_STEP_Y,
+                spriteIdx,
+                boxPalId,
+                OPTION_LABEL_PAL,
+            )
         }
         if (menu.jumpLabel == PL_SAVEMENU_MAIN_LOOP) {
-            cursor.setTarget(0, 28, y + menu.mainSelect * 25, proc)
+            cursor.setTarget(
+                MAIN_CURSOR_MODE,
+                MAIN_CURSOR_X,
+                y + menu.mainSelect * MAIN_OPTION_STEP_Y,
+                proc,
+            )
         }
     }
 
     /**
-     * Draws the extras option boxes, which exist only while the extras menu is scrolled in.
+     * Draws the extras option boxes while the extras menu is scrolled into view (`extrasXOffset` in
+     * `1..439`; `sub_80AAF6C` in the decomp).
      *
      * Transcribed from src/savedraw.c: sub_80AAF6C (not verified: early exit only,
      * `unk_46 == 0` is the only case PC-cap1 runs; the rest runs [Hooks.extraOptions])
      */
-    public fun sub80AAF6C(proc: Proc) {
+    public fun drawExtrasMenuOptions(proc: Proc) {
         val menu = parent(proc)
-        if (((menu.unk46 - 1) and 0xFFFF) > 438) return
+        if (((menu.extrasXOffset - 1) and UINT16_MASK) > MAX_ACTIVE_EXTRAS_OFFSET) return
         hooks.extraOptions(proc)
     }
 
     /**
-     * Draws the play time, the banner, the three slot boxes, the suspend bookmark, the confirm
-     * prompt with its hand, and queues the slot cursor targets.
+     * Draws the play time, the selected-option banner, the three save slot boxes and labels on
+     * sprite layer 4, the suspend bookmark (`APProc` when resting or affine `Sprite_08A20588`
+     * during dismissal), the confirm prompt box with its pointing hand, and queues the slot cursor
+     * targets (`sub_80AB05C` in the decomp).
      *
      * Partially ported from src/savedraw.c: sub_80AB05C. Verified (`PC-11h`, title continue and
      * resume runs, sprite output per frame): the slot boxes and labels, the play time, the
@@ -236,40 +370,69 @@ public class SaveDrawSlots(
      * `APProc_Delete` on the bookmark sprite proc (its own sprites are not compared), the
      * `cursor_slot` static cursor hook and `DisplayUiHand`.
      */
-    public fun sub80AB05C(proc: Proc) {
+    public fun drawSlotList(proc: Proc) {
         val menu = parent(proc)
 
-        if (menu.unk2f != 0) {
-            sub80AA7EC(proc)
-            sub80AADE0(proc)
+        if (menu.menuXOffset != 0) {
+            drawPlayTime(proc)
+            drawSelectedOptionBanner(proc)
 
             for (i in 0 until SLOT_COUNT) {
                 val y = if (menu.jumpLabel == PL_SAVEMENU_SLOT_SELECTED && menu.susSlot == i) {
-                    0x100
+                    SLOT_SELECTED_HIDE_Y
                 } else {
                     0
                 }
-                val x = (248 - menu.unk2f) and 0x1FF
-                layers.putExt(4, x, y + 32 + i * 32, sprite(SLOT_BOX_TABLE, i), pal(i * 2 + 10))
+                val x = (SLOT_BOX_BASE_X - menu.menuXOffset) and OAM1_X_MASK
+                val boxY = y + SLOT_BOX_BASE_Y + i * SLOT_BOX_STRIDE_Y
                 layers.putExt(
-                    4, x, y + 32 + i * 32 + 8, sprite(SLOT_LABEL_TABLE, i), pal(i * 2 + 11),
+                    MENU_SPRITE_LAYER,
+                    x,
+                    boxY,
+                    sprite(SLOT_BOX_TABLE, i),
+                    oam2Palette(i * 2 + SLOT_BOX_PAL_BASE),
+                )
+                layers.putExt(
+                    MENU_SPRITE_LAYER,
+                    x,
+                    boxY + SLOT_LABEL_Y_OFFSET,
+                    sprite(SLOT_LABEL_TABLE, i),
+                    oam2Palette(i * 2 + SLOT_LABEL_PAL_BASE),
                 )
             }
 
             if (menu.susSlotCur != NO_SLOT) {
-                val bookmarkY = menu.susSlotCur * 32
-                if (menu.unk44 != 0x100) {
+                val bookmarkY = menu.susSlotCur * SLOT_BOX_STRIDE_Y
+                if (menu.bookmarkAngleScale != BOOKMARK_REST_SCALE) {
                     menu.approc?.let { apProcs.delete(it) }
                     menu.approc = null
-                    layers.putExt(4, 202, bookmarkY + 0x1E, sprite(SPRITE_BOOKMARK), 0x3000)
-                } else if (menu.mainSelBitfile == 1) {
+                    layers.putExt(
+                        MENU_SPRITE_LAYER,
+                        BOOKMARK_SPIN_X,
+                        bookmarkY + BOOKMARK_SPIN_Y_OFFSET,
+                        sprite(SPRITE_BOOKMARK),
+                        BOOKMARK_OAM2,
+                    )
+                } else if (menu.mainSelBitfile == MAIN_MENU_OPTION_RESUME) {
                     apProcs.setParameters(
-                        checkNotNull(menu.approc), 436 - menu.unk2f, bookmarkY + 48, 0x3140,
+                        checkNotNull(menu.approc),
+                        BOOKMARK_AP_REST_X_RESUME - menu.menuXOffset,
+                        bookmarkY + BOOKMARK_AP_Y_OFFSET,
+                        BOOKMARK_AP_OAM2,
                     )
                 } else {
-                    apProcs.setParameters(checkNotNull(menu.approc), 320, bookmarkY + 48, 0x3140)
+                    apProcs.setParameters(
+                        checkNotNull(menu.approc),
+                        BOOKMARK_AP_REST_X_DEFAULT,
+                        bookmarkY + BOOKMARK_AP_Y_OFFSET,
+                        BOOKMARK_AP_OAM2,
+                    )
                     layers.putExt(
-                        4, 422 - menu.unk2f, bookmarkY + 30, sprite(SPRITE_BOOKMARK), 0x3000,
+                        MENU_SPRITE_LAYER,
+                        BOOKMARK_REST_SPRITE_X_BASE - menu.menuXOffset,
+                        bookmarkY + BOOKMARK_SPIN_Y_OFFSET,
+                        sprite(SPRITE_BOOKMARK),
+                        BOOKMARK_OAM2,
                     )
                 }
             }
@@ -279,15 +442,34 @@ public class SaveDrawSlots(
             menu.jumpLabel == PL_SAVEMENU_SLOT_SELECTED
         ) {
             if (menu.cursorConfig != 0) {
-                layers.putExt(4, 44, 128, sprite(SPRITE_CONFIRM_BOX), pal(2))
-                uiHand.displayUiHand(((menu.cursorConfig - 1) % 2) * 44 + 52, 136, clock())
-                cursor.setTarget(1, 12, menu.susSlot * 32 + 32, proc)
+                layers.putExt(
+                    MENU_SPRITE_LAYER,
+                    CONFIRM_BOX_X,
+                    CONFIRM_BOX_Y,
+                    sprite(SPRITE_CONFIRM_BOX),
+                    oam2Palette(CONFIRM_BOX_PAL),
+                )
+                val handX =
+                    ((menu.cursorConfig - 1) % CONFIRM_OPTION_COUNT) * CONFIRM_HAND_STRIDE_X +
+                        CONFIRM_HAND_BASE_X
+                uiHand.displayUiHand(handX, CONFIRM_HAND_Y, clock())
+                cursor.setTarget(
+                    SLOT_CURSOR_MODE,
+                    SLOT_CURSOR_X,
+                    menu.susSlot * SLOT_BOX_STRIDE_Y + SLOT_BOX_BASE_Y,
+                    proc,
+                )
             } else if (menu.susSlot != NO_SLOT) {
-                cursor.setTarget(1, 12, menu.susSlot * 32 + 32, proc)
+                cursor.setTarget(
+                    SLOT_CURSOR_MODE,
+                    SLOT_CURSOR_X,
+                    menu.susSlot * SLOT_BOX_STRIDE_Y + SLOT_BOX_BASE_Y,
+                    proc,
+                )
             }
 
             if (menu.cursorSlot != NO_SLOT) {
-                hooks.staticCursor(menu.cursorSlot * 32 + 32, proc)
+                hooks.staticCursor(menu.cursorSlot * SLOT_BOX_STRIDE_Y + SLOT_BOX_BASE_Y, proc)
             }
         }
     }
@@ -318,34 +500,114 @@ public class SaveDrawSlots(
         val state = proc.state as SaveDrawProc
         if (state.drawActive != 0) {
             val menu = parent(proc)
-            if (menu.mainSelBitfile < 0x100) {
-                val chosen = if (menu.mainSelBitfile == 0x20) {
+            if (menu.mainSelBitfile < MAIN_OPTION_BITFIELD_LIMIT) {
+                val chosen = if (menu.mainSelBitfile == MAIN_MENU_OPTION_EXTRAS) {
                     menu.extraSelBitfile
                 } else {
                     menu.mainSelBitfile
                 }
-                state.selectedOptionBitfile = chosen and 0xFF
+                state.selectedOptionBitfile = chosen and BYTE_MASK
             }
-            sub80AAE90(proc)
-            sub80AAF6C(proc)
-            sub80AB05C(proc)
+            drawMainMenuOptions(proc)
+            drawExtrasMenuOptions(proc)
+            drawSlotList(proc)
             paletteCycle(proc)
         }
         scrollFog(proc)
         particles(state.frameCounter)
     }
 
-    private fun pal(index: Int): Int = (index and 0xF) shl 12
+    /** Encodes OBJ palette bank [index] (`0..15`) into `OAM2_PAL(index)`. */
+    private fun oam2Palette(index: Int): Int = (index and OAM2_PAL_MASK) shl OAM2_PAL_SHIFT
 
     private companion object {
+        const val POINTER_SIZE = 4
         const val BITS_PER_BYTE = 8
+        const val BYTE_MASK = 0xFF
+        const val UINT16_MASK = 0xFFFF
         const val SLOT_COUNT = 3
         const val NO_SLOT = 0xFF
         const val FRAMES_PER_SECOND = 60u
         const val FRAMES_PER_MINUTE = 3600u
         const val FRAMES_PER_HOUR = 216000u
+        const val SECONDS_PER_MINUTE = 60u
+        const val MINUTES_PER_HOUR = 60u
+        const val MENU_SPRITE_LAYER = 4
+        const val PLAY_TIME_SPRITE_LAYER = 13
+        const val PLAY_TIME_LABEL_PAL = 2
+        const val PLAY_TIME_DIGITS_PAL = 7
+        const val MENU_SCROLL_MAX_X = 220
+        const val TIME_SLIDE_DISTANCE = 0x20
+        const val TIME_BASE_X = 143
+        const val TIME_BASE_Y = 0x92
+        const val TIME_LABEL_X_OFFSET = 6
+        const val TIME_LABEL_Y_OFFSET = -14
+        const val LARGE_DIGIT_Y_OFFSET = -8
+        const val HOURS_HUNDREDS_X_OFFSET = 10
+        const val HOURS_TENS_X_OFFSET = 18
+        const val HOURS_ONES_X_OFFSET = 26
+        const val HOURS_COLON_X_OFFSET = 34
+        const val HOURS_COLON_Y_OFFSET = -7
+        const val MINUTES_TENS_X_OFFSET = 42
+        const val MINUTES_ONES_X_OFFSET = 50
+        const val SECONDS_COLON_X_OFFSET = 58
+        const val SECONDS_COLON_Y_OFFSET = 1
+        const val SECONDS_TENS_X_OFFSET = 66
+        const val SECONDS_ONES_X_OFFSET = 74
+        const val COLON_SPRITE_INDEX = 10
+        const val MAX_TWO_DIGIT_HOURS = 99
+        const val MAX_ONE_DIGIT_HOURS = 9
+        const val DIGITS_PER_HUNDRED = 100
+        const val DECIMAL_BASE = 10
+        const val BANNER_SLIDE_HEIGHT = 48
+        const val BANNER_START_Y_OAM0 = 0x1D0
+        const val BANNER_X = 48
+        const val BANNER_LABEL_X = 56
+        const val BANNER_BOX_PAL = 2
+        const val OPTION_LABEL_OFFSET = 8
+        const val OPTION_LABEL_PAL = 4
+        const val EXTRA_BANNER_DEFAULT_LABEL = 8
+        const val EXTRA_BANNER_MAP_LABEL = 10
+        const val MAIN_LIST_CENTER_Y = 68
+        const val MAIN_LIST_MIN_Y = 2
+        const val MAIN_OPTION_STEP_Y = 25
+        const val MAIN_OPTION_SELECTED_PAL = 1
+        const val MAIN_OPTION_UNSELECTED_PAL = 6
+        const val MAIN_CURSOR_MODE = 0
+        const val MAIN_CURSOR_X = 28
+        const val MAX_ACTIVE_EXTRAS_OFFSET = 438
+        const val SLOT_SELECTED_HIDE_Y = 0x100
+        const val SLOT_BOX_BASE_X = 248
+        const val SLOT_BOX_BASE_Y = 32
+        const val SLOT_BOX_STRIDE_Y = 32
+        const val SLOT_LABEL_Y_OFFSET = 8
+        const val SLOT_BOX_PAL_BASE = 10
+        const val SLOT_LABEL_PAL_BASE = 11
+        const val BOOKMARK_REST_SCALE = 0x100
+        const val BOOKMARK_SPIN_X = 202
+        const val BOOKMARK_SPIN_Y_OFFSET = 30
+        const val BOOKMARK_AP_REST_X_RESUME = 436
+        const val BOOKMARK_AP_REST_X_DEFAULT = 320
+        const val BOOKMARK_AP_Y_OFFSET = 48
+        const val BOOKMARK_AP_OAM2 = 0x3140
+        const val BOOKMARK_REST_SPRITE_X_BASE = 422
+        const val BOOKMARK_OAM2 = 0x3000
+        const val CONFIRM_BOX_X = 44
+        const val CONFIRM_BOX_Y = 128
+        const val CONFIRM_BOX_PAL = 2
+        const val CONFIRM_HAND_BASE_X = 52
+        const val CONFIRM_HAND_STRIDE_X = 44
+        const val CONFIRM_HAND_Y = 136
+        const val CONFIRM_OPTION_COUNT = 2
+        const val SLOT_CURSOR_MODE = 1
+        const val SLOT_CURSOR_X = 12
+        const val MAIN_OPTION_BITFIELD_LIMIT = 0x100
+        const val MAIN_MENU_OPTION_RESUME = 1 shl 0
+        const val MAIN_MENU_OPTION_EXTRAS = 1 shl 5
         const val EXTRA_MENU_OPTION_MAP = 1 shl 4
         const val OAM1_X_MASK = 0x1FF
+        const val OAM2_PAL_MASK = 0xF
+        const val OAM2_PAL_SHIFT = 12
         const val PL_SAVEMENU_MAIN_LOOP = 2
         const val PL_SAVEMENU_SAVE_SLOT_SEL = 5
         const val PL_SAVEMENU_SLOT_SELECTED = 6

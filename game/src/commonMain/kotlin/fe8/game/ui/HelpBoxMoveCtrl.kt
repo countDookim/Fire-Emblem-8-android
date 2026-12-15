@@ -106,7 +106,8 @@ public class HelpBoxMoveCtrl(
      * Partially ported from src/statscreen.c: HbMoveCtrl_OnIdle
      * (verified in `IS-cap1` Windows A & B: `DisplayUiHand` with zero `sHbOrigin`, all four D-pad
      * relocations, `SONG_SE_SYS_CURSOR_LR1`, `Proc_Goto(proc, 0)`, and `B_BUTTON` close via
-     * `Proc_Break`; unverified: `R_BUTTON` close and non-zero `sHbOrigin`).
+     * `Proc_Break`, and in `IS-help-cap` Context B2: `DisplayUiHand` with non-zero
+     * `sHbOrigin = (20, 0)` +160 px shift; unverified: `R_BUTTON` close and `sHbOrigin.y != 0`).
      */
     public fun hbMoveCtrlOnIdle(proc: Proc) {
         val state = proc.state as HelpBoxMoveState
@@ -152,8 +153,9 @@ public class HelpBoxMoveCtrl(
      * Sets `sHbOrigin` (`HelpBox.originX`/`originY`) to `([x], [y])` and starts [script] blocking
      * [parent] focused on [info].
      *
-     * Transcribed from src/statscreen.c: StartMovingHelpBoxExt (not verified: non-zero `sHbOrigin`
-     * unexercised until `IS-help-cap`)
+     * Partially ported from src/statscreen.c: StartMovingHelpBoxExt
+     * (verified in `IS-help-cap` Contexts B1 & B2 for `x = 0` and `x = 20`, `y = 0`; unverified:
+     * `y != 0`).
      */
     public fun startMovingHelpBoxExt(info: HelpBoxInfo, parent: Proc, x: Int, y: Int): Proc {
         val proc = engine.startBlocking(script, parent)!!

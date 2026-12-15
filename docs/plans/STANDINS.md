@@ -10,7 +10,7 @@ one, else `-`) and the comment sentence. The plan reference is a row id or miles
 same comment; `unassigned` means the comment names none. Regenerate with
 `python3 tools/standins.py --write`; CI runs `--check`. Do not edit by hand.
 
-Total entries: 241 across 57 Kotlin files.
+Total entries: 239 across 56 Kotlin files.
 
 | Plan reference | Entries |
 | --- | --- |
@@ -18,7 +18,7 @@ Total entries: 241 across 57 Kotlin files.
 | M6-C | 5 |
 | M6-D | 12 |
 | M6-E | 37 |
-| M6-F | 6 |
+| M6-F | 5 |
 | M6-G | 5 |
 | M6-H | 44 |
 | M6-I | 26 |
@@ -31,7 +31,6 @@ Total entries: 241 across 57 Kotlin files.
 | EP-24b | 1 |
 | EP-34a | 2 |
 | EP-7 | 2 |
-| IS-2 | 1 |
 | PC-11 | 1 |
 | PC-11l | 1 |
 | PC-4f | 1 |
@@ -129,12 +128,11 @@ Total entries: 241 across 57 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | `TalkScene` | Stand-ins until M6-E (no behaviour is invented; each is a no-op or the smallest working substitute): - talk choices (`StartTalkChoice`), `[G]` numbers (`NumberToStringAscii`) and the tactician name... |
 | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | `setFaceEyes` | Stand-in (M6-E): `sub_80064D4`, the face eye state, is not ported; the call is ignored. |
 
-## M6-F (6)
+## M6-F (5)
 
 | Kotlin file | Declaration | Stand-in |
 | --- | --- | --- |
 | `game/src/commonMain/kotlin/fe8/game/Fe8Boot.kt` | `loadLegacyUiFrame` | Stand-in until M6-F for `LoadLegacyUiFrameGraphics` (uiutils.c): the window frame image of `gPlaySt.config.windowColor` to BG tile 0 and its palette to palette 1, from the ROM lookup tables (not ve... |
-| `game/src/commonMain/kotlin/fe8/game/PlayerPhaseWiring.kt` | `wireStatScreen` | Stand-in until M6-F (IS-2): StartStatScreenHelp (stat screen R help is integrated by IS-2). |
 | `game/src/commonMain/kotlin/fe8/game/WorldMapBoot.kt` | `loadLegacyUiFrameGraphics` | Stand-in until M6-F: `LoadLegacyUiFrameGraphics` (BG UI frame tiles) is not ported. |
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `playerPhaseMainIdle` | Partially ported from src/playerphase.c: PlayerPhase_MainIdle (verified: cursor movement, A button select, L unit cycling at f1275/f1300, and R stat screen entry at f1325/f2085 in `ram_trace_prolog... |
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `startButton` | Stand-in until M6-F for the START button branch of `PlayerPhase_MainIdle` (the minimap, `Proc_Goto(proc, 9)`); runs when START is new and SELECT is not held, and A did not select (A not new, or the... |
@@ -325,12 +323,6 @@ Total entries: 241 across 57 Kotlin files.
 | --- | --- | --- |
 | `game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt` | `CpBattle` | All stand-ins are [Hooks]. |
 | `game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt` | `CpBattle` | The branches the capture never enters (`AiAttemptCombatWithinMovement` and the ballista, steal, magic seal and staff code) are EP-12 stand-ins. |
-
-## IS-2 (1)
-
-| Kotlin file | Declaration | Stand-in |
-| --- | --- | --- |
-| `game/src/commonMain/kotlin/fe8/game/bm/AttackMapSelect.kt` | `startForecastHelp` | Stand-in until IS-2 (help boxes): nothing happens (the selection's `onHelp`). |
 
 ## PC-11 (1)
 

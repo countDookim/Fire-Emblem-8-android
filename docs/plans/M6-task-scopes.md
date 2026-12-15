@@ -289,8 +289,8 @@ Window: `ram_trace_prologue_help_contexts` `f1920..2650` (Turn 1 left side `sHbO
 
 ### IS-4a: Map menu Suspend command
 
-Candidate source: `src/bmmenu.c`, `src/bmsave.c`, `src/gamecontrol.c`: `MapMenuComm_SuspendEffect` and observed confirmation/save/teardown callees (reusing `BmSuspendSave.writeSuspendSave`).
-Window: `IS-4i` names exact cancel and confirm subwindows from `IS-suspend-cap`. Compare: Confirmation prompt, cancel return to map menu, SRAM suspend write and `GameControl` title handoff. Proposed test: `MapSuspendDifferentialTest`.
+Candidate source: `src/bmmenu.c`, `src/uiarena.c`, `src/bmsave.c`, `src/gamecontrol.c`: `MapMenu_SuspendCommand`, `sub_80B5D3C`, `CallSuspendPromptEvent` (`gProcScr_Talk` + `gProcScr_TalkChoice`), `WriteSuspendPlayerIdle`, and observed save/teardown/title callees (reusing `BmSuspendSave.writeSuspendSave`).
+Window: `IS-4i` names exact cancel (`ram_trace_prologue_suspend` `f1250..1488`) and confirm (`f1515..2450`) subwindows from `IS-suspend-cap`. Compare: Confirmation prompt, cancel return to map, SRAM suspend write (`f1735..1738`) and `GameControl` title handoff. Proposed test: `MapSuspendDifferentialTest`.
 
 ### IS-5a: Unit-list entry and display
 

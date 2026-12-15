@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 715 across 108 decomp files (missing reason: 0).
+Total entries: 713 across 108 decomp files (missing reason: 0).
 
 ## src/scene.c (34)
 
@@ -358,7 +358,7 @@ Total entries: 715 across 108 decomp files (missing reason: 0).
 | `APProc_SetParameters` | `game/src/commonMain/kotlin/fe8/game/mapanim/ApProcs.kt` | PC-cap1 only calls it with `tileBase != -1`; exercised through SaveDrawSlotsDifferentialTest, which compares sprites but not the handle's tile base |
 | `APProc_Delete` | `game/src/commonMain/kotlin/fe8/game/mapanim/ApProcs.kt` | not run in PC-cap1 before the suspend bookmark is deleted |
 
-## src/statscreen.c (16)
+## src/statscreen.c (15)
 
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
@@ -376,7 +376,6 @@ Total entries: 715 across 108 decomp files (missing reason: 0).
 | `StartHelpBox` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | uncalled in IS-cap1 and PC-11 |
 | `EndHelpBox` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | uncalled in IS-cap1 and PC-11 |
 | `gProcScr_HelpBoxMoveCtrl` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBoxMoveCtrl.kt` | the procs watch cannot tag a script; per-frame `scrCur` and parent unblock match `IS-cap1` Windows A & B |
-| `StartMovingHelpBoxExt` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBoxMoveCtrl.kt` | non-zero `sHbOrigin` unexercised until `IS-help-cap` |
 | `gProcScr_HelpPromptSpr` | `game/src/commonMain/kotlin/fe8/game/ui/HelpPromptSprite.kt` | the procs watch cannot tag a script; the one-frame yield shows as the proc's first drawn frame |
 
 ## src/worldmap_scrollmanage.c (15)
@@ -781,16 +780,6 @@ Total entries: 715 across 108 decomp files (missing reason: 0).
 | `Roll1RN` | `engine/core/src/commonMain/kotlin/gbafe/core/rng/Rng.kt` | no test checks it against a trace yet |
 | `Roll2RN` | `engine/core/src/commonMain/kotlin/gbafe/core/rng/Rng.kt` | no test checks it against a trace yet |
 
-## src/uimenu.c (5)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `SyncMenuBgs` | `game/src/commonMain/kotlin/fe8/game/ui/Menu.kt` | the sync flags are consumed in VBlank before the RAM dumps |
-| `HasMenuChangedItem` | `game/src/commonMain/kotlin/fe8/game/ui/Menu.kt` | only its callers' switch in and out branches use it, and no item of the captured menus has such callbacks |
-| `OverriddenMenuSelected` | `game/src/commonMain/kotlin/fe8/game/ui/Menu.kt` | no capture adds an `MENU_OVERRIDE_ONSELECT` entry |
-| `OverriddenMenuSelected` | `game/src/commonMain/kotlin/fe8/game/ui/MenuOverrides.kt` | no capture adds a `MENU_OVERRIDE_ONSELECT` entry |
-| `GetForceDisabledMenuItems` | `game/src/commonMain/kotlin/fe8/game/ui/MenuOverrides.kt` | `sMenuOverrides` is all zeros in every reference capture, which proves the 16-byte `MENU_ITEM_NONE` write into SRAM / `gGenericBuffer`, not the `MenuAlwaysNotShown` filter branch |
-
 ## src/worldmap_automu.c (5)
 
 | Function | Kotlin file | Reason |
@@ -864,6 +853,15 @@ Total entries: 715 across 108 decomp files (missing reason: 0).
 | `SaveMenu_InitScreen` | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuScreen.kt` | individual setup calls masked by identical `f09444` pre-state are `resetTextFont`, `loadObjUiGfx`, `gEndingTmScratchA` copy, `scrollCnt = 0`, `win0/win1_enableBlend = 1`, `hbEn = false`, `setWinEnable(0, 0, 0)`, `palette[0] = 0`, and the second `enableBgSyncByMask(2)`; graphics, tilemaps, palettes, LCD, OAM affine matrices, and VRAM are differential-checked at `r09458`/ `r09459`/`f09494` in `SaveMenuInitScreenDifferentialTest` |
 | `SaveMenuPutChapterTitle` | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuScreen.kt` | empty-slot `chapterIdx == 0xFF` branch passing `-1` is unexercised in `ram_trace_prologue_end`, where all three slots are valid `[0, 7, 6]`; valid-slot path verified at `r09459`/`f09494` |
 | `SaveMenuCopyPalette` | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuScreen.kt` | `count <= 0` early-return guard is unexercised in `ram_trace_prologue_end`, where calls pass `count = 1` and `count = 2`; `PAL_OBJ(2) -> PAL_OBJ(1)` copy verified at `r09450`/`r09458` |
+
+## src/uimenu.c (4)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `SyncMenuBgs` | `game/src/commonMain/kotlin/fe8/game/ui/Menu.kt` | the sync flags are consumed in VBlank before the RAM dumps |
+| `OverriddenMenuSelected` | `game/src/commonMain/kotlin/fe8/game/ui/Menu.kt` | no capture adds an `MENU_OVERRIDE_ONSELECT` entry |
+| `OverriddenMenuSelected` | `game/src/commonMain/kotlin/fe8/game/ui/MenuOverrides.kt` | no capture adds a `MENU_OVERRIDE_ONSELECT` entry |
+| `GetForceDisabledMenuItems` | `game/src/commonMain/kotlin/fe8/game/ui/MenuOverrides.kt` | `sMenuOverrides` is all zeros in every reference capture, which proves the 16-byte `MENU_ITEM_NONE` write into SRAM / `gGenericBuffer`, not the `MenuAlwaysNotShown` filter branch |
 
 ## src/worldmap_face.c (4)
 

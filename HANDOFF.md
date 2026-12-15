@@ -27,7 +27,7 @@ Extensive modding scope, separate vanilla tests and replaceable camera/controls/
 
 ## In progress
 
-_(none)_
+- `IS-2h, IS-2j, IS-2, IS-suspend-cap + readability (fe8.game.savemenu SaveDrawSlots/SaveMenuScreen/SaveMenuSlotFlip/SaveSlotData)`: owner PC, until ~12:15Z
 
 ## Current state
 

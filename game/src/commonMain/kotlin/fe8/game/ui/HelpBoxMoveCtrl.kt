@@ -1,5 +1,6 @@
 package fe8.game.ui
 
+import fe8.game.scene.IntSupplier
 import gbafe.proc.Proc
 import gbafe.proc.ProcEngine
 import gbafe.proc.ProcFunc
@@ -59,7 +60,28 @@ public class HelpBoxMoveCtrl(
          * `fe8.game.ui` to `StatScreen`.
          */
         public var canMoveRight: (info: HelpBoxInfo) -> Boolean = { true },
+        /** Unboxed `gKeyStatusPtr->newKeys` source; when set, read instead of [newKeys]. */
+        public var newKeysSource: IntSupplier? = null,
+        /** Unboxed `gKeyStatusPtr->repeatedKeys` source; when set, read instead of [repeatedKeys]. */
+        public var repeatedKeysSource: IntSupplier? = null,
+        /** Unboxed `GetGameClock()` source; when set, read instead of [gameClock]. */
+        public var clockSource: IntSupplier? = null,
     )
+
+    private fun readNewKeys(): Int {
+        val source = hooks.newKeysSource
+        return if (source != null) source() else hooks.newKeys()
+    }
+
+    private fun readRepeatedKeys(): Int {
+        val source = hooks.repeatedKeysSource
+        return if (source != null) source() else hooks.repeatedKeys()
+    }
+
+    private fun now(): Int {
+        val source = hooks.clockSource
+        return if (source != null) source() else hooks.gameClock()
+    }
 
     private val onInitBoxFn = ProcFunc { hbMoveCtrlOnInitBox(it) }
     private val onIdleFn = ProcFunc { hbMoveCtrlOnIdle(it) }
@@ -115,16 +137,16 @@ public class HelpBoxMoveCtrl(
         uiHand.displayUiHand(
             helpBox.originX * TILE_SIZE_PX + info.xDisplay,
             helpBox.originY * TILE_SIZE_PX + info.yDisplay,
-            hooks.gameClock(),
+            now(),
         )
         var boxMoved = false
-        val repeated = hooks.repeatedKeys()
+        val repeated = readRepeatedKeys()
         if ((repeated and DPAD_UP) != 0) boxMoved = boxMoved or tryRelocateHbUp(proc)
         if ((repeated and DPAD_DOWN) != 0) boxMoved = boxMoved or tryRelocateHbDown(proc)
         if ((repeated and DPAD_LEFT) != 0) boxMoved = boxMoved or tryRelocateHbLeft(proc)
         if ((repeated and DPAD_RIGHT) != 0) boxMoved = boxMoved or tryRelocateHbRight(proc)
 
-        if ((hooks.newKeys() and (B_BUTTON or R_BUTTON)) != 0) {
+        if ((readNewKeys() and (B_BUTTON or R_BUTTON)) != 0) {
             engine.breakProc(proc)
             return
         }

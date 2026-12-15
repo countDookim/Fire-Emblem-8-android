@@ -324,6 +324,9 @@ public class UnitActionMenu(
         public var startUnitBallistaSelect: () -> Int = {
             error("StartUnitBallistaSelect is not ported")
         }
+
+        /** `StartItemHelpBox(x, y, item)` ([fe8.game.ui.HelpBox.startItemHelpBox]). */
+        public var startItemHelpBox: (x: Int, y: Int, item: Int) -> Unit = { _, _, _ -> }
     }
 
     /** Draws one weapon row of the weapon select menu: [Hooks.drawItemMenuLine]. */
@@ -446,6 +449,8 @@ public class UnitActionMenu(
             Menu.MenuFunc { m, item, _, _ -> ballistaRangeMenuSwitchOut(m!!, item!!) }
         menu.callbacks[ITEM_MENU_BUTTON_B_PRESSED] =
             Menu.MenuFunc { m, item, _, _ -> itemMenuButtonBPressed(m!!, item!!) }
+        menu.callbacks[CONVOY_MENU_HELP_BOX] =
+            Menu.MenuFunc { m, item, _, _ -> convoyMenuHelpBox(m!!, item!!) }
     }
 
     /**
@@ -1430,6 +1435,25 @@ public class UnitActionMenu(
     }
 
     /**
+     * Partially ported from src/bmmenu.c: ConvoyMenu_HelpBox (verified for `itemNumber < 5`
+     * against `ram_trace_prologue_help_contexts` Contexts A1 and A2; `itemNumber >= 5` using
+     * `gBmSt.um_tmp_item` is not exercised in `IS-help-cap`).
+     *
+     * Opens or retargets the item help box at `(menuItem.xTile shl 3, menuItem.yTile shl 3)` for
+     * `gActiveUnit.items[menuItem.itemNumber]` when `itemNumber < 5`, or `gBmSt.um_tmp_item` when
+     * `itemNumber >= 5`.
+     */
+    public fun convoyMenuHelpBox(menu: Menu.MenuProc, menuItem: Menu.MenuItemProc): Int {
+        val item = if (menuItem.itemNumber >= UnitLoader.UNIT_ITEM_COUNT) {
+            bmSt.umTmpItem
+        } else {
+            units.item(active.unit, menuItem.itemNumber)
+        }
+        hooks.startItemHelpBox(menuItem.xTile shl 3, menuItem.yTile shl 3, item)
+        return 0
+    }
+
+    /**
      * Ported from src/bmitem.c: CanUnitUseWeaponNow
      *
      * Whether the unit at byte offset [o] in the unit table may wield [item] now: a weapon
@@ -1577,6 +1601,9 @@ public class UnitActionMenu(
 
         /** ROM address of `ItemMenu_ButtonBPressed` (thumb). */
         public const val ITEM_MENU_BUTTON_B_PRESSED: Int = 0x08022861
+
+        /** ROM address of `ConvoyMenu_HelpBox` (thumb). */
+        public const val CONVOY_MENU_HELP_BOX: Int = 0x08024589
 
         /** `UNIT_ACTION_WAIT`. */
         public const val UNIT_ACTION_WAIT: Int = 1

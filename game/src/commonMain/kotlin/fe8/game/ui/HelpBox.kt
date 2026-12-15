@@ -397,8 +397,11 @@ public class HelpBox(
      * Starts a help box with `"HELP"` tab at `([x], [y])` describing [item] (or save-slot info
      * when [item] is [SAVE_INFO_ITEM]) via [hbPopulateAutoItem].
      *
-     * Ported from src/statscreen.c: StartItemHelpBox (verified for `SAVE_INFO_ITEM` in
-     * `ram_trace_title_slot_nav`; non-save items via `GetItemDescId` await `IS-help-cap`)
+     * Ported from src/statscreen.c: StartItemHelpBox
+     * (verified for `SAVE_INFO_ITEM` in `TitleMenuNavigationDifferentialTest` over
+     * `ram_trace_title_slot_nav`, and for non-save items via `GetItemDescId` in
+     * `MenuAutoHelpBoxDifferentialTest` over `ram_trace_prologue_help_contexts` Contexts A1 and
+     * A2)
      */
     public fun startItemHelpBox(x: Int, y: Int, item: Int): Proc {
         itemHelpInfo.xDisplay = x
@@ -490,9 +493,11 @@ public class HelpBox(
      * `src/statscreen.c`): copies `info.msgId` into `state.item`, sets `state.msgId` to `0` on
      * [HB_EXTINFO_SAVEINFO], else calls `GetItemDescId(item)`.
      *
-     * Partially ported from src/statscreen.c: HbPopulate_AutoItem. Verified (`PC-11l`
-     * `ram_trace_title_slot_nav`): `SAVE_INFO_ITEM` clears `msgId` to `0`. Unverified: non-save
-     * `GetItemDescId` arm (uncalled in `IS-cap1` and `PC-11`).
+     * Ported from src/statscreen.c: HbPopulate_AutoItem
+     * (verified for `SAVE_INFO_ITEM` in `TitleMenuNavigationDifferentialTest` over
+     * `ram_trace_title_slot_nav`, and for the `GetItemDescId` arm on `ITEM_SWORD_STEEL`,
+     * `ITEM_LANCE_SILVER`, and `ITEM_VULNERARY` in `MenuAutoHelpBoxDifferentialTest` over
+     * `ram_trace_prologue_help_contexts` Contexts A1 and A2)
      */
     private fun hbPopulateAutoItem(state: HelpBoxState) {
         val item = state.info!!.msgId

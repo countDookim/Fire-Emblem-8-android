@@ -40,9 +40,9 @@ import gbafe.text.TextSystem
  * others are stand-ins until their port: the unit menu's are registered by
  * `fe8.game.bm.UnitActionMenu.install` (PP-10), and
  * the remaining ones of the unit and map menus are no-op or refusal stand-ins registered by
- * `PlayerPhaseWiring`. An unregistered address fails loudly instead of guessing. The help-box
- * procs of `uimenu.c` (`sProc_MenuAutoHelpBox`, `sProc_MenuFrozenHelpBox`, `sProc_MenuFrozen`)
- * and `EndAllMenus` are not ported here. The menu overrides are in [MenuOverrides].
+ * `PlayerPhaseWiring`. An unregistered address fails loudly instead of guessing. The remaining
+ * help-box and frozen procs of `uimenu.c` (`sProc_MenuFrozenHelpBox`, `sProc_MenuFrozen`) and
+ * `EndAllMenus` are not ported here. The menu overrides are in [MenuOverrides].
  */
 public class Menu(
     private val engine: ProcEngine,
@@ -80,6 +80,12 @@ public class Menu(
          * that runs a frozen menu).
          */
         public var displayFrozenUiHand: (Int, Int) -> Unit = { _, _ -> }
+
+        /** `LoadHelpBoxGfx(vram, palId)` ([HelpBox.loadHelpBoxGfx]): loads help-box tiles and palette. */
+        public var loadHelpBoxGfx: (vram: Int, palId: Int) -> Unit = { _, _ -> }
+
+        /** `CloseHelpBox()` ([HelpBox.closeHelpBox]): closes the active help box. */
+        public var closeHelpBox: () -> Unit = {}
     }
 
     /**
@@ -198,6 +204,8 @@ public class Menu(
     private val startGreenTextFn = ProcFunc { greenText.startGreenText(it) }
     private val redrawMenuFn = ProcFunc { redrawMenu(it) }
     private val onInitFn = ProcFunc { menuOnInit(it) }
+    private val autoHelpBoxOnInitFn = ProcFunc { menuAutoHelpBoxOnInit(it) }
+    private val autoHelpBoxOnLoopFn = ProcFunc { menuAutoHelpBoxOnLoop(it) }
 
     /**
      * `sProc_MenuMain` (0x085B64B8): runs [menuOnIdle] every frame; when it ends, stops the
@@ -236,6 +244,20 @@ public class Menu(
     )
 
     /**
+     * `sProc_MenuAutoHelpBox` (0x085B6518): loads the help-box graphics and opens the current
+     * item's help box on init ([menuAutoHelpBoxOnInit]), then updates the menu cursor and help box
+     * every frame until B or R closes it ([menuAutoHelpBoxOnLoop]).
+     */
+    public val menuAutoHelpBoxScript: ProcScript = ProcScript(
+        "sProc_MenuAutoHelpBox",
+        listOf(
+            call(autoHelpBoxOnInitFn),
+            repeat(autoHelpBoxOnLoopFn),
+            end(),
+        ),
+    )
+
+    /**
      * Ported from src/uimenu.c: FreezeMenu
      *
      * Verified in `ram_trace_newgame_easy` (`f22448`, `EasyTutorialMenuOverrideDifferentialTest`).
@@ -265,6 +287,8 @@ public class Menu(
             MenuFunc { _, _, itemDef, number -> menuAlwaysNotShown(itemDef, number) }
         callbacks[MENU_CANCEL_SELECT] =
             MenuFunc { menu, item, _, _ -> menuCancelSelect(menu!!, item!!) }
+        callbacks[MENU_AUTO_HELP_BOX_SELECT] =
+            MenuFunc { menu, _, _, _ -> menuAutoHelpBoxSelect(menu!!) }
     }
 
     /** Sign-extends the low byte, for the `s8` fields of `MenuRect`. */
@@ -504,10 +528,12 @@ public class Menu(
     /**
      * True when the last d-pad input moved to a different entry (`itemCurrent != itemPrevious`).
      *
-     * Transcribed from src/uimenu.c: HasMenuChangedItem (not verified: only its callers'
-     * switch in and out branches use it, and no item of the captured menus has such callbacks)
+     * Ported from src/uimenu.c: HasMenuChangedItem
+     * (verified in `MenuAutoHelpBoxDifferentialTest` against `ram_trace_prologue_help_contexts`
+     * Contexts A1 and A2: unchanged frames keep the current help box; D-pad moves trigger
+     * `onHelpBox` retargeting)
      */
-    private fun hasMenuChangedItem(menu: MenuProc): Boolean = menu.itemCurrent != menu.itemPrevious
+    public fun hasMenuChangedItem(menu: MenuProc): Boolean = menu.itemCurrent != menu.itemPrevious
 
     /**
      * The first step after the menu is drawn: calls the def's `onInit` callback and the first
@@ -850,6 +876,64 @@ public class Menu(
     public fun menuCancelSelect(menu: MenuProc, item: MenuItemProc): Int =
         MENU_ACT_SKIPCURSOR or MENU_ACT_CLEAR or MENU_ACT_END or MENU_ACT_SND6B
 
+    /**
+     * Loads the default help-box graphics (`LoadHelpBoxGfx(NULL, -1)`) and invokes the menu
+     * definition's `onHelpBox` callback for the currently selected item (`sProc_MenuAutoHelpBox`
+     * init).
+     *
+     * Ported from src/uimenu.c: Menu_AutoHelpBox_OnInit
+     */
+    public fun menuAutoHelpBoxOnInit(proc: Proc) {
+        val menu = proc.state as MenuProc
+        hooks.loadHelpBoxGfx(0, -1)
+        val onHelpBox = rom.u32(menu.def + DEF_ON_HELP_BOX)
+        if (onHelpBox != 0) {
+            invokeCallback(onHelpBox, menu, menu.menuItems[menu.itemCurrent], 0, 0)
+        }
+    }
+
+    /**
+     * One frame of `sProc_MenuAutoHelpBox`: processes d-pad input, draws the menu hand at the
+     * scrolled cursor position, closes the help box and returns to [menuMainScript] on B or R
+     * (not verified: the R-button close arm is not exercised in `IS-help-cap`), or refreshes the
+     * help box via `onHelpBox` when [hasMenuChangedItem] is true.
+     *
+     * Ported from src/uimenu.c: Menu_AutoHelpBox_OnLoop
+     */
+    public fun menuAutoHelpBoxOnLoop(proc: Proc) {
+        val menu = proc.state as MenuProc
+
+        processMenuDpadInput(menu)
+
+        getMenuCursorPosition(menu, cursor)
+        applyMenuCursorVScroll(menu, cursor)
+
+        hand.displayUiHand(cursor[0], cursor[1], hooks.gameClock())
+
+        if (keys.newKeys and (B_BUTTON or R_BUTTON) != 0) {
+            hooks.closeHelpBox()
+            engine.gotoScript(proc, menuMainScript)
+            return
+        }
+
+        if (hasMenuChangedItem(menu)) {
+            val onHelpBox = rom.u32(menu.def + DEF_ON_HELP_BOX)
+            if (onHelpBox != 0) {
+                invokeCallback(onHelpBox, menu, menu.menuItems[menu.itemCurrent], 0, 0)
+            }
+        }
+    }
+
+    /**
+     * R-press callback that switches [menu] to [menuAutoHelpBoxScript] (`sProc_MenuAutoHelpBox`).
+     *
+     * Ported from src/uimenu.c: MenuAutoHelpBoxSelect
+     */
+    public fun menuAutoHelpBoxSelect(menu: MenuProc): Int {
+        engine.gotoScript(menu.proc, menuAutoHelpBoxScript)
+        return 0
+    }
+
     /** Menu constants (`include/uimenu.h`) and ROM addresses. */
     public companion object {
         /** `MENU_ITEM_MAX`: most entries a menu can have. */
@@ -919,6 +1003,12 @@ public class Menu(
         public const val WEAPON_SELECT_MENU_DEF: Int = 0x0859D1CC
 
         /**
+         * ROM address of `gItemSelectMenuDef` (src/menu_def.c): rect (1, 1, 14, 0), the item
+         * selection menu of the Item command, with a help box (`ConvoyMenu_HelpBox`).
+         */
+        public const val ITEM_SELECT_MENU_DEF: Int = 0x0859D184
+
+        /**
          * ROM address of `gMapMenuDef` (src/menu_def.c): rect (1, 2, 7, 0), style 0, B press
          * `MenuCancelSelect`; the map menu.
          */
@@ -929,6 +1019,12 @@ public class Menu(
 
         /** ROM address of `MenuCancelSelect` (thumb: the address has bit 0 set). */
         public const val MENU_CANCEL_SELECT: Int = 0x0804F455
+
+        /** ROM address of `MenuAutoHelpBoxSelect` (thumb: the address has bit 0 set). */
+        public const val MENU_AUTO_HELP_BOX_SELECT: Int = 0x0804F521
+
+        /** `offsetof(struct MenuDef, onHelpBox)`. */
+        private const val DEF_ON_HELP_BOX = 0x20
 
         /** `sizeof(struct MenuItemDef)`: last field `onSwitchOut` at +0x20, 4 bytes. */
         private const val ITEM_DEF_SIZE = 0x24

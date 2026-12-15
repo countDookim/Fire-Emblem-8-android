@@ -8,8 +8,8 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 1556,
-    "implemented_unverified": 209
+    "verified": 1562,
+    "implemented_unverified": 210
   },
   "functions": {
     "APProc_Create": {
@@ -7284,11 +7284,49 @@
         "fe8.testing.MapAnimFlowDifferentialTest#map animation battle runs rounds, death and exp bar through the end script f4275 to f4891"
       ]
     },
+    "HasMenuChangedItem": {
+      "decomp_file": "src/uimenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/Menu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MenuAutoHelpBoxDifferentialTest#context A1 weapon select menu auto help, retarget, close, reopen, and preservation match",
+        "fe8.testing.MenuAutoHelpBoxDifferentialTest#context A2 item select menu auto help, vulnerary HB_EXTINFO_NONE, and preservation match"
+      ]
+    },
     "HbMoveCtrl_OnInitBox": {
       "decomp_file": "src/statscreen.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpBoxMoveCtrl.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "HbPopulate_AutoItem": {
+      "decomp_file": "src/statscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MenuAutoHelpBoxDifferentialTest#context A1 weapon select menu auto help, retarget, close, reopen, and preservation match",
+        "fe8.testing.MenuAutoHelpBoxDifferentialTest#context A2 item select menu auto help, vulnerary HB_EXTINFO_NONE, and preservation match"
+      ]
+    },
+    "HbPopulate_BkselWTriEffA": {
+      "decomp_file": "src/bksel.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleForecastHelp.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "HbPopulate_BkselWTriEffB": {
+      "decomp_file": "src/bksel.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleForecastHelp.kt",
       "status": "implemented",
       "tests": []
     },
@@ -8965,6 +9003,17 @@
       "status": "implemented",
       "tests": []
     },
+    "MenuAutoHelpBoxSelect": {
+      "decomp_file": "src/uimenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/Menu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MenuAutoHelpBoxDifferentialTest#context A1 weapon select menu auto help, retarget, close, reopen, and preservation match",
+        "fe8.testing.MenuAutoHelpBoxDifferentialTest#context A2 item select menu auto help, vulnerary HB_EXTINFO_NONE, and preservation match"
+      ]
+    },
     "MenuCancelSelect": {
       "decomp_file": "src/uimenu.c",
       "system": "menus",
@@ -8981,6 +9030,28 @@
       "status": "verified",
       "tests": [
         "fe8.testing.WeaponSelectMenuDifferentialTest#attack opens the weapon list with the ranges of the game"
+      ]
+    },
+    "Menu_AutoHelpBox_OnInit": {
+      "decomp_file": "src/uimenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/Menu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MenuAutoHelpBoxDifferentialTest#context A1 weapon select menu auto help, retarget, close, reopen, and preservation match",
+        "fe8.testing.MenuAutoHelpBoxDifferentialTest#context A2 item select menu auto help, vulnerary HB_EXTINFO_NONE, and preservation match"
+      ]
+    },
+    "Menu_AutoHelpBox_OnLoop": {
+      "decomp_file": "src/uimenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/Menu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MenuAutoHelpBoxDifferentialTest#context A1 weapon select menu auto help, retarget, close, reopen, and preservation match",
+        "fe8.testing.MenuAutoHelpBoxDifferentialTest#context A2 item select menu auto help, vulnerary HB_EXTINFO_NONE, and preservation match"
       ]
     },
     "Menu_OnIdle": {
@@ -13004,8 +13075,11 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MenuAutoHelpBoxDifferentialTest#context A1 weapon select menu auto help, retarget, close, reopen, and preservation match",
+        "fe8.testing.MenuAutoHelpBoxDifferentialTest#context A2 item select menu auto help, vulnerary HB_EXTINFO_NONE, and preservation match"
+      ]
     },
     "StartLockingFadeFromBlack": {
       "decomp_file": "src/bmlib.c",

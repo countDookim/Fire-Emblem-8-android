@@ -148,6 +148,15 @@ public class EventEngine(
     }
 
     /**
+     * Starts the map-menu suspend confirmation event ([EVENT_SCR_SUSPEND_PROMPT]) as a cutscene
+     * event (`EV_EXEC_CUTSCENE`), queuing it if a standard engine is already running.
+     *
+     * Ported from src/event.c: CallSuspendPromptEvent
+     */
+    public fun callSuspendPromptEvent(): Unit =
+        callEvent(EVENT_SCR_SUSPEND_PROMPT, EV_EXEC_CUTSCENE)
+
+    /**
      * Starts the game over event: [create]s the `EventScr_GameOver` script (EVBIT_MODIFY 4, then
      * ASMC `EventCallGameOverExt`) as an `EV_EXEC_GAMEPLAY` engine.
      *
@@ -271,8 +280,9 @@ public class EventEngine(
      *
      * Transcribed from src/event.c: CallEvent (not verified: the enqueue branch when a standard
      *   engine is already running is not exercised in any capture; the empty-queue branch calling
-     *   [create] is exercised at f4893 -> f4894 of `ram_trace_prologue_end`). Enqueues the call
-     * if a standard engine is running, else starts it now.
+     *   [create] is exercised at f4893 -> f4894 of `ram_trace_prologue_end` and via
+     *   `CallSuspendPromptEvent` at f1295 and f1560 of `ram_trace_prologue_suspend`). Enqueues the
+     *   call if a standard engine is running, else starts it now.
      */
     public fun callEvent(events: Int, execType: Int) {
         if (findStd() != null) enqueueEventCall(events, execType) else create(events, execType)
@@ -287,13 +297,16 @@ public class EventEngine(
      * Partially ported from src/event.c: EventEngine_OnEnd
      *
      * Verified: the `EV_EXEC_UNK5` branch without `EV_STATE_CHANGEGM` at `f25421` of PC-cap1
-     * (Chapter1BeginningTailDifferentialTest: the engine ends, `resumeGameplay` runs once so
-     * `gBmSt.lock` drops 1 -> 0, the call queue stays empty), and `EV_EXEC_QUIET` with
-     * `EV_STATE_ABORT` on the battle quote teardown at `f25311` of `ram_trace_newgame_easy`
+     * (`Chapter1BeginningTailDifferentialTest`: the engine ends, `resumeGameplay` runs once so
+     * `gBmSt.lock` drops 1 -> 0, the call queue stays empty), `EV_EXEC_UNK5` with
+     * `EV_STATE_CHANGEGM` at `f2096 -> f2097` of `ram_trace_prologue_suspend`
+     * (`MapSuspendDifferentialTest`: `restoreAfterEvent5`, `endMapForChangeGm` -> `EndBMapMain`,
+     * clearing `callQueue`, `resumeGameplay`, `endEventTalk`, `eventEndCleanup`), and `EV_EXEC_QUIET`
+     * with `EV_STATE_ABORT` on the battle quote teardown at `f25311` of `ram_trace_newgame_easy`
      * (`EasyTutorialONeillBattleDifferentialTest`: `resetTextFont` runs without talk/cleanup or
-     * dequeuing). The hook order and the other exec types are Transcribed (not verified: the
-     * `EV_STATE_CHANGEGM` branch runs in `PrologueEndingWireTest` through `Fe8Boot`, which checks
-     * the teardown frame, not the hook order). Delegated to hooks:
+     * dequeuing). The other exec types (`EV_EXEC_UNK4`, `EV_EXEC_GAMEPLAY`) are Transcribed (not
+     * verified: `EV_STATE_CHANGEGM` hook order was previously unverified in `PrologueEndingWireTest`,
+     * now checked directly in `MapSuspendDifferentialTest`). Delegated to hooks:
      * [EventEngineHooks.resetTextFont], [EventEngineHooks.restoreAfterEvent5],
      * [EventEngineHooks.endMapForChangeGm], [EventEngineHooks.resumeGameplay],
      * [EventEngineHooks.endEventTalk], [EventEngineHooks.changeUnitSpritePalette] and
@@ -441,6 +454,9 @@ public class EventEngine(
 
     /** Proc marks, tree and table sizes shared by the engine. */
     public companion object {
+        /** ROM address of `EventScr_SuspendPrompt` (`0x085920B8`). */
+        public const val EVENT_SCR_SUSPEND_PROMPT: Int = 0x085920B8
+
         /**
          * ROM address of `EventScr_GameOver` (US ROM; the decomp has no addresses for script data,
          * read from the symbol map of the pinned build).

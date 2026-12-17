@@ -36,9 +36,14 @@ public class EventMoveToChapter(
     }
 
     /**
-     * Transcribed from src/eventscr.c: Event2A_MoveToChapter (not verified: only EVSUBCMD_MNC2
-     * with non-negative chapter argument runs in PC-cap1 f9424; MNTS, MNCH, MNC3, MNC4 and the
-     * negative chapter slot-2 fallback never run in captures)
+     * Partially ported from src/eventscr.c: Event2A_MoveToChapter
+     *
+     * Verified: `EVSUBCMD_MNC2` with non-negative chapter argument (`PC-cap1` `f9424` in
+     * `EndingSceneOpcodesDifferentialTest`) and `EVSUBCMD_MNTS` (`0` ->
+     * `SetNextGameActionId(GAME_ACTION_EVENT_RETURN = 0)`, `EV_STATE_CHANGEGM | EV_STATE_CHANGECH`,
+     * `DeleteAll6CWaitMusicRelated()`, `Sound_FadeOutBGM(4)` at `f2082` of
+     * `ram_trace_prologue_suspend` in `MapSuspendDifferentialTest`). Unverified: `EVSUBCMD_MNCH`,
+     * `EVSUBCMD_MNC3`, `EVSUBCMD_MNC4`, and the negative chapter slot-2 fallback (`chIndex < 0`).
      *
      * Subcommands: `EVSUBCMD_MNTS` (0) returns to title, `EVSUBCMD_MNCH` (1) moves to chapter via
      * world map (`save_menu_type = 1`), `EVSUBCMD_MNC2` (2) moves directly to battle map

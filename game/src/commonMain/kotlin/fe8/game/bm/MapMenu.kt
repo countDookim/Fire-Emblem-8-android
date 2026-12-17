@@ -13,8 +13,8 @@ import gbafe.text.TextSystem
  * The map menu's item callbacks of src/bmmenu.c: the menu the player opens on an empty tile
  * during the player phase, `gMapMenuItems` of src/menu_def.c (Unit, Status, Guide, Records,
  * Options, Retreat, Suspend, End Phase). Written: the availability callbacks of Guide, Records,
- * Retreat and Suspend, the Guide item's draw and the End Phase effect. The effects of the other
- * items (Unit, Status, Guide, Records, Options, Retreat, Suspend) are not, so selecting one
+ * Retreat and Suspend, the Guide item's draw, and the Suspend and End Phase effects. The effects
+ * of the other items (Unit, Status, Guide, Records, Options, Retreat) are not, so selecting one
  * fails loudly in [Menu.callbacks]. [install] registers the written ones under the ROM addresses
  * the `MenuItemDef`s hold.
  */
@@ -44,6 +44,22 @@ public class MapMenu(
         public var guideTextShowGreenOrNormal: () -> Boolean = {
             error("BmGuideTextShowGreenOrNormal is not ported")
         }
+
+        /**
+         * `CallSuspendPromptEvent()` (`src/event.c`, invoked via `sub_80B5D3C` in `src/uiarena.c`):
+         * starts the map-menu suspend prompt event.
+         */
+        public var callSuspendPromptEvent: () -> Unit = {
+            error("CallSuspendPromptEvent is not wired")
+        }
+
+        /**
+         * `MenuFrozenHelpBox(menu, msgId)` (`src/uimenu.c`, not ported): shown when Suspend is
+         * selected while `MENU_DISABLED` (during the tutorial).
+         */
+        public var menuFrozenHelpBox: (menu: Menu.MenuProc, msgId: Int) -> Unit = { _, _ ->
+            error("MenuFrozenHelpBox is not ported")
+        }
     }
 
     /** The outside calls; the boot wiring sets them (the defaults fail loudly). */
@@ -65,8 +81,40 @@ public class MapMenu(
             Menu.MenuFunc { _, _, def, number -> retreatCommandUsability(def, number) }
         menu.callbacks[SUSPEND_USABILITY] =
             Menu.MenuFunc { _, _, def, number -> suspendCommandUsability(def, number) }
+        menu.callbacks[SUSPEND_COMMAND] =
+            Menu.MenuFunc { m, item, _, _ -> suspendCommand(m!!, item!!) }
         menu.callbacks[COMMAND_EFFECT_END_PLAYER_PHASE] =
             Menu.MenuFunc { m, item, _, _ -> commandEffectEndPlayerPhase(m!!, item!!) }
+    }
+
+    /**
+     * Ported from src/uiarena.c: sub_80B5D3C
+     *
+     * Calls `CallSuspendPromptEvent` ([Hooks.callSuspendPromptEvent]).
+     */
+    public fun sub80B5D3C() {
+        hooks.callSuspendPromptEvent()
+    }
+
+    /**
+     * Partially ported from src/bmmenu.c: MapMenu_SuspendCommand
+     *
+     * Verified: the enabled arm (`f1295`, `f1560` of `ram_trace_prologue_suspend`) calls
+     * [sub80B5D3C] (`CallSuspendPromptEvent`) and returns `MENU_ACT_SKIPCURSOR`, `MENU_ACT_END`,
+     * `MENU_ACT_SND6A` and `MENU_ACT_CLEAR` (`0x17`). The `MENU_DISABLED` arm
+     * (`MenuFrozenHelpBox(menu, 0x864)` returning `MENU_ACT_SND6B`) is unverified:
+     * `MenuFrozenHelpBox` is not ported and tutorial maps are outside `IS-suspend-cap`.
+     */
+    public fun suspendCommand(menu: Menu.MenuProc, menuItem: Menu.MenuItemProc): Int {
+        if (menuItem.availability == Menu.MENU_DISABLED) {
+            hooks.menuFrozenHelpBox(menu, SUSPEND_TUTORIAL_HELP_MSG)
+            return Menu.MENU_ACT_SND6B
+        }
+
+        sub80B5D3C()
+
+        return Menu.MENU_ACT_SKIPCURSOR or Menu.MENU_ACT_END or Menu.MENU_ACT_SND6A or
+            Menu.MENU_ACT_CLEAR
     }
 
     /**
@@ -188,8 +236,14 @@ public class MapMenu(
         /** ROM address of `MapMenu_IsSuspendCommandAvailable` (thumb). */
         public const val SUSPEND_USABILITY: Int = 0x080225B1
 
+        /** ROM address of `MapMenu_SuspendCommand` (thumb). */
+        public const val SUSPEND_COMMAND: Int = 0x080225D1
+
         /** ROM address of `CommandEffectEndPlayerPhase` (thumb). */
         public const val COMMAND_EFFECT_END_PLAYER_PHASE: Int = 0x080225F9
+
+        /** Message id passed to `MenuFrozenHelpBox` when Suspend is disabled in the tutorial. */
+        private const val SUSPEND_TUTORIAL_HELP_MSG = 0x864
 
         /** `PLAY_FLAG_TUTORIAL` (include/types.h). */
         private const val PLAY_FLAG_TUTORIAL = 1 shl 3

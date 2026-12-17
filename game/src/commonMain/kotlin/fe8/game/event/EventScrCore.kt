@@ -488,8 +488,12 @@ public class EventScrCore(
      * The EVBIT_MODIFY command: sets the skip/stall option bits of the engine for the dialogue
      * that follows.
      *
-     * Transcribed from src/eventscr.c: Event10_ModifyEvBit (not verified: only args 0 and 1 are
-     *   traced; the skipping branch and args 2-4 survive breaks)
+     * Partially ported from src/eventscr.c: Event10_ModifyEvBit
+     *
+     * Verified: args 0 and 1 (`ram_trace_prologue`) and arg 4 (`EV_STATE_NOSKIP or EV_STATE_0020`,
+     * leaving `evStateBits = 0x0032` at `f1295 -> f1296` of `ram_trace_prologue_suspend` in
+     * `MapSuspendDifferentialTest`). The `EV_STATE_SKIPPING` arm, args 2 and 3, and the invalid-arg
+     * error arm are unverified (no capture runs them).
      *
      * While skipping, a non-zero argument first clears `EV_STATE_SKIPPING` and sets
      * `EV_STATE_FADEDIN`. Arguments 0-4 then set the NOSKIP/0020/0040 bits (0: all clear,

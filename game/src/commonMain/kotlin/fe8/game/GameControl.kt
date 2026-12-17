@@ -607,6 +607,10 @@ public class GameControl(
      * `GAME_ACTION_CLASS_REEL` / `GAME_ACTION_USR_SKIPPED` cases do nothing.
      *
      * Partially ported from src/gamecontrol.c: GameControl_PostChapterSwitch
+     *
+     * Verified: `GAME_ACTION_EVENT_RETURN` (`0`) at `f2099` of `ram_trace_prologue_suspend`
+     * (`MapSuspendDifferentialTest`: calls `endAllMus`, jumps to `LGAMECTRL_TITLE_DIRECT`, and
+     * starts `gProcScr_TitleScreen`). Unverified: `GAME_ACTION_PLAYED_THROUGH` and `else` arms.
      */
     public fun postChapterSwitch(proc: Proc) {
         hooks.endAllMus.invoke(proc)

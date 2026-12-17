@@ -1,8 +1,10 @@
 package fe8.game.event
 
+import fe8.game.bm.ActionData
 import fe8.game.event.EventConst.EVC_ADVANCE_CONTINUE
 import fe8.game.event.EventConst.EVC_ADVANCE_YIELD
 import fe8.game.event.EventConst.EV_STATE_SKIPPING
+import fe8.game.save.BmSuspendSave
 import gbafe.core.flags.FlagStore
 
 /**
@@ -39,8 +41,8 @@ public class EventAsmCall(
         if (memory.u16(currentCmd) and 0xF == 1 && proc.evStateBits and EV_STATE_SKIPPING != 0) {
             return@EventHandler EVC_ADVANCE_CONTINUE
         }
-        // The script stores a Thumb address (bit 0 set); the map is keyed by the plain address.
-        val impl = functions[functionAddress and 1.inv()]
+        // The script stores a Thumb address (bit 0 set); callers may key by plain or Thumb address.
+        val impl = functions[functionAddress and 1.inv()] ?: functions[functionAddress]
         if (impl == null) {
             onUnknown(functionAddress)
             return@EventHandler EVC_ADVANCE_CONTINUE
@@ -48,6 +50,29 @@ public class EventAsmCall(
         impl(proc)
         EVC_ADVANCE_YIELD
     }
+
+    /** ROM addresses of ASMC functions. */
+    public companion object {
+        /**
+         * ROM Thumb address of `WriteSuspendPlayerIdle` (`src/uiarena.c`), the ASMC called by
+         * `EventScr_SuspendPrompt`.
+         */
+        public const val WRITE_SUSPEND_PLAYER_IDLE: Int = 0x080B5D5D
+    }
+}
+
+/**
+ * Ported from src/uiarena.c: WriteSuspendPlayerIdle
+ *
+ * Sets `gActionData.suspendPointType` to [ActionData.SUSPEND_POINT_PLAYERIDLE] (`0`) and calls
+ * [writeSuspendSave] with [BmSuspendSave.SAVE_ID_SUSPEND] (`3`).
+ */
+public fun writeSuspendPlayerIdle(
+    action: ActionData,
+    writeSuspendSave: (slot: Int) -> Unit,
+) {
+    action.suspendPointType = ActionData.SUSPEND_POINT_PLAYERIDLE
+    writeSuspendSave(BmSuspendSave.SAVE_ID_SUSPEND)
 }
 
 /**

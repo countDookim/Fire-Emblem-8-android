@@ -504,86 +504,89 @@ public class BmSuspendSave(private val lib: BmSaveLib, private val rom: RomView)
     }
 
     /** Bit masks, struct offsets, and packed field locations for suspend save encoding. */
-    private companion object {
+    public companion object {
+        /** Descriptor index of the suspend save slot (`SAVE_ID_SUSPEND` = 3). */
+        public const val SAVE_ID_SUSPEND: Int = L.SAVE_ID_SUSPEND
+
         /** `PLAY_FLAG_TUTORIAL` of `PlaySt.chapterStateBits`. */
-        const val PLAY_FLAG_TUTORIAL = 1 shl 3
+        private const val PLAY_FLAG_TUTORIAL = 1 shl 3
 
         /** `UNIT_SUPPORT_MAX_COUNT`. */
-        const val UNIT_SUPPORT_MAX_COUNT = 7
+        private const val UNIT_SUPPORT_MAX_COUNT = 7
 
         /** Byte offsets of the unit arrays in [UnitTable.bytes]. */
-        const val BLUE_BASE = 0
-        const val RED_BASE = UnitTable.BLUE_COUNT * UnitTable.UNIT_SIZE
-        const val GREEN_BASE = RED_BASE + UnitTable.RED_COUNT * UnitTable.UNIT_SIZE
+        private const val BLUE_BASE = 0
+        private const val RED_BASE = UnitTable.BLUE_COUNT * UnitTable.UNIT_SIZE
+        private const val GREEN_BASE = RED_BASE + UnitTable.RED_COUNT * UnitTable.UNIT_SIZE
 
         /** Offset of `number` (the character id / class id) in `CharacterData` / `ClassData`. */
-        const val CHARACTER_NUMBER = 4
-        const val CLASS_NUMBER = 4
+        private const val CHARACTER_NUMBER = 4
+        private const val CLASS_NUMBER = 4
 
         /**
          * Offsets in `struct Unit` (include/bmunit.h, 0x48 bytes). Bytes the packed record has no
          * field for: `index` 0x0B, padding 0x3A-0x3B and 0x47, the map sprite handle pointer 0x3C.
          */
-        const val U_CHARACTER = 0x00
-        const val U_CLASS = 0x04
-        const val U_LEVEL = 0x08
-        const val U_EXP = 0x09
-        const val U_AI_FLAGS = 0x0A
-        const val U_STATE = 0x0C
-        const val U_X_POS = 0x10
-        const val U_Y_POS = 0x11
-        const val U_MAX_HP = 0x12
-        const val U_CUR_HP = 0x13
-        const val U_POW = 0x14
-        const val U_SKL = 0x15
-        const val U_SPD = 0x16
-        const val U_DEF = 0x17
-        const val U_RES = 0x18
-        const val U_LCK = 0x19
-        const val U_CON_BONUS = 0x1A
-        const val U_RESCUE = 0x1B
-        const val U_BALLISTA = 0x1C
-        const val U_MOV_BONUS = 0x1D
-        const val U_ITEMS = 0x1E
-        const val U_RANKS = 0x28
-        const val U_STATUS = 0x30
-        const val U_TORCH = 0x31
-        const val U_SUPPORTS = 0x32
-        const val U_SUPPORT_BITS = 0x39
-        const val U_AI_CONFIG = 0x40
-        const val U_AI1 = 0x42
-        const val U_AI_A_PC = 0x43
-        const val U_AI2 = 0x44
-        const val U_AI_B_PC = 0x45
-        const val U_AI_COUNTER = 0x46
+        private const val U_CHARACTER = 0x00
+        private const val U_CLASS = 0x04
+        private const val U_LEVEL = 0x08
+        private const val U_EXP = 0x09
+        private const val U_AI_FLAGS = 0x0A
+        private const val U_STATE = 0x0C
+        private const val U_X_POS = 0x10
+        private const val U_Y_POS = 0x11
+        private const val U_MAX_HP = 0x12
+        private const val U_CUR_HP = 0x13
+        private const val U_POW = 0x14
+        private const val U_SKL = 0x15
+        private const val U_SPD = 0x16
+        private const val U_DEF = 0x17
+        private const val U_RES = 0x18
+        private const val U_LCK = 0x19
+        private const val U_CON_BONUS = 0x1A
+        private const val U_RESCUE = 0x1B
+        private const val U_BALLISTA = 0x1C
+        private const val U_MOV_BONUS = 0x1D
+        private const val U_ITEMS = 0x1E
+        private const val U_RANKS = 0x28
+        private const val U_STATUS = 0x30
+        private const val U_TORCH = 0x31
+        private const val U_SUPPORTS = 0x32
+        private const val U_SUPPORT_BITS = 0x39
+        private const val U_AI_CONFIG = 0x40
+        private const val U_AI1 = 0x42
+        private const val U_AI_A_PC = 0x43
+        private const val U_AI2 = 0x44
+        private const val U_AI_B_PC = 0x45
+        private const val U_AI_COUNTER = 0x46
 
         /**
          * Offsets in `struct SuspendSavePackedUnit` (include/bmsave.h, 0x34 bytes). `P_BITS0..2`
          * are the three bit-packed words (level / position / stats, stats / status / torch /
          * barrier, movement bonus / items 4 and 5); the item words 1..3 hold the first 3 items.
          */
-        const val P_PID = 0x00
-        const val P_JID = 0x01
-        const val P_AI1 = 0x02
-        const val P_RESCUE = 0x03
-        const val P_STATE = 0x04
-        const val P_ITEM1 = 0x08
-        const val P_ITEM2 = 0x0A
-        const val P_ITEM3 = 0x0C
-        const val P_MAX_HP = 0x0E
-        const val P_CUR_HP = 0x0F
-        const val P_EXP = 0x10
-        const val P_AI_FLAGS = 0x11
-        const val P_RANKS = 0x12
-        const val P_SUPPORTS = 0x1A
-        const val P_AI_A_PC = 0x21
-        const val P_AI2 = 0x22
-        const val P_AI_B_PC = 0x23
-        const val P_BITS0 = 0x24
-        const val P_BITS1 = 0x28
-        const val P_BITS2 = 0x2C
-        const val P_BALLISTA = 0x30
-        const val P_AI_COUNTER = 0x31
-        const val P_AI_CONFIG = 0x32
+        private const val P_PID = 0x00
+        private const val P_JID = 0x01
+        private const val P_AI1 = 0x02
+        private const val P_RESCUE = 0x03
+        private const val P_STATE = 0x04
+        private const val P_ITEM1 = 0x08
+        private const val P_ITEM2 = 0x0A
+        private const val P_ITEM3 = 0x0C
+        private const val P_MAX_HP = 0x0E
+        private const val P_CUR_HP = 0x0F
+        private const val P_EXP = 0x10
+        private const val P_AI_FLAGS = 0x11
+        private const val P_RANKS = 0x12
+        private const val P_SUPPORTS = 0x1A
+        private const val P_AI_A_PC = 0x21
+        private const val P_AI2 = 0x22
+        private const val P_AI_B_PC = 0x23
+        private const val P_BITS0 = 0x24
+        private const val P_BITS1 = 0x28
+        private const val P_BITS2 = 0x2C
+        private const val P_BALLISTA = 0x30
+        private const val P_AI_COUNTER = 0x31
+        private const val P_AI_CONFIG = 0x32
     }
 }

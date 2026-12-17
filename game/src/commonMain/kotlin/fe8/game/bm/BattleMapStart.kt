@@ -553,9 +553,12 @@ public class BattleMapStart(
     }
 
     /**
-     * Transcribed from src/bmio.c: EndBMapMain (not verified: `PrologueEndingWireTest` checks the lock
-     *   release and the ended procs at `f9441` of `ram_trace_prologue_end`, but the capture ends
-     *   the DISP procs one frame before `BMapMain`)
+     * Ported from src/bmio.c: EndBMapMain
+     *
+     * Verified: `f2097` of `ram_trace_prologue_suspend` (`MapSuspendDifferentialTest`: ends all
+     * `PROC_MARK_DISP` procs `sProc_BMVSync` and `gProc_MapTask`, decrements `gameCtrl.lockCnt`
+     * `1 -> 0`, and ends `gProc_BMapMain` and its `gProcScr_PlayerPhase` child). Also exercised at
+     * `f9441` of `ram_trace_prologue_end` (`PrologueEndingWireTest`).
      *
      * Ends every `PROC_MARK_DISP` proc, releases the game control lock and ends BMapMain.
      */

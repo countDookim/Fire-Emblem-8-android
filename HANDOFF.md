@@ -27,8 +27,8 @@ Extensive modding scope, separate vanilla tests and replaceable camera/controls/
 
 ## In progress
 
-- IS-4a: owner PC, until ~14:55Z
-- IS-4b: owner PC, until ~14:55Z
+- IS-4: owner PC, until ~15:15Z
+- fe8.game.savemenu readability (SaveMenuPostChapter/PostSaveMenu/SaveMenuChoice/SaveMenuStart): owner PC, until ~15:15Z
 
 ## Current state
 

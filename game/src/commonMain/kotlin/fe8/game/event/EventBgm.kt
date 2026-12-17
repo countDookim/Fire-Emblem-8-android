@@ -20,8 +20,9 @@ public class EventBgm(
     private val sound: SoundWrapper,
 ) {
     /**
-     * Registers event command handlers 0x12 and 0x15 on [engine]; 0x13 is registered separately
-     * (`WorldMapBoot`).
+     * Registers event command handlers 0x12 and 0x15 on [engine]; 0x13 (`event13BgmFadeIn`) is
+     * registered separately (`WorldMapBoot` and suspend-prompt callers) because non-0x7FFF
+     * `StartBgmFadeIn` calls still throw until verified.
      */
     public fun registerOn(engine: EventEngine) {
         engine.register(0x12, event12StartBgm)
@@ -47,18 +48,18 @@ public class EventBgm(
     }
 
     /**
-     * Transcribed from src/eventscr.c: Event13_BgmFadeIn (not verified: `Sound_FadeOutBGM(2)`
-     * leaves no state a trace shows without an audio player; only the dispatch and the yield
-     * are checked in WorldMapEventHostTest)
+     * Partially ported from src/eventscr.c: Event13_BgmFadeIn
      *
-     * Only the `MUSCFAST(0x7FFF)` branch is run by the Prologue (`Sound_FadeOutBGM(subcode)`,
-     * src/eventscr.c:618-625): the argument 0x7FFF (`INT16_MAX`) means "fade the music out",
-     * with the sub-command nibble as fade speed (`EVSUBCMD_MUSCFAST` = 2 ... `MUSCSSLOW` = 8,
-     * include/eventscript.h:375-378), or speed 1 while skipping.
+     * Verified: `MUSCFAST(0x7FFF)` (subcode 2) dispatch and yield in `WorldMapEventHostTest`, and
+     * `MUSCMID(0x7FFF)` (subcode 4 -> `Sound_FadeOutBGM(4)`, clearing `isSongPlaying`, plus
+     * `EVC_ADVANCE_YIELD`) at `f2014..2017` of `ram_trace_prologue_suspend` in
+     * `MapSuspendDifferentialTest`. Unverified: non-0x7FFF `StartBgmFadeIn` (throws below), the
+     * `EV_STATE_SKIPPING` branch (speed 1), and negative slot-2 song lookup.
      *
-     * NOTE: any other argument is the decomp's fade-in branch (`StartBgmFadeIn(song, subcode, 0)`,
-     * with a negative song taken from slot 2, and a plain continue while skipping,
-     * src/eventscr.c:607-617); this port throws for it instead.
+     * Only the `0x7FFF` (`INT16_MAX`, "fade the music out") branch is implemented
+     * (`Sound_FadeOutBGM(subcode)`, src/eventscr.c:618-625), with the sub-command nibble as fade
+     * speed (`EVSUBCMD_MUSCFAST` = 2 ... `MUSCSSLOW` = 8, include/eventscript.h:375-378), or
+     * speed 1 while skipping. Any other argument (`StartBgmFadeIn(song, subcode, 0)`) throws.
      */
     public val event13BgmFadeIn: EventHandler = EventHandler { proc ->
         val subcode = memory.u16(proc.pEventCurrent) and 0xF

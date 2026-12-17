@@ -40,6 +40,12 @@ public class ActionData {
 
     /** `suspendPointType` (u8, 0x16). */
     public var suspendPointType: Int = 0
+
+    /** `suspendPointType` constants (`include/bmmind.h`). */
+    public companion object {
+        /** `SUSPEND_POINT_PLAYERIDLE`: suspend taken from player phase idle / map menu. */
+        public const val SUSPEND_POINT_PLAYERIDLE: Int = 0
+    }
 }
 
 /**

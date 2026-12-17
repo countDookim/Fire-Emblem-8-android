@@ -204,8 +204,10 @@ public class EventText(
      * `EV_STATE_0020` and `EV_STATE_0040` bits (both set by EVBIT_MODIFY) become the talk flags
      * `TALK_FLAG_NOSKIP` and `TALK_FLAG_NOFAST`.
      *
-     * Verified path: `init` true, `EV_STATE_0020`/`EV_STATE_0040` clear (f9865). Not in any
-     * trace: `init` false (TEXTSHOW2) and the two flag bits.
+     * Verified paths: `init` true, `EV_STATE_0020`/`EV_STATE_0040` clear (f9865); `init` false
+     * (`EvtTextShow2(0x8ff)`) and `EV_STATE_0020` -> `TALK_FLAG_NOSKIP` (`f1739` of
+     * `ram_trace_prologue_suspend`, `MapSuspendDifferentialTest`). Not in any trace:
+     * `EV_STATE_0040` (`TALK_FLAG_NOFAST`).
      */
     private fun startTalk(proc: EventEngineProc, msg: Int, init: Boolean) {
         if (init) host.initTalk(0x80, 2, true)
@@ -273,9 +275,11 @@ public class EventText(
      * `EV_STATE_0008`, sub 1 (TEXTSHOW2) continues unless `EV_STATE_0008` is set, sub 2 (REMA) ends
      * all text. Nothing is shown while skipping events.
      *
-     * Verified: sub 0 with a talk type (f9865) and sub 2 (f10566). Not in any trace: sub 1, the
-     * CG and box types, a negative argument and a zero argument. At f10566 the Talk proc has
-     * already ended, so the effect of `EndTalk` there is not observable.
+     * Verified: sub 0 with a talk type (f9865), sub 1 (`EvtTextShow2(0x8ff)` at `f1739` of
+     * `ram_trace_prologue_suspend`, `MapSuspendDifferentialTest`), and sub 2 (f10566). Not in any
+     * trace: the CG and box types (beyond `EventText` box tests), a negative argument, and a zero
+     * argument. At f10566 the Talk proc has already ended, so the effect of `EndTalk` there is not
+     * observable.
      */
     public val event1bTextShow: EventHandler = EventHandler { proc ->
         val sub = memory.u16(proc.pEventCurrent) and 0xF
@@ -342,9 +346,11 @@ public class EventText(
      * types (blend weights 0x10 and 1; meaning of the values not documented). Skipping ends all
      * text and stores 0 in slot 0xC.
      *
-     * Verified: the talk running (parked every frame, f9865..f10564), finished (f10565), and
-     * skipping (f10010 of `ram_trace_prologue_cutscene_skip`: the talk tree ends). Not in any
-     * trace: the world map exec types, a talk choice result.
+     * Verified: the talk running (parked every frame, f9865..f10564), finished (f10565), skipping
+     * (f10010 of `ram_trace_prologue_cutscene_skip`: the talk tree ends), and talk choice result
+     * stored in slot 0xC (`0` on Cancel at `f1467..1470` and `1` on Confirm at `f1730..1735` of
+     * `ram_trace_prologue_suspend`, `MapSuspendDifferentialTest`). Not in any trace: the world map
+     * exec types.
      */
     public val event1dWaitForLockTalk: EventHandler = EventHandler { proc ->
         if (proc.evStateBits and EV_STATE_SKIPPING != 0) {

@@ -34,44 +34,53 @@ public class SaveMenuChoice(
         public var bonusClaim: (() -> Boolean)? = null,
     )
 
+    /** Queries `IsExtraLinkArenaEnabled(0)` via [hooks] override or [extras] (`index` is unused in `src/bmsave-lib.c`). */
     private fun linkArenaEnabled() =
         hooks.linkArena?.invoke() ?: extras?.isExtraLinkArenaEnabled(0) ?: false
 
+    /** Queries `IsExtraSoundRoomEnabled()` via [hooks] override or [extras]. */
     private fun soundRoomEnabled() =
         hooks.soundRoom?.invoke() ?: extras?.isExtraSoundRoomEnabled() ?: true
 
+    /** Queries `IsExtraSupportViewerEnabled()` via [hooks] override or [extras]. */
     private fun supportViewerEnabled() =
         hooks.supportViewer?.invoke() ?: extras?.isExtraSupportViewerEnabled() ?: false
 
+    /** Queries `IsExtraFreeMapEnabled()` via [hooks] override or [extras]. */
     private fun freeMapEnabled() =
         hooks.freeMap?.invoke() ?: extras?.isExtraFreeMapEnabled() ?: false
 
+    /** Queries `IsExtraBonusClaimEnabled()` via [hooks] override or [extras]. */
     private fun bonusClaimEnabled() =
         hooks.bonusClaim?.invoke() ?: extras?.isExtraBonusClaimEnabled() ?: false
 
     /**
-     * Sets [option] in `main_options` and counts it in `unk_31`.
+     * Sets [option] in [SaveMenuState.mainOptions] (`main_options`) and increments
+     * [SaveMenuState.mainOptionCount] (`unk_31` in the decomp).
      *
      * Ported from src/savedraw.c: AddMainMenuOption
      */
     public fun addMainMenuOption(state: SaveMenuState, option: Int) {
-        state.mainOptions = (state.mainOptions or option) and 0xFF
-        state.mainOptionCount = (state.mainOptionCount + 1) and 0xFF
+        state.mainOptions = (state.mainOptions or option) and BYTE_MASK
+        state.mainOptionCount = (state.mainOptionCount + 1) and BYTE_MASK
     }
 
     /**
-     * Sets [option] in `extra_options` and counts it in `max_choice`.
+     * Sets [option] in [SaveMenuState.extraOptions] (`extra_options`) and increments
+     * [SaveMenuState.maxChoice] (`max_choice`).
      *
      * Ported from src/savedraw.c: AddExtraMenuOption
      */
     public fun addExtraMenuOption(state: SaveMenuState, option: Int) {
-        state.extraOptions = (state.extraOptions or option) and 0xFF
-        state.maxChoice = (state.maxChoice + 1) and 0xFF
+        state.extraOptions = (state.extraOptions or option) and BYTE_MASK
+        state.maxChoice = (state.maxChoice + 1) and BYTE_MASK
     }
 
     /**
-     * Rebuilds `main_options` / `unk_31` from the slot metadata (`unk_44`, `chapter_idx`) and
-     * `extra_options` / `max_choice` from the [hooks] queries; a non-empty Extras list adds
+     * Rebuilds [SaveMenuState.mainOptions] / [SaveMenuState.mainOptionCount] (`unk_31` in the
+     * decomp) from the slot metadata ([SaveSlotData.Slots.bookmarkAngleScale] (`unk_44` in the
+     * decomp), [SaveSlotData.Slots.chapterIdx]) and [SaveMenuState.extraOptions] /
+     * [SaveMenuState.maxChoice] from the [hooks] / [extras] queries; a non-empty Extras list adds
      * [PostSaveMenu.MAIN_MENU_OPTION_EXTRAS] to the main options.
      *
      * Ported from src/savedraw.c: InitSaveMenuChoice. Checked at f9844 with three used slots,
@@ -83,21 +92,21 @@ public class SaveMenuChoice(
         state.mainOptionCount = 0
         state.mainOptions = 0
 
-        if (state.slots.bookmarkAngleScale == 0x100) {
+        if (state.slots.bookmarkAngleScale == BOOKMARK_REST_SCALE) {
             addMainMenuOption(state, PostSaveMenu.MAIN_MENU_OPTION_RESUME)
         }
 
-        for (i in 0 until 3) {
-            if (state.slots.chapterIdx[i] != 0xFF) count++
+        for (i in 0 until SLOT_COUNT) {
+            if (state.slots.chapterIdx[i] != EMPTY_SLOT_IDX) count++
         }
 
         if (count > 0) {
             addMainMenuOption(state, PostSaveMenu.MAIN_MENU_OPTION_RESTART)
-            if (count < 3) addMainMenuOption(state, MAIN_MENU_OPTION_COPY)
+            if (count < SLOT_COUNT) addMainMenuOption(state, MAIN_MENU_OPTION_COPY)
             addMainMenuOption(state, MAIN_MENU_OPTION_ERASE)
         }
 
-        if (count < 3) addMainMenuOption(state, PostSaveMenu.MAIN_MENU_OPTION_NEW_GAME)
+        if (count < SLOT_COUNT) addMainMenuOption(state, PostSaveMenu.MAIN_MENU_OPTION_NEW_GAME)
 
         state.extraOptions = 0
         state.maxChoice = 0
@@ -109,8 +118,8 @@ public class SaveMenuChoice(
         if (bonusClaimEnabled()) addExtraMenuOption(state, EXTRA_MENU_OPTION_BONUS_CLAIM)
 
         if (state.extraOptions != 0) {
-            state.mainOptions = (state.mainOptions or PostSaveMenu.MAIN_MENU_OPTION_EXTRAS) and 0xFF
-            state.mainOptionCount = (state.mainOptionCount + 1) and 0xFF
+            state.mainOptions = (state.mainOptions or PostSaveMenu.MAIN_MENU_OPTION_EXTRAS) and BYTE_MASK
+            state.mainOptionCount = (state.mainOptionCount + 1) and BYTE_MASK
         }
     }
 
@@ -141,13 +150,31 @@ public class SaveMenuChoice(
          */
         public fun saveMenuGetBitfile(bitfile: Int, number: Int): Int {
             var count = 0
-            for (i in 0 until 8) {
+            for (i in 0 until CHAR_BIT) {
                 if ((bitfile shr i) and 1 != 0) {
-                    if (number == count) return (1 shl i) and 0xFF
+                    if (number == count) return (1 shl i) and BYTE_MASK
                     count++
                 }
             }
-            return 0xFF
+            return INVALID_BITFILE
         }
+
+        /** Number of chapter save slots (`0..2`). */
+        private const val SLOT_COUNT = 3
+
+        /** Sentinel chapter title id (`0xFF`) in `chapter_idx` for an empty save slot. */
+        private const val EMPTY_SLOT_IDX = 0xFF
+
+        /** `SaveMenuProc::unk_44` (`0x100`): suspend bookmark at rest (valid suspend save present). */
+        private const val BOOKMARK_REST_SCALE = 0x100
+
+        /** Number of bits in a `u8` option bitfield (`CHAR_BIT` in `src/savemenu.c`). */
+        private const val CHAR_BIT = 8
+
+        /** Low-byte mask for `u8` struct fields and return values. */
+        private const val BYTE_MASK = 0xFF
+
+        /** Sentinel `u8` (`-1` as `u8`) returned by [saveMenuGetBitfile] when [number] is out of range. */
+        private const val INVALID_BITFILE = 0xFF
     }
 }

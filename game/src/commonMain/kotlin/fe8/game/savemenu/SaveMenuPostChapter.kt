@@ -43,9 +43,9 @@ public class SaveMenuRTextData(
 )
 
 /**
- * The `struct SaveMenuProc` fields (`include/savemenu.h`) that `SaveMenuInit` writes, plus the
- * slot metadata and child proc handles shared with [SaveDrawLifecycle] and [PostSaveMenu].
- * [selection] stores `susSlot`, `extraSelBitfile`, and `mainSelBitfile` so
+ * The `struct SaveMenuProc` state (`include/savemenu.h`) shared by the title and post-chapter
+ * save menus, plus the slot metadata and child proc handles shared with [SaveDrawLifecycle] and
+ * [PostSaveMenu]. [selection] stores `susSlot`, `extraSelBitfile`, and `mainSelBitfile` so
  * [PostSaveMenu.postSaveMenuHandler] can read them without extra allocations.
  */
 public class SaveMenuState : SaveDrawSlotsParent {
@@ -105,7 +105,7 @@ public class SaveMenuState : SaveDrawSlotsParent {
      */
     public override var cursorConfig: Int = 0
 
-    /** `unk_3d` (u8, 0x3D): unknown byte cleared in `SaveMenu_InitScreen`. */
+    /** `unk_3d` (`u8`, +0x3D in the decomp): meaning unknown; only cleared to `0` in `SaveMenu_InitScreen` (`src/savemenu.c`) and written by `SaveMenu_SetDifficultyChoice` (always passed `0` from `src/difficultymenu.c`), never read anywhere in `savemenu.c`, `savedraw.c`, or `difficultymenu.c`. */
     public var unk3d: Int = 0
 
     /** `hb_en` (bool, 0x3E): whether help box mode is active. */
@@ -124,7 +124,11 @@ public class SaveMenuState : SaveDrawSlotsParent {
     /** `unk_46` (u16, 0x46 in the decomp): horizontal offset of the extras menu. */
     public override var extrasXOffset: Int = 0
 
-    /** Per-slot metadata (`chapter_idx`, `unk_3a`, `sus_slot_cur`, `unk_44`, `played_time`). */
+    /**
+     * Per-slot metadata ([SaveSlotData.Slots.chapterIdx], [SaveSlotData.Slots.slotFlags] (`unk_3a`
+     * in the decomp), [SaveSlotData.Slots.susSlotCur], [SaveSlotData.Slots.bookmarkAngleScale]
+     * (`unk_44` in the decomp), and [SaveSlotData.Slots.playedTime]).
+     */
     public val slots: SaveSlotData.Slots = SaveSlotData.Slots()
 
     /** `unk_44` (+0x44, `u16` in the decomp): suspend bookmark spin angle (`0x100` when at rest). */
@@ -238,7 +242,7 @@ public class SaveMenuPostChapter(
                     archivedFade.newFadeIn(speed, proc)
                     true
                 },
-                8,
+                FADE_SPEED_DEFAULT,
             ),
             whileTrue(ProcBoolFunc { archivedFade.exists() }),
             goto(PL_SAVEMENU_SAVE_SLOT_SEL),
@@ -248,16 +252,16 @@ public class SaveMenuPostChapter(
                     archivedFade.newFadeIn(speed, proc)
                     true
                 },
-                4,
+                FADE_SPEED_FAST,
             ),
             whileTrue(ProcBoolFunc { archivedFade.exists() }),
             label(PL_SAVEMENU_SAVE_SLOT_SEL),
             repeat(ProcFunc { hooks.saveSlotSelectLoop.invoke(it) }),
             goto(PL_SAVEMENU_EXIT),
             label(PL_SAVEMENU_SLOT_SELECTED),
-            sleep(1),
+            sleep(SLOT_SELECTED_SLEEP_FRAMES),
             call(ProcFunc { hooks.registerSlotSelected.invoke(it) }),
-            sleep(1),
+            sleep(SLOT_SELECTED_SLEEP_FRAMES),
             repeat(ProcFunc { hooks.waitSlotBoxScrolling.invoke(it) }),
             goto(PL_SAVEMENU_SAVE_SLOT_SEL),
             label(PL_SAVEMENU_18),
@@ -266,7 +270,7 @@ public class SaveMenuPostChapter(
                     hooks.newFadeOut(speed, proc)
                     true
                 },
-                4,
+                FADE_SPEED_FAST,
             ),
             whileTrue(ProcBoolFunc { hooks.fadeOutExists() }),
             goto(PL_SAVEMENU_EXIT),
@@ -276,7 +280,7 @@ public class SaveMenuPostChapter(
                     hooks.newFadeOut(speed, proc)
                     true
                 },
-                8,
+                FADE_SPEED_DEFAULT,
             ),
             whileTrue(ProcBoolFunc { hooks.fadeOutExists() }),
             label(PL_SAVEMENU_EXIT),
@@ -299,7 +303,8 @@ public class SaveMenuPostChapter(
      * Initializes [SaveMenuState] for post-chapter slot selection: targets label
      * [PL_SAVEMENU_SAVE_SLOT_SEL], selects the last saved slot via [BmSaveLib.readLastGameSaveId],
      * sets `mainOptions` and `mainSelBitfile` to [PostSaveMenu.MAIN_MENU_OPTION_INVALID], clears
-     * selection indices, and sets `unk2f` to `0xDC`.
+     * selection indices, and sets [SaveMenuState.menuXOffset] (`unk_2f` in the decomp) to
+     * [POST_CHAPTER_MENU_X_OFFSET] (`0xDC`).
      *
      * Ported from src/savemenu.c: SaveMenuInit
      */
@@ -318,20 +323,20 @@ public class SaveMenuPostChapter(
 
     /**
      * Finds the running `ProcScr_SaveMenu` proc via [Hooks.saveMenuProcScript] and writes the
-     * selected [difficulty] (`0..2`, or `3` when cancelled) and [b] (`unk_3d`) onto its
-     * [SaveMenuState].
+     * selected [difficulty] (`0..2`, or `3` when cancelled) and [unk3d] (`unk_3d` in the decomp,
+     * meaning unknown; always passed `0` from `src/difficultymenu.c`) onto its [SaveMenuState].
      *
      * Partially ported from src/savemenu.c: SaveMenu_SetDifficultyChoice (verified across
      * difficulties `0`, `1`, `2`, and `3` with `b = 0` against `ram_trace_newgame`,
      * `ram_trace_difficulty_nav`, and `ram_trace_difficulty_hard`; not verified: the null-proc
      * guard and non-zero `b`)
      */
-    public fun saveMenuSetDifficultyChoice(difficulty: Int, b: Int) {
+    public fun saveMenuSetDifficultyChoice(difficulty: Int, unk3d: Int) {
         val script = hooks.saveMenuProcScript ?: return
         val proc = engine.find(script) ?: return
         val state = proc.state as SaveMenuState
         state.difficulty = difficulty and BYTE_MASK
-        state.unk3d = b and BYTE_MASK
+        state.unk3d = unk3d and BYTE_MASK
     }
 
     /**
@@ -348,7 +353,7 @@ public class SaveMenuPostChapter(
     public fun saveMenuSetLcdChapterIdx() {
         if (playSt.chapterStateBits and GameControl.PLAY_FLAG_COMPLETE == 0) {
             val chapterId = playSt.chapterIndex.toUInt()
-            if ((gmData.stateRaw and 3) == 3) {
+            if ((gmData.stateRaw and GM_STATE_0_1_MASK) == GM_STATE_0_1_MASK) {
                 if (
                     chapterId > CHAPTER_L_1.toUInt() &&
                     chapterId != CHAPTER_CASTLE_FRELIA.toUInt()
@@ -365,7 +370,7 @@ public class SaveMenuPostChapter(
                 chapterId != CHAPTER_I_9.toUInt()
             ) {
                 if (
-                    playSt.saveMenuType != 2 &&
+                    playSt.saveMenuType != SAVE_MENU_TYPE_DIRECT &&
                     (bmSt.gameStateBits and BM_FLAG_PREPSCREEN) == 0
                 ) {
                     playSt.chapterIndex = hooks.getChapterIndexOnWmNode()
@@ -379,7 +384,8 @@ public class SaveMenuPostChapter(
     /**
      * The tail shared by `SaveMenu_SetLcdChapterIdx` and `SaveMenu_Init`: resets the help text
      * state, sets up the four backgrounds from `gBgConfig_SaveMenu`, hides every layer, sets
-     * mode 0, BG priorities 0..3 and the alpha blend setup.
+     * mode 0 (`DISPCNT_MODE_0`), BG priorities 0..3, and alpha-blends BG2 (fog) over BG3
+     * (background) via `SetBlendConfig(BLEND_EFFECT_ALPHA, 6, 0x10, 0)`.
      */
     public fun setupSaveMenuScreenLcd() {
         initSaveMenuHelpTextSt()
@@ -387,14 +393,14 @@ public class SaveMenuPostChapter(
         hardware.setupBackgrounds(BG_CONFIG_SAVE_MENU)
         hardware.lcd.setDispEnable(0, 0, 0, 0, 0)
         hardware.lcd.dispcnt = hardware.lcd.dispcnt and DISPCNT_MODE_MASK.inv()
-        for (bg in 0..3) {
+        for (bg in 0 until BG_COUNT) {
             hardware.lcd.bgCnt[bg] = (hardware.lcd.bgCnt[bg] and BG_PRIORITY_MASK.inv()) or bg
         }
         hardware.lcd.setBlendTargetA(0, 0, 1, 0, 0)
         hardware.lcd.setBlendTargetB(0, 0, 0, 1, 0)
         hardware.lcd.setBlendBackdropA(0)
         hardware.lcd.setBlendBackdropB(0)
-        hardware.lcd.setBlendConfig(1, 6, 0x10, 0)
+        hardware.lcd.setBlendConfig(BLEND_EFFECT_ALPHA, BLEND_EVA_FOG, BLEND_EVB_FULL, 0)
     }
 
     /**
@@ -421,9 +427,12 @@ public class SaveMenuPostChapter(
         rTextData.nodeId = -1
     }
 
+    /** Reusable `PlaySt` scratch buffer for [loadSaveMenuInfo]. */
     private val infoPlaySt = PlaySt()
+    /** Reusable packed unit buffer for [loadSaveMenuInfo]. */
     private val infoPackedUnit = ByteArray(BmSaveLib.PACKED_UNIT_SIZE)
-    private val infoWmUnit = ByteArray(2)
+    /** Reusable packed world-map unit buffer (`u16` per `GMapSaveInfo.units` entry) for [loadSaveMenuInfo]. */
+    private val infoWmUnit = ByteArray(WM_UNIT_BYTES)
 
     /**
      * Loads the leader character id, level and world-map node id of save [slot] into
@@ -440,7 +449,7 @@ public class SaveMenuPostChapter(
      * (`leaderId = 1`) and the leader-not-found `initSaveMenuHelpTextSt()` fallback.
      */
     public fun loadSaveMenuInfo(slot: Int, rom: RomView? = null): Int {
-        if (!saveLib.isSaveValid(slot)) return 0
+        if (!saveLib.isSaveValid(slot)) return INFO_RESULT_INVALID
 
         saveLib.readGameSavePlaySt(slot, infoPlaySt)
         val leaderId = if (infoPlaySt.chapterModeIndex == CHAPTER_MODE_EPHRAIM) {
@@ -470,18 +479,18 @@ public class SaveMenuPostChapter(
                     saveBase + BmSaveLib.GAME_WM_STUFF + BmSaveGmap.INFO_UNITS,
                     infoWmUnit,
                     0,
-                    2,
+                    WM_UNIT_BYTES,
                 )
                 val packedWmUnit = StructCodec.u16(infoWmUnit, 0)
                 rTextData.pid = leaderId
                 rTextData.level = level
                 rTextData.nodeId = (packedWmUnit ushr WM_UNIT_LOC_SHIFT) and WM_UNIT_LOC_MASK
-                return 2
+                return INFO_RESULT_LOADED
             }
         }
 
         initSaveMenuHelpTextSt()
-        return 2
+        return INFO_RESULT_LOADED
     }
 
     /**
@@ -584,19 +593,28 @@ public class SaveMenuPostChapter(
         /** `PL_SAVEMENU_EXIT_FADE` (`include/savemenu.h`). */
         public const val PL_SAVEMENU_EXIT_FADE: Int = 17
 
-        /** Label 18 (`gProcScr_SaveMenuPostChapter` fast exit fade). */
+        /** Label 18 (`PROC_LABEL(18)` in `gProcScr_SaveMenuPostChapter`): fast 4-frame exit fade. */
         public const val PL_SAVEMENU_18: Int = 18
 
         /** `PL_SAVEMENU_SAVE_SLOT_SEL_FADEIN` (`include/savemenu.h`). */
         public const val PL_SAVEMENU_SAVE_SLOT_SEL_FADEIN: Int = 20
 
-        /** `gBgConfig_SaveMenu` (`src/savemenu.c:232`). */
+        /** `gBgConfig_SaveMenu` (`src/savemenu.c`). */
         private val BG_CONFIG_SAVE_MENU = intArrayOf(
             0x0000, 0x6000, 0x0000,
             0x0000, 0x6800, 0x0000,
             0x8000, 0x7000, 0x0000,
             0x8000, 0x7800, 0x0000,
         )
+
+        /** Default fade speed (`8`) used for prep-screen entry and standard exit fades. */
+        private const val FADE_SPEED_DEFAULT = 8
+
+        /** Fast fade speed (`4`) used for non-prep entry and label-18 quick exit fades. */
+        private const val FADE_SPEED_FAST = 4
+
+        /** One-frame delay around `SaveMenuRegisterSlotSelected` in `PL_SAVEMENU_SLOT_SELECTED`. */
+        private const val SLOT_SELECTED_SLEEP_FRAMES = 1
 
         /** `BM_FLAG_PREPSCREEN` (`include/types.h`). */
         private const val BM_FLAG_PREPSCREEN = 1 shl 4
@@ -619,26 +637,70 @@ public class SaveMenuPostChapter(
         /** `EVFLAG_136` (`include/constants/event-flags.h`). */
         private const val EVFLAG_136 = 136
 
-        /** Horizontal menu offset `unk_2f` set by `SaveMenuInit`. */
+        /** `GM_STATE_0 | GM_STATE_MONSGEN` (`include/worldmap.h`), tested as `(gGMData.state.raw & 3) == 3`. */
+        private const val GM_STATE_0_1_MASK = 3
+
+        /** `gPlaySt.save_menu_type` value (`2`) for direct chapter / non-dungeon prep transitions (`src/eventscr.c`, `src/prep_sallycursor.c`). */
+        private const val SAVE_MENU_TYPE_DIRECT = 2
+
+        /** Horizontal menu offset `unk_2f` set by `SaveMenuInit` for post-chapter slot select. */
         private const val POST_CHAPTER_MENU_X_OFFSET = 0xDC
 
-        /** Mask for `DISPCNT` video mode bits 0..2. */
+        /** Number of GBA background layers (`BG0..BG3`). */
+        private const val BG_COUNT = 4
+
+        /** Mask for `DISPCNT` video mode bits 0..2 (`DISPCNT_MODE_0`). */
         private const val DISPCNT_MODE_MASK = 7
 
         /** Mask for `BGxCNT` priority bits 0..1. */
         private const val BG_PRIORITY_MASK = 3
 
+        /** `BLEND_EFFECT_ALPHA` (`include/hardware.h`). */
+        private const val BLEND_EFFECT_ALPHA = 1
+
+        /** Alpha blend target-A coefficient (`6/16`) for the fog layer in `SaveMenu_SetLcdChapterIdx`. */
+        private const val BLEND_EVA_FOG = 6
+
+        /** Alpha blend target-B coefficient (`16/16`) for the background layer in `SaveMenu_SetLcdChapterIdx`. */
+        private const val BLEND_EVB_FULL = 0x10
+
         /** Low-byte mask for `u8` struct fields (`difficulty`, `unk_3d`). */
         private const val BYTE_MASK = 0xFF
 
+        /** `CHAPTER_MODE_EPHRAIM` (`include/types.h`). */
         private const val CHAPTER_MODE_EPHRAIM = 3
+
+        /** `CHARACTER_EIRIKA` (`include/constants/characters.h`). */
         private const val CHARACTER_EIRIKA = 1
+
+        /** `CHARACTER_EPHRAIM` (`include/constants/characters.h`). */
         private const val CHARACTER_EPHRAIM = 0xF
+
+        /** Offset of `CharacterData.number` (`include/bmunit.h`). */
         private const val CHARACTER_NUMBER_OFFSET = 4
+
+        /** Offset of `GameSavePackedUnit.pid` (`include/bmsave.h`). */
         private const val PACKED_UNIT_PID_OFFSET = 0x14
+
+        /** Bit shift of `GameSavePackedUnit.level` in word 0 (`include/bmsave.h`). */
         private const val PACKED_UNIT_LEVEL_SHIFT = 7
+
+        /** 5-bit mask for `GameSavePackedUnit.level` (`include/bmsave.h`). */
         private const val PACKED_UNIT_LEVEL_MASK = 0x1F
+
+        /** Byte size of one packed `GMapSaveInfo.units` entry (`u16`). */
+        private const val WM_UNIT_BYTES = 2
+
+        /** Bit shift of `location` in a packed `GMapSaveInfo.units` entry (`BmSaveGmap`). */
         private const val WM_UNIT_LOC_SHIFT = 1
+
+        /** 6-bit mask for `location` in a packed `GMapSaveInfo.units` entry (`BmSaveGmap`). */
         private const val WM_UNIT_LOC_MASK = 0x3F
+
+        /** `LoadSaveMenuInfo` return value when the save slot is invalid or empty. */
+        private const val INFO_RESULT_INVALID = 0
+
+        /** `LoadSaveMenuInfo` return value when the save slot is valid (help box can open). */
+        private const val INFO_RESULT_LOADED = 2
     }
 }

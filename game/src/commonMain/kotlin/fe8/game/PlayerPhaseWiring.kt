@@ -90,7 +90,7 @@ import gbafe.render.SpriteAnimPlayer
  * and the suspend save. Everything is created once here; the hooks allocate nothing per frame.
  *
  * What stays a stand-in is listed with its plan row on the declarations below: the attack
- * (`M6-C`), the item commands and traps (`M6-H`), the info screens (`M6-F`), the suspend and end
+ * (`M6-C`), the item commands and traps (`M6-H`), the info screens (`M6-F`), and chapter end
  * events (`M6-E`).
  */
 internal class PlayerPhaseWiring(
@@ -148,6 +148,8 @@ internal class PlayerPhaseWiring(
     private val isFirstPlaythrough: () -> Boolean = { true },
     /** `gActionData.item` (`u16` packed item ID), read by `StringInsertSpecialPrefixByCtrl`. */
     private val actionItem: IntSupplier = IntSupplier { 0 },
+    /** `CallSuspendPromptEvent()` for the map menu's Suspend command. */
+    private val callSuspendPromptEvent: () -> Unit = {},
 ) {
     private val items = ItemInfo(rom)
     private val uiHand = UiHand(rom, loop.sprites)
@@ -596,6 +598,7 @@ internal class PlayerPhaseWiring(
         // The map menu's Guide entry is never locked and always uses the normal text color.
         mapMenu.hooks.isGuideLocked = { false }
         mapMenu.hooks.guideTextShowGreenOrNormal = { true }
+        mapMenu.hooks.callSuspendPromptEvent = callSuspendPromptEvent
         mapMenu.install(menu, rom)
         for (def in intArrayOf(
             Menu.UNIT_ACTION_MENU_DEF, Menu.MAP_MENU_DEF, Menu.WEAPON_SELECT_MENU_DEF,
@@ -617,8 +620,7 @@ internal class PlayerPhaseWiring(
      * `onInit`, `onEnd`, `onBPress` and `onRPress`, and each item's `onDraw`, `onIdle`,
      * `onSwitchIn` and `onSwitchOut`. The `onSelected` of an unported command plays the refusal
      * sound (`SONG_6C`) and returns 0 (keeps the menu open). Stand-in: Item and the other
-     * commands (`M6-H`) and the map menu's Unit, Status, Guide, Options and Suspend (`M6-F`,
-     * Suspend `M6-E`).
+     * commands (`M6-H`) and the map menu's Unit, Status, Guide and Options (`M6-F`).
      */
     private fun registerMenuStandIns(def: Int) {
         for (offset in intArrayOf(0x0C, 0x10, 0x18, 0x1C)) {

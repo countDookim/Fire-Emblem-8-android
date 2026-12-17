@@ -122,7 +122,8 @@ public class BMapMain(
 
         /**
          * `RenderBmMap`: redraws the 15x10 tile window of the map into the BG3 tilemap from the
-         * camera position. Stand-in until M6-E (resume paths).
+         * camera position and enables display layers. Default no-op; `Fe8Boot` sets
+         * `BmMapRender.renderBmMap`.
          */
         public var renderBmMap: () -> Unit = {}
 

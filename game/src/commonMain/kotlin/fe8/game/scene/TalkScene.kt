@@ -4,6 +4,7 @@ import fe8.game.RomView
 import fe8.game.bm.BattleDeamonFlag
 import fe8.game.bm.PlaySt
 import fe8.game.text.Fe8Text
+import fe8.game.ui.UiHand
 import gbafe.core.rng.LcgRng
 import gbafe.input.KeyStatus
 import gbafe.proc.Proc
@@ -14,6 +15,7 @@ import gbafe.proc.ProcScripts.call
 import gbafe.proc.ProcScripts.end
 import gbafe.proc.ProcScripts.mark
 import gbafe.proc.ProcScripts.repeat
+import gbafe.proc.ProcScripts.sleep
 import gbafe.proc.TemporaryLock
 import gbafe.render.BgHardware
 import gbafe.render.PaletteFade
@@ -49,6 +51,24 @@ public fun interface IntConsumer {
 }
 
 /**
+ * Per-proc state of `gProcScr_TalkChoice` (`struct TalkChoiceProc` in `include/scene.h`:
+ * `selectedChoice` +0x2A, `xDisp` +0x2C, `yDisp` +0x2E, `choices` +0x34).
+ */
+public class TalkChoiceState {
+    /** `selectedChoice` (+0x2A): active selection (`1` = first option, `2` = second option). */
+    public var selectedChoice: Int = 0
+
+    /** `xDisp` (+0x2C): horizontal pixel origin of choice 1 on screen. */
+    public var xDisp: Int = 0
+
+    /** `yDisp` (+0x2E): vertical pixel origin of the choice line on screen. */
+    public var yDisp: Int = 0
+
+    /** Whether `gBuySellTalkChoice` (`true`) or `gYesNoTalkChoice` (`false`) is active. */
+    public var buySell: Boolean = false
+}
+
+/**
  * The talk window of a running game: [Talk], [TalkBubble] and [TalkFace] on the game's own
  * [BgHardware] (BG0 text tilemap, BG1 bubble tilemap, VRAM, palette, LCD registers), proc engine,
  * key status, sprite layers and message table. It is the production counterpart of the test rig
@@ -59,8 +79,7 @@ public fun interface IntConsumer {
  *
  * Stand-ins until M6-E (no behaviour is invented; each is a no-op or the smallest working
  * substitute):
- *  - talk choices (`StartTalkChoice`), `[G]` numbers (`NumberToStringAscii`) and the tactician
- *    name are not ported and fail;
+ *  - `[G]` numbers (`NumberToStringAscii`) and the tactician name are not ported and fail;
  *  - the portrait of the active unit (`GetUnitPortraitId`) and the portrait swap
  *    (`sub_80066E0`) are not ported and fail;
  *  - the face eye states (`sub_80064D4`) are ignored, and the battle animation system
@@ -123,6 +142,36 @@ public class TalkScene(
         },
     )
     private val temporaryLock = TemporaryLock(procs)
+
+    private val uiHand: UiHand by lazy { UiHand(rom, sprites) }
+    private val talkChoiceIdleFn: ProcFunc = ProcFunc { talkChoiceOnIdle(it) }
+    private val newTalkChoiceState: () -> TalkChoiceState = { TalkChoiceState() }
+
+    /**
+     * Optional `onSwitchIn` callback for choice 1 of `gBuySellTalkChoice` (`TalkChoice_OnBuy`).
+     * Unset (`null`) until `bmshop` is wired.
+     */
+    public var onBuyChoice: (() -> Unit)? = null
+
+    /**
+     * Optional `onSwitchIn` callback for choice 2 of `gBuySellTalkChoice` (`TalkChoice_OnSell`).
+     * Unset (`null`) until `bmshop` is wired.
+     */
+    public var onSellChoice: (() -> Unit)? = null
+
+    /**
+     * `gProcScr_TalkChoice` (`0x085914B0` in `src/scene.c`): waits 8 frames, then polls input
+     * every frame via [talkChoiceOnIdle] until A or B breaks the proc.
+     */
+    public val talkChoiceScript: ProcScript = ProcScript(
+        "gProcScr_TalkChoice",
+        listOf(
+            sleep(CHOICE_WAIT_FRAMES),
+            repeat(talkChoiceIdleFn),
+            end(),
+        ),
+        newState = newTalkChoiceState,
+    )
 
     private val arrowLut: Array<SpriteObject> by lazy {
         Array(ARROW_LUT_SIZE) { rom.objN(rom.u32(ARROW_LUT + 4 * it)) }
@@ -349,7 +398,14 @@ public class TalkScene(
         bubble.startTalkShiftClear(parent)
     }
 
-    /** Transcribed from src/scene.c: TalkBgSync (not verified: no @VerifiesPort test names it). */
+    /**
+     * Schedules background sync for mask [bg] unless `TALK_FLAG_SPRITE` is active.
+     *
+     * Partially ported from src/scene.c: TalkBgSync (verified: `ram_trace_prologue_suspend`
+     * `f1414` and `f1679` — `TalkBgSync(1)` sets `sModifiedBGs` bit 0 when `TALK_FLAG_SPRITE`
+     * is clear; not verified: `TALK_FLAG_SPRITE != 0` skipping sync stays unexercised because
+     * `TalkState.config` stays 0 in the trace).
+     */
     override fun talkBgSync(bg: Int) {
         if (talk.checkTalkFlag(TalkFlags.SPRITE) == 0) hw.enableBgSyncByMask(bg)
     }
@@ -399,6 +455,20 @@ public class TalkScene(
     /** Stand-in (M6-E): `sub_80064D4`, the face eye state, is not ported; the call is ignored. */
     override fun setFaceEyes(face: Int, mode: Int) {}
 
+    /**
+     * Draws the two choice labels (`gYesNoTalkChoice` at `0x08591490` or `gBuySellTalkChoice` at
+     * `0x085914A0`) onto [text] and tilemap [tm] at [offset], requests a BG0 sync via
+     * [talkBgSync], starts [talkChoiceScript] (`gProcScr_TalkChoice`) blocking [parent], computes
+     * `(xDisp, yDisp)` relative to BG0 scroll, and invokes the default choice's `onSwitchIn` hook
+     * if set.
+     *
+     * Partially ported from src/scene.c: StartTalkChoice (verified: `ram_trace_prologue_suspend`
+     * `f1414` and `f1679` — `gYesNoTalkChoice` (`0x0843`, `0x0844`), `sTalkText[1].x`
+     * `0 -> 67`, `gBG0TilemapBuffer` row 6..7, `TalkBgSync(1)`, `gProcScr_TalkChoice` blocking
+     * `gProcScr_Talk` with `selectedChoice = 1`, `xDisp = 48`, `yDisp = 48`; not verified:
+     * `buySell = true` (`gBuySellTalkChoice`), `defaultChoice != 1`, non-zero BG0 scroll, and
+     * `onSwitchIn != null` remain unexercised in the trace).
+     */
     override fun startTalkChoice(
         buySell: Boolean,
         text: Text,
@@ -408,7 +478,83 @@ public class TalkScene(
         color: Int,
         parent: Proc,
     ) {
-        throw NotImplementedError("not ported: StartTalkChoice")
+        val tableAddr = if (buySell) G_BUY_SELL_TALK_CHOICE else G_YES_NO_TALK_CHOICE
+        val x = this.text.getCursor(text) + CHOICE_TEXT_OFFSET_X
+        this.text.textInsertDrawString(
+            text,
+            x,
+            color,
+            messages.getStringFromIndex(rom.u16(tableAddr)),
+        )
+        this.text.textInsertDrawString(
+            text,
+            x + CHOICE_STEP_X,
+            color,
+            messages.getStringFromIndex(rom.u16(tableAddr + CHOICE_ENTRY_SIZE)),
+        )
+        this.text.putText(text, tm, offset)
+        talkBgSync(1)
+
+        val proc = procs.startBlocking(talkChoiceScript, parent) ?: return
+        val state = proc.state as TalkChoiceState
+        state.selectedChoice = defaultChoice
+        state.xDisp = ((offset and 0x1F) * 8 - hw.lcd.bgHofs[0]) + x
+        state.yDisp = (offset / 0x20) * 8 - hw.lcd.bgVofs[0]
+        state.buySell = buySell
+        invokeSwitchIn(buySell, defaultChoice)
+    }
+
+    /**
+     * Per-frame handler of `gProcScr_TalkChoice`: cancels on B (`0`, SFX `0x6B`), confirms on A
+     * (`selectedChoice`, SFX `0x6A`), switches selection on LEFT/RIGHT (SFX `0x67`, invoking
+     * `onSwitchIn` if set), and draws the pointing hand via [UiHand.displayUiHand] with zero
+     * per-frame allocations.
+     *
+     * Partially ported from src/scene.c: TalkChoice_OnIdle (verified: `ram_trace_prologue_suspend`
+     * `f1422..1465` cancel and `f1687..1730` confirm — `DPAD_RIGHT`, `DPAD_LEFT`, `B_BUTTON`,
+     * `A_BUTTON`, `sTalkChoiceResult`, choice SFX, and `UiHand` OAM coordinates; not verified:
+     * `onSwitchIn != null` stays unexercised on `gYesNoTalkChoice`).
+     */
+    public fun talkChoiceOnIdle(proc: Proc) {
+        val state = proc.state as TalkChoiceState
+        val keys = newKeys()
+        if (keys and KEY_B != 0) {
+            playSoundEffect(SONG_SE_SYS_WINDOW_CANSEL1)
+            talk.setTalkChoiceResult(0)
+            procs.breakProc(proc)
+            return
+        } else if (keys and KEY_A != 0) {
+            playSoundEffect(SONG_SE_SYS_WINDOW_SELECT1)
+            talk.setTalkChoiceResult(state.selectedChoice)
+            procs.breakProc(proc)
+            return
+        }
+
+        if (keys and KEY_DPAD_LEFT != 0 && state.selectedChoice == 2) {
+            playSoundEffect(SONG_SE_SYS_CURSOR_LR1)
+            state.selectedChoice = 1
+            invokeSwitchIn(state.buySell, 1)
+        }
+
+        if (keys and KEY_DPAD_RIGHT != 0 && state.selectedChoice == 1) {
+            playSoundEffect(SONG_SE_SYS_CURSOR_LR1)
+            state.selectedChoice = 2
+            invokeSwitchIn(state.buySell, 2)
+        }
+
+        uiHand.displayUiHand(
+            state.xDisp + (state.selectedChoice - 1) * CHOICE_STEP_X - HAND_OFFSET_X,
+            state.yDisp,
+            gameClock(),
+        )
+    }
+
+    private fun invokeSwitchIn(buySell: Boolean, choice: Int) {
+        if (!buySell) return
+        when (choice) {
+            1 -> onBuyChoice?.invoke()
+            2 -> onSellChoice?.invoke()
+        }
     }
 
     override fun startTalkShiftClearAll(parent: Proc) {
@@ -659,5 +805,33 @@ public class TalkScene(
 
         /** Bit of `WINOUT` (outside windows): colour special effect enable. */
         private const val WOUT_ENABLE_BLEND = 21
+
+        /** `gYesNoTalkChoice` (`0x08591490`): two 8-byte `ChoiceEntryInfo` entries. */
+        private const val G_YES_NO_TALK_CHOICE = 0x08591490
+
+        /** `gBuySellTalkChoice` (`0x085914A0`): two 8-byte `ChoiceEntryInfo` entries. */
+        private const val G_BUY_SELL_TALK_CHOICE = 0x085914A0
+
+        /** `sizeof(struct ChoiceEntryInfo)` in ROM (`u16 msgid` + pad + `onSwitchIn` ptr). */
+        private const val CHOICE_ENTRY_SIZE = 8
+
+        /** `PROC_SLEEP(8)` frames before `TalkChoice_OnIdle` begins polling input. */
+        private const val CHOICE_WAIT_FRAMES = 8
+
+        /** Pen offset added after `Text_GetCursor(text)` for choice 1, and stride to choice 2. */
+        private const val CHOICE_TEXT_OFFSET_X = 16
+        private const val CHOICE_STEP_X = 40
+        private const val HAND_OFFSET_X = 4
+
+        /** GBA key bitmasks (`include/hardware.h`). */
+        private const val KEY_A = 0x0001
+        private const val KEY_B = 0x0002
+        private const val KEY_DPAD_RIGHT = 0x0010
+        private const val KEY_DPAD_LEFT = 0x0020
+
+        /** Choice SFX IDs (`include/constants/songs.h`). */
+        private const val SONG_SE_SYS_CURSOR_LR1 = 0x67
+        private const val SONG_SE_SYS_WINDOW_SELECT1 = 0x6A
+        private const val SONG_SE_SYS_WINDOW_CANSEL1 = 0x6B
     }
 }

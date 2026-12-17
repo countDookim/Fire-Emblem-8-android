@@ -8,7 +8,7 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 1562,
+    "verified": 1566,
     "implemented_unverified": 210
   },
   "functions": {
@@ -1525,6 +1525,16 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt",
       "status": "implemented",
       "tests": []
+    },
+    "CallSuspendPromptEvent": {
+      "decomp_file": "src/event.c",
+      "system": "events",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapSuspendDifferentialTest#map menu Suspend dispatches prompt event, sets evStateBits 0x0032, and cancel restores idle"
+      ]
     },
     "CamMove_OnInit": {
       "decomp_file": "src/bm.c",
@@ -3373,6 +3383,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.WorldMapEventUnitTest#unit and point commands run by the VM match the capture"
+      ]
+    },
+    "EndBMapMain": {
+      "decomp_file": "src/bmio.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleMapStart.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapSuspendDifferentialTest#EndBMapMain ends DISP procs, unlocks GameControl, ends BMapMain, and reaches TitleScreen"
       ]
     },
     "EndBgVerticalScroll": {
@@ -15239,6 +15259,16 @@
         "fe8.testing.SramBootReferenceTest#sound room data of the dumps is written and verified byte for byte"
       ]
     },
+    "WriteSuspendPlayerIdle": {
+      "decomp_file": "src/uiarena.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventAsmCall.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapSuspendDifferentialTest#confirm path runs WriteSuspendPlayerIdle matching s01739 and EvtTextShow2 0x8ff"
+      ]
+    },
     "WriteSuspendSave": {
       "decomp_file": "src/bmsave.c",
       "system": "save",
@@ -16451,6 +16481,16 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/DifficultyMenu.kt",
       "status": "implemented",
       "tests": []
+    },
+    "sub_80B5D3C": {
+      "decomp_file": "src/uiarena.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/MapMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapSuspendDifferentialTest#map menu Suspend dispatches prompt event, sets evStateBits 0x0032, and cancel restores idle"
+      ]
     },
     "sub_80B826C": {
       "decomp_file": "src/worldmap_face.c",

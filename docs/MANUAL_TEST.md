@@ -45,6 +45,11 @@ Install the next CI APK built after commit `f86b6953` (Wait until `Latest APK` a
   - **Stat Screen `R` help:** Open the Stat Screen (`R` on `Eirika` or `Seth`), press `R` on Page 0 to open the help box (`gHelpInfo_Ss0Pow`) with the pointing hand (`UiHand`), move across nodes with the D-pad (including character/class/stat/status nodes), press `B` (or `R`) to shrink-close the box and resume Stat Screen navigation, then switch to Page 1 (`RIGHT`), press `R` on slot 0 (`ITEM_SWORD_STEEL` weapon header + description), press `DOWN` through `ITEM_LANCE_SILVER` and `ITEM_VULNERARY` (plain non-weapon description), and press `B` to resume Stat Screen.
   - **Attack weapon list `R` help (`gWeaponSelectMenuDef`):** Open the unit action menu (`gUnitActionMenuDef`) on `Seth`, choose `Attack`, press `R` on slot 0 (`ITEM_SWORD_STEEL`), press `DOWN` to retarget to `ITEM_LANCE_SILVER` (confirming the menu cursor, `MenuItemPanel`, and portrait remain intact), press `B` to close the help box (confirming the cursor stays on slot 1), press `R` to reopen on slot 1, and press `B` twice to close help and return to `gUnitActionMenuDef`. Note: the `Item` unit-menu command (`gItemSelectMenuDef`) still awaits `M6-H` (only beeps).
   - **Battle Forecast `R` help (`gProcScr_BKSEL`):** From `Attack`, select a weapon to open the Battle Forecast on both the left side (`side = -1`, `sHbOrigin = (0, 0)`) and right side (`side = +1`, `sHbOrigin = (20, 0)`), press `R` to open `gHelpInfo_MbpHp`, use `UP`/`DOWN` to step through all six `gHelpInfo_Mbp*` nodes (including weapon-triangle / effectiveness nodes at top and bottom), verify the right-side box stays clamped inside the screen while the hand tracks the right panel, and press `B` (or `R`) to close the help box cleanly with `TargetSelection` and `gProcScr_BKSEL` intact.
+- **IS-4 (Map menu `Suspend` & Resume round-trip):**
+  - During Prologue Player Phase (non-tutorial Normal/Hard), press `A` on an empty tile to open the map menu, move to `Suspend`, and press `A` to open the yes/no prompt (`gProcScr_TalkChoice`).
+  - Toggle `LEFT`/`RIGHT` and cancel with `B` (or `A` on No): verify the prompt closes cleanly and restores Player Phase idle on the map with the prior suspend state untouched.
+  - Reopen `Suspend`, toggle `LEFT`/`RIGHT` to choice 1 (`Yes`) and confirm with `A`, dismiss `EvtTextShow2(0x8ff)` with `A`, and verify music/screen fade out to the title screen.
+  - Press `START` to open the Save menu (`MAIN_MENU_OPTION_RESUME` / `Resume Chapter` selected by default), choose `Resume Chapter`, and verify Prologue Player Phase reloads cleanly with all units and cursor at their suspended positions (both directly and after restarting the app).
 
 ## 2. Open bugs (no fix yet)
 
@@ -62,7 +67,7 @@ Retest these only when a change to them is announced.
   deferred to `EP-21cap`/`EP-21b` and `LG-dragon-*`.
 - **Commands and screens:**
   - The `Item` unit-menu command (`gItemSelectMenuDef`) still awaits `M6-H` (only beeps).
-  - The map menu's Unit, Status, Guide, Options and Suspend do nothing, and Start (minimap) does nothing on the map (`L` unit cycling and `R` stat screen are wired via `IS-1`, and `R` help boxes across Stat Screen, weapon list, and Battle Forecast are wired via `IS-2`, pending confirmation above).
+  - The map menu's Unit, Status, Guide, and Options do nothing, and Start (minimap) does nothing on the map (`L` unit cycling and `R` stat screen are wired via `IS-1`, `R` help boxes across Stat Screen, weapon list, and Battle Forecast are wired via `IS-2`, and map-menu `Suspend` is wired via `IS-4`, pending confirmation above).
   - There is no `Item` inventory command or map-menu info screens (`M6-F`, `M6-H`).
 - **Chapter 1 and saves:**
   - Selecting a unit and opening its menu crashes ("EvCheck05_LOCA is not ported yet", EP-35b).

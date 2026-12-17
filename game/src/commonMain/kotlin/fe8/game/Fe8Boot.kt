@@ -82,6 +82,7 @@ import fe8.game.event.EventBgm
 import fe8.game.event.EventChangeAi
 import fe8.game.event.EventChangeAiHooks
 import fe8.game.event.EventAsmCall
+import fe8.game.event.writeSuspendPlayerIdle
 import fe8.game.event.EventGiveItem
 import fe8.game.event.EventScrHooks
 import fe8.game.event.bmGuideTextSetAllGreen
@@ -803,7 +804,10 @@ public class Fe8Boot(
                 },
             ).registerOn(it)
             EventFade(memory, screenFade).registerOn(it)
-            EventBgm(state, memory, control.sound).registerOn(it)
+            EventBgm(state, memory, control.sound).also { bgm ->
+                bgm.registerOn(it)
+                it.register(0x13, bgm.event13BgmFadeIn)
+            }
             EventMoveToChapter(
                 state,
                 memory,
@@ -852,6 +856,14 @@ public class Fe8Boot(
                         },
                         0x08085374 to { p ->
                             gameOverCaller.eventCallGameOverExt(checkNotNull(p.proc))
+                        },
+                        EventAsmCall.WRITE_SUSPEND_PLAYER_IDLE to { _ ->
+                            val main = bmapMain
+                            val action = checkNotNull(activeUnit).action
+                            writeSuspendPlayerIdle(action) { slot ->
+                                main.suspendPointType = action.suspendPointType
+                                main.hooks.writeSuspendSave(slot)
+                            }
                         },
                     ),
                 ).registerOn(it)
@@ -1483,6 +1495,7 @@ public class Fe8Boot(
             it.hooks.startMapSongBgm = { music.startMapSongBgm() }
         }.script
         main.hooks.startMapSongBgm = { music.startMapSongBgm() }
+        main.hooks.renderBmMap = { render.renderBmMap() }
         main.hooks.startMidFadeFromBlack = { screenFade.startMidFadeFromBlack() }
         main.hooks.waitForFade = { !screenFade.fadeExists() }
         main.hooks.callEvent = { events, execType, _ ->
@@ -1665,6 +1678,7 @@ public class Fe8Boot(
             bMapDispResume = { battleMap.bMapDispResume() },
             isFirstPlaythrough = { isFirstPlaythrough() },
             actionItem = IntSupplier { StructCodec.u16(suspendRam.actionData, ACTION_ITEM_OFFSET) },
+            callSuspendPromptEvent = { eventEngine.callSuspendPromptEvent() },
         ).also { playerWiring = it }.wire(phase, main, eventInfos)
         // The enemy phase (EP-2a, EP-3a/b): `AiPhaseInit`, the unit order and the decision loop.
         // The script interpreter (EP-4), the attack search (EP-5), the score (EP-6a) and the reach

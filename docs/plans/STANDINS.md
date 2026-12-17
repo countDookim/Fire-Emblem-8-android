@@ -10,14 +10,14 @@ one, else `-`) and the comment sentence. The plan reference is a row id or miles
 same comment; `unassigned` means the comment names none. Regenerate with
 `python3 tools/standins.py --write`; CI runs `--check`. Do not edit by hand.
 
-Total entries: 239 across 56 Kotlin files.
+Total entries: 238 across 56 Kotlin files.
 
 | Plan reference | Entries |
 | --- | --- |
 | M6-B | 13 |
 | M6-C | 5 |
 | M6-D | 12 |
-| M6-E | 37 |
+| M6-E | 35 |
 | M6-F | 5 |
 | M6-G | 5 |
 | M6-H | 44 |
@@ -39,7 +39,7 @@ Total entries: 239 across 56 Kotlin files.
 | PP-17 | 1 |
 | PP-4 | 1 |
 | PP-9 | 1 |
-| unassigned | 33 |
+| unassigned | 34 |
 
 ## M6-B (13)
 
@@ -86,7 +86,7 @@ Total entries: 239 across 56 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/bm/PhaseStartEnd.kt` | `terrainHealDisplay` | `gProcScr_TerrainHealDisplay`: [terrainHealDisplayInit], then the stand-in (M6-D) end. |
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `displayDangerZone` | Stand-in until M6-D for `PlayerPhase_DisplayDangerZone` (label 12: the danger zone, `GenerateDangerZoneRange`, reached when the resume finds no active unit). |
 
-## M6-E (37)
+## M6-E (35)
 
 | Kotlin file | Declaration | Stand-in |
 | --- | --- | --- |
@@ -110,7 +110,6 @@ Total entries: 239 across 56 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/GameControl.kt` | `startSaveMenu` | Starts the save menu screen via [hooks] or holds with a stand-in child (M6-E). |
 | `game/src/commonMain/kotlin/fe8/game/GameControl.kt` | `sub8009A84` | Stand-in until M6-E (class reel, extras). |
 | `game/src/commonMain/kotlin/fe8/game/bm/BMapMain.kt` | `chapterIntroTitleOnly` | Stand-in until M6-E: ends at once. |
-| `game/src/commonMain/kotlin/fe8/game/bm/BMapMain.kt` | `renderBmMap` | Stand-in until M6-E (resume paths). |
 | `game/src/commonMain/kotlin/fe8/game/bm/BMapMain.kt` | `sub80155C4` | Stand-in until M6-E. |
 | `game/src/commonMain/kotlin/fe8/game/bm/BattleMapStart.kt` | `readExtraMapInfo` | Stand-in until M6-E. |
 | `game/src/commonMain/kotlin/fe8/game/bm/BattleMapStart.kt` | `readGameSaveCoreGfx` | Stand-in until M6-E. |
@@ -124,8 +123,7 @@ Total entries: 239 across 56 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/event/EventTextBg.kt` | `event21TextBg` | The background fade procs are host stand-ins (M6-E). |
 | `game/src/commonMain/kotlin/fe8/game/event/EventTextBg.kt` | `startBackgroundFade` | Stand-in until M6-E for `Proc_StartBlocking(gUnknown_08591E00/E58/EB0, proc)` with the fields set as `Event21_TextBg` does (`sub_800EA84` ... |
 | `game/src/commonMain/kotlin/fe8/game/event/ReleaseEventStubs.kt` | `ReleaseEventStubs` | Stand-in until M6-E: not ports; no-op event commands that let a script run past commands whose handlers are not ported yet (text, fades, unit loads, ASMC and so on), as the skip mode of the beginni... |
-| `game/src/commonMain/kotlin/fe8/game/savemenu/PostSaveMenu.kt` | `standInSelection` | Stand-in until M6-E for the player's choice on the save menu: picks the first usable entry in this order (not checked against the interactive menu code): 1. |
-| `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | `TalkScene` | Stand-ins until M6-E (no behaviour is invented; each is a no-op or the smallest working substitute): - talk choices (`StartTalkChoice`), `[G]` numbers (`NumberToStringAscii`) and the tactician name... |
+| `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | `TalkScene` | Stand-ins until M6-E (no behaviour is invented; each is a no-op or the smallest working substitute): - `[G]` numbers (`NumberToStringAscii`) and the tactician name are not ported and fail; - the po... |
 | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | `setFaceEyes` | Stand-in (M6-E): `sub_80064D4`, the face eye state, is not ported; the call is ignored. |
 
 ## M6-F (5)
@@ -153,7 +151,7 @@ Total entries: 239 across 56 Kotlin files.
 | Kotlin file | Declaration | Stand-in |
 | --- | --- | --- |
 | `game/src/commonMain/kotlin/fe8/game/Fe8Boot.kt` | `trapPool` | Stand-in until M6-H: the trap pool is not ported (no ballistae, light runes or obstacles), so it stays empty; the sprite refresh and the attack target list read it. |
-| `game/src/commonMain/kotlin/fe8/game/PlayerPhaseWiring.kt` | `registerMenuStandIns` | Stand-in: Item and the other commands (`M6-H`) and the map menu's Unit, Status, Guide, Options and Suspend (`M6-F`, Suspend `M6-E`). |
+| `game/src/commonMain/kotlin/fe8/game/PlayerPhaseWiring.kt` | `registerMenuStandIns` | Stand-in: Item and the other commands (`M6-H`) and the map menu's Unit, Status, Guide and Options (`M6-F`). |
 | `game/src/commonMain/kotlin/fe8/game/bm/BMapMain.kt` | `processTurnSupportExp` | Stand-in until M6-H. |
 | `game/src/commonMain/kotlin/fe8/game/bm/BattleMapStart.kt` | `bmapVSyncOnEnd` | Stand-in until M6-H (weather). |
 | `game/src/commonMain/kotlin/fe8/game/bm/BattleMapStart.kt` | `clearTemporaryUnits` | Stand-in until M6-H. |
@@ -358,7 +356,7 @@ Total entries: 239 across 56 Kotlin files.
 
 | Kotlin file | Declaration | Stand-in |
 | --- | --- | --- |
-| `game/src/commonMain/kotlin/fe8/game/PlayerPhaseWiring.kt` | `PlayerPhaseWiring` | What stays a stand-in is listed with its plan row on the declarations below: the attack (`M6-C`), the item commands and traps (`M6-H`), the info screens (`M6-F`), the suspend and end events (`M6-E`). |
+| `game/src/commonMain/kotlin/fe8/game/PlayerPhaseWiring.kt` | `PlayerPhaseWiring` | What stays a stand-in is listed with its plan row on the declarations below: the attack (`M6-C`), the item commands and traps (`M6-H`), the info screens (`M6-F`), and chapter end events (`M6-E`). |
 
 ## PP-4 (1)
 
@@ -372,7 +370,7 @@ Total entries: 239 across 56 Kotlin files.
 | --- | --- | --- |
 | `game/src/commonMain/kotlin/fe8/game/ui/Menu.kt` | `displayFrozenUiHand` | Stand-in for PP-9 follow-up (a capture that runs a frozen menu). |
 
-## unassigned (33)
+## unassigned (34)
 
 | Kotlin file | Declaration | Stand-in |
 | --- | --- | --- |
@@ -401,11 +399,12 @@ Total entries: 239 across 56 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/bm/MapAnimApi.kt` | `newMapPoisonEffect` | Stand-in until the poison effect is ported (no capture holds a poisoned hit): nothing happens. |
 | `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | `UnitActionMenu` | [install] registers them in [Menu.callbacks] under the ROM addresses the `MenuItemDef`s hold, together with a stand-in for the availability callback of any other command (none is left; see [Hooks.u... |
 | `game/src/commonMain/kotlin/fe8/game/save/SaveExtras.kt` | `multiArenaSaveReady` | `IsMultiArenaSaveReady()` (`src/bmsave-multiarena.c`), the Link Arena fallback when no game save is past the first chapter; a stand-in (false) until the Link Arena save is ported, which no title ru... |
+| `game/src/commonMain/kotlin/fe8/game/savemenu/PostSaveMenu.kt` | `standInSelection` | Legacy stand-in (pre-interactive-menu) for the player's choice on the save menu: picks the first usable entry in this order (not checked against the interactive menu code): 1. |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveDrawSlots.kt` | `Hooks` | Stand-ins for the part of `sub_80AAF6C` that no capture runs (the extras option list, which needs `sub_80AAC40`) and for `sub_80AB514`; each fails loudly until ported. |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuAssembly.kt` | `wireNewGame` | Stand-in: the Extras list (no capture) is not run, A on Extras returns to the main list instead of soft-locking on the unwired scroll. |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuChoice.kt` | `Hooks` | A null entry uses [SaveExtras] when given; without it the fixed stand-in answers apply (link arena, support viewer, free map and bonus claim false, the sound room true). |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuSelectLoop.kt` | `newGame` | Stand-in (not ported). |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuSelectLoop.kt` | `writeNewGame` | Stand-in (not ported). |
-| `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuStart.kt` | `getValidMenuAmt` | `SaveMenuGetValidMenuAmt(MAIN_MENU_OPTION_EXTRAS, proc)`, the number of valid Extras entries; a stand-in (returns 0) until the Extras return path is ported. |
+| `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuStart.kt` | `getValidMenuAmt` | `SaveMenuGetValidMenuAmt(MAIN_MENU_OPTION_EXTRAS, proc)` (`src/difficultymenu.c`): returns the index of [PostSaveMenu.MAIN_MENU_OPTION_EXTRAS] in `main_options` (the count of active main menu optio... |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuStart.kt` | `saveMenuLoadExtraMenuGraphics` | Partially ported from src/savemenu.c: SaveMenu_LoadExtraMenuGraphics (verified: the fresh-start branch (`main_sel_bitfile` 0x100) and the main loop label at f943 of the title runs; not verified: th... |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveSlotData.kt` | `biosPlaySt` | Stand-in for the BIOS bytes `IsGameNotFirstChapter` reads: a non-zero `chapterIndex`. |

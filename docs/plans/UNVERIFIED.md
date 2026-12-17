@@ -7,46 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 713 across 108 decomp files (missing reason: 0).
-
-## src/scene.c (34)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `EndTalk` | `game/src/commonMain/kotlin/fe8/game/event/EventTextTalkHost.kt` | in captured text ends and `PC-cap1` `f10298..25423`, every `gProcScr_Talk` ends before `REMA` and before `EventEngine_OnEnd` at `f25422` where the last talk ended at `f25404`, and `B`/`START` is never pressed to skip, so no talk proc is alive when `EndTalk` runs |
-| `ProcScr_TalkSpriteShiftClear` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | the script position is checked per step in WorldMapEventHostTest, which cannot tag a script |
-| `ProcScr_0859160C` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | see [spriteShiftClearScript] |
-| `ProcScr_08591624` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | see [spriteShiftClearScript] |
-| `InitSpriteTalk` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | the lines, texts and font are checked against `sTalkState`, `sTalkText` and `sTalkFont` in WorldMapEventHostTest, but the object palette writes are not seen in the dump: the palette mutation checks survived |
-| `sub_8008F54` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | the shifter breaks itself after 16 frames, so ending it from here is not observable |
-| `TalkPrepNextChar` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | `GetStrTalkLen` is host-supplied, so the traced widths cannot be reproduced independently |
-| `SetTalkLines` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | no traced call |
-| `ClearAllTalkFlags` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | config stays 0 in the run |
-| `SetTalkFlag` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | config stays 0 in the run |
-| `sub_8006ABC` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | unk38 stays NULL in the run |
-| `ClearTalkFlag` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | config stays 0 in the run |
-| `CheckTalkFlag` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | config stays 0 in the run, so every traced check is 0 whatever the mask |
-| `SetTalkPrintDelay` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | printDelay is only set by StartTalkExt in the run |
-| `SetTalkPrintColor` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | printColor stays 1 in the run |
-| `sub_8006F00` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | printColor stays 1 in the run |
-| `LockTalk` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | no TalkLock proc in the run |
-| `IsTalkLocked` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | no TalkLock proc in the run |
-| `ResumeTalk` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | no TalkLock proc in the run |
-| `SetActiveTalkFace` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | a one-line store, only covered through the state its callers produce |
-| `TalkPause_OnIdle` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | the trace has no pause code |
-| `ClearTalkText` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | only reached by the `[2NL]` code with `TALK_FLAG_INSTANTSHIFT`, which the trace does not contain |
-| `TalkOpen_OnEnd` | `game/src/commonMain/kotlin/fe8/game/scene/TalkBubble.kt` | the function has no body, so no captured value depends on it |
-| `TalkOpen_InitBlend` | `game/src/commonMain/kotlin/fe8/game/scene/TalkBubble.kt` | no @VerifiesPort test names it |
-| `TalkShiftClearAll_OnInit` | `game/src/commonMain/kotlin/fe8/game/scene/TalkBubble.kt` | no @VerifiesPort test names it |
-| `TalkShiftClearAll_OnIdle` | `game/src/commonMain/kotlin/fe8/game/scene/TalkBubble.kt` | no @VerifiesPort test names it |
-| `TalkFlushAllLine` | `game/src/commonMain/kotlin/fe8/game/scene/TalkBubble.kt` | no @VerifiesPort test names it |
-| `SetTalkFaceMouthMove` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | no @VerifiesPort test names it |
-| `SetTalkFaceNoMouthMove` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | no @VerifiesPort test names it |
-| `GetStrTalkLen` | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | in production; the same code drives the traced talk through the test rig |
-| `TalkBgSync` | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | no @VerifiesPort test names it |
-| `TalkToggleInvertedPalette` | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | no @VerifiesPort test names it |
-| `InitTalkTextWin` | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | no @VerifiesPort test names it |
-| `TalkOpen_InitBlend` | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | no |
+Total entries: 708 across 108 decomp files (missing reason: 0).
 
 ## src/bmunit.c (33)
 
@@ -85,6 +46,44 @@ Total entries: 713 across 108 decomp files (missing reason: 0).
 | `UnitHasMagicRank` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | no unit in the captures has a magic rank, and no captured decision or output depends on it |
 | `SetAllUnitNotBackSprite` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | it runs in the select window, but no unit has `US_BIT8` set there, so the clearing is unobserved |
 | `SetUnitStatusExt` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | no Prologue capture applies non-zero duration status via SetUnitStatusExt |
+
+## src/scene.c (33)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `EndTalk` | `game/src/commonMain/kotlin/fe8/game/event/EventTextTalkHost.kt` | in captured text ends and `PC-cap1` `f10298..25423`, every `gProcScr_Talk` ends before `REMA` and before `EventEngine_OnEnd` at `f25422` where the last talk ended at `f25404`, and `B`/`START` is never pressed to skip, so no talk proc is alive when `EndTalk` runs |
+| `ProcScr_TalkSpriteShiftClear` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | the script position is checked per step in WorldMapEventHostTest, which cannot tag a script |
+| `ProcScr_0859160C` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | see [spriteShiftClearScript] |
+| `ProcScr_08591624` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | see [spriteShiftClearScript] |
+| `InitSpriteTalk` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | the lines, texts and font are checked against `sTalkState`, `sTalkText` and `sTalkFont` in WorldMapEventHostTest, but the object palette writes are not seen in the dump: the palette mutation checks survived |
+| `sub_8008F54` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | the shifter breaks itself after 16 frames, so ending it from here is not observable |
+| `TalkPrepNextChar` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | `GetStrTalkLen` is host-supplied, so the traced widths cannot be reproduced independently |
+| `SetTalkLines` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | no traced call |
+| `ClearAllTalkFlags` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | config stays 0 in the run |
+| `SetTalkFlag` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | config stays 0 in the run |
+| `sub_8006ABC` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | unk38 stays NULL in the run |
+| `ClearTalkFlag` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | config stays 0 in the run |
+| `CheckTalkFlag` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | config stays 0 in the run, so every traced check is 0 whatever the mask |
+| `SetTalkPrintDelay` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | printDelay is only set by StartTalkExt in the run |
+| `SetTalkPrintColor` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | printColor stays 1 in the run |
+| `sub_8006F00` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | printColor stays 1 in the run |
+| `LockTalk` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | no TalkLock proc in the run |
+| `IsTalkLocked` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | no TalkLock proc in the run |
+| `ResumeTalk` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | no TalkLock proc in the run |
+| `SetActiveTalkFace` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | a one-line store, only covered through the state its callers produce |
+| `TalkPause_OnIdle` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | the trace has no pause code |
+| `ClearTalkText` | `game/src/commonMain/kotlin/fe8/game/scene/Talk.kt` | only reached by the `[2NL]` code with `TALK_FLAG_INSTANTSHIFT`, which the trace does not contain |
+| `TalkOpen_OnEnd` | `game/src/commonMain/kotlin/fe8/game/scene/TalkBubble.kt` | the function has no body, so no captured value depends on it |
+| `TalkOpen_InitBlend` | `game/src/commonMain/kotlin/fe8/game/scene/TalkBubble.kt` | no @VerifiesPort test names it |
+| `TalkShiftClearAll_OnInit` | `game/src/commonMain/kotlin/fe8/game/scene/TalkBubble.kt` | no @VerifiesPort test names it |
+| `TalkShiftClearAll_OnIdle` | `game/src/commonMain/kotlin/fe8/game/scene/TalkBubble.kt` | no @VerifiesPort test names it |
+| `TalkFlushAllLine` | `game/src/commonMain/kotlin/fe8/game/scene/TalkBubble.kt` | no @VerifiesPort test names it |
+| `SetTalkFaceMouthMove` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | no @VerifiesPort test names it |
+| `SetTalkFaceNoMouthMove` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | no @VerifiesPort test names it |
+| `GetStrTalkLen` | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | in production; the same code drives the traced talk through the test rig |
+| `TalkToggleInvertedPalette` | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | no @VerifiesPort test names it |
+| `InitTalkTextWin` | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | no @VerifiesPort test names it |
+| `TalkOpen_InitBlend` | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | no |
 
 ## src/bmitem.c (31)
 
@@ -538,22 +537,6 @@ Total entries: 713 across 108 decomp files (missing reason: 0).
 | `AiGetTerrainCombatPositionScoreComponent` | `game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt` | only one candidate tile (5, 5) reaches the target, so terrain score differences between tiles are never tested against captured output |
 | `AiGetFriendZoneCombatPositionScoreComponent` | `game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt` | only one candidate tile (5, 5) reaches the target, so friend zone position score differences between tiles are never tested against captured output |
 
-## src/eventscr.c (11)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `Event13_BgmFadeIn` | `game/src/commonMain/kotlin/fe8/game/event/EventBgm.kt` | `Sound_FadeOutBGM(2)` leaves no state a trace shows without an audio player; only the dispatch and the yield are checked in WorldMapEventHostTest |
-| `Event37_GiveItem` | `game/src/commonMain/kotlin/fe8/game/event/EventGiveItem.kt` | inventory/gold effects and popups not trace-compared |
-| `Event2A_MoveToChapter` | `game/src/commonMain/kotlin/fe8/game/event/EventMoveToChapter.kt` | only EVSUBCMD_MNC2 with non-negative chapter argument runs in PC-cap1 f9424; MNTS, MNCH, MNC3, MNC4 and the negative chapter slot-2 fallback never run in captures |
-| `Event00_NULL` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | not in the prologue |
-| `Event04_CheckRandom` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | not in the prologue |
-| `Event06_SlotOperation` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | PC-cap1 `f10534`, `f13201` and `f16310` (Chapter1ScriptCoreDifferentialTest) run only SADD with slot 0 as second source, so it proves the destination and first-source indices but not the operator; a broken SADD (`a - b`, `a or b`) and every other operator survive |
-| `Event10_ModifyEvBit` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | only args 0 and 1 are traced; the skipping branch and args 2-4 survive breaks |
-| `Event0F_CounterOps` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | not in the prologue |
-| `sub_800E290` | `game/src/commonMain/kotlin/fe8/game/event/EventText.kt` | no CG text in any trace |
-| `Event2B_ConfigLoadUnit` | `game/src/commonMain/kotlin/fe8/game/event/EventUnitLoads.kt` | test restates C semantics; no trace comparison yet |
-| `Event31_DisplayEffectRange` | `game/src/commonMain/kotlin/fe8/game/event/EventUnitState.kt` | subcommand 1 and standalone `Event31_DisplayEffectRange` differential checks are not isolated from `Tutorial0`/`Tutorial4`/`TutorialA` |
-
 ## src/worldmap_main.c (11)
 
 | Function | Kotlin file | Reason |
@@ -569,21 +552,6 @@ Total entries: 713 across 108 decomp files (missing reason: 0).
 | `WmMain_MoveCamera` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapMain.kt` | `gGMData.ix/iy` stay 0 and the camera constant in every prologue dump, so no trace covers any branch |
 | `ProcScr_WorldMapMain` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapMain.kt` | prefix, up to and including `PROC_REPEAT(WorldMap_PostBeginningEvent)`; the rest is not transcribed yet |
 | `ProcScr_WorldMapMain` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapMainScript.kt` | only the path label 15 -> label 25 -> `PROC_END` of the Prologue exit is observed, by WorldMapExitTest |
-
-## src/bmio.c (10)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `GameCtrl_StartResumedGame` | `game/src/commonMain/kotlin/fe8/game/bm/BattleMapStart.kt` | the only reference resume has camera 0, so the camera centring is unchecked; the blend setup is not compared |
-| `EndBMapMain` | `game/src/commonMain/kotlin/fe8/game/bm/BattleMapStart.kt` | `PrologueEndingWireTest` checks the lock release and the ended procs at `f9441` of `ram_trace_prologue_end`, but the capture ends the DISP procs one frame before `BMapMain` |
-| `sProc_BMVSync` | `game/src/commonMain/kotlin/fe8/game/bm/MapAnimations.kt` | data symbol; script execution verified via BMapVSync_Start and BMapVSync_OnLoop |
-| `BMapVSync_UpdateMapPalAnimations` | `game/src/commonMain/kotlin/fe8/game/bm/MapAnimations.kt` | only the tile animation is compared against a trace |
-| `BMapVSync_End` | `game/src/commonMain/kotlin/fe8/game/bm/MapAnimations.kt` | no battle map teardown trace exercises ending the VSync proc |
-| `BMapVSync_OnEnd` | `game/src/commonMain/kotlin/fe8/game/bm/MapAnimations.kt` | secondary HBlank handler is a stub / weather effect teardown not traced |
-| `DisableMapPaletteAnimations` | `game/src/commonMain/kotlin/fe8/game/bm/MapAnimations.kt` | no trace exercises disabling map palette animations |
-| `ResetMapPaletteAnimations` | `game/src/commonMain/kotlin/fe8/game/bm/MapAnimations.kt` | no trace exercises resetting map palette animations |
-| `IsFirstPlaythrough` | `game/src/commonMain/kotlin/fe8/game/bm/Mu.kt` | it only matters with A held during a walk, which no capture has |
-| `ChapterChangeUnitCleanup` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | f9443 -> f9444 in `ram_trace_prologue_end` only exercises healing Seth/Eirika to maxHP and setting `US_HIDDEN \| US_NOT_DEPLOYED`; unexercised branches: phantom clearing, non-empty green/red unit clearing, non-zero status/torch/barrier/rescue/supportBits clearing, `US_NOT_DEPLOYED` -> `US_BIT21` preservation, keeping `US_DEAD \| US_GROWTH_BOOST \| US_SOLOANIM_* \| US_BIT16 \| US_BIT20 \| US_BIT21 \| US_BIT25 \| US_BIT26`, `CA_SUPPLY` dead-bit clear, and clearing `PLAY_FLAG_PREPSCREEN` |
 
 ## src/hardware.c (10)
 
@@ -614,6 +582,20 @@ Total entries: 713 across 108 decomp files (missing reason: 0).
 | `ProcScr_HelpBoxIntro` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the script position matches the capture every frame |
 | `ResetHelpBoxInitSize` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the shared help box differential tests compare the box size only through the drawn tiles |
 | `DrawHelpBoxStaffLabels` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBoxExtInfo.kt` | HB_EXTINFO_STAFF uncaptured in IS-cap1 |
+
+## src/bmio.c (9)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `GameCtrl_StartResumedGame` | `game/src/commonMain/kotlin/fe8/game/bm/BattleMapStart.kt` | the only reference resume has camera 0, so the camera centring is unchecked; the blend setup is not compared |
+| `sProc_BMVSync` | `game/src/commonMain/kotlin/fe8/game/bm/MapAnimations.kt` | data symbol; script execution verified via BMapVSync_Start and BMapVSync_OnLoop |
+| `BMapVSync_UpdateMapPalAnimations` | `game/src/commonMain/kotlin/fe8/game/bm/MapAnimations.kt` | only the tile animation is compared against a trace |
+| `BMapVSync_End` | `game/src/commonMain/kotlin/fe8/game/bm/MapAnimations.kt` | no battle map teardown trace exercises ending the VSync proc |
+| `BMapVSync_OnEnd` | `game/src/commonMain/kotlin/fe8/game/bm/MapAnimations.kt` | secondary HBlank handler is a stub / weather effect teardown not traced |
+| `DisableMapPaletteAnimations` | `game/src/commonMain/kotlin/fe8/game/bm/MapAnimations.kt` | no trace exercises disabling map palette animations |
+| `ResetMapPaletteAnimations` | `game/src/commonMain/kotlin/fe8/game/bm/MapAnimations.kt` | no trace exercises resetting map palette animations |
+| `IsFirstPlaythrough` | `game/src/commonMain/kotlin/fe8/game/bm/Mu.kt` | it only matters with A held during a walk, which no capture has |
+| `ChapterChangeUnitCleanup` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | f9443 -> f9444 in `ram_trace_prologue_end` only exercises healing Seth/Eirika to maxHP and setting `US_HIDDEN \| US_NOT_DEPLOYED`; unexercised branches: phantom clearing, non-empty green/red unit clearing, non-zero status/torch/barrier/rescue/supportBits clearing, `US_NOT_DEPLOYED` -> `US_BIT21` preservation, keeping `US_DEAD \| US_GROWTH_BOOST \| US_SOLOANIM_* \| US_BIT16 \| US_BIT20 \| US_BIT21 \| US_BIT25 \| US_BIT26`, `CA_SUPPLY` dead-bit clear, and clearing `PLAY_FLAG_PREPSCREEN` |
 
 ## src/fontgrp.c (9)
 
@@ -655,6 +637,19 @@ Total entries: 713 across 108 decomp files (missing reason: 0).
 | `ResetUnitSpritesB` | `game/src/commonMain/kotlin/fe8/game/bm/UnitSprites.kt` | never called in the trace |
 | `ApplyUnitSpriteImage32x32` | `game/src/commonMain/kotlin/fe8/game/bm/UnitSprites.kt` | no 32x32 sprite is loaded in the traced frames |
 | `PutChapterMarkedTileIconOam` | `game/src/commonMain/kotlin/fe8/game/bm/UnitSpritesOam.kt` | the trace chapter has no goal tile (destPosX == 0xFF) |
+
+## src/eventscr.c (8)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `Event37_GiveItem` | `game/src/commonMain/kotlin/fe8/game/event/EventGiveItem.kt` | inventory/gold effects and popups not trace-compared |
+| `Event00_NULL` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | not in the prologue |
+| `Event04_CheckRandom` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | not in the prologue |
+| `Event06_SlotOperation` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | PC-cap1 `f10534`, `f13201` and `f16310` (Chapter1ScriptCoreDifferentialTest) run only SADD with slot 0 as second source, so it proves the destination and first-source indices but not the operator; a broken SADD (`a - b`, `a or b`) and every other operator survive |
+| `Event0F_CounterOps` | `game/src/commonMain/kotlin/fe8/game/event/EventScrCore.kt` | not in the prologue |
+| `sub_800E290` | `game/src/commonMain/kotlin/fe8/game/event/EventText.kt` | no CG text in any trace |
+| `Event2B_ConfigLoadUnit` | `game/src/commonMain/kotlin/fe8/game/event/EventUnitLoads.kt` | test restates C semantics; no trace comparison yet |
+| `Event31_DisplayEffectRange` | `game/src/commonMain/kotlin/fe8/game/event/EventUnitState.kt` | subcommand 1 and standalone `Event31_DisplayEffectRange` differential checks are not isolated from `Tutorial0`/`Tutorial4`/`TutorialA` |
 
 ## src/muctrl.c (8)
 
@@ -734,7 +729,7 @@ Total entries: 713 across 108 decomp files (missing reason: 0).
 | `DeleteEventEngines` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | no test checks it against a trace yet |
 | `EnqueueEventCall` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the call queue is empty in the prologue |
 | `CallNextQueuedEvent` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the call queue is empty at every engine end of the prologue and of PC-cap1; the Turn 1 event of `f25423` is started by the phase switch, not by the queue |
-| `CallEvent` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the enqueue branch when a standard engine is already running is not exercised in any capture; the empty-queue branch calling [create] is exercised at f4893 -> f4894 of `ram_trace_prologue_end` |
+| `CallEvent` | `game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt` | the enqueue branch when a standard engine is already running is not exercised in any capture; the empty-queue branch calling [create] is exercised at f4893 -> f4894 of `ram_trace_prologue_end` and via `CallSuspendPromptEvent` at f1295 and f1560 of `ram_trace_prologue_suspend` |
 | `SetEventSlotCounter` | `game/src/commonMain/kotlin/fe8/game/event/EventState.kt` | the only reference value is 0, so a no-op survives |
 | `GetEventSlotCounter` | `game/src/commonMain/kotlin/fe8/game/event/EventState.kt` | no test checks it against a trace yet |
 

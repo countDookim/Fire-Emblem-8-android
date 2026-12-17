@@ -18,8 +18,8 @@ import fe8.game.save.Fe8SramLayout
  * `GAME_ACTION_C` plus `PLAY_FLAG_POSTGAME`), or back to the title screen (`GAME_ACTION_5`, or
  * `GAME_ACTION_A` when the `MAIN_MENU_OPTION_7` bit is set).
  *
- * The interactive save menu is not ported yet, so [standInSelection] picks a selection in its
- * place (see its KDoc).
+ * When the interactive save menu is bypassed (e.g. legacy tests), [standInSelection] picks a
+ * default selection from the SRAM state (see its KDoc).
  */
 public class PostSaveMenu(
     /** The persistent play state (`gPlaySt`); the Extras Map entry sets its postgame flag. */
@@ -101,6 +101,8 @@ public class PostSaveMenu(
             setNextGameActionId(GameControl.GAME_ACTION_4)
         } else if (mainOption and (MAIN_MENU_OPTION_RESTART or MAIN_MENU_OPTION_7) != 0) {
             effects.readGameSave(sel.susSlot)
+            // Slots 0..2 map to GAME_ACTION_CLASS_REEL..GAME_ACTION_PLAYED_THROUGH (1..3), which
+            // GameControl_SwitchPostSaveMenu routes to LGAMECTRL_EXEC_BM.
             setNextGameActionId(sel.susSlot + 1)
         } else if (mainOption and MAIN_MENU_OPTION_NEW_GAME != 0) {
             setNextGameActionId(GameControl.GAME_ACTION_EVENT_RETURN)
@@ -108,8 +110,8 @@ public class PostSaveMenu(
     }
 
     /**
-     * Stand-in until M6-E for the player's choice on the save menu: picks the first usable
-     * entry in this order (not checked against the interactive menu code):
+     * Legacy stand-in (pre-interactive-menu) for the player's choice on the save menu: picks the
+     * first usable entry in this order (not checked against the interactive menu code):
      * 1. If a valid suspend save exists in slot 3 ([Fe8SramLayout.SAVE_ID_SUSPEND]), selects Resume.
      * 2. Else if the last played save slot ([BmSaveLib.readLastGameSaveId]) is valid, selects Restart.
      * 3. Otherwise selects New Game.
@@ -156,13 +158,14 @@ public class PostSaveMenu(
         public const val MAIN_MENU_OPTION_EXIT: Int = 1 shl 8
 
         /** `EXTRA_MENU_OPTION_LINK_ARENA` (1 << 0): Link Arena multiplayer battle. */
-        public const val EXTRA_MENU_OPTION_LINK_ARENA: Int = 1
+        public const val EXTRA_MENU_OPTION_LINK_ARENA: Int = 1 shl 0
 
         /**
          * `EXTRA_MENU_OPTION_MAP` (1 << 4): the Extras Map entry; the menu requires a save slot
-         * with bit 4 of `unk_3a` set (cleared-save check, not checked further here).
+         * with bit 2 (mask `4`, [SaveSlotData.SLOT_FLAG_COMPLETE], `unk_3a` in the decomp) set in
+         * [SaveSlotData.Slots.slotFlags] (`src/savemenu.c`).
          */
-        public const val EXTRA_MENU_OPTION_MAP: Int = 0x10
+        public const val EXTRA_MENU_OPTION_MAP: Int = 1 shl 4
 
         /**
          * `GAME_ACTION_A`: set on exit when `MAIN_MENU_OPTION_7` is set. The decomp's

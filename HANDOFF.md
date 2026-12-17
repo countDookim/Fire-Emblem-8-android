@@ -27,7 +27,8 @@ Extensive modding scope, separate vanilla tests and replaceable camera/controls/
 
 ## In progress
 
-_(none)_
+- IS-4i: owner PC, until ~14:25Z
+- IS-unit-cap: owner PC, until ~14:25Z
 
 ## Current state
 

@@ -35,7 +35,7 @@ public class SaveMenuSelectLoop(
     /** Callbacks for the parts of the loop that later tasks own. */
     public val hooks: Hooks = Hooks(),
 ) {
-    /** External callbacks of the loop. Defaults are no-ops until their owning tasks are ported. */
+    /** External callbacks of the loop. Defaults are no-ops until wired (see [SaveMenuAssembly]). */
     public class Hooks(
         /** `gKeyStatusPtr->newKeys`. */
         public var newKeys: IntSupplier = IntSupplier { 0 },
@@ -44,20 +44,29 @@ public class SaveMenuSelectLoop(
         /** `CloseHelpBox`. */
         public var closeHelpBox: () -> Unit = {},
         /**
-         * `LoadHelpBoxGfx` + `StartHelpBoxExt_NoHelpSprite(48, 48, MSG_882)`, the "suspended data
-         * will be lost" box.
+         * `LoadHelpBoxGfx` + `StartHelpBoxExt_NoHelpSprite(48, 48, MSG_882)`, the suspend-overwrite
+         * confirmation prompt (`src/savemenu.c`).
          */
         public var startSuspendLostHelpBox: () -> Unit = {},
-        /** `LoadHelpBoxGfx` + `StartItemHelpBox(0x50, y, -2)`, the slot info box at [y]. */
+        /**
+         * `LoadHelpBoxGfx` + `StartItemHelpBox(0x50, y, (u16)-2)`
+         * ([fe8.game.ui.HelpBox.SAVE_INFO_ITEM]), the slot info box at [y].
+         */
         public var startSlotInfoHelpBox: (y: Int) -> Unit = {},
         /** `LoadSaveMenuInfo(slot)`; 0 when the slot is not valid. */
         public var loadSaveMenuInfo: (slot: Int) -> Int = { 0 },
         /** `SaveMenuTryMoveSaveSlotCursor(proc, position)`; true if the cursor moved. */
         public var tryMoveSaveSlotCursor: (state: SaveMenuState, position: Int) -> Boolean =
             { _, _ -> false },
-        /** `SaveMenu_NewGame(proc)`. Stand-in (not ported). */
+        /**
+         * `SaveMenu_NewGame(proc)`. Wired to [SaveMenuNewGame.saveMenuNewGame] by
+         * [SaveMenuAssembly.wireNewGame].
+         */
         public var newGame: (Proc) -> Unit = {},
-        /** `SaveMenuWriteNewGame(proc)`. Stand-in (not ported). */
+        /**
+         * `SaveMenuWriteNewGame(proc)`. Wired to [SaveMenuNewGame.saveMenuWriteNewGame] by
+         * [SaveMenuAssembly.wireNewGame].
+         */
         public var writeNewGame: (Proc) -> Unit = {},
         /** `CopyGameSave(from, to)`. */
         public var copyGameSave: (from: Int, to: Int) -> Unit = { _, _ -> },
@@ -97,25 +106,25 @@ public class SaveMenuSelectLoop(
         if (saveMenuWaitHelpBoxAnim(state)) return
 
         val keys = hooks.newKeys()
-        if (state.cursorConfig == 0) {
+        if (state.cursorConfig == CURSOR_CONFIG_HIDDEN) {
             if (keys and DPAD_UP != 0) {
-                if (hooks.tryMoveSaveSlotCursor(state, -1)) {
+                if (hooks.tryMoveSaveSlotCursor(state, SLOT_MOVE_UP)) {
                     hooks.playSoundEffect(SONG_SE_SYS_CURSOR_UD1)
                 }
             } else if (keys and DPAD_DOWN != 0) {
-                if (hooks.tryMoveSaveSlotCursor(state, 1)) {
+                if (hooks.tryMoveSaveSlotCursor(state, SLOT_MOVE_DOWN)) {
                     hooks.playSoundEffect(SONG_SE_SYS_CURSOR_UD1)
                 }
             }
         } else if (keys and DPAD_LEFT != 0) {
-            if (state.cursorConfig != 1) {
-                state.cursorConfig = 1
+            if (state.cursorConfig != CURSOR_CONFIG_CONFIRM) {
+                state.cursorConfig = CURSOR_CONFIG_CONFIRM
                 hooks.playSoundEffect(SONG_SE_SYS_CURSOR_LR1)
                 saveMenuHandleHelpBox(state)
             }
         } else if (keys and DPAD_RIGHT != 0) {
-            if (state.cursorConfig != 2) {
-                state.cursorConfig = 2
+            if (state.cursorConfig != CURSOR_CONFIG_CANCEL) {
+                state.cursorConfig = CURSOR_CONFIG_CANCEL
                 hooks.playSoundEffect(SONG_SE_SYS_CURSOR_LR1)
                 saveMenuHandleHelpBox(state)
             }
@@ -134,7 +143,9 @@ public class SaveMenuSelectLoop(
                     return
                 }
                 PostSaveMenu.MAIN_MENU_OPTION_7 -> {
-                    if (state.susSlotCur != NO_SLOT) state.bookmarkAngleScale = 0xF0
+                    if (state.susSlotCur != NO_SLOT) {
+                        state.bookmarkAngleScale = BOOKMARK_DISMISS_START_SCALE
+                    }
                     hooks.playSoundEffect(SONG_SE_SYS_WINDOW_SELECT1)
                     hooks.newGame(proc)
                     return
@@ -166,13 +177,14 @@ public class SaveMenuSelectLoop(
             state.scrollCnt = 0
             hooks.playSoundEffect(SONG_SE_SYS_WINDOW_CANSEL1)
 
-            if (state.cursorConfig != 0) {
+            if (state.cursorConfig != CURSOR_CONFIG_HIDDEN) {
                 saveMenuDrawSubSelBox(state, false)
                 saveMenuHandleHelpBox(state)
                 return
             }
 
             if (state.cursorSlot != NO_SLOT) {
+                // Cancel Copy destination picking and return the cursor to the Copy source slot.
                 state.susSlot = state.cursorSlot
                 state.cursorSlot = NO_SLOT
                 return
@@ -208,14 +220,15 @@ public class SaveMenuSelectLoop(
      */
     public fun execSaveMenuMiscOption(proc: Proc) {
         val state = proc.state as SaveMenuState
-        if (state.cursorConfig == 0) {
+        if (state.cursorConfig == CURSOR_CONFIG_HIDDEN) {
             hooks.playSoundEffect(SONG_SE_SYS_WINDOW_SELECT1)
 
             when (state.mainSelBitfile) {
                 MAIN_MENU_OPTION_COPY -> {
                     if (state.cursorSlot == NO_SLOT) {
+                        // First A press locks the copy source slot and jumps to an empty slot.
                         state.cursorSlot = state.susSlot
-                        hooks.tryMoveSaveSlotCursor(state, 1)
+                        hooks.tryMoveSaveSlotCursor(state, SLOT_MOVE_DOWN)
                         return
                     }
                     hooks.copyGameSave(state.cursorSlot, state.susSlot)
@@ -223,17 +236,17 @@ public class SaveMenuSelectLoop(
                     return
                 }
                 MAIN_MENU_OPTION_ERASE -> {
-                    state.cursorConfig = 2
+                    state.cursorConfig = CURSOR_CONFIG_CANCEL
                     saveMenuDrawSubSelBox(state, true)
                 }
                 PostSaveMenu.MAIN_MENU_OPTION_INVALID -> {
-                    state.cursorConfig = 1
+                    state.cursorConfig = CURSOR_CONFIG_CONFIRM
                     saveMenuDrawSubSelBox(state, true)
                 }
                 PostSaveMenu.MAIN_MENU_OPTION_RESTART,
                 PostSaveMenu.MAIN_MENU_OPTION_EXTRAS,
                 PostSaveMenu.MAIN_MENU_OPTION_NEW_GAME -> {
-                    state.cursorConfig = 2
+                    state.cursorConfig = CURSOR_CONFIG_CANCEL
                     saveMenuDrawSubSelBox(state, true)
                 }
             }
@@ -244,8 +257,8 @@ public class SaveMenuSelectLoop(
 
         when (state.mainSelBitfile) {
             PostSaveMenu.MAIN_MENU_OPTION_EXTRAS -> {
-                if (state.cursorConfig == 1) {
-                    state.bookmarkAngleScale = 0xF0
+                if (state.cursorConfig == CURSOR_CONFIG_CONFIRM) {
+                    state.bookmarkAngleScale = BOOKMARK_DISMISS_START_SCALE
                     hooks.readGameSave(state.susSlot)
                     hooks.playSoundEffect(SONG_SE_SYS_WINDOW_SELECT1)
                     if (state.extraSelBitfile != PostSaveMenu.EXTRA_MENU_OPTION_MAP) {
@@ -260,8 +273,8 @@ public class SaveMenuSelectLoop(
                 }
             }
             PostSaveMenu.MAIN_MENU_OPTION_RESTART -> {
-                if (state.cursorConfig == 1) {
-                    state.bookmarkAngleScale = 0xF0
+                if (state.cursorConfig == CURSOR_CONFIG_CONFIRM) {
+                    state.bookmarkAngleScale = BOOKMARK_DISMISS_START_SCALE
                     hooks.playSoundEffect(SONG_SE_SYS_WINDOW_SELECT1)
                     hooks.newGame(proc)
                 } else {
@@ -269,7 +282,7 @@ public class SaveMenuSelectLoop(
                 }
             }
             PostSaveMenu.MAIN_MENU_OPTION_NEW_GAME -> {
-                if (state.cursorConfig == 1) {
+                if (state.cursorConfig == CURSOR_CONFIG_CONFIRM) {
                     hooks.writeNewGame(proc)
                     engine.goto(proc, SaveMenuPostChapter.PL_SAVEMENU_SLOT_SELECTED)
                     hooks.playSoundEffect(SONG_60)
@@ -278,7 +291,7 @@ public class SaveMenuSelectLoop(
                 }
             }
             MAIN_MENU_OPTION_ERASE -> {
-                if (state.cursorConfig == 1) {
+                if (state.cursorConfig == CURSOR_CONFIG_CONFIRM) {
                     hooks.invalidateGameSave(state.susSlot)
                     engine.goto(proc, SaveMenuPostChapter.PL_SAVEMENU_SLOT_SELECTED)
                     hooks.playSoundEffect(SONG_SE_SYS_WINDOW_SELECT1)
@@ -287,7 +300,7 @@ public class SaveMenuSelectLoop(
                 }
             }
             PostSaveMenu.MAIN_MENU_OPTION_INVALID -> {
-                if (state.cursorConfig == 1) {
+                if (state.cursorConfig == CURSOR_CONFIG_CONFIRM) {
                     hooks.writeGameSave(state.susSlot)
                     engine.goto(proc, SaveMenuPostChapter.PL_SAVEMENU_SLOT_SELECTED)
                     hooks.playSoundEffect(SONG_60)
@@ -324,9 +337,10 @@ public class SaveMenuSelectLoop(
             }
         } else if (keys and R_BUTTON != 0) {
             when (hooks.loadSaveMenuInfo(state.susSlot)) {
-                0 -> hooks.playSoundEffect(SONG_6C)
-                1, 2 -> {
-                    hooks.startSlotInfoHelpBox(state.susSlot * 0x20 + 0x2C)
+                INFO_RESULT_INVALID -> hooks.playSoundEffect(SONG_6C)
+                INFO_RESULT_VALID_1, INFO_RESULT_LOADED -> {
+                    val boxY = state.susSlot * SLOT_INFO_BOX_Y_STRIDE + SLOT_INFO_BOX_BASE_Y
+                    hooks.startSlotInfoHelpBox(boxY)
                     state.ctrlTimer = CTRL_TIMER_MAX
                 }
             }
@@ -338,8 +352,8 @@ public class SaveMenuSelectLoop(
     }
 
     /**
-     * Opens the "suspended data will be lost" help box for the restart, new game and extras
-     * options while the confirm sub-box is open, and closes the help box when there is no
+     * Opens the `MSG_882` suspend-overwrite warning help box for the restart, new game, and
+     * extras options while the confirm sub-box is open, and closes the help box when there is no
      * suspend save or no sub-box.
      *
      * Partially ported from src/savemenu.c: SaveMenuHandleHelpBox. Verified (`PC-11j`, title
@@ -349,7 +363,7 @@ public class SaveMenuSelectLoop(
      * `f1180`, `f1264`), and the `sus_slot_cur == 0xFF` close (`PC-cap1`). Unverified: extras open
      */
     public fun saveMenuHandleHelpBox(state: SaveMenuState) {
-        if (state.susSlotCur == NO_SLOT || state.cursorConfig == 0) {
+        if (state.susSlotCur == NO_SLOT || state.cursorConfig == CURSOR_CONFIG_HIDDEN) {
             hooks.closeHelpBox()
             state.hbEn = false
             return
@@ -369,8 +383,8 @@ public class SaveMenuSelectLoop(
 
     /**
      * Draws the confirm sub-box on BG1 (row 17, column 7): the option label from
-     * `SaveMenuSubSelBoxTexts` of the chosen main option and "Cancel" ([draw] true), or clears
-     * it ([draw] false, which also resets `cursor_config`).
+     * `SaveMenuSubSelBoxTexts` of the chosen main option and `MSG_142` ([MSG_CANCEL]) when [draw]
+     * is true, or clears it ([draw] false, which also resets `cursor_config`).
      *
      * Partially ported from src/savedraw.c: SaveMenuDrawSubSelBox. Verified (`PC-11h`, title
      * continue run; `PC-cap1`; `PC-9cap` `ram_trace_difficulty_overwrite`; `PC-11m`
@@ -380,34 +394,35 @@ public class SaveMenuSelectLoop(
      * `SaveMenuSubSelBoxTexts`.
      */
     public fun saveMenuDrawSubSelBox(state: SaveMenuState, draw: Boolean) {
-        val index = bitfileToIndex(state.mainSelBitfile and 0xFF)
+        val index = bitfileToIndex(state.mainSelBitfile and BYTE_MASK)
         saveMenuDrawSubSelBoxExt(SUB_SEL_BOX_TEXTS.getOrElse(index) { 0 }, draw)
-        if (!draw) state.cursorConfig = 0
+        if (!draw) state.cursorConfig = CURSOR_CONFIG_HIDDEN
     }
 
     /**
-     * Draws message [msgId] and the "Cancel" label ([draw] true) into [subBoxText] and puts it at
-     * BG1 tile (7, 17), or clears that 12x2 tile strip ([draw] false); then syncs BG1.
+     * Draws message [msgId] and `MSG_142` ([MSG_CANCEL]) into [subBoxText] when [draw] is true
+     * and puts it at BG1 tile (7, 17), or clears that 12x2 tile strip ([draw] false); then syncs
+     * BG1.
      *
      * Ported from src/savedraw.c: SaveMenuDrawSubSelBoxExt
      */
     public fun saveMenuDrawSubSelBoxExt(msgId: Int, draw: Boolean) {
-        val tm = hardware.mapBuffer(1)
+        val tilemap = hardware.mapBuffer(BG_LAYER_1)
         if (draw) {
-            val str = messages.getStringFromIndex(msgId)
+            val label = messages.getStringFromIndex(msgId)
             text.setTextFont(subBoxFont)
             text.clearText(subBoxText)
             text.setCursor(subBoxText, 0)
-            text.setColor(subBoxText, 0)
-            text.drawString(subBoxText, str)
-            text.setCursor(subBoxText, 0x2C)
+            text.setColor(subBoxText, TEXT_COLOR_SYSTEM_WHITE)
+            text.drawString(subBoxText, label)
+            text.setCursor(subBoxText, CANCEL_TEXT_X)
             text.drawString(subBoxText, messages.getStringFromIndex(MSG_CANCEL))
-            text.putText(subBoxText, tm, SUB_BOX_ROW * TILEMAP_WIDTH + SUB_BOX_COLUMN)
+            text.putText(subBoxText, tilemap, SUB_BOX_ROW * TILEMAP_WIDTH + SUB_BOX_COLUMN)
         } else {
             // TileMap_FillRect(dest, 0xb, 1, 0) fills width + 1 columns by height + 1 rows.
-            for (row in 0 until 2) {
+            for (row in 0 until SUB_BOX_HEIGHT) {
                 for (col in 0 until SUB_BOX_WIDTH) {
-                    tm[(SUB_BOX_ROW + row) * TILEMAP_WIDTH + SUB_BOX_COLUMN + col] = 0
+                    tilemap[(SUB_BOX_ROW + row) * TILEMAP_WIDTH + SUB_BOX_COLUMN + col] = 0
                 }
             }
         }
@@ -415,40 +430,146 @@ public class SaveMenuSelectLoop(
     }
 
     private companion object {
+        /** `A_BUTTON` (`include/gba/io_reg.h`): GBA A button mask. */
         const val A_BUTTON = 1 shl 0
+
+        /** `B_BUTTON` (`include/gba/io_reg.h`): GBA B button mask. */
         const val B_BUTTON = 1 shl 1
+
+        /** `R_BUTTON` (`include/gba/io_reg.h`): GBA R button mask. */
         const val R_BUTTON = 1 shl 8
+
+        /** `DPAD_RIGHT` (`include/gba/io_reg.h`): GBA D-pad Right mask. */
         const val DPAD_RIGHT = 1 shl 4
+
+        /** `DPAD_LEFT` (`include/gba/io_reg.h`): GBA D-pad Left mask. */
         const val DPAD_LEFT = 1 shl 5
+
+        /** `DPAD_UP` (`include/gba/io_reg.h`): GBA D-pad Up mask. */
         const val DPAD_UP = 1 shl 6
+
+        /** `DPAD_DOWN` (`include/gba/io_reg.h`): GBA D-pad Down mask. */
         const val DPAD_DOWN = 1 shl 7
+
+        /** `DPAD_ANY` (`include/gba/io_reg.h`): mask of all four D-pad directions. */
         const val DPAD_ANY = 0xF0
 
+        /** `SONG_60` (`include/constants/songs.h`): save-success fanfare SFX. */
         const val SONG_60 = 0x60
+
+        /** `SONG_SE_SYS_CURSOR_UD1` (`include/constants/songs.h`): vertical cursor move SFX. */
         const val SONG_SE_SYS_CURSOR_UD1 = 0x66
+
+        /** `SONG_SE_SYS_CURSOR_LR1` (`include/constants/songs.h`): horizontal cursor move SFX. */
         const val SONG_SE_SYS_CURSOR_LR1 = 0x67
+
+        /** `SONG_SE_SYS_WINDOW_SELECT1` (`include/constants/songs.h`): menu confirm SFX. */
         const val SONG_SE_SYS_WINDOW_SELECT1 = 0x6A
+
+        /** `SONG_SE_SYS_WINDOW_CANSEL1` (`include/constants/songs.h`): menu cancel SFX. */
         const val SONG_SE_SYS_WINDOW_CANSEL1 = 0x6B
+
+        /** `SONG_6C` (`include/constants/songs.h`): `SE_SYS_MISS1` (invalid slot on R-press). */
         const val SONG_6C = 0x6C
 
-        /** `MAIN_MENU_OPTION_COPY` (1 << 2) and `MAIN_MENU_OPTION_ERASE` (1 << 3). */
+        /** `MAIN_MENU_OPTION_COPY` (`include/savemenu.h`, `1 << 2`). */
         const val MAIN_MENU_OPTION_COPY = 1 shl 2
+
+        /** `MAIN_MENU_OPTION_ERASE` (`include/savemenu.h`, `1 << 3`). */
         const val MAIN_MENU_OPTION_ERASE = 1 shl 3
+
+        /** `EXTRA_MENU_OPTION_BONUS_CLAIM` (`include/savemenu.h`, `1 << 5`). */
         const val EXTRA_MENU_OPTION_BONUS_CLAIM = 1 shl 5
 
+        /** `PL_SAVEMENU_BACK_TO_MAIN` (`include/savemenu.h`). */
         const val PL_SAVEMENU_BACK_TO_MAIN = 4
+
+        /** `PL_SAVEMENU_EXEC_EXTRA_MISC_OPTION` (`include/savemenu.h`). */
         const val PL_SAVEMENU_EXEC_EXTRA_MISC_OPTION = 14
+
+        /** `CTRL_TIMER_MAX` (`include/savemenu.h`): 8-frame help box open/close animation hold. */
         const val CTRL_TIMER_MAX = 8
+
+        /** Sentinel slot index (`0xFF`, `(u8)-1` in C) when no slot is active or selected. */
         const val NO_SLOT = 0xFF
+
+        /** Low-byte mask for `u8` bitfield arguments (`BitfileToIndex` takes `u8`). */
+        const val BYTE_MASK = 0xFF
+
+        /** `cursor_config == 0`: confirm sub-box closed; D-pad moves the slot cursor. */
+        const val CURSOR_CONFIG_HIDDEN = 0
+
+        /** `cursor_config == 1`: confirm sub-box open on the left action button. */
+        const val CURSOR_CONFIG_CONFIRM = 1
+
+        /** `cursor_config == 2`: confirm sub-box open on the right cancel button. */
+        const val CURSOR_CONFIG_CANCEL = 2
+
+        /** `position = -1` passed to `SaveMenuTryMoveSaveSlotCursor` for D-pad Up. */
+        const val SLOT_MOVE_UP = -1
+
+        /** `position = 1` passed to `SaveMenuTryMoveSaveSlotCursor` for D-pad Down / Copy jump. */
+        const val SLOT_MOVE_DOWN = 1
+
+        /** `SaveMenuProc::unk_44` (`0xF0`): initial scale when dismissing the suspend bookmark. */
+        const val BOOKMARK_DISMISS_START_SCALE = 0xF0
+
+        /** `LoadSaveMenuInfo` return value (`0`) when the save slot is empty or invalid. */
+        const val INFO_RESULT_INVALID = 0
+
+        /** First `LoadSaveMenuInfo` valid case (`1`) handled in `SaveMenuWaitHelpBoxAnim`. */
+        const val INFO_RESULT_VALID_1 = 1
+
+        /** `LoadSaveMenuInfo` return value (`2`) when slot metadata is loaded for the help box. */
+        const val INFO_RESULT_LOADED = 2
+
+        /** Vertical pixel stride (`0x20` = 32 px) between save slot info help boxes. */
+        const val SLOT_INFO_BOX_Y_STRIDE = 0x20
+
+        /** Base screen Y (`0x2C` = 44 px) for slot 0's info help box (`src/savemenu.c`). */
+        const val SLOT_INFO_BOX_BASE_Y = 0x2C
+
+        /** `BG_1` (`include/hardware.h`): BG1 layer hosting the confirm sub-box text. */
+        const val BG_LAYER_1 = 1
+
+        /** `BG1_SYNC_BIT` (`include/hardware.h`, `1 << 1`): sync flag for BG1 tilemap. */
         const val BG1_SYNC_BIT = 1 shl 1
 
+        /** `TEXT_COLOR_SYSTEM_WHITE` (`include/fontgrp.h`, `0`): palette color index for text. */
+        const val TEXT_COLOR_SYSTEM_WHITE = 0
+
+        /**
+         * `MSG_142` (`include/constants/msg.h`): cancel button label in
+         * `SaveMenuDrawSubSelBoxExt`.
+         */
         const val MSG_CANCEL = 0x142
+
+        /** Pixel X cursor (`0x2C` = 44 px) for the `MSG_142` cancel label inside `subBoxText`. */
+        const val CANCEL_TEXT_X = 0x2C
+
+        /**
+         * BG1 tile row (`17`) of the confirm sub-box
+         * (`TILEMAP_LOCATED(gBG1TilemapBuffer, 7, 17)`).
+         */
         const val SUB_BOX_ROW = 17
+
+        /** BG1 tile column (`7`) of the confirm sub-box. */
         const val SUB_BOX_COLUMN = 7
+
+        /** Cleared tile width (`0xC` = `0xB + 1` from `TileMap_FillRect(..., 0xb, 1, 0)`). */
         const val SUB_BOX_WIDTH = 0xC
+
+        /** Cleared tile height (`2` = `1 + 1` from `TileMap_FillRect(..., 0xb, 1, 0)`). */
+        const val SUB_BOX_HEIGHT = 2
+
+        /** GBA 256x256 BG tilemap stride in tiles (`32`). */
         const val TILEMAP_WIDTH = 32
 
-        /** `SaveMenuSubSelBoxTexts` message ids, indexed by `BitfileToIndex`. */
+        /**
+         * `SaveMenuSubSelBoxTexts` (`src/savedraw.c`), indexed by `BitfileToIndex`:
+         * `0` (Resume), `MSG_143` (Restart), `MSG_144` (Copy), `MSG_140` (Erase),
+         * `MSG_143` (New Game), `MSG_143` (Extras), `MSG_145` (Invalid/Save).
+         */
         val SUB_SEL_BOX_TEXTS = intArrayOf(0, 0x143, 0x144, 0x140, 0x143, 0x143, 0x145)
     }
 }

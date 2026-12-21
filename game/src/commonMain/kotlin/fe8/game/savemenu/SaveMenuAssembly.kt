@@ -29,11 +29,13 @@ import gbafe.text.MsgStrings
 import gbafe.text.TextSystem
 
 /**
- * Production assembly of the post-chapter save menu (PC-4): builds every part of
- * `gProcScr_SaveMenuPostChapter` and calls each `wire*` function of [SaveMenuPostChapter]
- * (`wireScreen` with the lifecycle, post-save handler, slots and effects; `wireSlotFlip`;
- * `wireSelectLoop`), with `WriteGameSave` supplied by the caller from
- * [fe8.game.save.BmGameSave.writeGameSave].
+ * Production assembly of the post-chapter and title save menus (`PC-4`, `PC-9`, `PC-11`):
+ * [assemble] builds every part of `gProcScr_SaveMenuPostChapter` and calls each `wire*` function
+ * of [SaveMenuPostChapter] (`wireScreen` with the lifecycle, post-save handler, slots and effects;
+ * `wireSlotFlip`; `wireSelectLoop`), with `WriteGameSave` supplied by the caller from
+ * [fe8.game.save.BmGameSave.writeGameSave]. [wireNewGame] adds the title-screen `ProcScr_SaveMenu`
+ * script, difficulty select, main loop, help prompt/box, and setup callbacks; [makeHook] adapts
+ * [Result] for [GameControl.Hooks.makeSaveMenuPostChapter].
  */
 public object SaveMenuAssembly {
     /** The shared game objects the save menu runs on. */
@@ -108,53 +110,59 @@ public object SaveMenuAssembly {
         public val screen: SaveMenuScreen,
     )
 
-    /** Builds and fully wires the post-chapter save menu on [d]. */
-    public fun assemble(d: Deps): Result {
-        val cursor = SaveDrawCursor(d.engine, d.layers, d.rom)
-        val lifecycle =
-            SaveDrawLifecycle(d.engine, d.hardware, d.scroll, d.oam, cursor, d.apProcs, d.rom)
-        val slotData = SaveSlotData(d.saveLib, d.chapterTitle, d.hardware, d.rom)
-        val uiHand = UiHand(d.rom, d.layers)
-        val slots = SaveDrawSlots(d.layers, d.rom, cursor, uiHand, d.apProcs, d.clock)
-        slots.hooks.staticCursor = { y, proc -> cursor.setStaticCursor(1, y, proc) }
+    /** Builds and fully wires the post-chapter save menu on [deps]. */
+    public fun assemble(deps: Deps): Result {
+        val cursor = SaveDrawCursor(deps.engine, deps.layers, deps.rom)
+        val lifecycle = SaveDrawLifecycle(
+            deps.engine, deps.hardware, deps.scroll, deps.oam, cursor, deps.apProcs, deps.rom,
+        )
+        val slotData = SaveSlotData(deps.saveLib, deps.chapterTitle, deps.hardware, deps.rom)
+        val uiHand = UiHand(deps.rom, deps.layers)
+        val slots = SaveDrawSlots(deps.layers, deps.rom, cursor, uiHand, deps.apProcs, deps.clock)
+        slots.hooks.staticCursor = { y, proc ->
+            cursor.setStaticCursor(STATIC_CURSOR_MODE_SLOT, y, proc)
+        }
         val effects = SaveDrawEffects(
-            d.hardware, d.oam, d.layers, slotData, d.lcg, lifecycle.particles, d.rom,
+            deps.hardware, deps.oam, deps.layers, slotData, deps.lcg, lifecycle.particles, deps.rom,
         )
         val menu = SaveMenuPostChapter(
-            d.engine, d.hardware, d.playSt, d.bmSt, d.gmData, d.saveLib, d.archivedFade,
+            deps.engine, deps.hardware, deps.playSt, deps.bmSt, deps.gmData, deps.saveLib,
+            deps.archivedFade,
         )
-        val postSaveMenu = PostSaveMenu(d.playSt, d.saveLib, d.setNextGameActionId)
+        val postSaveMenu = PostSaveMenu(deps.playSt, deps.saveLib, deps.setNextGameActionId)
         val screen = SaveMenuScreen(
-            d.rom, d.hardware, d.oam, d.playSt, d.text, d.chapterTitle, slotData,
-            menu::startSaveDraw, d.loadObjUiGfx,
+            deps.rom, deps.hardware, deps.oam, deps.playSt, deps.text, deps.chapterTitle, slotData,
+            menu::startSaveDraw, deps.loadObjUiGfx,
         )
         menu.wireScreen(screen, lifecycle, postSaveMenu, slots, effects)
         val flip = SaveMenuSlotFlip(
-            d.engine, d.rom, d.oam, d.chapterTitle, slotData,
-            SaveMenuChoice(extras = SaveExtras(d.saveLib)),
+            deps.engine, deps.rom, deps.oam, deps.chapterTitle, slotData,
+            SaveMenuChoice(extras = SaveExtras(deps.saveLib)),
         ).also {
-            it.hooks.playSoundEffect = d.playSoundEffect
+            it.hooks.playSoundEffect = deps.playSoundEffect
             it.hooks.modifySaveSlot = { slot, valid, position ->
-                SaveMenuMainLoop.modifySaveSlot(d.saveLib, slot, valid, position)
+                SaveMenuMainLoop.modifySaveSlot(deps.saveLib, slot, valid, position)
             }
         }
         menu.wireSlotFlip(flip)
-        val loop = SaveMenuSelectLoop(
-            d.engine, d.hardware, d.text, d.messages, screen.subBoxFont, screen.subBoxText,
-            bitfileToIndex = slots::bitfileToIndex,
+        val selectLoop = SaveMenuSelectLoop(
+            deps.engine, deps.hardware, deps.text, deps.messages, screen.subBoxFont,
+            screen.subBoxText, bitfileToIndex = slots::bitfileToIndex,
         ).also {
-            it.hooks.newKeys = d.newKeys
-            it.hooks.playSoundEffect = d.playSoundEffect
-            it.hooks.tryMoveSaveSlotCursor = { state, pos ->
-                SaveMenuMainLoop.tryMoveSaveSlotCursor(d.saveLib, state, pos)
+            it.hooks.newKeys = deps.newKeys
+            it.hooks.playSoundEffect = deps.playSoundEffect
+            it.hooks.tryMoveSaveSlotCursor = { state, position ->
+                SaveMenuMainLoop.tryMoveSaveSlotCursor(deps.saveLib, state, position)
             }
-            it.hooks.loadSaveMenuInfo = { slot -> menu.loadSaveMenuInfo(slot, d.rom) }
-            it.hooks.writeGameSave = d.writeGameSave
-            it.hooks.copyGameSave = d.saveLib::copyGameSave
-            it.hooks.invalidateGameSave = d.saveLib::invalidateGameSave
+            it.hooks.loadSaveMenuInfo = { slot -> menu.loadSaveMenuInfo(slot, deps.rom) }
+            it.hooks.writeGameSave = deps.writeGameSave
+            it.hooks.copyGameSave = deps.saveLib::copyGameSave
+            it.hooks.invalidateGameSave = deps.saveLib::invalidateGameSave
         }
-        menu.wireSelectLoop(loop)
-        return Result(menu, lifecycle, slots, effects, flip, loop, slotData, postSaveMenu, screen)
+        menu.wireSelectLoop(selectLoop)
+        return Result(
+            menu, lifecycle, slots, effects, flip, selectLoop, slotData, postSaveMenu, screen,
+        )
     }
 
     /** What [wireNewGame] built. */
@@ -172,20 +180,25 @@ public object SaveMenuAssembly {
     )
 
     /**
-     * Wires the New Game path of the save menu onto [result] (`PC-9`): the select loop's
+     * Wires the New Game and title-menu paths onto [result] (`PC-9`, `PC-11`): the select loop's
      * `SaveMenu_NewGame` and `SaveMenuWriteNewGame` hooks become [SaveMenuNewGame.saveMenuNewGame]
-     * and [SaveMenuNewGame.saveMenuWriteNewGame] (the write is `BmSaveLib.writeNewGameSave` on
-     * [ram], then [afterWrite]); `ProcScr_SaveMenu` becomes the script
+     * and [SaveMenuNewGame.saveMenuWriteNewGame] (writing via `BmSaveLib.writeNewGameSave` on
+     * [ram], then calling [afterWrite]); `ProcScr_SaveMenu` becomes the script
      * [SaveMenuPostChapter.saveMenuSetDifficultyChoice] searches; the difficulty select is a real
      * [DifficultyMenu] with [DifficultyMenuSprites] reading [keys], whose choice is written back
      * through [SaveMenuPostChapter.saveMenuSetDifficultyChoice]. `SameMenu_CtrlLoop`,
-     * `SaveMenuScrollSlot`, `SaveMenuSlotSelDrawSprite` and `SaveMenuModifySaveSlot` are wired
-     * through [SaveMenuMainLoop] (`PC-11c`); `SaveMenu_ReloadScreenFormDifficulty` graphics reload
-     * is wired to [Result.screen]'s [SaveMenuScreen.reloadScreenGraphics]; the remaining setup
-     * callbacks (`SaveMenu_Init`, ...) stay in [SaveMenuNewGame.Hooks] for the remaining `PC-11`
-     * tasks.
+     * `SaveMenuScrollSlot`, `SaveMenuSlotSelDrawSprite`, `SaveMenuTryMoveSaveSlotCursor`, and
+     * `SaveMenuModifySaveSlot` are wired through [SaveMenuMainLoop];
+     * `SaveMenu_ReloadScreenFormDifficulty` graphics reload is wired to
+     * [Result.screen]'s [SaveMenuScreen.reloadScreenGraphics]; `HelpPromptSprite` and `HelpBox`
+     * provide the R-button prompt, slot info box, and `MSG_882` warning box; [SaveMenuStart]
+     * supplies the setup and return-to-main callbacks (`SaveMenu_Init`, `SaveMenu_InitScreen`,
+     * `SaveMenu_LoadExtraMenuGraphics`, `SaveMenu_JumpToTarget`, `SaveMenuScrollBackToMain`)
+     * alongside [SaveMenuPostChapter]'s slot-flip hooks, while `sub_80A9A68` uses a stand-in
+     * returning to the main loop because the Extras list is not wired here.
      *
-     * @param d the deps [assemble] was called with
+     * @param result the assembled post-chapter components from [assemble]
+     * @param deps the deps [assemble] was called with
      * @param ram `gPlaySt`, flags and convoy that `WriteNewGameSave` initialises
      * @param keys key status the difficulty select reads
      * @param startBgmVolumeChange `StartBgmVolumeChange`
@@ -195,7 +208,7 @@ public object SaveMenuAssembly {
      */
     public fun wireNewGame(
         result: Result,
-        d: Deps,
+        deps: Deps,
         ram: NewGameRam,
         keys: KeyStatus,
         startBgmVolumeChange: (Int, Int, Int, Int) -> Unit = { _, _, _, _ -> },
@@ -203,37 +216,41 @@ public object SaveMenuAssembly {
         readSuspendSave: (Int) -> Unit = {},
         readGameSave: (Int) -> Unit = {},
     ): NewGameWiring {
-        val bridge = SaveMenuNewGame(d.engine, d.hardware, d.saveLib, ram, d.archivedFade)
+        val bridge = SaveMenuNewGame(
+            deps.engine, deps.hardware, deps.saveLib, ram, deps.archivedFade,
+        )
         bridge.hooks.startBgmVolumeChange = startBgmVolumeChange
         bridge.hooks.postSaveMenuHandler = result.menu.hooks.postSaveMenuHandler
         bridge.hooks.saveSlotSelectLoop = result.menu.hooks.saveSlotSelectLoop
         val difficulty = DifficultyMenu(
-            d.engine, d.hardware, d.rom, d.playSt, d.text, d.messages, d.archivedFade,
-            keys = keys, layers = d.layers,
+            deps.engine, deps.hardware, deps.rom, deps.playSt, deps.text, deps.messages,
+            deps.archivedFade, keys = keys, layers = deps.layers,
         )
-        difficulty.hooks.playSoundEffect = d.playSoundEffect
-        difficulty.hooks.setDifficultyChoice = { choice, b ->
-            result.menu.saveMenuSetDifficultyChoice(choice, b)
+        difficulty.hooks.playSoundEffect = deps.playSoundEffect
+        difficulty.hooks.setDifficultyChoice = { choice, unk3d ->
+            result.menu.saveMenuSetDifficultyChoice(choice, unk3d)
         }
-        val sprites = DifficultyMenuSprites(d.engine, d.hardware, d.layers, d.rom)
+        val sprites = DifficultyMenuSprites(deps.engine, deps.hardware, deps.layers, deps.rom)
         difficulty.wireSprites(sprites)
         bridge.hooks.newNewGameDifficultySelect =
             ProcFunc { difficulty.newNewGameDifficultySelect(it) }
         bridge.hooks.reloadScreenGraphics = ProcFunc { result.screen.reloadScreenGraphics(it) }
-        val mainLoop = SaveMenuMainLoop(d.engine, keys, d.saveLib)
-        mainLoop.hooks.playSoundEffect = d.playSoundEffect
+        val mainLoop = SaveMenuMainLoop(deps.engine, keys, deps.saveLib)
+        mainLoop.hooks.playSoundEffect = deps.playSoundEffect
         mainLoop.hooks.startBgmVolumeChange = startBgmVolumeChange
-        val helpPrompt = HelpPromptSprite(d.engine, d.layers, d.hardware, d.rom)
-        mainLoop.hooks.startHelpPromptSprite = { x, y, z, parent ->
-            helpPrompt.startHelpPromptSprite(x, y, z, parent)
+        val helpPrompt = HelpPromptSprite(deps.engine, deps.layers, deps.hardware, deps.rom)
+        mainLoop.hooks.startHelpPromptSprite = { x, y, palId, parent ->
+            helpPrompt.startHelpPromptSprite(x, y, palId, parent)
         }
         val helpBox = HelpBox(
-            d.engine, d.layers, d.hardware, d.rom, d.text, helpPrompt, d.messages,
-            textSpeed = { d.playSt.textSpeed },
+            deps.engine, deps.layers, deps.hardware, deps.rom, deps.text, helpPrompt, deps.messages,
+            textSpeed = { deps.playSt.textSpeed },
         )
-        val specialPrefix = MsgSpecialPrefix(d.rom, d.messages, d.playSt, d.actionItem::invoke)
-        val nodeData = WmNodeData(d.rom)
-        helpBox.hooks.playSoundEffect = d.playSoundEffect
+        val specialPrefix = MsgSpecialPrefix(
+            deps.rom, deps.messages, deps.playSt, deps.actionItem::invoke,
+        )
+        val nodeData = WmNodeData(deps.rom)
+        helpBox.hooks.playSoundEffect = deps.playSoundEffect
         helpBox.hooks.stringInsertSpecialPrefix = specialPrefix::stringInsertSpecialPrefixByCtrl
         helpBox.hooks.drawExtInfoLabels = { kind, _ ->
             if (kind == HelpBox.HB_EXTINFO_SAVEINFO) helpBox.drawHelpBoxSaveMenuLabels()
@@ -242,44 +259,36 @@ public object SaveMenuAssembly {
             if (kind == HelpBox.HB_EXTINFO_SAVEINFO) {
                 helpBox.drawHelpBoxSaveMenuStats(
                     getWmNodeName = {
-                        val rt = result.menu.rTextData
-                        if (rt.pid == 0 || rt.nodeId < 0) {
+                        val rTextData = result.menu.rTextData
+                        if (rTextData.pid == 0 || rTextData.nodeId < 0) {
                             null
                         } else {
-                            val msgId = if (rt.nodeId < WmNodeData.NODE_COUNT) {
-                                nodeData.nameTextId(rt.nodeId)
+                            val msgId = if (rTextData.nodeId < WmNodeData.NODE_COUNT) {
+                                nodeData.nameTextId(rTextData.nodeId)
                             } else {
                                 MSG_DASHES_WM
                             }
-                            d.messages.getStringFromIndex(msgId)
+                            deps.messages.getStringFromIndex(msgId)
                         }
                     },
                     getLeaderLevel = {
-                        val rt = result.menu.rTextData
-                        if (rt.pid == 0 || rt.level < 0) -1 else rt.level
+                        val rTextData = result.menu.rTextData
+                        if (rTextData.pid == 0 || rTextData.level < 0) -1 else rTextData.level
                     },
                 )
             }
         }
         result.selectLoop.hooks.tryMoveSaveSlotCursor = mainLoop::saveMenuTryMoveSaveSlotCursor
         result.selectLoop.hooks.loadSaveMenuInfo = { slot ->
-            result.menu.loadSaveMenuInfo(slot, d.rom)
+            result.menu.loadSaveMenuInfo(slot, deps.rom)
         }
         result.selectLoop.hooks.closeHelpBox = helpBox::closeHelpBox
         result.selectLoop.hooks.startSuspendLostHelpBox = {
-            val chr = HelpBox.OBJCHR_SAVEMENU_SLOTSEL_HELPBOX
-            helpBox.loadHelpBoxGfx(
-                HelpBox.OBJ_VRAM0 + chr * HelpBox.TILE_SIZE_4BPP,
-                HelpBox.OBJPAL_SAVEMENU_SLOTSEL_HELPBOX,
-            )
-            helpBox.startHelpBoxExtNoHelpSprite(48, 48, MSG_882)
+            loadSlotSelHelpBoxGfx(helpBox)
+            helpBox.startHelpBoxExtNoHelpSprite(SUSPEND_LOST_HELP_X, SUSPEND_LOST_HELP_Y, MSG_882)
         }
         result.selectLoop.hooks.startSlotInfoHelpBox = { y ->
-            val chr = HelpBox.OBJCHR_SAVEMENU_SLOTSEL_HELPBOX
-            helpBox.loadHelpBoxGfx(
-                HelpBox.OBJ_VRAM0 + chr * HelpBox.TILE_SIZE_4BPP,
-                HelpBox.OBJPAL_SAVEMENU_SLOTSEL_HELPBOX,
-            )
+            loadSlotSelHelpBoxGfx(helpBox)
             helpBox.startItemHelpBox(SLOT_INFO_HELP_X, y, HelpBox.SAVE_INFO_ITEM)
         }
         bridge.hooks.funcs["SameMenu_CtrlLoop"] = ProcFunc { mainLoop.sameMenuCtrlLoop(it) }
@@ -294,11 +303,11 @@ public object SaveMenuAssembly {
             afterWrite()
         }
         result.selectLoop.hooks.copyGameSave = { from, to ->
-            d.saveLib.copyGameSave(from, to)
+            deps.saveLib.copyGameSave(from, to)
             afterWrite()
         }
         result.selectLoop.hooks.invalidateGameSave = { slot ->
-            d.saveLib.invalidateGameSave(slot)
+            deps.saveLib.invalidateGameSave(slot)
             afterWrite()
         }
         result.postSaveMenu.effects.readSuspendSave = readSuspendSave
@@ -307,8 +316,8 @@ public object SaveMenuAssembly {
             startBgmVolumeChange(BGM_EXIT_VOLUME, BGM_EXIT_END, BGM_EXIT_DURATION, 0)
         }
         val start = SaveMenuStart(
-            d.engine, d.hardware, d.rom, d.playSt, bridge.script, result.menu,
-            SaveMenuChoice(extras = SaveExtras(d.saveLib)),
+            deps.engine, deps.hardware, deps.rom, deps.playSt, bridge.script, result.menu,
+            SaveMenuChoice(extras = SaveExtras(deps.saveLib)),
         )
         val funcs = bridge.hooks.funcs
         funcs["SaveMenu_Init"] = ProcFunc { start.saveMenuInit() }
@@ -325,17 +334,64 @@ public object SaveMenuAssembly {
         // Stand-in: the Extras list (no capture) is not run, A on Extras returns to the main
         // list instead of soft-locking on the unwired scroll.
         funcs["sub_80A9A68"] =
-            ProcFunc { d.engine.goto(it, SaveMenuNewGame.PL_MAIN_LOOP) }
+            ProcFunc { deps.engine.goto(it, SaveMenuNewGame.PL_MAIN_LOOP) }
         return NewGameWiring(bridge, difficulty, sprites, mainLoop, start)
     }
 
+    /** Loads the save-menu slot-select help box OBJ tiles and palette into [helpBox]. */
+    private fun loadSlotSelHelpBoxGfx(helpBox: HelpBox) {
+        helpBox.loadHelpBoxGfx(
+            HelpBox.OBJ_VRAM0 + HelpBox.OBJCHR_SAVEMENU_SLOTSEL_HELPBOX * HelpBox.TILE_SIZE_4BPP,
+            HelpBox.OBJPAL_SAVEMENU_SLOTSEL_HELPBOX,
+        )
+    }
+
+    /**
+     * `cursorMode` (`unk_3a` in `src/savedraw.c`) passed to `sub_80AB514` for the copy slot
+     * cursor.
+     */
+    private const val STATIC_CURSOR_MODE_SLOT = 1
+
+    /**
+     * Initial BGM volume (`0xC0`) passed to `StartBgmVolumeChange` on exit to title
+     * (`src/savemenu.c`).
+     */
     private const val BGM_EXIT_VOLUME = 0xC0
+
+    /** Target BGM volume (`0x100`, full) passed to `StartBgmVolumeChange` on exit to title. */
     private const val BGM_EXIT_END = 0x100
+
+    /** BGM fade duration in frames (`0x10`) on exit to title (`src/savemenu.c`). */
     private const val BGM_EXIT_DURATION = 0x10
 
-    /** `MSG_882`, the "suspended data will be lost" message of the confirm help box. */
+    /**
+     * Screen X (`48` px) for `StartHelpBoxExt_NoHelpSprite` in `SaveMenuHandleHelpBox`
+     * (`src/savemenu.c`).
+     */
+    private const val SUSPEND_LOST_HELP_X = 48
+
+    /**
+     * Screen Y (`48` px) for `StartHelpBoxExt_NoHelpSprite` in `SaveMenuHandleHelpBox`
+     * (`src/savemenu.c`).
+     */
+    private const val SUSPEND_LOST_HELP_Y = 48
+
+    /**
+     * `MSG_882` (`include/constants/msg.h`): suspend-overwrite confirmation prompt in
+     * `SaveMenuHandleHelpBox`.
+     */
     private const val MSG_882 = 0x882
+
+    /**
+     * `MSG_66D` (`include/constants/msg.h`, `src/worldmap_screen2.c`): dashed placeholder when
+     * node ID is out of range.
+     */
     private const val MSG_DASHES_WM = 0x66D
+
+    /**
+     * Screen X (`0x50` px) for `StartItemHelpBox` in `SaveMenuWaitHelpBoxAnim`
+     * (`src/savemenu.c`).
+     */
     private const val SLOT_INFO_HELP_X = 0x50
 
     /** `Make6C_SaveMenuPostChapter` for [GameControl.Hooks.makeSaveMenuPostChapter]. */

@@ -27,8 +27,8 @@ Extensive modding scope, separate vanilla tests and replaceable camera/controls/
 
 ## In progress
 
-- IS-5i: owner PC, until ~13:28Z (started 11:58Z; Unit list screen inventory over `ram_trace_prologue_unit_list`)
-- IS-status-cap: owner PC, until ~13:28Z (started 11:58Z; ROM capture `ram_trace_prologue_status` for Map menu Status)
+- IS-6i: owner PC, until ~13:40Z (started 12:10Z; Chapter status screen inventory over `ram_trace_prologue_status`)
+- readability-savemenu3: owner PC, until ~13:40Z (started 12:10Z; Rule 11 readability pass on `SaveMenuMainLoop`, `SaveMenuSelectLoop`, `SaveMenuAssembly`)
 
 ## Current state
 

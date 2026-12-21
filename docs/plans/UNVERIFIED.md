@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 710 across 110 decomp files (missing reason: 1).
+Total entries: 710 across 110 decomp files (missing reason: 0).
 
 ## src/bmunit.c (33)
 
@@ -1225,7 +1225,7 @@ Total entries: 710 across 110 decomp files (missing reason: 1).
 
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
-| `gProcScr_ChapterStatusScreen` | `game/src/commonMain/kotlin/fe8/game/chapterstatus/ChapterStatusScreen.kt` | MISSING |
+| `gProcScr_ChapterStatusScreen` | `game/src/commonMain/kotlin/fe8/game/chapterstatus/ChapterStatusScreen.kt` | entry portion through `ChapterStatus_ShowAllLayers` and `ChapterStatus_LoopKeyHandler` is exercised by `IS-6a`; exit portion waits on `IS-6c` |
 
 ## src/uiutils.c (1)
 

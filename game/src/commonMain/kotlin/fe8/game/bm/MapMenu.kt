@@ -60,6 +60,14 @@ public class MapMenu(
         public var menuFrozenHelpBox: (menu: Menu.MenuProc, msgId: Int) -> Unit = { _, _ ->
             error("MenuFrozenHelpBox is not ported")
         }
+
+        /**
+         * `StartUnitListScreenField()` (`src/unitlistscreen.c`): opens the field unit list
+         * screen.
+         */
+        public var startUnitListScreenField: () -> Unit = {
+            error("StartUnitListScreenField is not wired")
+        }
     }
 
     /** The outside calls; the boot wiring sets them (the defaults fail loudly). */
@@ -70,6 +78,8 @@ public class MapMenu(
      * function pointers). The [rom] parameter is unused.
      */
     public fun install(menu: Menu, rom: RomView) {
+        menu.callbacks[UNIT_COMMAND] =
+            Menu.MenuFunc { m, item, _, _ -> unitCommand(m!!, item!!) }
         menu.callbacks[GUIDE_USABILITY] =
             Menu.MenuFunc { _, _, def, number -> guideCommandUsability(def, number) }
         menu.callbacks[GUIDE_DRAW] = Menu.MenuFunc { m, item, _, _ ->
@@ -85,6 +95,21 @@ public class MapMenu(
             Menu.MenuFunc { m, item, _, _ -> suspendCommand(m!!, item!!) }
         menu.callbacks[COMMAND_EFFECT_END_PLAYER_PHASE] =
             Menu.MenuFunc { m, item, _, _ -> commandEffectEndPlayerPhase(m!!, item!!) }
+    }
+
+    /**
+     * Ported from src/bmmenu.c: MapMenu_UnitCommand
+     *
+     * Advances `gProcScr_PlayerPhase` to label 10 (resume-from-unit-list adjustment), starts the
+     * field unit list screen via [Hooks.startUnitListScreenField], and returns
+     * `MENU_ACT_SKIPCURSOR | MENU_ACT_END | MENU_ACT_SND6A | MENU_ACT_CLEAR` (`0x17`).
+     */
+    public fun unitCommand(menu: Menu.MenuProc, menuItem: Menu.MenuItemProc): Int {
+        engine.find(playerPhaseScript())?.let { engine.goto(it, PLAYER_PHASE_UNITLIST_LABEL) }
+        hooks.startUnitListScreenField()
+
+        return Menu.MENU_ACT_SKIPCURSOR or Menu.MENU_ACT_END or Menu.MENU_ACT_SND6A or
+            Menu.MENU_ACT_CLEAR
     }
 
     /**
@@ -221,6 +246,9 @@ public class MapMenu(
 
     /** ROM addresses and constants of the map menu. */
     public companion object {
+        /** ROM address of `MapMenu_UnitCommand` (thumb). */
+        public const val UNIT_COMMAND: Int = 0x0802260D
+
         /** ROM address of `MapMenu_IsGuideCommandAvailable` (thumb). */
         public const val GUIDE_USABILITY: Int = 0x08022661
 
@@ -241,6 +269,9 @@ public class MapMenu(
 
         /** ROM address of `CommandEffectEndPlayerPhase` (thumb). */
         public const val COMMAND_EFFECT_END_PLAYER_PHASE: Int = 0x080225F9
+
+        /** Label on `gProcScr_PlayerPhase` visited when returning from the unit list screen. */
+        private const val PLAYER_PHASE_UNITLIST_LABEL = 10
 
         /** Message id passed to `MenuFrozenHelpBox` when Suspend is disabled in the tutorial. */
         private const val SUSPEND_TUTORIAL_HELP_MSG = 0x864

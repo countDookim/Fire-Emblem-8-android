@@ -8,8 +8,8 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 1566,
-    "implemented_unverified": 210
+    "verified": 1569,
+    "implemented_unverified": 214
   },
   "functions": {
     "APProc_Create": {
@@ -1950,6 +1950,22 @@
         "fe8.testing.ChapterIntroDifferentialTest#intro start twin lights and A skip match every frame"
       ]
     },
+    "ChapterStatus_SetupFont": {
+      "decomp_file": "src/uichapterstatus.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/chapterstatus/ChapterStatusScreen.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "ChapterStatus_ShowAllLayers": {
+      "decomp_file": "src/uichapterstatus.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/chapterstatus/ChapterStatusScreen.kt",
+      "status": "implemented",
+      "tests": []
+    },
     "CheckBanimHensei": {
       "decomp_file": "src/banim-ekrhensei.c",
       "system": "battle_anim",
@@ -2577,6 +2593,14 @@
         "fe8.testing.PlayerPhaseActionDifferentialTest#wait after the unit menu matches the game f1355 to f1364",
         "fe8.testing.UnitTableDifferentialTest#CountRedUnits and CountAvailableBlueUnits match capture dumps f2014, f2403, f2767, f3832, f4894"
       ]
+    },
+    "CountEnemyBossUnits": {
+      "decomp_file": "src/uichapterstatus.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/chapterstatus/ChapterStatusScreen.kt",
+      "status": "implemented",
+      "tests": []
     },
     "CountProcs": {
       "decomp_file": "src/proc.c",
@@ -8865,6 +8889,24 @@
         "fe8.testing.MapMenuDifferentialTest#map menu lists Unit Status Guide Options Suspend End like the game"
       ]
     },
+    "MapMenu_StatusCommand": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/MapMenu.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "MapMenu_UnitCommand": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/MapMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitListEntryDifferentialTest#map menu Unit command opens field unit list and settles blend effects at f1290"
+      ]
+    },
     "MapScreen_Init": {
       "decomp_file": "src/worldmap_screen.c",
       "system": "worldmap",
@@ -13473,6 +13515,16 @@
       "status": "implemented",
       "tests": []
     },
+    "StartUnitListScreenField": {
+      "decomp_file": "src/unitlistscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/unitlist/UnitListScreen.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitListEntryDifferentialTest#map menu Unit command opens field unit list and settles blend effects at f1290"
+      ]
+    },
     "StartUnitSlide": {
       "decomp_file": "src/statscreen.c",
       "system": "menus",
@@ -14540,6 +14592,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.BattleWriteBackDifferentialTest#the write-back reproduces the dumped unit table entries"
+      ]
+    },
+    "UnitList_SetBlendEffects": {
+      "decomp_file": "src/unitlistscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/unitlist/UnitListScreen.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitListEntryDifferentialTest#map menu Unit command opens field unit list and settles blend effects at f1290"
       ]
     },
     "UnitLoadStatsFromChracter": {

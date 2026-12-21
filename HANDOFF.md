@@ -27,8 +27,8 @@ Extensive modding scope, separate vanilla tests and replaceable camera/controls/
 
 ## In progress
 
-- IS-6i: owner PC, until ~13:40Z (started 12:10Z; Chapter status screen inventory over `ram_trace_prologue_status`)
-- readability-savemenu3: owner PC, until ~13:40Z (started 12:10Z; Rule 11 readability pass on `SaveMenuMainLoop`, `SaveMenuSelectLoop`, `SaveMenuAssembly`)
+- IS-5a: owner PC, until ~13:50Z (started 12:18Z; Unit list entry, roster, and display init in `fe8.game.unitlist` + `MapMenu.kt`)
+- IS-6a: owner PC, until ~13:50Z (started 12:18Z; Chapter status entry and counts in `fe8.game.chapterstatus` + `MapMenu.kt`)
 
 ## Current state
 

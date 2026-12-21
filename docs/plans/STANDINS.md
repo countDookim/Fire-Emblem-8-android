@@ -10,7 +10,7 @@ one, else `-`) and the comment sentence. The plan reference is a row id or miles
 same comment; `unassigned` means the comment names none. Regenerate with
 `python3 tools/standins.py --write`; CI runs `--check`. Do not edit by hand.
 
-Total entries: 238 across 56 Kotlin files.
+Total entries: 237 across 55 Kotlin files.
 
 | Plan reference | Entries |
 | --- | --- |
@@ -34,12 +34,13 @@ Total entries: 238 across 56 Kotlin files.
 | PC-11 | 1 |
 | PC-11l | 1 |
 | PC-4f | 1 |
+| PC-9 | 1 |
 | PC-cap1 | 1 |
 | PP-10 | 1 |
 | PP-17 | 1 |
 | PP-4 | 1 |
 | PP-9 | 1 |
-| unassigned | 34 |
+| unassigned | 32 |
 
 ## M6-B (13)
 
@@ -340,6 +341,12 @@ Total entries: 238 across 56 Kotlin files.
 | --- | --- | --- |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuPostChapter.kt` | `getChapterIndexOnWmNode` | Stand-in (PC-4f) until ported. |
 
+## PC-9 (1)
+
+| Kotlin file | Declaration | Stand-in |
+| --- | --- | --- |
+| `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuAssembly.kt` | `wireNewGame` | `SameMenu_CtrlLoop`, `SaveMenuScrollSlot`, `SaveMenuSlotSelDrawSprite`, `SaveMenuTryMoveSaveSlotCursor`, and `SaveMenuModifySaveSlot` are wired through [SaveMenuMainLoop]; `SaveMenu_ReloadScreenFor... |
+
 ## PC-cap1 (1)
 
 | Kotlin file | Declaration | Stand-in |
@@ -370,7 +377,7 @@ Total entries: 238 across 56 Kotlin files.
 | --- | --- | --- |
 | `game/src/commonMain/kotlin/fe8/game/ui/Menu.kt` | `displayFrozenUiHand` | Stand-in for PP-9 follow-up (a capture that runs a frozen menu). |
 
-## unassigned (34)
+## unassigned (32)
 
 | Kotlin file | Declaration | Stand-in |
 | --- | --- | --- |
@@ -403,8 +410,6 @@ Total entries: 238 across 56 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveDrawSlots.kt` | `Hooks` | Stand-ins for the part of `sub_80AAF6C` that no capture runs (the extras option list, which needs `sub_80AAC40`) and for `sub_80AB514`; each fails loudly until ported. |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuAssembly.kt` | `wireNewGame` | Stand-in: the Extras list (no capture) is not run, A on Extras returns to the main list instead of soft-locking on the unwired scroll. |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuChoice.kt` | `Hooks` | A null entry uses [SaveExtras] when given; without it the fixed stand-in answers apply (link arena, support viewer, free map and bonus claim false, the sound room true). |
-| `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuSelectLoop.kt` | `newGame` | Stand-in (not ported). |
-| `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuSelectLoop.kt` | `writeNewGame` | Stand-in (not ported). |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuStart.kt` | `getValidMenuAmt` | `SaveMenuGetValidMenuAmt(MAIN_MENU_OPTION_EXTRAS, proc)` (`src/difficultymenu.c`): returns the index of [PostSaveMenu.MAIN_MENU_OPTION_EXTRAS] in `main_options` (the count of active main menu optio... |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuStart.kt` | `saveMenuLoadExtraMenuGraphics` | Partially ported from src/savemenu.c: SaveMenu_LoadExtraMenuGraphics (verified: the fresh-start branch (`main_sel_bitfile` 0x100) and the main loop label at f943 of the title runs; not verified: th... |
 | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveSlotData.kt` | `biosPlaySt` | Stand-in for the BIOS bytes `IsGameNotFirstChapter` reads: a non-zero `chapterIndex`. |

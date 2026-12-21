@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 708 across 108 decomp files (missing reason: 0).
+Total entries: 710 across 110 decomp files (missing reason: 1).
 
 ## src/bmunit.c (33)
 
@@ -1221,11 +1221,23 @@ Total entries: 708 across 108 decomp files (missing reason: 0).
 | --- | --- | --- |
 | `Title_IDLE` | `game/src/commonMain/kotlin/fe8/game/title/TitleScreen.kt` | the 815-step class reel branch never runs in the traces and the next-action id and sound effect are not compared |
 
+## src/uichapterstatus.c (1)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `gProcScr_ChapterStatusScreen` | `game/src/commonMain/kotlin/fe8/game/chapterstatus/ChapterStatusScreen.kt` | MISSING |
+
 ## src/uiutils.c (1)
 
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
 | `UnpackUiFrameBuffered` | `game/src/commonMain/kotlin/fe8/game/ui/UiFrame.kt` | the traced windows never call it, and the image lookup holds one image for all colours |
+
+## src/unitlistscreen.c (1)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `ProcScr_UnitListScreen_Field` | `game/src/commonMain/kotlin/fe8/game/unitlist/UnitListScreen.kt` | full loop/page/exit branches wait on IS-5c..d; entry fade/init/blend commands are exercised by UnitListEntryDifferentialTest |
 
 ## src/worldmap_cursor.c (1)
 

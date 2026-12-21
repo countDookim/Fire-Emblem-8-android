@@ -3,6 +3,7 @@ package fe8.game.bm
 import fe8.game.RomView
 import fe8.game.ui.Menu
 import gbafe.core.flags.FlagStore
+import gbafe.proc.Proc
 import gbafe.proc.ProcEngine
 import gbafe.proc.ProcScript
 import gbafe.render.BgHardware
@@ -68,6 +69,14 @@ public class MapMenu(
         public var startUnitListScreenField: () -> Unit = {
             error("StartUnitListScreenField is not wired")
         }
+
+        /**
+         * `StartChapterStatusScreen(parent)` (`src/uichapterstatus.c`): opens the chapter status
+         * screen (`parent == null` from the map menu).
+         */
+        public var startChapterStatusScreen: (parent: Proc?) -> Unit = {
+            error("StartChapterStatusScreen is not wired")
+        }
     }
 
     /** The outside calls; the boot wiring sets them (the defaults fail loudly). */
@@ -82,6 +91,8 @@ public class MapMenu(
             Menu.MenuFunc { m, item, _, _ -> unitCommand(m!!, item!!) }
         menu.callbacks[GUIDE_USABILITY] =
             Menu.MenuFunc { _, _, def, number -> guideCommandUsability(def, number) }
+        menu.callbacks[STATUS_COMMAND] =
+            Menu.MenuFunc { m, item, _, _ -> statusCommand(m!!, item!!) }
         menu.callbacks[GUIDE_DRAW] = Menu.MenuFunc { m, item, _, _ ->
             guideCommandDraw(m!!, item!!)
         }
@@ -152,6 +163,19 @@ public class MapMenu(
         if (playSt.chapterStateBits and PLAY_FLAG_TUTORIAL != 0) return Menu.MENU_DISABLED
 
         return Menu.MENU_ENABLED
+    }
+
+    /**
+     * Ported from src/bmmenu.c: MapMenu_StatusCommand
+     *
+     * Calls `StartChapterStatusScreen(NULL)` ([Hooks.startChapterStatusScreen]) and returns
+     * `MENU_ACT_SKIPCURSOR | MENU_ACT_END | MENU_ACT_SND6A | MENU_ACT_CLEAR` (`0x17`).
+     */
+    public fun statusCommand(menu: Menu.MenuProc, menuItem: Menu.MenuItemProc): Int {
+        hooks.startChapterStatusScreen(null)
+
+        return Menu.MENU_ACT_SKIPCURSOR or Menu.MENU_ACT_END or Menu.MENU_ACT_SND6A or
+            Menu.MENU_ACT_CLEAR
     }
 
     /**
@@ -248,6 +272,9 @@ public class MapMenu(
     public companion object {
         /** ROM address of `MapMenu_UnitCommand` (thumb). */
         public const val UNIT_COMMAND: Int = 0x0802260D
+
+        /** ROM address of `MapMenu_StatusCommand` (thumb). */
+        public const val STATUS_COMMAND: Int = 0x08022651
 
         /** ROM address of `MapMenu_IsGuideCommandAvailable` (thumb). */
         public const val GUIDE_USABILITY: Int = 0x08022661

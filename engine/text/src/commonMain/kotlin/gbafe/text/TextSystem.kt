@@ -26,6 +26,17 @@ public interface TextHost {
 }
 
 /**
+ * Entry in a `struct TextInitInfo` table (`include/fontgrp.h`) passed to
+ * [TextSystem.initTextInitInfo]: an entry with [text] equal to `null` ends the table.
+ */
+public class TextInitInfo(
+    /** Target text strip to initialize, or `null` to terminate the table. */
+    public val text: Text?,
+    /** Strip width in 8x8 tile columns (`u8`). */
+    public val width: Int = 0,
+)
+
+/**
  * The text-font part of `src/fontgrp.c`: `gDefaultFont`, `gActiveFont`, font and [Text] setup,
  * glyph drawing into VRAM tiles and glyph-width measuring. Game-neutral; the game supplies the
  * glyph-table addresses and the function-pointer values through [Config], and its ROM. Not ported
@@ -182,6 +193,19 @@ public class TextSystem(
         text.dbEnabled = true
         text.isPrinting = false
         activeFont.chrCounter += tileWidth * 2
+    }
+
+    /**
+     * Initializes each [TextInitInfo] entry in [info] via [initText], stopping at the first entry
+     * whose [TextInitInfo.text] is `null` (or at the end of [info]).
+     *
+     * Ported from src/fontgrp.c: InitTextInitInfo
+     */
+    public fun initTextInitInfo(info: Array<TextInitInfo>) {
+        for (entry in info) {
+            val th = entry.text ?: break
+            initText(th, entry.width)
+        }
     }
 
     /**
@@ -459,14 +483,21 @@ public class TextSystem(
     }
 
     /**
-     * Sets the pen to [x] and the colour to [colorId] (a `TEXT_COLOR_*` index), then draws [str].
+     * Sets the pen to [x] and the colour to [colorId] (a `TEXT_COLOR_*` index), then draws [str]
+     * from [start].
      *
      * Ported from src/fontgrp.c: Text_InsertDrawString
      */
-    public fun textInsertDrawString(text: Text, x: Int, colorId: Int, str: ByteArray) {
+    public fun textInsertDrawString(
+        text: Text,
+        x: Int,
+        colorId: Int,
+        str: ByteArray,
+        start: Int = 0,
+    ) {
         setCursor(text, x)
         setColor(text, colorId)
-        drawString(text, str)
+        drawString(text, str, start)
     }
 
     /**
@@ -589,6 +620,22 @@ public class TextSystem(
             drawCharacter(text, digitBuffer, 0)
             text.x -= 15
         }
+    }
+
+    /**
+     * Draws [n] in decimal into [text] ([drawNumber]), or moves the pen 8 pixels back and draws
+     * the blank string from [blankStr] when [n] is `255` or `-1` (FE8U passes `MSG_535`).
+     *
+     * Ported from src/fontgrp.c: Text_DrawNumberOrBlank
+     */
+    public fun drawNumberOrBlank(text: Text, n: Int, blankStr: () -> ByteArray) {
+        if (n == 255 || n == -1) {
+            text.x = (text.x - 8) and 0xFF
+            drawString(text, blankStr())
+            return
+        }
+
+        drawNumber(text, n)
     }
 
     // Transcribed from src/fontgrp.c: Text_DrawCharacter (Shift-JIS branch; not verified: the US
@@ -990,6 +1037,17 @@ public class TextSystem(
         public const val COLOR_SYSTEM_WHITE: Int = 0
 
         /**
+         * `TEXT_COLOR_SYSTEM_BLUE` (= `TEXT_COLOR_0789`): colour index 2, used for numbers and
+         * status values.
+         */
+        public const val COLOR_SYSTEM_BLUE: Int = 2
+
+        /**
+         * `TEXT_COLOR_SYSTEM_GOLD` (= `TEXT_COLOR_0ABC`): colour index 3, used for field labels.
+         */
+        public const val COLOR_SYSTEM_GOLD: Int = 3
+
+        /**
          * `TEXT_COLOR_SYSTEM_GREEN` (= `TEXT_COLOR_0DEF`): colour index 4, used for stat bonuses.
          */
         public const val COLOR_SYSTEM_GREEN: Int = 4
@@ -1018,16 +1076,25 @@ public class TextSystem(
         public const val SPECIAL_SMALLNUM_0: Int = 0x0A
 
         /** `TEXT_SPECIAL_DASH`. */
-        private const val SPECIAL_DASH = 0x14
+        public const val SPECIAL_DASH: Int = 0x14
 
         /** `TEXT_SPECIAL_PLUS`. */
         public const val SPECIAL_PLUS: Int = 0x15
+
+        /** `TEXT_SPECIAL_G`. */
+        public const val SPECIAL_G: Int = 0x1E
 
         /** `TEXT_SPECIAL_HP_A` and `_B`: the two halves of the HP symbol. */
         public const val SPECIAL_HP_A: Int = 0x22
 
         /** See [SPECIAL_HP_A]. */
         public const val SPECIAL_HP_B: Int = 0x23
+
+        /** `TEXT_SPECIAL_LV_A` and `_B`: the two halves of the LV symbol. */
+        public const val SPECIAL_LV_A: Int = 0x24
+
+        /** See [SPECIAL_LV_A]. */
+        public const val SPECIAL_LV_B: Int = 0x25
 
         private const val SPECIAL_100_A = 0x28
         private const val SPECIAL_100_B = 0x29

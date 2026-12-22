@@ -188,6 +188,9 @@ public class UnitTable(
         }
     }
 
+    /** `pCharacterData` pointer of unit [id] in the ROM (0 when empty). */
+    public fun characterPointer(id: Int): Int = u32(bytes, unitOffset(id) + OFF_CHARACTER)
+
     /** Byte [offset] of the `CharacterData` of unit [id] in the ROM (the unit must be valid). */
     public fun characterByte(id: Int, offset: Int): Int =
         rom.u8(u32(bytes, unitOffset(id) + OFF_CHARACTER) + offset)
@@ -762,7 +765,7 @@ public class UnitTable(
         public const val US_RESCUED: Int = 1 shl 5
 
         /** `US_UNDER_A_ROOF`. */
-        private const val US_UNDER_A_ROOF = 1 shl 7
+        public const val US_UNDER_A_ROOF: Int = 1 shl 7
 
         /** `US_BIT8`; `SetAllUnitNotBackSprite` clears it. */
         private const val US_BIT8 = 1 shl 8

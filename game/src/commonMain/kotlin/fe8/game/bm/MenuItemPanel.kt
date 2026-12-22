@@ -244,31 +244,18 @@ public class MenuItemPanel(
         battle.target.battleAvoidRate = battle.actor.battleAvoidRate
     }
 
+    private val blankStr: () -> ByteArray = { messages.getStringFromIndex(0x535) }
+
     /**
      * Ported from src/fontgrp.c: Text_InsertDrawNumberOrBlank
      *
-     * Sets the pen to [x] and the colour to [color], then draws [n] ([drawNumberOrBlank]).
+     * Sets the pen to [x] and the colour to [color], then draws [n] via
+     * [TextSystem.drawNumberOrBlank].
      */
     private fun textInsertDrawNumberOrBlank(strip: Text, x: Int, color: Int, n: Int) {
         strip.x = x
         strip.colorId = color
-        drawNumberOrBlank(strip, n)
-    }
-
-    /**
-     * Ported from src/fontgrp.c: Text_DrawNumberOrBlank
-     *
-     * Draws [n], or message 0x535 eight pixels back for 255 or -1 (a stat that does not
-     * apply; not verified: the captured numbers are all drawn).
-     */
-    private fun drawNumberOrBlank(strip: Text, n: Int) {
-        if (n == 255 || n == -1) {
-            strip.x -= 8
-            text.drawString(strip, messages.getStringFromIndex(0x535))
-            return
-        }
-
-        text.drawNumber(strip, n)
+        text.drawNumberOrBlank(strip, n, blankStr)
     }
 
     private companion object {

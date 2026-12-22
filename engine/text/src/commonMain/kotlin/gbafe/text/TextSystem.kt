@@ -598,6 +598,7 @@ public class TextSystem(
     }
 
     private val digitBuffer = ByteArray(2)
+    private val timeParts = IntArray(3)
 
     /**
      * Draws [n] in decimal into [text], the last digit first: each digit is drawn with the pen
@@ -736,6 +737,70 @@ public class TextSystem(
     public fun setParams(text: Text, x: Int, colorId: Int) {
         setCursor(text, x)
         setColor(text, colorId)
+    }
+
+    /**
+     * Converts [frameTotal] (at 60 fps) into hours, minutes, and seconds written into
+     * `outHms[0..2]` (`[hours, minutes, seconds]`), and returns `(frameTotal / 30) and 1 != 0`
+     * (true during the half-second off phase of the clock colon blink).
+     *
+     * Ported from src/time.c: FormatTime
+     */
+    public fun formatTime(frameTotal: Int, outHms: IntArray): Boolean {
+        val total = frameTotal.toLong() and 0xFFFFFFFFL
+        outHms[2] = ((total / 60L) % 60L).toInt()
+        outHms[1] = ((total / 3600L) % 60L).toInt()
+        outHms[0] = ((total / 216000L) and 0xFFFFL).toInt()
+        return ((total / 30L) and 1L) != 0L
+    }
+
+    private fun putNumber2DigitExt(
+        tm: ShortArray,
+        at: Int,
+        color: Int,
+        number: Int,
+        idZero: Int,
+    ) {
+        putSpecialChar(tm, at, color, number % 10 + idZero)
+        putSpecialChar(tm, at - 1, color, (number / 10) % 10 + idZero)
+    }
+
+    private fun putNumber2Digit(tm: ShortArray, at: Int, color: Int, number: Int) {
+        putNumber2DigitExt(tm, at, color, number, SPECIAL_BIGNUM_0)
+    }
+
+    private fun putNumber2DigitSmall(tm: ShortArray, at: Int, color: Int, number: Int) {
+        putNumber2DigitExt(tm, at, color, number, SPECIAL_SMALLNUM_0)
+    }
+
+    /**
+     * Writes formatted play time (`hours:minutes:seconds`) to tilemap [tm] starting at [offset]
+     * in [color], blinking the two colon separators every 30 frames unless
+     * [alwaysDisplayPunctuation] is true.
+     *
+     * Partially ported from src/fontgrp.c: PutTime (verified: `alwaysDisplayPunctuation = false`
+     * colon blink at `(22, 16)` and `(25, 16)` with `hours < 10`; unverified:
+     * `alwaysDisplayPunctuation = true` and `hours >= 10`)
+     */
+    public fun putTime(
+        tm: ShortArray,
+        offset: Int,
+        color: Int,
+        time: Int,
+        alwaysDisplayPunctuation: Boolean = false,
+    ) {
+        val hs = formatTime(time, timeParts)
+        val hours = timeParts[0]
+        val minutes = timeParts[1]
+        val seconds = timeParts[2]
+
+        putNumber(tm, offset + 2, color, hours)
+        putNumber2Digit(tm, offset + 5, color, minutes)
+        putNumber2DigitSmall(tm, offset + 8, color, seconds)
+
+        val colonId = if (!hs || alwaysDisplayPunctuation) SPECIAL_COLON else SPECIAL_NOTHING
+        putSpecialChar(tm, offset + 3, color, colonId)
+        putSpecialChar(tm, offset + 6, color, colonId)
     }
 
     /**
@@ -1083,6 +1148,9 @@ public class TextSystem(
 
         /** `TEXT_SPECIAL_G`. */
         public const val SPECIAL_G: Int = 0x1E
+
+        /** `TEXT_SPECIAL_COLON`. */
+        public const val SPECIAL_COLON: Int = 0x20
 
         /** `TEXT_SPECIAL_HP_A` and `_B`: the two halves of the HP symbol. */
         public const val SPECIAL_HP_A: Int = 0x22

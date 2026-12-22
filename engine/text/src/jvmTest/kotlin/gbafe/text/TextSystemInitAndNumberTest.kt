@@ -109,4 +109,30 @@ class TextSystemInitAndNumberTest {
         // u8 wrap: (4 - 8) & 0xFF = 252, + 12 = 264 -> masked to 256 by drawTextGlyph -> 8.
         assertEquals(8, th.x)
     }
+
+    @Test
+    fun `formatTime and putTime format hms and blink colons`() {
+        val text = testTextSystem()
+        val hms = IntArray(3)
+
+        assertFalse(text.formatTime(2174, hms))
+        assertEquals(0, hms[0])
+        assertEquals(0, hms[1])
+        assertEquals(36, hms[2])
+
+        assertTrue(text.formatTime(2194, hms))
+        assertEquals(0, hms[0])
+        assertEquals(0, hms[1])
+        assertEquals(36, hms[2])
+
+        assertFalse(text.formatTime(216000 + 3600 * 5 + 60 * 9, hms))
+        assertEquals(1, hms[0])
+        assertEquals(5, hms[1])
+        assertEquals(9, hms[2])
+
+        assertTrue(text.formatTime(215999999, hms))
+        assertEquals(999, hms[0])
+        assertEquals(59, hms[1])
+        assertEquals(59, hms[2])
+    }
 }

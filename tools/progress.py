@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PORTED_RX = re.compile(r"(?<![Pp]artially )Ported from (src/[\w./-]+|asm/[\w./-]+): ([\w, ]+)")
 VERIFIES_RX = re.compile(r"@VerifiesPort\(([^)]*)\)")
 FUN_RX = re.compile(r"\bfun\s+(`[^`]+`|\w+)\s*\(")
-CLASS_RX = re.compile(r"^\s*(?:\w+\s+)*(?:class|object)\s+(\w+)", re.M)
+CLASS_RX = re.compile(r"^(?:@\w+(?:\([^)]*\))?\s+)*(?:\w+\s+)*(?:class|object)\s+(\w+)", re.M)
 PKG_RX = re.compile(r"^package\s+([\w.]+)", re.M)
 START, END = "<!-- progress:start -->", "<!-- progress:end -->"
 BAR_WIDTH = 20
@@ -137,7 +137,7 @@ def passed_tests(root: Path = ROOT) -> set[tuple[str, str]]:
         for tc in tree.iter("testcase"):
             if any(child.tag in ("failure", "error", "skipped") for child in tc):
                 continue
-            ok.add((tc.get("classname", ""), re.sub(r"\(.*\)(\[\w+\])?$", "", tc.get("name", ""))))
+            ok.add((tc.get("classname", ""), re.sub(r"\([^()]*\)(\[\w+\])?$", "", tc.get("name", ""))))
     return ok
 
 

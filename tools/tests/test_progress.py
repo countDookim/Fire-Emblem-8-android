@@ -207,6 +207,89 @@ class ProgressFixtureTest(unittest.TestCase):
         self.assertEqual(progress.bar(99, 100).count("█"), 19)
         self.assertEqual(progress.bar(1, 8352).count("█"), 0)
 
+    def test_nested_helper_class_does_not_steal_attribution(self) -> None:
+        write(
+            self.root,
+            "mod/src/main/kotlin/fx/Nested.kt",
+            MAIN_KT + "/** Ported from src/a.c: NestedFn */\nfun nested() {}\n",
+        )
+        write(
+            self.root,
+            "reference/decomp_functions.tsv",
+            REFERENCE + "NestedFn\tsrc/a.c\t5\tc\talpha\t0x080000b0\n",
+        )
+        write(
+            self.root,
+            "mod/src/test/kotlin/fx/NestedTest.kt",
+            textwrap.dedent("""\
+                package fx
+
+                class NestedTest {
+                    private class Harness
+
+                    companion object {
+                        const val VALUE = 1
+                    }
+
+                    @VerifiesPort("NestedFn")
+                    @Test fun nestedPasses() {}
+                }
+            """),
+        )
+        write(
+            self.root,
+            "mod/build/test-results/test/TEST-fx.NestedTest.xml",
+            textwrap.dedent("""\
+                <?xml version="1.0" encoding="UTF-8"?>
+                <testsuite name="fx.NestedTest" tests="1" skipped="0" failures="0" errors="0">
+                  <testcase name="nestedPasses()" classname="fx.NestedTest" time="0.0"/>
+                </testsuite>
+            """),
+        )
+        pm = self.port_map()
+        self.assertEqual(pm["functions"]["NestedFn"]["status"], "verified")
+        self.assertEqual(pm["functions"]["NestedFn"]["tests"], ["fx.NestedTest#nestedPasses"])
+
+    def test_parenthesized_backtick_test_name_matches(self) -> None:
+        write(
+            self.root,
+            "mod/src/main/kotlin/fx/Parens.kt",
+            MAIN_KT + "/** Ported from src/a.c: ParensFn */\nfun parens() {}\n",
+        )
+        write(
+            self.root,
+            "reference/decomp_functions.tsv",
+            REFERENCE + "ParensFn\tsrc/a.c\t6\tc\talpha\t0x080000c0\n",
+        )
+        write(
+            self.root,
+            "mod/src/test/kotlin/fx/ParensTest.kt",
+            textwrap.dedent("""\
+                package fx
+
+                class ParensTest {
+                    @VerifiesPort("ParensFn")
+                    @Test fun `syncs (-yDispOff) cleanly`() {}
+                }
+            """),
+        )
+        write(
+            self.root,
+            "mod/build/test-results/test/TEST-fx.ParensTest.xml",
+            textwrap.dedent("""\
+                <?xml version="1.0" encoding="UTF-8"?>
+                <testsuite name="fx.ParensTest" tests="1" skipped="0" failures="0" errors="0">
+                  <testcase name="syncs (-yDispOff) cleanly()" classname="fx.ParensTest" time="0.0"/>
+                </testsuite>
+            """),
+        )
+        pm = self.port_map()
+        self.assertEqual(pm["functions"]["ParensFn"]["status"], "verified")
+        self.assertEqual(
+            pm["functions"]["ParensFn"]["tests"],
+            ["fx.ParensTest#syncs (-yDispOff) cleanly"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

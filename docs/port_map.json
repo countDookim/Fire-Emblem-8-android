@@ -8,8 +8,8 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 1569,
-    "implemented_unverified": 214
+    "verified": 1782,
+    "implemented_unverified": 1
   },
   "functions": {
     "APProc_Create": {
@@ -62,7 +62,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CombatAction.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.CombatActionDifferentialTest#the combat action follows the game from A on the target to the end of its proc"
+        "fe8.testing.CombatActionDifferentialTest#the combat action follows the game from A on the target to the end of its proc",
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame"
       ]
     },
     "AddExtraMenuOption": {
@@ -70,16 +71,20 @@
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuChoice.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.SaveMenuSlotFlipDifferentialTest#slot flip, option scan and exit jump match PC-cap1 f9804 to f9844"
+      ]
     },
     "AddMainMenuOption": {
       "decomp_file": "src/savedraw.c",
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuChoice.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.SaveMenuSlotFlipDifferentialTest#slot flip, option scan and exit jump match PC-cap1 f9804 to f9844"
+      ]
     },
     "AddPointToPathArrowProc": {
       "decomp_file": "src/bmpatharrowdisp.c",
@@ -148,8 +153,10 @@
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture"
+      ]
     },
     "AiCanEquip": {
       "decomp_file": "src/cp_0803E2F4.c",
@@ -168,6 +175,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpDecide.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture",
         "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
       ]
     },
@@ -176,8 +184,10 @@
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture"
+      ]
     },
     "AiDecideMain": {
       "decomp_file": "src/cp_decide.c",
@@ -186,6 +196,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpDecide.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture",
         "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
       ]
     },
@@ -226,16 +237,20 @@
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpDecide.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture"
+      ]
     },
     "AiFillReversedAttackRangeMap": {
       "decomp_file": "src/cp_battle.c",
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture"
+      ]
     },
     "AiFindTargetInReachByFunc": {
       "decomp_file": "src/cp_utility.c",
@@ -252,16 +267,20 @@
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpUtility.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture"
+      ]
     },
     "AiGetDamageDealtCombatScoreComponent": {
       "decomp_file": "src/cp_battle.c",
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture"
+      ]
     },
     "AiInitDangerMap": {
       "decomp_file": "src/cp_0803E2F4.c",
@@ -270,6 +289,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpDecide.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture",
         "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
       ]
     },
@@ -278,8 +298,10 @@
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture"
+      ]
     },
     "AiIsWithinFlyingDistance": {
       "decomp_file": "src/cp_0803E2F4.c",
@@ -320,6 +342,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpPhase.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.CpOrderDifferentialTest#the first frame of the enemy phase builds the unit list and starts CpDecide",
         "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
       ]
     },
@@ -340,8 +363,10 @@
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpScript.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture"
+      ]
     },
     "AiScriptCmd_06_DoNothing": {
       "decomp_file": "src/cp_script.c",
@@ -350,6 +375,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpScript.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture",
         "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
       ]
     },
@@ -360,6 +386,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpScript.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture",
         "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
       ]
     },
@@ -378,32 +405,40 @@
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpScript.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture"
+      ]
     },
     "AiSetDecision": {
       "decomp_file": "src/cp_decide.c",
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpDecide.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture"
+      ]
     },
     "AiSimulateBattleAgainstTargetAtPosition": {
       "decomp_file": "src/cp_battle.c",
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture"
+      ]
     },
     "AiSimulateBestBattleAgainstTarget": {
       "decomp_file": "src/cp_battle.c",
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture"
+      ]
     },
     "AiStartCombatAction": {
       "decomp_file": "src/cp_perform.c",
@@ -432,8 +467,10 @@
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture"
+      ]
     },
     "AiTryExecScriptA": {
       "decomp_file": "src/cp_script.c",
@@ -442,6 +479,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpScript.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture",
         "fe8.testing.EasyTutorialEnemyPhase2DifferentialTest#direct subsystem port matches Enemy Phase 2 through Turn 3 transition",
         "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
       ]
@@ -453,6 +491,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpScript.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture",
         "fe8.testing.EasyTutorialEnemyPhase2DifferentialTest#direct subsystem port matches Enemy Phase 2 through Turn 3 transition",
         "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
       ]
@@ -472,8 +511,12 @@
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpUtility.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.CpAiFlagsDifferentialTest#the berserk phase start sets the healing flag, the best Mov and the ally counts",
+        "fe8.testing.CpAiFlagsDifferentialTest#the enemy phase start keeps the flags, the best Mov and the counts",
+        "fe8.testing.CpAiFlagsDifferentialTest#the healing refresh after an action leaves the dead red units alone"
+      ]
     },
     "AiUpdateNoMoveFlag": {
       "decomp_file": "src/cpextra_80407F0.c",
@@ -482,6 +525,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpDecide.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture",
         "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
       ]
     },
@@ -532,8 +576,10 @@
       "system": "battle_map",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatBarGfx.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenPage0DifferentialTest#applyBitmap packs 8x8 4bpp indexed rows matching Eirika Str bar VRAM in f01350"
+      ]
     },
     "ApplyMenuCursorVScroll": {
       "decomp_file": "src/uimenu.c",
@@ -693,6 +739,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
+        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Attack-only unit menu runs f22448 through A at f22530 to the weapon list at f22560",
         "fe8.testing.UnitActionMenuDifferentialTest#unit menu with an enemy in range lists Attack Item and Wait",
         "fe8.testing.UnitActionMenuDifferentialTest#unit menu without a target lists Item and Wait and Wait sets the action"
       ]
@@ -714,6 +762,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/AttackMapSelect.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
         "fe8.testing.TargetSelectionDifferentialTest#the target selection follows the game from the pick to B and to A"
       ]
     },
@@ -724,6 +773,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/AttackMapSelect.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#Fe8Boot wiring ignores A in AttackMapSelect while StdEventEngine is active",
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
         "fe8.testing.TargetSelectionDifferentialTest#the target selection follows the game from the pick to B and to A"
       ]
     },
@@ -734,6 +785,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/AttackMapSelect.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
         "fe8.testing.TargetSelectionDifferentialTest#the target selection follows the game from the pick to B and to A"
       ]
     },
@@ -874,6 +926,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Attack-only unit menu runs f22448 through A at f22530 to the weapon list at f22560",
         "fe8.testing.WeaponSelectMenuDifferentialTest#choosing a weapon equips it and clears the list"
       ]
     },
@@ -884,7 +937,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.BattleGenerateRealDifferentialTest#real battle reproduces the dumped battle units, hits and RNG state"
+        "fe8.testing.BattleGenerateRealDifferentialTest#real battle reproduces the dumped battle units, hits and RNG state",
+        "fe8.testing.LevelUpDifferentialTest#the kill strike levels Eirika up as dumped"
       ]
     },
     "BattleApplyGameStateUpdates": {
@@ -894,7 +948,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.BattleWriteBackDifferentialTest#the write-back reproduces the dumped unit table entries"
+        "fe8.testing.BattleWriteBackDifferentialTest#the write-back reproduces the dumped unit table entries",
+        "fe8.testing.LevelUpDifferentialTest#the write-back stores Eirika's new level and stats"
       ]
     },
     "BattleApplyUnitUpdates": {
@@ -904,7 +959,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.BattleWriteBackDifferentialTest#the write-back reproduces the dumped unit table entries"
+        "fe8.testing.BattleWriteBackDifferentialTest#the write-back reproduces the dumped unit table entries",
+        "fe8.testing.LevelUpDifferentialTest#the write-back stores Eirika's new level and stats"
       ]
     },
     "BattleApplyWeaponTriangleEffect": {
@@ -1004,6 +1060,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleForecast.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
         "fe8.testing.TargetSelectionDifferentialTest#the target selection follows the game from the pick to B and to A"
       ]
     },
@@ -1014,6 +1071,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleForecast.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
         "fe8.testing.TargetSelectionDifferentialTest#the target selection follows the game from the pick to B and to A"
       ]
     },
@@ -1034,6 +1092,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleForecast.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
         "fe8.testing.TargetSelectionDifferentialTest#the target selection follows the game from the pick to B and to A"
       ]
     },
@@ -1101,7 +1160,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.BattleGenerateRealDifferentialTest#real battle reproduces the dumped battle units, hits and RNG state"
+        "fe8.testing.BattleGenerateRealDifferentialTest#real battle reproduces the dumped battle units, hits and RNG state",
+        "fe8.testing.LevelUpDifferentialTest#the kill strike levels Eirika up as dumped"
       ]
     },
     "BattleGenerateRealInternal": {
@@ -1275,8 +1335,10 @@
       "system": "map_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/MapAnimApi.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapAnimStartDifferentialTest#the map animation start reproduces gManimSt, the MOVEUNIT procs and the animation proc"
+      ]
     },
     "BgAffinAnchoring": {
       "decomp_file": "src/sysutil.c",
@@ -1326,16 +1388,20 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenGlowAndBgOffDifferentialTest#bgOffCtrlOnLoop syncs BG0VOFS and BG2VOFS to (-yDispOff) and 0xFF across both sessions"
+      ]
     },
     "BitfileToIndex": {
       "decomp_file": "src/savemenu.c",
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveDrawSlots.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.SaveDrawSlotsDifferentialTest#slot, banner and play time sprites match PC-cap1"
+      ]
     },
     "BmGuideTextSetAllGreen": {
       "decomp_file": "src/bmguide.c",
@@ -1356,7 +1422,8 @@
       "tests": [
         "fe8.testing.BMapMainDifferentialTest#ch6 phase start scrolls the camera before the player phase",
         "fe8.testing.BMapMainDifferentialTest#first phase runs from the end of the beginning event to the player phase",
-        "fe8.testing.EasyTutorialTurn2EventDifferentialTest#faction and turn flip f21460 and f21478 and hold every other frame"
+        "fe8.testing.EasyTutorialTurn2EventDifferentialTest#faction and turn flip f21460 and f21478 and hold every other frame",
+        "fe8.testing.PhaseStartEndDifferentialTest#the three phase switches and the turn number match gPlaySt"
       ]
     },
     "BmMain_StartPhase": {
@@ -1367,7 +1434,8 @@
       "status": "verified",
       "tests": [
         "fe8.testing.BMapMainDifferentialTest#ch6 phase start scrolls the camera before the player phase",
-        "fe8.testing.BMapMainDifferentialTest#first phase runs from the end of the beginning event to the player phase"
+        "fe8.testing.BMapMainDifferentialTest#first phase runs from the end of the beginning event to the player phase",
+        "fe8.testing.PhaseStartEndDifferentialTest#the phase proc starts five frames after the tick in the red, green and blue phase"
       ]
     },
     "BmMain_SuspendBeforePhase": {
@@ -1387,7 +1455,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BMapMain.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.PhaseChangeDifferentialTest#the phase switches to the enemy and the turn event runs"
+        "fe8.testing.PhaseChangeDifferentialTest#the phase switches to the enemy and the turn event runs",
+        "fe8.testing.PhaseStartEndDifferentialTest#UpdateTraps starts the trap proc only after the green phase"
       ]
     },
     "BmMapFill": {
@@ -1427,6 +1496,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpPhase.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.CpOrderDifferentialTest#the first frame of the enemy phase builds the unit list and starts CpDecide",
         "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
       ]
     },
@@ -1523,8 +1593,10 @@
       "system": "events",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.GameOverStartDifferentialTest#game over start sets the flag, song, disableBgm and event like PC-cap2"
+      ]
     },
     "CallSuspendPromptEvent": {
       "decomp_file": "src/event.c",
@@ -1955,16 +2027,20 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/chapterstatus/ChapterStatusScreen.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ChapterStatusEntryDifferentialTest#chapterStatusSetupFont sets Pal_Text bank 0x1A and gStatusScreenSt font and th"
+      ]
     },
     "ChapterStatus_ShowAllLayers": {
       "decomp_file": "src/uichapterstatus.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/chapterstatus/ChapterStatusScreen.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ChapterStatusEntryDifferentialTest#chapterStatusShowAllLayers sets DISPCNT BG0 to BG3 and OBJ on"
+      ]
     },
     "CheckBanimHensei": {
       "decomp_file": "src/banim-ekrhensei.c",
@@ -1991,16 +2067,22 @@
       "system": "battle_logic",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.LevelUpDifferentialTest#the growth rolls from the state before them give the dumped gains and RNG state",
+        "fe8.testing.LevelUpDifferentialTest#the kill strike levels Eirika up as dumped"
+      ]
     },
     "CheckBattleUnitStatCaps": {
       "decomp_file": "src/bmbattle.c",
       "system": "battle_logic",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.LevelUpDifferentialTest#the growth rolls from the state before them give the dumped gains and RNG state",
+        "fe8.testing.LevelUpDifferentialTest#the kill strike levels Eirika up as dumped"
+      ]
     },
     "CheckCanKeyComboReset": {
       "decomp_file": "src/time.c",
@@ -2019,6 +2101,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventInfo.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.GameOverStartDifferentialTest#lord death reaches the game over start through RunWaitEvents at f5832 to f5833",
         "fe8.testing.PlayerPhaseActionDifferentialTest#wait after the unit menu matches the game f1355 to f1364",
         "fe8.testing.WinConditionDifferentialTest#win condition wait event at f4893 to f4894 matches PC-cap1"
       ]
@@ -2028,8 +2111,10 @@
       "system": "worldmap",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRmBaPalAnim.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.WorldMapRmBorderLcdTest#border and pulse registers, palette 0x19 and sprites match the lcd watches every step"
+      ]
     },
     "CheckTutorialEvent": {
       "decomp_file": "src/eventinfo.c",
@@ -2099,8 +2184,11 @@
       "system": "battle_map",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/PhaseStartEnd.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PhaseStartEndDifferentialTest#ClearActiveFactionGrayedStates matches the units at the three phase ends",
+        "fe8.testing.PhaseStartEndDifferentialTest#the favour of Seth and Eirika drops by 8 across the blue phase end"
+      ]
     },
     "ClearActiveUnit": {
       "decomp_file": "src/playerphase.c",
@@ -2173,6 +2261,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.HelpBoxTextProgressionDifferentialTest#window A page 0 and window B page 1 help-box text progression match IS-cap1",
         "fe8.testing.TitleHelpBoxTextDifferentialTest#continue run confirm box text matches f1094 to f1176"
       ]
     },
@@ -2184,6 +2273,7 @@
       "status": "verified",
       "tests": [
         "fe8.testing.MenuDifferentialTest#map menu opens, wraps up to End and closes on A like the game",
+        "fe8.testing.MenuDifferentialTest#unit menu closes on B (cancel) like the game",
         "fe8.testing.MenuDifferentialTest#unit menu opens, moves to Wait and closes on A like the game"
       ]
     },
@@ -2222,8 +2312,11 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenUnitSlideDifferentialTest#clearSlide matches init f1325 to Display 1 entry and unit-slide end dumps",
+        "fe8.testing.StatScreenUnitSlideDifferentialTest#unit slide lifecycle matches watches, LCD blend, and MU positions across 3 windows"
+      ]
     },
     "ClearSprites": {
       "decomp_file": "src/ctc.c",
@@ -2323,8 +2416,10 @@
       "system": "worldmap",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapHblank.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.WorldMapHblankTest#set and clear match the dumps after init and after the exit"
+      ]
     },
     "ClearWmTextVram": {
       "decomp_file": "src/worldmap_text.c",
@@ -2562,16 +2657,22 @@
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/save/BmSaveLib.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TitleMenuCopyEraseDifferentialTest#copy slot 0 to 1 with cursorSlot restore, erase slot 0 invalidating suspend, and erase last slot 0x30 back to main match ram_trace_title_erase_suspend",
+        "fe8.testing.TitleMenuCopyEraseDifferentialTest#copy slot 0 to 2, 0x30 back to main, erase subbox and RIGHT, cancel, confirm match ram_trace_title_copy_erase",
+        "fe8.testing.TitleMenuCopyEraseDifferentialTest#live Fe8Boot Copy and Erase round-trip persists across reboots on MemoryStorage"
+      ]
     },
     "CopyString": {
       "decomp_file": "src/bmlib.c",
       "system": "battle_map",
       "in_scope": true,
       "kotlin_file": "engine/text/src/commonMain/kotlin/gbafe/text/MsgStrings.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.AfterMoveEventsDifferentialTest#an item name through StrInsertTact reproduces buffer4 and buffer5 of f4211 and f4250"
+      ]
     },
     "CopyToPalOpAnim": {
       "decomp_file": "src/opanimfx.c",
@@ -2599,8 +2700,10 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/chapterstatus/ChapterStatusScreen.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ChapterStatusEntryDifferentialTest#faction counts and enemy boss match call_ChapterStatus_Init_1 and _2"
+      ]
     },
     "CountProcs": {
       "decomp_file": "src/proc.c",
@@ -2629,6 +2732,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpDecide.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture",
         "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
       ]
     },
@@ -2637,8 +2741,10 @@
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpDecide.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture"
+      ]
     },
     "CpOrderBerserkInit": {
       "decomp_file": "src/cp_order.c",
@@ -2658,6 +2764,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpPhase.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.CpOrderDifferentialTest#the first frame of the enemy phase builds the unit list and starts CpDecide",
         "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
       ]
     },
@@ -2679,6 +2786,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpPhase.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.CpOrderDifferentialTest#the first frame of the enemy phase builds the unit list and starts CpDecide",
         "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
       ]
     },
@@ -2812,32 +2920,41 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/DifficultyMenu.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.DifficultyMenuDifferentialTest#lifecycle, settled screen, selection input and end match steps 981 to 1089"
+      ]
     },
     "DifficultySelect_Loop_KeyHandler": {
       "decomp_file": "src/difficultymenu.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/DifficultyMenu.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.DifficultyMenuDifferentialTest#UP wrap and START confirm for Hard difficulty match ram_trace_difficulty_hard",
+        "fe8.testing.DifficultyMenuDifferentialTest#navigation wraps, flags1 block, B cancel and re-entry Easy confirm match ram_trace_difficulty_nav"
+      ]
     },
     "DifficultySelect_OnEnd": {
       "decomp_file": "src/difficultymenu.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/DifficultyMenu.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.DifficultyMenuDifferentialTest#lifecycle, settled screen, selection input and end match steps 981 to 1089"
+      ]
     },
     "DisableEkrGauge": {
       "decomp_file": "src/banim-ekrgauge.c",
       "system": "battle_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrGauge.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrGaugeDifferentialTest#gauge setup, window transitions, setup44 and end against prologue attack"
+      ]
     },
     "DisplayActiveUnitEffectRange": {
       "decomp_file": "src/playerphase.c",
@@ -2887,6 +3004,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.HelpBoxGraphicsDifferentialTest#displayHelpBoxObj multi-size, narrow, partial-width, and tab OAM match IS-cap1",
         "fe8.testing.TitleHelpBoxDifferentialTest#continue run confirm help box matches f1094 to f1183"
       ]
     },
@@ -2919,8 +3037,10 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenPageNameDifferentialTest#displayPageNameSprite writes layer 4 sprites, offsets, and PAL_OBJ(3)+0xE cycle"
+      ]
     },
     "DisplayUiHand": {
       "decomp_file": "src/uiutils.c",
@@ -2930,6 +3050,7 @@
       "status": "verified",
       "tests": [
         "fe8.testing.MenuDifferentialTest#map menu opens, wraps up to End and closes on A like the game",
+        "fe8.testing.MenuDifferentialTest#unit menu closes on B (cancel) like the game",
         "fe8.testing.MenuDifferentialTest#unit menu opens, moves to Wait and closes on A like the game"
       ]
     },
@@ -2940,6 +3061,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Attack-only unit menu runs f22448 through A at f22530 to the weapon list at f22560",
         "fe8.testing.WeaponSelectMenuDifferentialTest#attack opens the weapon list with the ranges of the game"
       ]
     },
@@ -3012,8 +3134,12 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/DifficultyMenu.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.DifficultyMenuDifferentialTest#UP wrap and START confirm for Hard difficulty match ram_trace_difficulty_hard",
+        "fe8.testing.DifficultyMenuDifferentialTest#lifecycle, settled screen, selection input and end match steps 981 to 1089",
+        "fe8.testing.DifficultyMenuDifferentialTest#navigation wraps, flags1 block, B cancel and re-entry Easy confirm match ram_trace_difficulty_nav"
+      ]
     },
     "DrawDifficultySprites_Loop": {
       "decomp_file": "src/difficultymenu.c",
@@ -3031,8 +3157,10 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TitleMenuNavigationDifferentialTest#occupied slots nav, R save-info help box, Copy cursor jump and B back match ram_trace_title_slot_nav"
+      ]
     },
     "DrawHelpBoxWeaponLabels": {
       "decomp_file": "src/helpbox.c",
@@ -3141,8 +3269,10 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatBarGfx.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenPage0DifferentialTest#drawStatBarGfx populates both VRAM tiles and tmScratchC matching Eirika exit and f01350"
+      ]
     },
     "DrawTerrainDisplayWindow": {
       "decomp_file": "src/player_interface.c",
@@ -3257,8 +3387,10 @@
       "system": "worldmap",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRmBorder.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.WorldMapRmBorderLcdTest#border and pulse registers, palette 0x19 and sprites match the lcd watches every step"
+      ]
     },
     "DropUsability": {
       "decomp_file": "src/bmmenu.c",
@@ -3277,6 +3409,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialForcedInputsDifferentialTest#Wait-only sProc_Menu f18853 to f18921 masks B START R clamps UP DOWN and confirms Wait with A",
+        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Wait-only unit menu lists Wait only at f19068 and A at f19080 selects it",
         "fe8.testing.UnitActionMenuDifferentialTest#unit menu without a target lists Item and Wait and Wait sets the action"
       ]
     },
@@ -3325,48 +3459,60 @@
       "system": "battle_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrGauge.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrGaugeDifferentialTest#gauge setup, window transitions, setup44 and end against prologue attack"
+      ]
     },
     "EkrGauge_Clr4C50": {
       "decomp_file": "src/banim-ekrgauge.c",
       "system": "battle_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrGauge.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrGaugeDifferentialTest#gauge setup, window transitions, setup44 and end against prologue attack"
+      ]
     },
     "EkrGauge_ClrInitFlag": {
       "decomp_file": "src/banim-ekrgauge.c",
       "system": "battle_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrGauge.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrGaugeDifferentialTest#gauge setup, window transitions, setup44 and end against prologue attack"
+      ]
     },
     "EkrGauge_SetInitFlag": {
       "decomp_file": "src/banim-ekrgauge.c",
       "system": "battle_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrGauge.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrGaugeDifferentialTest#gauge setup, window transitions, setup44 and end against prologue attack"
+      ]
     },
     "EkrGauge_Setup44": {
       "decomp_file": "src/banim-ekrgauge.c",
       "system": "battle_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrGauge.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrGaugeDifferentialTest#gauge setup, window transitions, setup44 and end against prologue attack"
+      ]
     },
     "EkrGauge_Setxy323A": {
       "decomp_file": "src/banim-ekrgauge.c",
       "system": "battle_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrGauge.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrGaugeDifferentialTest#ekrGaugeMain and setxy323A across prologue attack f1480 to f2008"
+      ]
     },
     "EnableKeyComboResetEN": {
       "decomp_file": "src/time.c",
@@ -3424,8 +3570,10 @@
       "system": "battle_map",
       "in_scope": true,
       "kotlin_file": "engine/render/src/commonMain/kotlin/gbafe/render/BgVerticalScroll.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.SaveDrawLifecycleDifferentialTest#exit at f9862 to f9863 ends savedraw, cursor, and HBlank scroll"
+      ]
     },
     "EndEfxHPBarColorChange": {
       "decomp_file": "src/banim-efxflashunit.c",
@@ -3452,8 +3600,10 @@
       "system": "battle_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrGauge.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrGaugeDifferentialTest#gauge setup, window transitions, setup44 and end against prologue attack"
+      ]
     },
     "EndFace": {
       "decomp_file": "src/face.c",
@@ -3502,8 +3652,10 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenGlowAndBgOffDifferentialTest#glowBlendCtrl matches procs watch, oscillation cycles, and LCD and IO dumps"
+      ]
     },
     "EndGmMuEntry": {
       "decomp_file": "src/worldmap_entry.c",
@@ -3531,8 +3683,10 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpPromptSprite.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TitleMenuNavigationDifferentialTest#occupied slots nav, R save-info help box, Copy cursor jump and B back match ram_trace_title_slot_nav"
+      ]
     },
     "EndManimLevelUpStatGainLabels": {
       "decomp_file": "src/mapanim_lvupfx.c",
@@ -3562,6 +3716,7 @@
       "status": "verified",
       "tests": [
         "fe8.testing.MenuDifferentialTest#map menu opens, wraps up to End and closes on A like the game",
+        "fe8.testing.MenuDifferentialTest#unit menu closes on B (cancel) like the game",
         "fe8.testing.MenuDifferentialTest#unit menu opens, moves to Wait and closes on A like the game"
       ]
     },
@@ -3614,6 +3769,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TargetSelection.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
         "fe8.testing.TargetSelectionDifferentialTest#the target selection follows the game from the pick to B and to A"
       ]
     },
@@ -3655,6 +3811,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Attack-only unit menu runs f22448 through A at f22530 to the weapon list at f22560",
         "fe8.testing.WeaponSelectMenuDifferentialTest#choosing a weapon equips it and clears the list"
       ]
     },
@@ -4198,6 +4355,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapBigMapEvents.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.WorldMapEventCameraTest#script driven scrolls and highlights follow the capture every step",
         "fe8.testing.WorldMapEventHostTest#the opening script starts the map, fades and entry bands like the original"
       ]
     },
@@ -4206,24 +4364,30 @@
       "system": "events",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapBigMapEvents.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.WorldMapEventCameraTest#script driven scrolls and highlights follow the capture every step"
+      ]
     },
     "EventB9_WmRemoveHighlightNationPart1": {
       "decomp_file": "src/eventscr_gmap.c",
       "system": "events",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapBigMapEvents.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.WorldMapEventCameraTest#script driven scrolls and highlights follow the capture every step"
+      ]
     },
     "EventBA_WmRemoveHighlightNationPart2": {
       "decomp_file": "src/eventscr_gmap.c",
       "system": "events",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapBigMapEvents.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.WorldMapEventCameraTest#script driven scrolls and highlights follow the capture every step"
+      ]
     },
     "EventBC_MarkPoint": {
       "decomp_file": "src/eventscr_gmap.c",
@@ -4333,8 +4497,10 @@
       "system": "events",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/GameOverCaller.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.GameOverCallerDifferentialTest#game over sequence matches the PC-cap2 procs f5833 to f6295"
+      ]
     },
     "EventDisplayCursor_Loop": {
       "decomp_file": "src/eventscr.c",
@@ -4353,8 +4519,11 @@
       "system": "events",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#Fe8Boot wiring ignores A in AttackMapSelect while StdEventEngine is active",
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame"
+      ]
     },
     "EventEngine_Create": {
       "decomp_file": "src/event.c",
@@ -4384,6 +4553,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialForcedInputsDifferentialTest#Box 2 ignores R at f18550 dismisses p1 with RIGHT at f18556 and skips cleanly with START at f18660",
         "fe8.testing.EasyTutorialONeillAttackEventDifferentialTest#CHECK_TUTORIAL BNE NoFade ENDA run in one frame at f25039 and the engine ends",
         "fe8.testing.EventVmDifferentialTest#onUpdate drives the engine state to the trace"
       ]
@@ -4395,7 +4565,9 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.CutsceneStartSkipDifferentialTest#Start during the castle cutscene fades to black and blocks the talk procs"
+        "fe8.testing.CutsceneStartSkipDifferentialTest#Start during the castle cutscene fades to black and blocks the talk procs",
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
+        "fe8.testing.EasyTutorialForcedInputsDifferentialTest#Box 2 ignores R at f18550 dismisses p1 with RIGHT at f18556 and skips cleanly with START at f18660"
       ]
     },
     "EventLoadUnitSliently": {
@@ -4607,16 +4779,20 @@
       "system": "core",
       "in_scope": true,
       "kotlin_file": "engine/render/src/commonMain/kotlin/gbafe/render/ArchivedPaletteFade.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.SaveMenuSlotFlipDifferentialTest#NewFadeOut(8) timer, palette and display match PC-cap1 f9845 to f9861"
+      ]
     },
     "FadeOut_Loop": {
       "decomp_file": "src/sysutil.c",
       "system": "core",
       "in_scope": true,
       "kotlin_file": "engine/render/src/commonMain/kotlin/gbafe/render/ArchivedPaletteFade.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.SaveMenuSlotFlipDifferentialTest#NewFadeOut(8) timer, palette and display match PC-cap1 f9845 to f9861"
+      ]
     },
     "FadeToBlack_OnInit": {
       "decomp_file": "src/bmlib.c",
@@ -4643,8 +4819,10 @@
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpUtility.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture"
+      ]
     },
     "FindFreeFaceSlot": {
       "decomp_file": "src/face.c",
@@ -4732,8 +4910,10 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/Menu.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Attack-only unit menu runs f22448 through A at f22530 to the weapon list at f22560"
+      ]
     },
     "GMScreenVSync_Loop": {
       "decomp_file": "src/worldmap_screen.c",
@@ -4770,8 +4950,10 @@
       "system": "core",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/GameControl.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrologueTeardownDifferentialTest#post chapter switch f9441 to f9444 matches the capture"
+      ]
     },
     "GameControl_RememberChapterId": {
       "decomp_file": "src/gamecontrol.c",
@@ -4910,56 +5092,70 @@
       "system": "presentation",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/GameOverScreen.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.GameOverScreenDifferentialTest#fades idle and teardown match PC-cap2 counters palette fade state and procs"
+      ]
     },
     "GameOverScreen_BeginIdle": {
       "decomp_file": "src/gameoverbgfx.c",
       "system": "presentation",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/GameOverScreen.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.GameOverScreenDifferentialTest#fades idle and teardown match PC-cap2 counters palette fade state and procs"
+      ]
     },
     "GameOverScreen_Init": {
       "decomp_file": "src/gameoverbgfx.c",
       "system": "presentation",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/GameOverScreen.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.GameOverScreenDifferentialTest#init matches PC-cap2 tilemaps VRAM palette fade state LCD and procs"
+      ]
     },
     "GameOverScreen_LoopFadeIn": {
       "decomp_file": "src/gameoverbgfx.c",
       "system": "presentation",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/GameOverScreen.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.GameOverScreenDifferentialTest#fades idle and teardown match PC-cap2 counters palette fade state and procs"
+      ]
     },
     "GameOverScreen_LoopFadeOut": {
       "decomp_file": "src/gameoverbgfx.c",
       "system": "presentation",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/GameOverScreen.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.GameOverScreenDifferentialTest#fades idle and teardown match PC-cap2 counters palette fade state and procs"
+      ]
     },
     "GameOverScreen_RandomScroll_Init": {
       "decomp_file": "src/gameoverbgfx.c",
       "system": "presentation",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/GameOverScreen.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.GameOverScreenDifferentialTest#screen start and scroll match PC-cap2 procs and BG2 BG3 scroll every frame"
+      ]
     },
     "GameOverScreen_RandomScroll_Loop": {
       "decomp_file": "src/gameoverbgfx.c",
       "system": "presentation",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/GameOverScreen.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.GameOverScreenDifferentialTest#screen start and scroll match PC-cap2 procs and BG2 BG3 scroll every frame"
+      ]
     },
     "GenerateExtendedMovementMapOnRange": {
       "decomp_file": "src/bmidoten.c",
@@ -4995,7 +5191,7 @@
       "decomp_file": "src/eventscr.c",
       "system": "events",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventScriptBattle.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt",
       "status": "verified",
       "tests": [
         "fe8.testing.BattleScriptedDifferentialTest#scripted battle hits and stats match the dumped structs",
@@ -5022,8 +5218,10 @@
       "system": "battle_map",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/MovementMap.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture"
+      ]
     },
     "GenerateUnitMovementMapExt": {
       "decomp_file": "src/bmidoten.c",
@@ -5070,16 +5268,20 @@
       "system": "battle_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BanimSetup.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.BanimSetupDifferentialTest#the set-up queries reproduce the battle animation RAM"
+      ]
     },
     "GetBanimLinkArenaFlag": {
       "decomp_file": "src/banim-ekrbattle.c",
       "system": "battle_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BanimSetup.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.BanimSetupDifferentialTest#the set-up queries reproduce the battle animation RAM"
+      ]
     },
     "GetBattleAnimArenaFlag": {
       "decomp_file": "src/banim-ekrarena.c",
@@ -5096,8 +5298,10 @@
       "system": "battle_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BanimSetup.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.BanimSetupDifferentialTest#the set-up queries reproduce the battle animation RAM"
+      ]
     },
     "GetBattleForecastPanelSide": {
       "decomp_file": "src/bksel.c",
@@ -5258,8 +5462,10 @@
       "system": "presentation",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/ChapterTitle.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PostChapterSaveMenuDifferentialTest#slot metadata and palettes at f9450 to f9458 match PC-cap1"
+      ]
     },
     "GetChapterTitleWM": {
       "decomp_file": "src/chapter_title.c",
@@ -5815,8 +6021,10 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.HelpBoxRetargetDifferentialTest#page 0 and page 1 retargeting, sLastHbi, and itemInfoKind match IS-cap1"
+      ]
     },
     "GetLastSuspendSaveId": {
       "decomp_file": "src/bmsave.c",
@@ -6070,7 +6278,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/SelectTargets.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.AttackTargetListDifferentialTest#weapon target list matches the game"
+        "fe8.testing.AttackTargetListDifferentialTest#weapon target list matches the game",
+        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Attack-only unit menu runs f22448 through A at f22530 to the weapon list at f22560"
       ]
     },
     "GetSpecialCharChr": {
@@ -6088,24 +6297,30 @@
       "system": "presentation",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/SpellAssoc.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapAnimStartDifferentialTest#the map animation start reproduces gManimSt, the MOVEUNIT procs and the animation proc"
+      ]
     },
     "GetSpellAssocFacing": {
       "decomp_file": "src/spellassoc.c",
       "system": "presentation",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/SpellAssoc.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapAnimStartDifferentialTest#the map animation start reproduces gManimSt, the MOVEUNIT procs and the animation proc"
+      ]
     },
     "GetSpellAssocMapAnimProcScript": {
       "decomp_file": "src/spellassoc.c",
       "system": "presentation",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/SpellAssoc.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapAnimStartDifferentialTest#the map animation start reproduces gManimSt, the MOVEUNIT procs and the animation proc"
+      ]
     },
     "GetSpriteTextDrawDest": {
       "decomp_file": "src/fontgrp.c",
@@ -6121,9 +6336,12 @@
       "decomp_file": "src/bmbattle.c",
       "system": "battle_logic",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt",
-      "status": "implemented",
-      "tests": []
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.LevelUpDifferentialTest#the growth rolls from the state before them give the dumped gains and RNG state",
+        "fe8.testing.LevelUpDifferentialTest#the kill strike levels Eirika up as dumped"
+      ]
     },
     "GetStringFromIndex": {
       "decomp_file": "src/msg.c",
@@ -6253,8 +6471,10 @@
       "system": "battle_logic",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/SupportReliance.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenPage0DifferentialTest#getUnitAffinityIcon matches Eirika, Seth, and Soldier 1 against IS-cap1"
+      ]
     },
     "GetUnitBurstMapUiOrientationAt": {
       "decomp_file": "src/player_interface.c",
@@ -6281,8 +6501,10 @@
       "system": "battle_map",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitBattleHelpersDifferentialTest#GetUnitCurrentHp returns current HP on capture frames"
+      ]
     },
     "GetUnitDefinitionFromEventScr": {
       "decomp_file": "src/eventscr.c",
@@ -6319,8 +6541,10 @@
       "system": "battle_map",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitBattleHelpersDifferentialTest#GetUnitKeyItemSlotForTerrain returns empty slot or missing key on r04181"
+      ]
     },
     "GetUnitKillExpBonus": {
       "decomp_file": "src/bmbattle.c",
@@ -6337,8 +6561,10 @@
       "system": "battle_map",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitBattleHelpersDifferentialTest#GetUnitLeaderCharId returns 0 for player units and supports 6 for non-player units"
+      ]
     },
     "GetUnitMovementCost": {
       "decomp_file": "src/bmunit.c",
@@ -6385,8 +6611,10 @@
       "system": "battle_map",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitSpriteHandles.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitBattleHelpersDifferentialTest#GetUnitSMSId returns class SMSId on capture frames"
+      ]
     },
     "GetUnitSpritePalette": {
       "decomp_file": "src/bmudisp.c",
@@ -6538,16 +6766,20 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenGlowAndBgOffDifferentialTest#glowBlendCtrl matches procs watch, oscillation cycles, and LCD and IO dumps"
+      ]
     },
     "GlowBlendCtrl_OnLoop": {
       "decomp_file": "src/statscreen.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenGlowAndBgOffDifferentialTest#glowBlendCtrl matches procs watch, oscillation cycles, and LCD and IO dumps"
+      ]
     },
     "GmDataInit": {
       "decomp_file": "src/worldmap_path.c",
@@ -6884,32 +7116,40 @@
       "system": "worldmap",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRmBaPalAnim.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.WorldMapRmBorderLcdTest#border and pulse registers, palette 0x19 and sprites match the lcd watches every step"
+      ]
     },
     "GmapRmBaPalAnim1_Loop1": {
       "decomp_file": "src/worldmap_rm.c",
       "system": "worldmap",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRmBaPalAnim.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.WorldMapRmBorderLcdTest#border and pulse registers, palette 0x19 and sprites match the lcd watches every step"
+      ]
     },
     "GmapRmBaPalAnim1_Loop2": {
       "decomp_file": "src/worldmap_rm.c",
       "system": "worldmap",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRmBaPalAnim.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.WorldMapRmBorderLcdTest#border and pulse registers, palette 0x19 and sprites match the lcd watches every step"
+      ]
     },
     "GmapRmBorder1_80C2750": {
       "decomp_file": "src/worldmap_rm.c",
       "system": "worldmap",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRmBorder.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.WorldMapRmBorderLcdTest#border and pulse registers, palette 0x19 and sprites match the lcd watches every step"
+      ]
     },
     "GmapRmBorder1_80C28C4": {
       "decomp_file": "src/worldmap_rm.c",
@@ -6956,32 +7196,40 @@
       "system": "worldmap",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRmBorder.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.WorldMapRmBorderLcdTest#border and pulse registers, palette 0x19 and sprites match the lcd watches every step"
+      ]
     },
     "GmapRmBorder1_NationMergeOut": {
       "decomp_file": "src/worldmap_rm.c",
       "system": "worldmap",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRmBorder.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.WorldMapRmBorderLcdTest#border and pulse registers, palette 0x19 and sprites match the lcd watches every step"
+      ]
     },
     "GmapRmBorder1_PutSprite2": {
       "decomp_file": "src/worldmap_rm.c",
       "system": "worldmap",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRmBorder.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.WorldMapRmBorderLcdTest#border and pulse registers, palette 0x19 and sprites match the lcd watches every step"
+      ]
     },
     "GmapRmBorder1_PutSpriteAll": {
       "decomp_file": "src/worldmap_rm.c",
       "system": "worldmap",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRmBorder.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.WorldMapRmBorderLcdTest#border and pulse registers, palette 0x19 and sprites match the lcd watches every step"
+      ]
     },
     "GmapRmUpdateDirect_Loop": {
       "decomp_file": "src/worldmap_rm.c",
@@ -7038,8 +7286,10 @@
       "system": "worldmap",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRm.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.WorldMapEventCameraTest#script driven scrolls and highlights follow the capture every step"
+      ]
     },
     "GmapRm_Goto0IfFlag0": {
       "decomp_file": "src/worldmap_rm.c",
@@ -7211,8 +7461,11 @@
       "system": "battle_logic",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/PhaseStartEnd.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PhaseStartEndDifferentialTest#the four display inits end their proc at once on an empty list as in the capture",
+        "fe8.testing.PhaseTargetsDifferentialTest#the four display inits end their proc at once in the clear capture windows"
+      ]
     },
     "GreenText_OnLoop": {
       "decomp_file": "src/fontgrp.c",
@@ -7224,6 +7477,7 @@
         "fe8.testing.GoalDisplayDifferentialTest#cancel_end goal window restarts after cancelling the selection",
         "fe8.testing.GoalDisplayDifferentialTest#select_move goal window starts after the unit waits",
         "fe8.testing.MenuDifferentialTest#map menu opens, wraps up to End and closes on A like the game",
+        "fe8.testing.MenuDifferentialTest#unit menu closes on B (cancel) like the game",
         "fe8.testing.MenuDifferentialTest#unit menu opens, moves to Wait and closes on A like the game"
       ]
     },
@@ -7256,9 +7510,11 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialForcedInputsDifferentialTest#forced-destination idle f18666 to f18805 masks R START B and moves cursor freely before A confirm",
         "fe8.testing.PlayerPhaseCursorDifferentialTest#chapter 2 cursor holds scroll the camera like the game",
         "fe8.testing.PlayerPhaseCursorDifferentialTest#chapter 6 cursor edge cases match the game",
-        "fe8.testing.PlayerPhaseCursorDifferentialTest#chapter 6 fog cursor holds scroll both axes like the game"
+        "fe8.testing.PlayerPhaseCursorDifferentialTest#chapter 6 fog cursor holds scroll both axes like the game",
+        "fe8.testing.PlayerPhaseCursorDifferentialTest#first phase cursor holds match the game (map fits the screen)"
       ]
     },
     "HandleMoveCameraWithMapCursor": {
@@ -7270,7 +7526,8 @@
       "tests": [
         "fe8.testing.PlayerPhaseCursorDifferentialTest#chapter 2 cursor holds scroll the camera like the game",
         "fe8.testing.PlayerPhaseCursorDifferentialTest#chapter 6 cursor edge cases match the game",
-        "fe8.testing.PlayerPhaseCursorDifferentialTest#chapter 6 fog cursor holds scroll both axes like the game"
+        "fe8.testing.PlayerPhaseCursorDifferentialTest#chapter 6 fog cursor holds scroll both axes like the game",
+        "fe8.testing.PlayerPhaseCursorDifferentialTest#first phase cursor holds match the game (map fits the screen)"
       ]
     },
     "HandleMoveMapCursor": {
@@ -7282,7 +7539,8 @@
       "tests": [
         "fe8.testing.PlayerPhaseCursorDifferentialTest#chapter 2 cursor holds scroll the camera like the game",
         "fe8.testing.PlayerPhaseCursorDifferentialTest#chapter 6 cursor edge cases match the game",
-        "fe8.testing.PlayerPhaseCursorDifferentialTest#chapter 6 fog cursor holds scroll both axes like the game"
+        "fe8.testing.PlayerPhaseCursorDifferentialTest#chapter 6 fog cursor holds scroll both axes like the game",
+        "fe8.testing.PlayerPhaseCursorDifferentialTest#first phase cursor holds match the game (map fits the screen)"
       ]
     },
     "HandlePlayerCursorMovement": {
@@ -7292,9 +7550,11 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialForcedInputsDifferentialTest#forced-destination idle f18666 to f18805 masks R START B and moves cursor freely before A confirm",
         "fe8.testing.PlayerPhaseCursorDifferentialTest#chapter 2 cursor holds scroll the camera like the game",
         "fe8.testing.PlayerPhaseCursorDifferentialTest#chapter 6 cursor edge cases match the game",
-        "fe8.testing.PlayerPhaseCursorDifferentialTest#chapter 6 fog cursor holds scroll both axes like the game"
+        "fe8.testing.PlayerPhaseCursorDifferentialTest#chapter 6 fog cursor holds scroll both axes like the game",
+        "fe8.testing.PlayerPhaseCursorDifferentialTest#first phase cursor holds match the game (map fits the screen)"
       ]
     },
     "HandlePostActionTraps": {
@@ -7344,8 +7604,10 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpBoxMoveCtrl.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.HelpBoxMoveCtrlDifferentialTest#page 0 and page 1 moving help-box navigation matches IS-cap1"
+      ]
     },
     "HbPopulate_AutoItem": {
       "decomp_file": "src/statscreen.c",
@@ -7363,32 +7625,40 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleForecastHelp.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.BattleForecastHelpDifferentialTest#contexts B1 and B2 battle forecast help match ram_trace_prologue_help_contexts"
+      ]
     },
     "HbPopulate_BkselWTriEffB": {
       "decomp_file": "src/bksel.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleForecastHelp.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.BattleForecastHelpDifferentialTest#contexts B1 and B2 battle forecast help match ram_trace_prologue_help_contexts"
+      ]
     },
     "HbPopulate_SSClass": {
       "decomp_file": "src/statscreen.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenHelp.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenHelpDifferentialTest#window A page 0 and window B page 1 stat-screen help match IS-cap1"
+      ]
     },
     "HbPopulate_SSItem": {
       "decomp_file": "src/statscreen.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenHelp.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenHelpDifferentialTest#window A page 0 and window B page 1 stat-screen help match IS-cap1"
+      ]
     },
     "HelpBoxDrawstring": {
       "decomp_file": "src/helpbox.c",
@@ -7397,6 +7667,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.HelpBoxTextProgressionDifferentialTest#window A page 0 and window B page 1 help-box text progression match IS-cap1",
         "fe8.testing.TitleHelpBoxTextDifferentialTest#continue run confirm box text matches f1094 to f1176"
       ]
     },
@@ -7407,6 +7678,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.HelpBoxTextProgressionDifferentialTest#window A page 0 and window B page 1 help-box text progression match IS-cap1",
         "fe8.testing.TitleHelpBoxTextDifferentialTest#continue run confirm box text matches f1094 to f1176"
       ]
     },
@@ -7417,6 +7689,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.HelpBoxTextProgressionDifferentialTest#window A page 0 and window B page 1 help-box text progression match IS-cap1",
         "fe8.testing.TitleHelpBoxTextDifferentialTest#continue run confirm box text matches f1094 to f1176"
       ]
     },
@@ -7427,6 +7700,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.HelpBoxTextProgressionDifferentialTest#window A page 0 and window B page 1 help-box text progression match IS-cap1",
         "fe8.testing.TitleHelpBoxTextDifferentialTest#continue run confirm box text matches f1094 to f1176"
       ]
     },
@@ -7437,7 +7711,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.TitleHelpBoxDifferentialTest#continue run confirm help box matches f1094 to f1183"
+        "fe8.testing.TitleHelpBoxDifferentialTest#continue run confirm help box matches f1094 to f1183",
+        "fe8.testing.TitleMenuNavigationDifferentialTest#occupied slots nav, R save-info help box, Copy cursor jump and B back match ram_trace_title_slot_nav"
       ]
     },
     "HelpBox_OnLoop": {
@@ -7457,7 +7732,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.TitleHelpBoxDifferentialTest#continue run confirm help box matches f1094 to f1183"
+        "fe8.testing.TitleHelpBoxDifferentialTest#continue run confirm help box matches f1094 to f1183",
+        "fe8.testing.TitleMenuNavigationDifferentialTest#occupied slots nav, R save-info help box, Copy cursor jump and B back match ram_trace_title_slot_nav"
       ]
     },
     "HelpBox_WaitClose": {
@@ -7475,8 +7751,11 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpPromptSprite.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.HelpPromptSpriteDifferentialTest#continue run prompt proc and OAM match f1049 to f1093",
+        "fe8.testing.HelpPromptSpriteDifferentialTest#resume run prompt proc and OAM match f1017 to f1031"
+      ]
     },
     "HideMoveRangeGraphics": {
       "decomp_file": "src/playerphase.c",
@@ -7497,6 +7776,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Attack-only unit menu runs f22448 through A at f22530 to the weapon list at f22560",
         "fe8.testing.WeaponSelectMenuDifferentialTest#attack opens the weapon list with the ranges of the game"
       ]
     },
@@ -7719,8 +7999,12 @@
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuChoice.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.SaveMenuSlotFlipDifferentialTest#slot flip, option scan and exit jump match PC-cap1 f9804 to f9844",
+        "fe8.testing.TitleMenuCopyEraseDifferentialTest#copy slot 0 to 1 with cursorSlot restore, erase slot 0 invalidating suspend, and erase last slot 0x30 back to main match ram_trace_title_erase_suspend",
+        "fe8.testing.TitleMenuCopyEraseDifferentialTest#copy slot 0 to 2, 0x30 back to main, erase subbox and RIGHT, cancel, confirm match ram_trace_title_copy_erase"
+      ]
     },
     "InitSaveMenuHelpTextSt": {
       "decomp_file": "src/savemenu.c",
@@ -7857,8 +8141,10 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenLeftPanel.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenLeftPanelDifferentialTest#initTexts configures all 35 text handles and clears VRAM matching r01331 and r02091"
+      ]
     },
     "InitUnits": {
       "decomp_file": "src/bmunit.c",
@@ -7886,8 +8172,12 @@
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/save/BmSaveLib.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TitleMenuCopyEraseDifferentialTest#copy slot 0 to 1 with cursorSlot restore, erase slot 0 invalidating suspend, and erase last slot 0x30 back to main match ram_trace_title_erase_suspend",
+        "fe8.testing.TitleMenuCopyEraseDifferentialTest#copy slot 0 to 2, 0x30 back to main, erase subbox and RIGHT, cancel, confirm match ram_trace_title_copy_erase",
+        "fe8.testing.TitleMenuCopyEraseDifferentialTest#live Fe8Boot Copy and Erase round-trip persists across reboots on MemoryStorage"
+      ]
     },
     "InvalidateSuspendSave": {
       "decomp_file": "src/bmsave.c",
@@ -7896,7 +8186,10 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/save/BmSaveLib.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.SramSaveBlockReferenceTest#invalidating the suspend save writes the entries the game wrote"
+        "fe8.testing.SramSaveBlockReferenceTest#invalidating the suspend save writes the entries the game wrote",
+        "fe8.testing.TitleMenuCopyEraseDifferentialTest#copy slot 0 to 1 with cursorSlot restore, erase slot 0 invalidating suspend, and erase last slot 0x30 back to main match ram_trace_title_erase_suspend",
+        "fe8.testing.TitleMenuCopyEraseDifferentialTest#live Fe8Boot Copy and Erase round-trip persists across reboots on MemoryStorage",
+        "fe8.testing.TitleMenuLoadDifferentialTest#continue restarts slot 0 and invalidates the suspend descriptors like s01214"
       ]
     },
     "IsExtraSoundRoomEnabled": {
@@ -8127,6 +8420,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.HelpBoxGraphicsDifferentialTest#loadHelpBoxGfx default arms match IS-cap1 VRAM, palette bank 0x15, and oam2Base",
         "fe8.testing.TitleHelpBoxDifferentialTest#continue run confirm help box matches f1094 to f1183"
       ]
     },
@@ -8175,8 +8469,10 @@
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/save/BmSaveLib.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PostChapterSaveMenuDifferentialTest#slot metadata and palettes at f9450 to f9458 match PC-cap1"
+      ]
     },
     "LoadSavedUnit": {
       "decomp_file": "src/bmsave.c",
@@ -8384,8 +8680,10 @@
       "system": "map_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/MapAnimApi.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapAnimStartDifferentialTest#the map animation start reproduces gManimSt, the MOVEUNIT procs and the animation proc"
+      ]
     },
     "MakeNewItem": {
       "decomp_file": "src/bmitem.c",
@@ -8444,7 +8742,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/AttackTargets.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.AttackTargetListDifferentialTest#weapon target list matches the game"
+        "fe8.testing.AttackTargetListDifferentialTest#weapon target list matches the game",
+        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Attack-only unit menu runs f22448 through A at f22530 to the weapon list at f22560"
       ]
     },
     "MakeTradeTargetList": {
@@ -8775,6 +9074,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleForecast.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
         "fe8.testing.TargetSelectionDifferentialTest#the target selection follows the game from the pick to B and to A"
       ]
     },
@@ -8894,8 +9194,10 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/MapMenu.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ChapterStatusEntryDifferentialTest#mapMenu statusCommand and startChapterStatusScreen match entry 1 and entry 2"
+      ]
     },
     "MapMenu_UnitCommand": {
       "decomp_file": "src/bmmenu.c",
@@ -9034,7 +9336,8 @@
       "kotlin_file": "engine/render/src/commonMain/kotlin/gbafe/render/ColorFade.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.ChapterIntroDifferentialTest#skip path fade out map display and fast fade match every frame"
+        "fe8.testing.ChapterIntroDifferentialTest#skip path fade out map display and fast fade match every frame",
+        "fe8.testing.GameOverScreenDifferentialTest#init matches PC-cap2 tilemaps VRAM palette fade state LCD and procs"
       ]
     },
     "MaybeSmoothChangeSomePal": {
@@ -9044,7 +9347,8 @@
       "kotlin_file": "engine/render/src/commonMain/kotlin/gbafe/render/ColorFade.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.ChapterIntroDifferentialTest#skip path fade out map display and fast fade match every frame"
+        "fe8.testing.ChapterIntroDifferentialTest#skip path fade out map display and fast fade match every frame",
+        "fe8.testing.GameOverScreenDifferentialTest#init matches PC-cap2 tilemaps VRAM palette fade state LCD and procs"
       ]
     },
     "MenuAlwaysEnabled": {
@@ -9054,6 +9358,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/Menu.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Wait-only unit menu lists Wait only at f19068 and A at f19080 selects it",
         "fe8.testing.MenuDifferentialTest#unit menu opens, moves to Wait and closes on A like the game"
       ]
     },
@@ -9062,8 +9367,11 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/Menu.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Attack-only unit menu runs f22448 through A at f22530 to the weapon list at f22560",
+        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Wait-only unit menu lists Wait only at f19068 and A at f19080 selects it"
+      ]
     },
     "MenuAutoHelpBoxSelect": {
       "decomp_file": "src/uimenu.c",
@@ -9081,8 +9389,10 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/Menu.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MenuDifferentialTest#unit menu closes on B (cancel) like the game"
+      ]
     },
     "MenuItemPanelProcIdle": {
       "decomp_file": "src/menuitempanel.c",
@@ -9123,7 +9433,11 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/Menu.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
+        "fe8.testing.EasyTutorialForcedInputsDifferentialTest#Wait-only sProc_Menu f18853 to f18921 masks B START R clamps UP DOWN and confirms Wait with A",
+        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Attack-only unit menu runs f22448 through A at f22530 to the weapon list at f22560",
         "fe8.testing.MenuDifferentialTest#map menu opens, wraps up to End and closes on A like the game",
+        "fe8.testing.MenuDifferentialTest#unit menu closes on B (cancel) like the game",
         "fe8.testing.MenuDifferentialTest#unit menu opens, moves to Wait and closes on A like the game"
       ]
     },
@@ -9444,6 +9758,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleForecast.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
         "fe8.testing.ForecastTutorialMaskDifferentialTest#NewBattleForecast adds the A bit to the ignore mask only while FORECAST is queued",
         "fe8.testing.ForecastTutorialMaskDifferentialTest#production wiring starts the forecast tutorial event",
         "fe8.testing.TargetSelectionDifferentialTest#the target selection follows the game from the pick to B and to A"
@@ -9506,8 +9821,10 @@
       "system": "battle_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrBattleEnding.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrBattleEndingDifferentialTest#ending start, box setup and wait f1989 to f2028"
+      ]
     },
     "NewFadeIn": {
       "decomp_file": "src/sysutil.c",
@@ -9524,8 +9841,10 @@
       "system": "core",
       "in_scope": true,
       "kotlin_file": "engine/render/src/commonMain/kotlin/gbafe/render/ArchivedPaletteFade.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.SaveMenuSlotFlipDifferentialTest#NewFadeOut(8) timer, palette and display match PC-cap1 f9845 to f9861"
+      ]
     },
     "NewGmapCursor": {
       "decomp_file": "src/worldmap_cursor.c",
@@ -9582,8 +9901,10 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/DifficultyMenu.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.NewGameSaveMenuDifferentialTest#B cancel reloads screen, returns to main loop, re-enters Easy, and blocks via NewNewGameDifficultySelect"
+      ]
     },
     "NewPopupCore": {
       "decomp_file": "src/popup.c",
@@ -9632,6 +9953,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TargetSelection.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
         "fe8.testing.TargetSelectionDifferentialTest#the target selection follows the game from the pick to B and to A"
       ]
     },
@@ -9892,6 +10214,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opanim/OpSubtitle.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.OpSubtitleBootTest#Start through Fe8Boot skips like the captures",
         "fe8.testing.OpSubtitleSkipReplayTest#original Start presses end children and run fast fade"
       ]
     },
@@ -9920,88 +10243,116 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenPageNameDifferentialTest#pageNameCtrlScript matches procs, affine slot 8, OAM, and palette across both sessions"
+      ]
     },
     "PageNameCtrl_AnimOut": {
       "decomp_file": "src/statscreen.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenPageNameDifferentialTest#pageNameCtrlScript matches procs, affine slot 8, OAM, and palette across both sessions"
+      ]
     },
     "PageNameCtrl_OnIdle": {
       "decomp_file": "src/statscreen.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenPageNameDifferentialTest#pageNameCtrlScript matches procs, affine slot 8, OAM, and palette across both sessions"
+      ]
     },
     "PageNameCtrl_OnInit": {
       "decomp_file": "src/statscreen.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenPageNameDifferentialTest#pageNameCtrlOnInit sets affine slot 8 to identity and initializes pageNum",
+        "fe8.testing.StatScreenPageNameDifferentialTest#pageNameCtrlScript matches procs, affine slot 8, OAM, and palette across both sessions"
+      ]
     },
     "PageNumCtrl_CheckSlide": {
       "decomp_file": "src/statscreen.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenPageNumDifferentialTest#pageNumCtrlCheckSlide applies DPAD_LEFT and DPAD_RIGHT kickback and clears key",
+        "fe8.testing.StatScreenPageNumDifferentialTest#pageNumCtrlScript matches procs watch and hardware OAM across both sessions"
+      ]
     },
     "PageNumCtrl_DisplayMuPlatform": {
       "decomp_file": "src/statscreen.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenPageNumDifferentialTest#pageNumCtrlDisplayMuPlatform emits layer 11 platform sprite matching hardware OAM",
+        "fe8.testing.StatScreenPageNumDifferentialTest#pageNumCtrlScript matches procs watch and hardware OAM across both sessions"
+      ]
     },
     "PageNumCtrl_OnInit": {
       "decomp_file": "src/statscreen.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenPageNumDifferentialTest#pageNumCtrlOnInit initializes cursor positions, timers, and speeds against procs watch",
+        "fe8.testing.StatScreenPageNumDifferentialTest#pageNumCtrlScript matches procs watch and hardware OAM across both sessions"
+      ]
     },
     "PageNumCtrl_UpdateArrows": {
       "decomp_file": "src/statscreen.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenPageNumDifferentialTest#pageNumCtrlScript matches procs watch and hardware OAM across both sessions",
+        "fe8.testing.StatScreenPageNumDifferentialTest#pageNumCtrlUpdateArrows emits layer 0 arrow OAM matching hardware dumps"
+      ]
     },
     "PageNumCtrl_UpdatePageNum": {
       "decomp_file": "src/statscreen.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenPageNumDifferentialTest#pageNumCtrlScript matches procs watch and hardware OAM across both sessions",
+        "fe8.testing.StatScreenPageNumDifferentialTest#pageNumCtrlUpdatePageNum emits layer 2 page digits and slash matching hardware OAM"
+      ]
     },
     "PageSlide_OnEnd": {
       "decomp_file": "src/statscreen.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenPageSlideDifferentialTest#pageSlideOnLoop and pageSlideOnEnd match tilemaps and lifecycle across 7 windows"
+      ]
     },
     "PageSlide_OnLoop": {
       "decomp_file": "src/statscreen.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenPageSlideDifferentialTest#pageSlideOnLoop and pageSlideOnEnd match tilemaps and lifecycle across 7 windows"
+      ]
     },
     "ParseBattleHitToBanimCmd": {
       "decomp_file": "src/banim-battleparse.c",
@@ -10316,6 +10667,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialForcedInputsDifferentialTest#forced-destination idle f18666 to f18805 masks R START B and moves cursor freely before A confirm",
         "fe8.testing.ForceAPressRangeDisplayDifferentialTest#idle callback swaps to the forced A press and then the wait for movement"
       ]
     },
@@ -10417,6 +10769,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialForcedInputsDifferentialTest#forced-destination idle f18666 to f18805 masks R START B and moves cursor freely before A confirm",
         "fe8.testing.EnemyRangeDisplayDifferentialTest#enemy range display on A and cancel on B match ram_trace_prologue_enemy_range f1285 to f1365",
         "fe8.testing.PlayerPhaseMoveSelectDifferentialTest#back to move from the unit menu in cancel_end matches the game f1399 to f1426",
         "fe8.testing.PlayerPhaseMoveSelectDifferentialTest#cancel the select in cancel_end matches the game f1259 to f1292",
@@ -10430,6 +10783,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialForcedInputsDifferentialTest#forced-destination idle f18666 to f18805 masks R START B and moves cursor freely before A confirm",
         "fe8.testing.ForceAPressRangeDisplayDifferentialTest#idle callback swaps to the forced A press and then the wait for movement"
       ]
     },
@@ -10471,8 +10825,11 @@
       "system": "battle_logic",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/PhaseStartEnd.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PhaseStartEndDifferentialTest#the four display inits end their proc at once on an empty list as in the capture",
+        "fe8.testing.PhaseTargetsDifferentialTest#the four display inits end their proc at once in the clear capture windows"
+      ]
     },
     "PopulateSaveBlockChecksum": {
       "decomp_file": "src/bmsave.c",
@@ -10569,8 +10926,10 @@
       "system": "events",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/GameOverCaller.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.GameOverCallerDifferentialTest#game over sequence matches the PC-cap2 procs f5833 to f6295"
+      ]
     },
     "PostSaveMenuHandler": {
       "decomp_file": "src/savemenu.c",
@@ -10580,7 +10939,11 @@
       "status": "verified",
       "tests": [
         "fe8.testing.PostSaveMenuDifferentialTest#last game slot restarts into the battle map like ch6_start",
-        "fe8.testing.PostSaveMenuDifferentialTest#suspend save resumes the game like ch2_scroll"
+        "fe8.testing.PostSaveMenuDifferentialTest#suspend save resumes the game like ch2_scroll",
+        "fe8.testing.SaveDrawLifecycleDifferentialTest#exit at f9862 to f9863 ends savedraw, cursor, and HBlank scroll",
+        "fe8.testing.TitleMenuLoadDifferentialTest#continue restarts slot 0 and invalidates the suspend descriptors like s01214",
+        "fe8.testing.TitleMenuLoadDifferentialTest#resume reads the suspend save without writing SRAM like s01099",
+        "fe8.testing.TitleMenuNavigationDifferentialTest#empty SRAM main-list wrap, B exit, slot-select wrap and back-to-main match ram_trace_title_empty_wrap"
       ]
     },
     "PostTrapExecFlag": {
@@ -10901,6 +11264,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/Menu.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
+        "fe8.testing.EasyTutorialForcedInputsDifferentialTest#Wait-only sProc_Menu f18853 to f18921 masks B START R clamps UP DOWN and confirms Wait with A",
         "fe8.testing.MenuDifferentialTest#map menu opens, wraps up to End and closes on A like the game",
         "fe8.testing.MenuDifferentialTest#unit menu opens, moves to Wait and closes on A like the game"
       ]
@@ -10912,7 +11277,10 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/Menu.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
+        "fe8.testing.EasyTutorialForcedInputsDifferentialTest#Wait-only sProc_Menu f18853 to f18921 masks B START R clamps UP DOWN and confirms Wait with A",
         "fe8.testing.MenuDifferentialTest#map menu opens, wraps up to End and closes on A like the game",
+        "fe8.testing.MenuDifferentialTest#unit menu closes on B (cancel) like the game",
         "fe8.testing.MenuDifferentialTest#unit menu opens, moves to Wait and closes on A like the game"
       ]
     },
@@ -10941,8 +11309,10 @@
       "system": "battle_map",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatBarGfx.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenPage0DifferentialTest#putAppliedBitmap writes sequential tilerefs matching gUiTmScratchC in exit dump"
+      ]
     },
     "PutBattleForecastItemName": {
       "decomp_file": "src/bksel.c",
@@ -10989,8 +11359,10 @@
       "system": "presentation",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/ChapterTitle.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.SaveMenuInitScreenDifferentialTest#putChapterTitleBg and saveMenuPutChapterTitle match PC-cap1 VRAM and ChapterTitleFxSt"
+      ]
     },
     "PutChapterTitleGfx": {
       "decomp_file": "src/chapter_title.c",
@@ -11017,16 +11389,20 @@
       "system": "text_face",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenFace.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenLoopDifferentialTest#putFace80x72 renders Eirika, Seth, and Soldier 1 class card matching IS-cap1"
+      ]
     },
     "PutFace80x72_Standard": {
       "decomp_file": "src/face.c",
       "system": "text_face",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenFace.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenLoopDifferentialTest#putFace80x72 renders Eirika, Seth, and Soldier 1 class card matching IS-cap1"
+      ]
     },
     "PutFaceChibi": {
       "decomp_file": "src/face.c",
@@ -11164,16 +11540,22 @@
       "system": "presentation",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/ScreenFogEffect.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.GameOverScreenDifferentialTest#fog tilemaps match the BG2 and BG3 buffers of PC-cap2",
+        "fe8.testing.GameOverScreenDifferentialTest#init matches PC-cap2 tilemaps VRAM palette fade state LCD and procs"
+      ]
     },
     "PutScreenFogEffectOverlayed": {
       "decomp_file": "src/chapterintrofx.c",
       "system": "presentation",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/ScreenFogEffect.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.GameOverScreenDifferentialTest#fog tilemaps match the BG2 and BG3 buffers of PC-cap2",
+        "fe8.testing.GameOverScreenDifferentialTest#init matches PC-cap2 tilemaps VRAM palette fade state LCD and procs"
+      ]
     },
     "PutSpecialChar": {
       "decomp_file": "src/fontgrp.c",
@@ -11324,7 +11706,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/save/BmGameSave.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.ReadGameSaveReferenceTest#reading chapter6 sav slot 1 reproduces the RAM of r01142"
+        "fe8.testing.ReadGameSaveReferenceTest#reading chapter6 sav slot 1 reproduces the RAM of r01142",
+        "fe8.testing.TitleMenuLoadDifferentialTest#continue restarts slot 0 and invalidates the suspend descriptors like s01214"
       ]
     },
     "ReadGameSaveCoreGfx": {
@@ -11342,8 +11725,10 @@
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/save/BmSaveLib.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PostChapterSaveMenuDifferentialTest#slot metadata and palettes at f9450 to f9458 match PC-cap1"
+      ]
     },
     "ReadGlobalSaveInfo": {
       "decomp_file": "src/bmsave-lib.c",
@@ -11414,7 +11799,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/save/BmSuspendSave.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.ReadSuspendSaveReferenceTest#reading chapter2 sav reproduces the RAM of r01142"
+        "fe8.testing.ReadSuspendSaveReferenceTest#reading chapter2 sav reproduces the RAM of r01142",
+        "fe8.testing.TitleMenuLoadDifferentialTest#resume reads the suspend save without writing SRAM like s01099"
       ]
     },
     "ReadSuspendSavePackedUnit": {
@@ -11432,8 +11818,10 @@
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/save/BmSaveLib.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PostChapterSaveMenuDifferentialTest#slot metadata and palettes at f9450 to f9458 match PC-cap1"
+      ]
     },
     "RealClearChain": {
       "decomp_file": "src/m4a_1.s",
@@ -11461,8 +11849,10 @@
       "system": "battle_map",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitBattleHelpersDifferentialTest#RefreshAllies preserves states and matches r04901 ground truth"
+      ]
     },
     "RefreshEntityBmMaps": {
       "decomp_file": "src/bmmap.c",
@@ -11543,8 +11933,10 @@
       "system": "core",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreen.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenLoopDifferentialTest#unpackUiBarPalette and registerBlankTile match IS-cap1 palette and VRAM"
+      ]
     },
     "RegisterEkrDragonStatusType": {
       "decomp_file": "src/banim-ekrdragon-myrrh.c",
@@ -11696,8 +12088,11 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/MenuOverrides.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Event3D_MenuOverride rebuilds sMenuOverrides to the Attack-only table",
+        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Event3D_MenuOverride rebuilds sMenuOverrides to the Wait-only table"
+      ]
     },
     "ResetText": {
       "decomp_file": "src/fontgrp.c",
@@ -11744,8 +12139,10 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/Menu.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Attack-only unit menu runs f22448 through A at f22530 to the weapon list at f22560"
+      ]
     },
     "RevertMovementScript": {
       "decomp_file": "src/bmidoten.c",
@@ -11786,6 +12183,8 @@
       "status": "verified",
       "tests": [
         "fe8.testing.EasyTutorialTurn2EventDifferentialTest#the green flip starts no event and the blue flip dispatches the Turn2 script",
+        "fe8.testing.EventInfoRomTest#phase switch runs no event at the first player phase of chapter 0",
+        "fe8.testing.EventInfoRomTest#phase switch runs no event at the first player phase of chapter 7",
         "fe8.testing.PhaseChangeDifferentialTest#the phase switches to the enemy and the turn event runs"
       ]
     },
@@ -11823,6 +12222,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventInfo.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.GameOverStartDifferentialTest#lord death reaches the game over start through RunWaitEvents at f5832 to f5833",
         "fe8.testing.PlayerPhaseActionDifferentialTest#wait after the unit menu matches the game f1355 to f1364",
         "fe8.testing.WinConditionDifferentialTest#win condition wait event at f4893 to f4894 matches PC-cap1"
       ]
@@ -11852,8 +12252,10 @@
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveDraw.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.SaveDrawLifecycleDifferentialTest#exit at f9862 to f9863 ends savedraw, cursor, and HBlank scroll"
+      ]
     },
     "SaveDraw_ScrollFogBG": {
       "decomp_file": "src/savedraw.c",
@@ -11870,16 +12272,26 @@
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuPostChapter.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PostChapterSaveMenuEntryDifferentialTest#direct slot select runs NewFadeIn(4) and enters slot select loop at f09494"
+      ]
     },
     "SaveMenuDrawSubSelBoxExt": {
       "decomp_file": "src/savedraw.c",
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuSelectLoop.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.SaveMenuSelectLoopDifferentialTest#A press at f9599 opens the confirm sub-box like PC-cap1 f9600",
+        "fe8.testing.SaveMenuSelectLoopDifferentialTest#second A press at f9799 writes slot 0 and clears the sub-box like PC-cap1 f9802",
+        "fe8.testing.SaveMenuSelectLoopDifferentialTest#suspend overwrite prompt open, cancel, LEFT and confirm match ram_trace_difficulty_overwrite",
+        "fe8.testing.TitleMenuCopyEraseDifferentialTest#copy slot 0 to 2, 0x30 back to main, erase subbox and RIGHT, cancel, confirm match ram_trace_title_copy_erase",
+        "fe8.testing.TitleSlotSelectDrawDifferentialTest#Restart clears the sub-box like ram_trace_title_continue f1175 to f1176",
+        "fe8.testing.TitleSlotSelectDrawDifferentialTest#Restart confirm opens the sub-box like ram_trace_title_continue f1093 to f1154",
+        "fe8.testing.TitleSlotSelectDrawDifferentialTest#Resume keeps the sub-box clear like ram_trace_title_resume f1031 to f1062"
+      ]
     },
     "SaveMenuInit": {
       "decomp_file": "src/savemenu.c",
@@ -11896,112 +12308,156 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveSlotData.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PostChapterSaveMenuDifferentialTest#slot 0 refresh after the write at f9812 to f9814 matches PC-cap1",
+        "fe8.testing.PostChapterSaveMenuDifferentialTest#slot metadata and palettes at f9450 to f9458 match PC-cap1",
+        "fe8.testing.TitleMenuCopyEraseDifferentialTest#copy slot 0 to 1 with cursorSlot restore, erase slot 0 invalidating suspend, and erase last slot 0x30 back to main match ram_trace_title_erase_suspend",
+        "fe8.testing.TitleMenuCopyEraseDifferentialTest#copy slot 0 to 2, 0x30 back to main, erase subbox and RIGHT, cancel, confirm match ram_trace_title_copy_erase",
+        "fe8.testing.TitleMenuNavigationDifferentialTest#empty SRAM main-list wrap, B exit, slot-select wrap and back-to-main match ram_trace_title_empty_wrap"
+      ]
     },
     "SaveMenuInitSlotPalette": {
       "decomp_file": "src/difficultymenu.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveSlotData.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PostChapterSaveMenuDifferentialTest#slot 0 refresh after the write at f9812 to f9814 matches PC-cap1",
+        "fe8.testing.PostChapterSaveMenuDifferentialTest#slot metadata and palettes at f9450 to f9458 match PC-cap1"
+      ]
     },
     "SaveMenuInitSubBoxText": {
       "decomp_file": "src/savedraw.c",
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuScreen.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.SaveMenuInitScreenDifferentialTest#saveMenuInitSubBoxText matches PC-cap1 font, text, palette bank 4, and VRAM"
+      ]
     },
     "SaveMenuRegisterSlotSelected": {
       "decomp_file": "src/savemenu.c",
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuSlotFlip.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.SaveMenuSlotFlipDifferentialTest#slot flip, option scan and exit jump match PC-cap1 f9804 to f9844"
+      ]
     },
     "SaveMenuScrollBackToMain": {
       "decomp_file": "src/savemenu.c",
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuStart.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TitleMenuCopyEraseDifferentialTest#copy slot 0 to 1 with cursorSlot restore, erase slot 0 invalidating suspend, and erase last slot 0x30 back to main match ram_trace_title_erase_suspend",
+        "fe8.testing.TitleMenuCopyEraseDifferentialTest#copy slot 0 to 2, 0x30 back to main, erase subbox and RIGHT, cancel, confirm match ram_trace_title_copy_erase",
+        "fe8.testing.TitleMenuNavigationDifferentialTest#empty SRAM main-list wrap, B exit, slot-select wrap and back-to-main match ram_trace_title_empty_wrap",
+        "fe8.testing.TitleMenuNavigationDifferentialTest#occupied slots nav, R save-info help box, Copy cursor jump and B back match ram_trace_title_slot_nav"
+      ]
     },
     "SaveMenuScrollSlot": {
       "decomp_file": "src/savemenu.c",
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuMainLoop.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TitleSaveMenuLoopDifferentialTest#A on Restart picks the last used valid slot and scrolls as in the continue run",
+        "fe8.testing.TitleSaveMenuLoopDifferentialTest#A on Resume stores the suspend slot and scrolls to the slot select as in the resume run"
+      ]
     },
     "SaveMenuWriteNewGame": {
       "decomp_file": "src/savemenu.c",
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuNewGame.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.NewGameSaveMenuDifferentialTest#Easy (0) and Hard (2) writes match ram_trace_difficulty_nav and ram_trace_difficulty_hard",
+        "fe8.testing.NewGameSaveMenuDifferentialTest#write new game of difficulty 1 writes slot 0 as the reference"
+      ]
     },
     "SaveMenu_Init": {
       "decomp_file": "src/savemenu.c",
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuStart.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TitleSaveMenuSetupDifferentialTest#save menu init reproduces the LCD registers and help text state at f921"
+      ]
     },
     "SaveMenu_JumpToTarget": {
       "decomp_file": "src/savemenu.c",
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuStart.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TitleSaveMenuSetupDifferentialTest#jump to target moves the script to the main loop as the reference at f963"
+      ]
     },
     "SaveMenu_NewGame": {
       "decomp_file": "src/savemenu.c",
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuNewGame.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.NewGameSaveMenuDifferentialTest#new game jumps to the new game exit as the reference at f1174",
+        "fe8.testing.TitleSlotSelectLoopDifferentialTest#continue run Restart arm opens, moves and confirms the sub-box f1050 to f1176",
+        "fe8.testing.TitleSlotSelectLoopDifferentialTest#resume run Resume arm calls SaveMenu_NewGame at f1063"
+      ]
     },
     "SaveMenu_PostDifficultHandler": {
       "decomp_file": "src/savemenu.c",
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuNewGame.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.NewGameSaveMenuDifferentialTest#B cancel reloads screen, returns to main loop, re-enters Easy, and blocks via NewNewGameDifficultySelect",
+        "fe8.testing.NewGameSaveMenuDifferentialTest#save menu script runs the difficulty select and returns to the slot select"
+      ]
     },
     "SaveMenu_ReloadScreenFormDifficulty": {
       "decomp_file": "src/savemenu.c",
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuNewGame.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.NewGameSaveMenuDifferentialTest#B cancel reloads screen, returns to main loop, re-enters Easy, and blocks via NewNewGameDifficultySelect",
+        "fe8.testing.NewGameSaveMenuDifferentialTest#reload screen from difficulty restores graphics, palettes, tilemaps and unblocks savedraw"
+      ]
     },
     "SaveMenu_ResetLcdFormDifficulty": {
       "decomp_file": "src/savemenu.c",
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuNewGame.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.NewGameSaveMenuDifferentialTest#B cancel reloads screen, returns to main loop, re-enters Easy, and blocks via NewNewGameDifficultySelect",
+        "fe8.testing.NewGameSaveMenuDifferentialTest#save menu script runs the difficulty select and returns to the slot select"
+      ]
     },
     "SaveNumberOfAlliedUnitsIn0To8Range": {
       "decomp_file": "src/cp_utility.c",
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpUtility.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.CpAiFlagsDifferentialTest#the berserk phase start sets the healing flag, the best Mov and the ally counts",
+        "fe8.testing.CpAiFlagsDifferentialTest#the enemy phase start keeps the flags, the best Mov and the counts"
+      ]
     },
     "Screen2Pan": {
       "decomp_file": "src/bmlib.c",
@@ -12026,6 +12482,7 @@
       "tests": [
         "fe8.testing.EasyTutorialONeillBattleDifferentialTest#FIGHT with MissedAttack runs Event3F_ScriptBattle BattleUnwindScripted and ScriptBattleDeamon f25176 to f25731",
         "fe8.testing.EasyTutorialScriptedKillDifferentialTest#scripted kill matches the capture f24262 to f24650",
+        "fe8.testing.EkrBattleEntryExtrasDifferentialTest#scripted battle entry base kaiten, unit kakudai and script battle deamon f14430 to f14471",
         "fe8.testing.EventVmDifferentialTest#ScriptBattleDeamon waits for game lock then reloads units"
       ]
     },
@@ -12105,16 +12562,20 @@
       "system": "battle_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BanimSetup.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.BanimSetupDifferentialTest#the set-up queries reproduce the battle animation RAM"
+      ]
     },
     "SetBattleAnimFacing": {
       "decomp_file": "src/mapanim_api.c",
       "system": "map_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/MapAnimApi.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapAnimStartDifferentialTest#the map animation start reproduces gManimSt, the MOVEUNIT procs and the animation proc"
+      ]
     },
     "SetBattleUnitTerrainBonuses": {
       "decomp_file": "src/bmbattle.c",
@@ -12151,16 +12612,20 @@
       "system": "battle_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BanimSetup.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.BanimSetupDifferentialTest#the set-up queries reproduce the battle animation RAM"
+      ]
     },
     "SetBgVerticalScrollPosition": {
       "decomp_file": "src/bmlib-hblank.c",
       "system": "battle_map",
       "in_scope": true,
       "kotlin_file": "engine/render/src/commonMain/kotlin/gbafe/render/BgVerticalScroll.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.SaveDrawLifecycleDifferentialTest#entry at f9458 to f9459 starts savedraw, cursor, ApProc, HBlank scroll, and particles"
+      ]
     },
     "SetBlackPal": {
       "decomp_file": "src/bmlib.c",
@@ -12279,6 +12744,8 @@
       "kotlin_file": "engine/input/src/commonMain/kotlin/gbafe/input/KeyStatus.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
+        "fe8.testing.EasyTutorialForcedInputsDifferentialTest#forced-destination idle f18666 to f18805 masks R START B and moves cursor freely before A confirm",
         "fe8.testing.ScreenPrepareDifferentialTest#health and safety screen setup matches mGBA"
       ]
     },
@@ -12330,8 +12797,10 @@
       "system": "battle_map",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/Mu.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenLoopDifferentialTest#startUiMu and setMuScreenPosition match ProcScr_Mu watch in IS-cap1"
+      ]
     },
     "SetNextChapterId": {
       "decomp_file": "src/gamecontrol.c",
@@ -12439,8 +12908,10 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenState.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenDifferentialTest#setStatScreenConfig updates sStatScreenInfo config matching f01320 to f1325"
+      ]
     },
     "SetTalkChoiceResult": {
       "decomp_file": "src/scene.c",
@@ -12497,8 +12968,10 @@
       "system": "battle_map",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitBattleHelpersDifferentialTest#SetUnitStatus clears status to 0 on blue units in r04894"
+      ]
     },
     "SetWmPlaceDotFlagForIndex": {
       "decomp_file": "src/worldmap_rm.c",
@@ -12535,8 +13008,10 @@
       "system": "worldmap",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapHblank.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.WorldMapHblankTest#set and clear match the dumps after init and after the exit"
+      ]
     },
     "SetupBackgrounds": {
       "decomp_file": "src/hardware.c",
@@ -12553,8 +13028,10 @@
       "system": "map_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/MapAnimApi.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapAnimStartDifferentialTest#the map animation start reproduces gManimSt, the MOVEUNIT procs and the animation proc"
+      ]
     },
     "SetupGmapNodeGfx": {
       "decomp_file": "src/worldmap_main.c",
@@ -12581,16 +13058,20 @@
       "system": "map_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/MapAnimApi.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapAnimStartDifferentialTest#the map animation start reproduces gManimSt, the MOVEUNIT procs and the animation proc"
+      ]
     },
     "SetupMapBattleAnim": {
       "decomp_file": "src/mapanim_api.c",
       "system": "map_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/MapAnimApi.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapAnimStartDifferentialTest#the map animation start reproduces gManimSt, the MOVEUNIT procs and the animation proc"
+      ]
     },
     "SetupOpAnimWorldMapfx": {
       "decomp_file": "src/opanim-main.c",
@@ -12607,8 +13088,11 @@
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpUtility.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.CpAiFlagsDifferentialTest#the berserk phase start sets the healing flag, the best Mov and the ally counts",
+        "fe8.testing.CpAiFlagsDifferentialTest#the enemy phase start keeps the flags, the best Mov and the counts"
+      ]
     },
     "ShinningEventCursor": {
       "decomp_file": "src/eventscr2.c",
@@ -12844,8 +13328,10 @@
       "system": "battle_map",
       "in_scope": true,
       "kotlin_file": "engine/render/src/commonMain/kotlin/gbafe/render/BgVerticalScroll.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.SaveDrawLifecycleDifferentialTest#entry at f9458 to f9459 starts savedraw, cursor, ApProc, HBlank scroll, and particles"
+      ]
     },
     "StartBgmCore": {
       "decomp_file": "src/soundwrapper.c",
@@ -12995,16 +13481,21 @@
       "system": "presentation",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/GameOverScreen.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.GameOverCallerDifferentialTest#real game over screen plugged into the caller keeps the sequence and scroll",
+        "fe8.testing.GameOverScreenDifferentialTest#screen start and scroll match PC-cap2 procs and BG2 BG3 scroll every frame"
+      ]
     },
     "StartGlowBlendCtrl": {
       "decomp_file": "src/statscreen.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenGlowAndBgOffDifferentialTest#glowBlendCtrl matches procs watch, oscillation cycles, and LCD and IO dumps"
+      ]
     },
     "StartGmMu": {
       "decomp_file": "src/worldmap_mapmu.c",
@@ -13061,16 +13552,20 @@
       "system": "worldmap",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRmBaPalAnim.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.WorldMapRmBorderLcdTest#border and pulse registers, palette 0x19 and sprites match the lcd watches every step"
+      ]
     },
     "StartGmapRmBorder1": {
       "decomp_file": "src/worldmap_rm.c",
       "system": "worldmap",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRmBorder.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.WorldMapRmBorderLcdTest#border and pulse registers, palette 0x19 and sprites match the lcd watches every step"
+      ]
     },
     "StartGmapRmUpdateExt": {
       "decomp_file": "src/worldmap_rm.c",
@@ -13121,6 +13616,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.HelpBoxTextProgressionDifferentialTest#window A page 0 and window B page 1 help-box text progression match IS-cap1",
         "fe8.testing.TitleHelpBoxTextDifferentialTest#continue run confirm box text matches f1094 to f1176"
       ]
     },
@@ -13129,8 +13625,11 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpPromptSprite.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.HelpPromptSpriteDifferentialTest#continue run prompt proc and OAM match f1049 to f1093",
+        "fe8.testing.HelpPromptSpriteDifferentialTest#resume run prompt proc and OAM match f1017 to f1031"
+      ]
     },
     "StartItemHelpBox": {
       "decomp_file": "src/statscreen.c",
@@ -13140,7 +13639,8 @@
       "status": "verified",
       "tests": [
         "fe8.testing.MenuAutoHelpBoxDifferentialTest#context A1 weapon select menu auto help, retarget, close, reopen, and preservation match",
-        "fe8.testing.MenuAutoHelpBoxDifferentialTest#context A2 item select menu auto help, vulnerary HB_EXTINFO_NONE, and preservation match"
+        "fe8.testing.MenuAutoHelpBoxDifferentialTest#context A2 item select menu auto help, vulnerary HB_EXTINFO_NONE, and preservation match",
+        "fe8.testing.TitleMenuNavigationDifferentialTest#occupied slots nav, R save-info help box, Copy cursor jump and B back match ram_trace_title_slot_nav"
       ]
     },
     "StartLockingFadeFromBlack": {
@@ -13231,6 +13731,7 @@
       "status": "verified",
       "tests": [
         "fe8.testing.MenuDifferentialTest#map menu opens, wraps up to End and closes on A like the game",
+        "fe8.testing.MenuDifferentialTest#unit menu closes on B (cancel) like the game",
         "fe8.testing.MenuDifferentialTest#unit menu opens, moves to Wait and closes on A like the game"
       ]
     },
@@ -13242,6 +13743,7 @@
       "status": "verified",
       "tests": [
         "fe8.testing.MenuDifferentialTest#map menu opens, wraps up to End and closes on A like the game",
+        "fe8.testing.MenuDifferentialTest#unit menu closes on B (cancel) like the game",
         "fe8.testing.MenuDifferentialTest#unit menu opens, moves to Wait and closes on A like the game"
       ]
     },
@@ -13250,8 +13752,10 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpBoxMoveCtrl.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.HelpBoxMoveCtrlDifferentialTest#page 0 and page 1 moving help-box navigation matches IS-cap1"
+      ]
     },
     "StartMu": {
       "decomp_file": "src/mu.c",
@@ -13260,6 +13764,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/Mu.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.MapAnimStartDifferentialTest#the map animation start reproduces gManimSt, the MOVEUNIT procs and the animation proc",
         "fe8.testing.MuStartDifferentialTest#StartMu from the unit as dumped at f9674 matches the f9674 MU proc and config"
       ]
     },
@@ -13334,6 +13839,7 @@
       "status": "verified",
       "tests": [
         "fe8.testing.MenuDifferentialTest#map menu opens, wraps up to End and closes on A like the game",
+        "fe8.testing.MenuDifferentialTest#unit menu closes on B (cancel) like the game",
         "fe8.testing.MenuDifferentialTest#unit menu opens, moves to Wait and closes on A like the game"
       ]
     },
@@ -13376,8 +13882,10 @@
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveDraw.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.SaveDrawLifecycleDifferentialTest#entry at f9458 to f9459 starts savedraw, cursor, ApProc, HBlank scroll, and particles"
+      ]
     },
     "StartSaveDrawCursor": {
       "decomp_file": "src/savedraw.c",
@@ -13394,8 +13902,10 @@
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuStart.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TitleSaveMenuSetupDifferentialTest#start save menu creates the blocking proc with the start bitfile at f921"
+      ]
     },
     "StartSemiCenteredOrphanMenu": {
       "decomp_file": "src/uimenu.c",
@@ -13404,6 +13914,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/Menu.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.MenuDifferentialTest#unit menu closes on B (cancel) like the game",
         "fe8.testing.MenuDifferentialTest#unit menu opens, moves to Wait and closes on A like the game"
       ]
     },
@@ -13414,6 +13925,7 @@
       "kotlin_file": "engine/render/src/commonMain/kotlin/gbafe/render/ScreenFade.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.GameOverCallerDifferentialTest#fade to black f5873 to f5937 and MUs ended at f5953 like PC-cap2",
         "fe8.testing.OpSubtitleProcDifferentialTest#continuous playback follows the original parent through the first cards"
       ]
     },
@@ -13432,8 +13944,10 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreen.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenDifferentialTest#startStatScreen matches Eirika and enemy Soldier 1 entries and exits"
+      ]
     },
     "StartTalkExt": {
       "decomp_file": "src/scene.c",
@@ -13512,8 +14026,10 @@
       "system": "battle_map",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/Mu.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenLoopDifferentialTest#startUiMu and setMuScreenPosition match ProcScr_Mu watch in IS-cap1"
+      ]
     },
     "StartUnitListScreenField": {
       "decomp_file": "src/unitlistscreen.c",
@@ -13530,8 +14046,10 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenUnitSlideDifferentialTest#startUnitSlide starts blocking gProcScr_SSUnitSlide and plays SONG_C8"
+      ]
     },
     "StartUnitWeaponSelect": {
       "decomp_file": "src/bmmenu.c",
@@ -13540,6 +14058,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
+        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Attack-only unit menu runs f22448 through A at f22530 to the weapon list at f22560",
         "fe8.testing.WeaponSelectMenuDifferentialTest#attack opens the weapon list with the ranges of the game"
       ]
     },
@@ -13598,40 +14118,51 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreen.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenDifferentialTest#blackenScreen disables display, sets darken blend, and clears backdrop color"
+      ]
     },
     "StatScreen_InitDisplay": {
       "decomp_file": "src/statscreen.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreen.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenDifferentialTest#initDisplay matches Eirika and Soldier 1 LCD, tilemaps, palettes, and VRAM"
+      ]
     },
     "StatScreen_OnClose": {
       "decomp_file": "src/statscreen.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreen.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenLoopDifferentialTest#full stat screen proc lifecycle matches player and enemy sessions in IS-cap1"
+      ]
     },
     "StatScreen_ResumeFromHelp": {
       "decomp_file": "src/statscreen.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreen.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenLoopDifferentialTest#full stat screen proc lifecycle matches player and enemy sessions in IS-cap1"
+      ]
     },
     "StatusDecayDisplay_Init": {
       "decomp_file": "src/bmusailment.c",
       "system": "battle_logic",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/PhaseStartEnd.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PhaseStartEndDifferentialTest#the four display inits end their proc at once on an empty list as in the capture",
+        "fe8.testing.PhaseTargetsDifferentialTest#the four display inits end their proc at once in the clear capture windows"
+      ]
     },
     "StealCommandUsability": {
       "decomp_file": "src/bmmenu.c",
@@ -13648,8 +14179,10 @@
       "system": "core",
       "in_scope": true,
       "kotlin_file": "engine/core/src/commonMain/kotlin/gbafe/core/rng/Rng.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrologueTeardownDifferentialTest#post chapter switch f9441 to f9444 matches the capture"
+      ]
     },
     "StoreRNStateToActionStruct": {
       "decomp_file": "src/bmmind.c",
@@ -13666,8 +14199,10 @@
       "system": "text_face",
       "in_scope": true,
       "kotlin_file": "engine/text/src/commonMain/kotlin/gbafe/text/MsgStrings.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.AfterMoveEventsDifferentialTest#an item name through StrInsertTact reproduces buffer4 and buffer5 of f4211 and f4250"
+      ]
     },
     "StringCompare": {
       "decomp_file": "src/bmlib.c",
@@ -13748,7 +14283,8 @@
       "tests": [
         "fe8.testing.BMapMainDifferentialTest#ch6 phase start scrolls the camera before the player phase",
         "fe8.testing.BMapMainDifferentialTest#first phase runs from the end of the beginning event to the player phase",
-        "fe8.testing.EasyTutorialTurn2EventDifferentialTest#faction and turn flip f21460 and f21478 and hold every other frame"
+        "fe8.testing.EasyTutorialTurn2EventDifferentialTest#faction and turn flip f21460 and f21478 and hold every other frame",
+        "fe8.testing.PhaseStartEndDifferentialTest#the three phase switches and the turn number match gPlaySt"
       ]
     },
     "SyncEkrDispUP": {
@@ -13918,6 +14454,9 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/scene/Talk.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
+        "fe8.testing.EasyTutorialForcedInputsDifferentialTest#Box 1 ignores R at f18246 dismisses p1 with LEFT at f18250 and closes with B at f18328",
+        "fe8.testing.EasyTutorialForcedInputsDifferentialTest#Box 2 ignores R at f18550 dismisses p1 with RIGHT at f18556 and skips cleanly with START at f18660",
         "fe8.testing.TalkInterpretDifferentialTest#the first talk runs frame by frame as traced"
       ]
     },
@@ -13968,6 +14507,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TargetSelection.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
         "fe8.testing.TargetSelectionDifferentialTest#the target selection follows the game from the pick to B and to A"
       ]
     },
@@ -13978,6 +14518,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TargetSelection.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
         "fe8.testing.TargetSelectionDifferentialTest#the target selection follows the game from the pick to B and to A"
       ]
     },
@@ -14041,8 +14582,11 @@
       "system": "battle_logic",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/PhaseStartEnd.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PhaseStartEndDifferentialTest#the four display inits end their proc at once on an empty list as in the capture",
+        "fe8.testing.PhaseTargetsDifferentialTest#the four display inits end their proc at once in the clear capture windows"
+      ]
     },
     "Text_DrawCharacter": {
       "decomp_file": "src/fontgrp.c",
@@ -14387,6 +14931,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleForecast.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
         "fe8.testing.ForecastTutorialMaskDifferentialTest#TriggerBattleForcastToturialEvent unmasks A and starts the event at f22566",
         "fe8.testing.ForecastTutorialMaskDifferentialTest#production wiring starts the forecast tutorial event"
       ]
@@ -14396,8 +14941,10 @@
       "system": "audio",
       "in_scope": true,
       "kotlin_file": "gba/audio/src/commonMain/kotlin/gba/audio/M4aTrack.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.M4aTrackTest#volume and pitch of every settled track match the reference RAM dumps"
+      ]
     },
     "TryAddRescuedUnitToTakeTargetList": {
       "decomp_file": "src/bmtarget.c",
@@ -14496,6 +15043,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
+        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Attack-only unit menu runs f22448 through A at f22530 to the weapon list at f22560",
         "fe8.testing.WeaponSelectMenuDifferentialTest#attack opens the weapon list with the ranges of the game"
       ]
     },
@@ -14581,8 +15130,11 @@
       "system": "battle_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrBattleEntryExtras.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrBattleEntryExtrasDifferentialTest#attack entry base kaiten and unit kakudai procs f1482 to f1500",
+        "fe8.testing.EkrBattleEntryExtrasDifferentialTest#scripted battle entry base kaiten, unit kakudai and script battle deamon f14430 to f14471"
+      ]
     },
     "UnitKill": {
       "decomp_file": "src/bmunit.c",
@@ -14645,40 +15197,50 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenUnitSlideDifferentialTest#unit slide lifecycle matches watches, LCD blend, and MU positions across 3 windows"
+      ]
     },
     "UnitSlide_FadeOutLoop": {
       "decomp_file": "src/statscreen.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenUnitSlideDifferentialTest#unit slide lifecycle matches watches, LCD blend, and MU positions across 3 windows"
+      ]
     },
     "UnitSlide_InitFadeIn": {
       "decomp_file": "src/statscreen.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenUnitSlideDifferentialTest#unit slide lifecycle matches watches, LCD blend, and MU positions across 3 windows"
+      ]
     },
     "UnitSlide_InitFadeOut": {
       "decomp_file": "src/statscreen.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenUnitSlideDifferentialTest#unitSlideInitFadeOut matches call_UnitSlide_InitFadeOut dumps across all 3 windows"
+      ]
     },
     "UnitSlide_SetNewUnit": {
       "decomp_file": "src/statscreen.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.StatScreenUnitSlideDifferentialTest#unit slide lifecycle matches watches, LCD blend, and MU positions across 3 windows"
+      ]
     },
     "UnitSpriteHoverUpdate": {
       "decomp_file": "src/bmudisp.c",
@@ -14786,8 +15348,12 @@
       "system": "ai",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpUtility.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.CpAiFlagsDifferentialTest#the berserk phase start sets the healing flag, the best Mov and the ally counts",
+        "fe8.testing.CpAiFlagsDifferentialTest#the enemy phase start keeps the flags, the best Mov and the counts",
+        "fe8.testing.CpAiFlagsDifferentialTest#the healing refresh after an action leaves the dead red units alone"
+      ]
     },
     "UpdateBattleForecastEffectivenessPalettes": {
       "decomp_file": "src/bksel.c",
@@ -14826,8 +15392,10 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.HelpBoxSizingDifferentialTest#sizing, clamping, init position, and interpolated display OAM match IS-cap1"
+      ]
     },
     "UpdateKeyStatus": {
       "decomp_file": "src/hardware.c",
@@ -14836,6 +15404,8 @@
       "kotlin_file": "engine/input/src/commonMain/kotlin/gbafe/input/KeyStatus.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
+        "fe8.testing.EasyTutorialForcedInputsDifferentialTest#forced-destination idle f18666 to f18805 masks R START B and moves cursor freely before A confirm",
         "fe8.testing.KeyStatusDifferentialTest#per-frame key status matches mGBA on the title screen"
       ]
     },
@@ -14866,7 +15436,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.BattleWriteBackDifferentialTest#the write-back reproduces the dumped unit table entries"
+        "fe8.testing.BattleWriteBackDifferentialTest#the write-back reproduces the dumped unit table entries",
+        "fe8.testing.LevelUpDifferentialTest#the write-back stores Eirika's new level and stats"
       ]
     },
     "UseUnitSprite": {
@@ -14969,6 +15540,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
+        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Attack-only unit menu runs f22448 through A at f22530 to the weapon list at f22560",
         "fe8.testing.WeaponSelectMenuDifferentialTest#attack opens the weapon list with the ranges of the game"
       ]
     },
@@ -14979,6 +15552,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
+        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Attack-only unit menu runs f22448 through A at f22530 to the weapon list at f22560",
         "fe8.testing.WeaponSelectMenuDifferentialTest#choosing a weapon equips it and clears the list"
       ]
     },
@@ -14989,6 +15564,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
+        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Attack-only unit menu runs f22448 through A at f22530 to the weapon list at f22560",
         "fe8.testing.WeaponSelectMenuDifferentialTest#attack opens the weapon list with the ranges of the game"
       ]
     },
@@ -15097,8 +15674,10 @@
       "system": "worldmap",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRmBorder.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.WorldMapRmBorderLcdTest#border and pulse registers, palette 0x19 and sprites match the lcd watches every step"
+      ]
     },
     "WmText_Init": {
       "decomp_file": "src/worldmap_text.c",
@@ -15125,8 +15704,10 @@
       "system": "worldmap",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapHblank.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.WorldMapHblankTest#handler writes the latched buffer lines and ends on the captured palette colour"
+      ]
     },
     "WorldMap_CallBeginningEvent": {
       "decomp_file": "src/worldmap_main.c",
@@ -15420,8 +16001,10 @@
       "system": "events",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventEngine.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Attack-only unit menu runs f22448 through A at f22530 to the weapon list at f22560"
+      ]
     },
     "_PutChapterTitleGfx": {
       "decomp_file": "src/chapter_title.c",
@@ -15440,6 +16023,8 @@
       "kotlin_file": "engine/input/src/commonMain/kotlin/gbafe/input/KeyStatus.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
+        "fe8.testing.EasyTutorialForcedInputsDifferentialTest#forced-destination idle f18666 to f18805 masks R START B and moves cursor freely before A confirm",
         "fe8.testing.KeyStatusDifferentialTest#per-frame key status matches mGBA on the title screen"
       ]
     },
@@ -15494,24 +16079,30 @@
       "system": "battle_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrBattleEnding.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrBattleEndingDifferentialTest#ending start, box setup and wait f1989 to f2028"
+      ]
     },
     "ekrBattleEnding_8056288": {
       "decomp_file": "src/banim-ekrbattleending.c",
       "system": "battle_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrBattleEnding.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrBattleEndingDifferentialTest#ending start, box setup and wait f1989 to f2028"
+      ]
     },
     "ekrBattleEnding_8056484": {
       "decomp_file": "src/banim-ekrbattleending.c",
       "system": "battle_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrBattleEnding.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrBattleEndingDifferentialTest#ending start, box setup and wait f1989 to f2028"
+      ]
     },
     "ekrBattleExecDragonIntro": {
       "decomp_file": "src/banim-ekrbattle.c",
@@ -16095,8 +16686,10 @@
       "system": "core",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/GameControl.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TitleSaveMenuSetupDifferentialTest#title to save menu volume change matches the sMusicProc2Script proc at f921"
+      ]
     },
     "sub_800A42C": {
       "decomp_file": "src/spline.c",
@@ -16235,8 +16828,10 @@
       "system": "battle_map",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BMapMain.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PhaseStartEndDifferentialTest#the phase proc starts five frames after the tick in the red, green and blue phase"
+      ]
     },
     "sub_80156D4": {
       "decomp_file": "src/bm.c",
@@ -16344,8 +16939,10 @@
       "system": "events",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/GameOverStart.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.GameOverStartDifferentialTest#game over start sets the flag, song, disableBgm and event like PC-cap2"
+      ]
     },
     "sub_80895B4": {
       "decomp_file": "src/chapter_title.c",
@@ -16354,7 +16951,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/ChapterTitle.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.ChapterIntroMainPathTest#twin lights to title draw and light explosion match every frame"
+        "fe8.testing.ChapterIntroMainPathTest#twin lights to title draw and light explosion match every frame",
+        "fe8.testing.PostChapterSaveMenuDifferentialTest#slot metadata and palettes at f9450 to f9458 match PC-cap1"
       ]
     },
     "sub_80896FC": {
@@ -16376,7 +16974,8 @@
       "tests": [
         "fe8.testing.BoxDialogueMergeDifferentialTest#box and merge procs run f18230 to f18385 like the capture",
         "fe8.testing.EasyTutorialBoxDialogueDifferentialTest#first box event host wiring matches f18229 to f18386 VRAM palette and OAM",
-        "fe8.testing.EasyTutorialBoxDialogueDifferentialTest#third box proc tree matches f18810 to f18983"
+        "fe8.testing.EasyTutorialBoxDialogueDifferentialTest#third box proc tree matches f18810 to f18983",
+        "fe8.testing.EasyTutorialForcedInputsDifferentialTest#Box 1 ignores R at f18246 dismisses p1 with LEFT at f18250 and closes with B at f18328"
       ]
     },
     "sub_808A8E4": {
@@ -16397,7 +16996,8 @@
       "status": "verified",
       "tests": [
         "fe8.testing.BoxDialogueMergeDifferentialTest#box and merge procs run f18230 to f18385 like the capture",
-        "fe8.testing.EasyTutorialBoxDialogueDifferentialTest#third box proc tree matches f18810 to f18983"
+        "fe8.testing.EasyTutorialBoxDialogueDifferentialTest#third box proc tree matches f18810 to f18983",
+        "fe8.testing.EasyTutorialForcedInputsDifferentialTest#Box 1 ignores R at f18246 dismisses p1 with LEFT at f18250 and closes with B at f18328"
       ]
     },
     "sub_808AA04": {
@@ -16449,8 +17049,11 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/BoxDialogue.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame",
+        "fe8.testing.EasyTutorialForcedInputsDifferentialTest#Box 2 ignores R at f18550 dismisses p1 with RIGHT at f18556 and skips cleanly with START at f18660"
+      ]
     },
     "sub_808C234": {
       "decomp_file": "src/player_interface.c",
@@ -16499,24 +17102,32 @@
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveDrawEffects.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.SaveDrawEffectsDifferentialTest#sub80AA7AC cycles all 16 highlight colors and requests palette sync against PC-cap1"
+      ]
     },
     "sub_80AABC4": {
       "decomp_file": "src/savedraw.c",
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveDrawSlots.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TitleMainListDrawDifferentialTest#cursor walk main list matches ram_trace_title_menu_items f944 to f1320",
+        "fe8.testing.TitleMainListDrawDifferentialTest#main list matches ram_trace_title_continue f944 to f1001"
+      ]
     },
     "sub_80AAE90": {
       "decomp_file": "src/savedraw.c",
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveDrawSlots.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TitleMainListDrawDifferentialTest#cursor walk main list matches ram_trace_title_menu_items f944 to f1320",
+        "fe8.testing.TitleMainListDrawDifferentialTest#main list matches ram_trace_title_continue f944 to f1001"
+      ]
     },
     "sub_80AB4F4": {
       "decomp_file": "src/savedraw.c",
@@ -16533,16 +17144,21 @@
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveDraw.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.SaveDrawLifecycleDifferentialTest#entry at f9458 to f9459 starts savedraw, cursor, ApProc, HBlank scroll, and particles"
+      ]
     },
     "sub_80AC680": {
       "decomp_file": "src/difficultymenu.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/DifficultyMenu.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.DifficultyMenuDifferentialTest#lifecycle, settled screen, selection input and end match steps 981 to 1089",
+        "fe8.testing.DifficultyMenuDifferentialTest#navigation wraps, flags1 block, B cancel and re-entry Easy confirm match ram_trace_difficulty_nav"
+      ]
     },
     "sub_80B5D3C": {
       "decomp_file": "src/uiarena.c",
@@ -16829,16 +17445,20 @@
       "system": "worldmap",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRmBorder.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.WorldMapEventCameraTest#script driven scrolls and highlights follow the capture every step"
+      ]
     },
     "sub_80C2C10": {
       "decomp_file": "src/worldmap_rm.c",
       "system": "worldmap",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRmBorder.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.WorldMapEventCameraTest#script driven scrolls and highlights follow the capture every step"
+      ]
     },
     "sub_80C2C80": {
       "decomp_file": "src/worldmap_rm.c",

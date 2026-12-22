@@ -27,8 +27,8 @@ Extensive modding scope, separate vanilla tests and replaceable camera/controls/
 
 ## In progress
 
-- IS-6c: owner PC, until ~23:45Z
-- IS-6d: owner PC, until ~23:45Z
+- IS-6: owner PC, until ~00:15Z
+- IS-5b: owner PC, until ~00:15Z
 
 ## Current state
 

@@ -10,14 +10,14 @@ one, else `-`) and the comment sentence. The plan reference is a row id or miles
 same comment; `unassigned` means the comment names none. Regenerate with
 `python3 tools/standins.py --write`; CI runs `--check`. Do not edit by hand.
 
-Total entries: 237 across 55 Kotlin files.
+Total entries: 236 across 55 Kotlin files.
 
 | Plan reference | Entries |
 | --- | --- |
 | M6-B | 13 |
 | M6-C | 5 |
 | M6-D | 12 |
-| M6-E | 35 |
+| M6-E | 34 |
 | M6-F | 5 |
 | M6-G | 5 |
 | M6-H | 44 |
@@ -87,7 +87,7 @@ Total entries: 237 across 55 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/bm/PhaseStartEnd.kt` | `terrainHealDisplay` | `gProcScr_TerrainHealDisplay`: [terrainHealDisplayInit], then the stand-in (M6-D) end. |
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `displayDangerZone` | Stand-in until M6-D for `PlayerPhase_DisplayDangerZone` (label 12: the danger zone, `GenerateDangerZoneRange`, reached when the resume finds no active unit). |
 
-## M6-E (35)
+## M6-E (34)
 
 | Kotlin file | Declaration | Stand-in |
 | --- | --- | --- |
@@ -102,7 +102,6 @@ Total entries: 237 across 55 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/GameControl.kt` | `clearTemporaryUnits` | Stand-in until M6-E. |
 | `game/src/commonMain/kotlin/fe8/game/GameControl.kt` | `declareCompletedChapter` | Stand-in until M6-E. |
 | `game/src/commonMain/kotlin/fe8/game/GameControl.kt` | `endAllMus` | Stand-in until M6-E. |
-| `game/src/commonMain/kotlin/fe8/game/GameControl.kt` | `endMuralBackground` | Stand-in until M6-E (erase-save). |
 | `game/src/commonMain/kotlin/fe8/game/GameControl.kt` | `hold` | Holds [proc] with a blocking stand-in child named [what] (M6-E: save menu). |
 | `game/src/commonMain/kotlin/fe8/game/GameControl.kt` | `makeSaveMenuPostChapter` | Stand-in until M6-E. |
 | `game/src/commonMain/kotlin/fe8/game/GameControl.kt` | `savePlayThroughData` | Stand-in until M6-E. |
@@ -152,7 +151,7 @@ Total entries: 237 across 55 Kotlin files.
 | Kotlin file | Declaration | Stand-in |
 | --- | --- | --- |
 | `game/src/commonMain/kotlin/fe8/game/Fe8Boot.kt` | `trapPool` | Stand-in until M6-H: the trap pool is not ported (no ballistae, light runes or obstacles), so it stays empty; the sprite refresh and the attack target list read it. |
-| `game/src/commonMain/kotlin/fe8/game/PlayerPhaseWiring.kt` | `registerMenuStandIns` | Stand-in: Item and the other commands (`M6-H`) and the map menu's Unit, Status, Guide and Options (`M6-F`). |
+| `game/src/commonMain/kotlin/fe8/game/PlayerPhaseWiring.kt` | `registerMenuStandIns` | Stand-in: Item and the other commands (`M6-H`) and the map menu's Unit, Guide and Options (`M6-F`). |
 | `game/src/commonMain/kotlin/fe8/game/bm/BMapMain.kt` | `processTurnSupportExp` | Stand-in until M6-H. |
 | `game/src/commonMain/kotlin/fe8/game/bm/BattleMapStart.kt` | `bmapVSyncOnEnd` | Stand-in until M6-H (weather). |
 | `game/src/commonMain/kotlin/fe8/game/bm/BattleMapStart.kt` | `clearTemporaryUnits` | Stand-in until M6-H. |

@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 711 across 111 decomp files (missing reason: 0).
+Total entries: 713 across 112 decomp files (missing reason: 0).
 
 ## src/bmunit.c (33)
 
@@ -1092,6 +1092,13 @@ Total entries: 711 across 111 decomp files (missing reason: 0).
 | `SetGameTime` | `engine/core/src/commonMain/kotlin/gbafe/core/time/GameClock.kt` | no test checks it against a trace yet |
 | `DisableKeyComboResetEN` | `engine/input/src/commonMain/kotlin/gbafe/input/KeyComboReset.kt` | no test checks it against a trace yet |
 
+## src/uichapterstatus.c (2)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `gProcScr_ChapterStatusScreen` | `game/src/commonMain/kotlin/fe8/game/chapterstatus/ChapterStatusScreen.kt` | procs watch cannot tag a script directly; full entry, idle, toggle, help, and B/A exits are verified end-to-end by `ChapterStatusWireTest` |
+| `ProcScr_StatusScreenSpriteDraw` | `game/src/commonMain/kotlin/fe8/game/chapterstatus/ChapterStatusSprites.kt` | procs watch cannot tag a script directly; its yield, init, and loop timing are verified through StatusScreenSpriteDraw_Init and StatusScreenSpriteDraw_Loop |
+
 ## src/uiselecttarget.c (2)
 
 | Function | Kotlin file | Reason |
@@ -1209,6 +1216,12 @@ Total entries: 711 across 111 decomp files (missing reason: 0).
 | --- | --- | --- |
 | `ProcScr_SlidingWallBg` | `game/src/commonMain/kotlin/fe8/game/ui/MuralBackground.kt` | script command order is verified via StartMuralBackground and BackgroundSlide_Init/Loop against the procs watch in UnitListSharedHelpersDifferentialTest, and data tables are not in decomp_functions.tsv |
 
+## src/prep_menuscroll.c (1)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `ProcScr_menu_scroll` | `game/src/commonMain/kotlin/fe8/game/ui/MenuScrollBar.kt` | procs watch confirms `menu_scroll` name, `MenuScroll_Init` setup, and `MenuScroll_Loop` repeat at `scrCur = 4`, while label 1 `PROC_BLOCK` via `LockMenuScrollBar` is unexercised and data tables are not in `decomp_functions.tsv` |
+
 ## src/prep_sallycursor.c (1)
 
 | Function | Kotlin file | Reason |
@@ -1226,12 +1239,6 @@ Total entries: 711 across 111 decomp files (missing reason: 0).
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
 | `Title_IDLE` | `game/src/commonMain/kotlin/fe8/game/title/TitleScreen.kt` | the 815-step class reel branch never runs in the traces and the next-action id and sound effect are not compared |
-
-## src/uichapterstatus.c (1)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `gProcScr_ChapterStatusScreen` | `game/src/commonMain/kotlin/fe8/game/chapterstatus/ChapterStatusScreen.kt` | entry portion through `ChapterStatus_ShowAllLayers` and `ChapterStatus_LoopKeyHandler` is exercised by `IS-6a`; exit portion waits on `IS-6c` |
 
 ## src/uiutils.c (1)
 

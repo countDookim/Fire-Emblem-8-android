@@ -8,7 +8,7 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 1782,
+    "verified": 1804,
     "implemented_unverified": 1
   },
   "functions": {
@@ -917,6 +917,26 @@
       "status": "verified",
       "tests": [
         "fe8.testing.MapAnimationsTest#animated map tiles match the first phase reference"
+      ]
+    },
+    "BackgroundSlide_Init": {
+      "decomp_file": "src/mural_background.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/MuralBackground.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitListSharedHelpersDifferentialTest#startMuralBackground and BackgroundSlide match BG3 VRAM, tilemap, palettes, and scroll"
+      ]
+    },
+    "BackgroundSlide_Loop": {
+      "decomp_file": "src/mural_background.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/MuralBackground.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitListSharedHelpersDifferentialTest#startMuralBackground and BackgroundSlide match BG3 VRAM, tilemap, palettes, and scroll"
       ]
     },
     "BallistaRangeMenu_SwitchOut": {
@@ -2020,6 +2040,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.ChapterIntroDifferentialTest#intro start twin lights and A skip match every frame"
+      ]
+    },
+    "ChapterStatus_FocusLeaderUnit": {
+      "decomp_file": "src/uichapterstatus.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/chapterstatus/ChapterStatusInput.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ChapterStatusInputAndExitDifferentialTest#chapterStatusFocusLeaderUnit matches B-cancel no-op and A-focus cursor move"
       ]
     },
     "ChapterStatus_SetupFont": {
@@ -3129,6 +3159,16 @@
         "fe8.testing.TargetSelectionDifferentialTest#the target selection follows the game from the pick to B and to A"
       ]
     },
+    "DrawChapterStatusStatValues": {
+      "decomp_file": "src/uichapterstatus.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/chapterstatus/ChapterStatusText.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ChapterStatusTextDifferentialTest#drawChapterStatusStatValues and getPartyGoldAmount match BG0 and non-ch5 gold"
+      ]
+    },
     "DrawDifficultyModeText": {
       "decomp_file": "src/difficultymenu.c",
       "system": "menus",
@@ -3739,6 +3779,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.MuEffectsDifferentialTest#MU speed up, hit flash and death fade match the capture f4481 to f4780"
+      ]
+    },
+    "EndMuralBackground": {
+      "decomp_file": "src/mural_background.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/MuralBackground.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ChapterStatusInputAndExitDifferentialTest#endMuralBackground ends ProcScr_SlidingWallBg on chapter status exit"
       ]
     },
     "EndPlayerPhaseSideWindows": {
@@ -4905,6 +4955,16 @@
         "fe8.testing.UnitSpritesDifferentialTest#forced sheet sync matches OBJ VRAM"
       ]
     },
+    "FormatTime": {
+      "decomp_file": "src/time.c",
+      "system": "core",
+      "in_scope": true,
+      "kotlin_file": "engine/text/src/commonMain/kotlin/gbafe/text/TextSystem.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ChapterStatusSpritesDifferentialTest#formatTime and putTime match reference BG0 tiles, blink phases, and VRAM"
+      ]
+    },
     "FreezeMenu": {
       "decomp_file": "src/uimenu.c",
       "system": "menus",
@@ -5191,7 +5251,7 @@
       "decomp_file": "src/eventscr.c",
       "system": "events",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventScriptBattle.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt",
       "status": "verified",
       "tests": [
         "fe8.testing.BattleScriptedDifferentialTest#scripted battle hits and stats match the dumped structs",
@@ -6336,7 +6396,7 @@
       "decomp_file": "src/bmbattle.c",
       "system": "battle_logic",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt",
       "status": "verified",
       "tests": [
         "fe8.testing.LevelUpDifferentialTest#the growth rolls from the state before them give the dumped gains and RNG state",
@@ -7935,6 +7995,16 @@
         "fe8.testing.MapLevelUpAnnouncementDifferentialTest#level-up follows the original every step"
       ]
     },
+    "InitMenuScrollBarImg": {
+      "decomp_file": "src/prep_menuscroll.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/MenuScrollBar.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MenuScrollBarDifferentialTest#setup helpers configure proc fields, OBJ VRAM 0x06017200, and OBJ palette 1"
+      ]
+    },
     "InitOam": {
       "decomp_file": "src/hardware.c",
       "system": "core",
@@ -8134,6 +8204,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.TextSystemRomTest#initTextFont reproduces gDefaultFont and sTalkFont and activates the font"
+      ]
+    },
+    "InitTextInitInfo": {
+      "decomp_file": "src/fontgrp.c",
+      "system": "text_face",
+      "in_scope": true,
+      "kotlin_file": "engine/text/src/commonMain/kotlin/gbafe/text/TextSystem.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ChapterStatusTextDifferentialTest#chapterStatusDrawText matches state, chapstattext, StatusScreenSt, tilemaps, and VRAM"
       ]
     },
     "InitTexts": {
@@ -9402,6 +9482,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.WeaponSelectMenuDifferentialTest#attack opens the weapon list with the ranges of the game"
+      ]
+    },
+    "MenuScroll_Init": {
+      "decomp_file": "src/prep_menuscroll.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/MenuScrollBar.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MenuScrollBarDifferentialTest#startMenuScrollBar runs MenuScroll_Init with default OAM2 fields and links parent"
       ]
     },
     "Menu_AutoHelpBox_OnInit": {
@@ -11465,6 +11555,16 @@
         "fe8.testing.MapCursorDifferentialTest#map cursor objects match the dump OAM"
       ]
     },
+    "PutMenuScrollBarAt": {
+      "decomp_file": "src/prep_menuscroll.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/MenuScrollBar.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MenuScrollBarDifferentialTest#setup helpers configure proc fields, OBJ VRAM 0x06017200, and OBJ palette 1"
+      ]
+    },
     "PutMu": {
       "decomp_file": "src/mu.c",
       "system": "battle_map",
@@ -13383,6 +13483,16 @@
         "fe8.game.BrownTextBoxReferenceTest#the Prologue box hold frame equals the reference OAM entries"
       ]
     },
+    "StartChapterStatusHelpBox": {
+      "decomp_file": "src/uichapterstatus.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/chapterstatus/ChapterStatusHelp.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ChapterStatusInputAndExitDifferentialTest#startChapterStatusHelpBox loads gfx and traverses all 7 nodes through B close"
+      ]
+    },
     "StartDrawDifficultyMenuSprites": {
       "decomp_file": "src/difficultymenu.c",
       "system": "menus",
@@ -13747,6 +13857,16 @@
         "fe8.testing.MenuDifferentialTest#unit menu opens, moves to Wait and closes on A like the game"
       ]
     },
+    "StartMenuScrollBar": {
+      "decomp_file": "src/prep_menuscroll.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/MenuScrollBar.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MenuScrollBarDifferentialTest#startMenuScrollBar runs MenuScroll_Init with default OAM2 fields and links parent"
+      ]
+    },
     "StartMovingHelpBox": {
       "decomp_file": "src/statscreen.c",
       "system": "menus",
@@ -13809,6 +13929,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.MuEffectsDifferentialTest#MU speed up, hit flash and death fade match the capture f4481 to f4780"
+      ]
+    },
+    "StartMuralBackground": {
+      "decomp_file": "src/mural_background.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/MuralBackground.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitListSharedHelpersDifferentialTest#startMuralBackground and BackgroundSlide match BG3 VRAM, tilemap, palettes, and scroll"
       ]
     },
     "StartOpenTalkBubble": {
@@ -14162,6 +14292,16 @@
       "tests": [
         "fe8.testing.PhaseStartEndDifferentialTest#the four display inits end their proc at once on an empty list as in the capture",
         "fe8.testing.PhaseTargetsDifferentialTest#the four display inits end their proc at once in the clear capture windows"
+      ]
+    },
+    "StatusScreenSpriteDraw_Init": {
+      "decomp_file": "src/uichapterstatus.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/chapterstatus/ChapterStatusSprites.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ChapterStatusSpritesDifferentialTest#statusScreenSpriteDrawInit loads OBJ VRAM, palettes, chapter title, and clears unk64"
       ]
     },
     "StealCommandUsability": {
@@ -14622,9 +14762,10 @@
       "decomp_file": "src/fontgrp.c",
       "system": "text_face",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/MenuItemPanel.kt",
+      "kotlin_file": "engine/text/src/commonMain/kotlin/gbafe/text/TextSystem.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.ChapterStatusTextDifferentialTest#drawChapterStatusTextForUnit and updateUnitSpritePal match Eirika and O'Neill toggles",
         "fe8.testing.WeaponSelectMenuDifferentialTest#attack opens the weapon list with the ranges of the game"
       ]
     },
@@ -15156,6 +15297,16 @@
         "fe8.testing.UnitListEntryDifferentialTest#map menu Unit command opens field unit list and settles blend effects at f1290"
       ]
     },
+    "UnitList_StartPageChange": {
+      "decomp_file": "src/unitlistscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/unitlist/UnitListPageSlide.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitListInputAndPageDifferentialTest#page transitions 1 to 2 to 3 to 2 match curves, scratch buffers, and tilemaps"
+      ]
+    },
     "UnitLoadStatsFromChracter": {
       "decomp_file": "src/bmunit.c",
       "system": "battle_map",
@@ -15419,6 +15570,16 @@
         "fe8.testing.WeaponSelectMenuDifferentialTest#attack opens the weapon list with the ranges of the game"
       ]
     },
+    "UpdateMenuScrollBarConfig": {
+      "decomp_file": "src/prep_menuscroll.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/ui/MenuScrollBar.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MenuScrollBarDifferentialTest#setup helpers configure proc fields, OBJ VRAM 0x06017200, and OBJ palette 1"
+      ]
+    },
     "UpdateStatArrowSprites": {
       "decomp_file": "src/bm.c",
       "system": "battle_map",
@@ -15427,6 +15588,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.TargetSelectionDifferentialTest#the target selection follows the game from the pick to B and to A"
+      ]
+    },
+    "UpdateStatusFactionSelectorGlow": {
+      "decomp_file": "src/uichapterstatus.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/chapterstatus/ChapterStatusSprites.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ChapterStatusSpritesDifferentialTest#updateStatusFactionSelectorGlow matches pal 0x17E curve and toggle reset"
       ]
     },
     "UpdateUnitFromBattle": {
@@ -16802,6 +16973,16 @@
         "fe8.testing.TitleScreenDifferentialTest#A on the idle title starts the fade to dark like the per-frame RAM trace"
       ]
     },
+    "sub_8013F58": {
+      "decomp_file": "src/bmlib.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "engine/render/src/commonMain/kotlin/gbafe/render/ColorFade.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ChapterStatusInputAndExitDifferentialTest#sub8013F58 runs fast blocking fade to dark matching exit frames"
+      ]
+    },
     "sub_80141B0": {
       "decomp_file": "src/bmlib.c",
       "system": "battle_map",
@@ -17095,6 +17276,47 @@
       "tests": [
         "fe8.testing.GoalDisplayDifferentialTest#cancel_end goal window restarts after cancelling the selection",
         "fe8.testing.GoalDisplayDifferentialTest#select_move goal window starts after the unit waits"
+      ]
+    },
+    "sub_8090324": {
+      "decomp_file": "src/unitlistscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/unitlist/UnitListPages.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitListSortAndRowsDifferentialTest#Page 2 f1345, Page 3 f1385, and Str sorts f1470 and f1485 match trace"
+      ]
+    },
+    "sub_8091D54": {
+      "decomp_file": "src/unitlistscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/unitlist/UnitListPageSlide.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitListInputAndPageDifferentialTest#page transitions 1 to 2 to 3 to 2 match curves, scratch buffers, and tilemaps"
+      ]
+    },
+    "sub_8091F10": {
+      "decomp_file": "src/unitlistscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/unitlist/UnitListPageSlide.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitListInputAndPageDifferentialTest#page transitions 1 to 2 to 3 to 2 match curves, scratch buffers, and tilemaps"
+      ]
+    },
+    "sub_8092298": {
+      "decomp_file": "src/unitlistscreen.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/unitlist/UnitListPages.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitListSortAndRowsDifferentialTest#Page 1 entry f1290 BG0, BG2, and BG VRAM match trace",
+        "fe8.testing.UnitListSortAndRowsDifferentialTest#Page 2 f1345, Page 3 f1385, and Str sorts f1470 and f1485 match trace"
       ]
     },
     "sub_80AA7AC": {

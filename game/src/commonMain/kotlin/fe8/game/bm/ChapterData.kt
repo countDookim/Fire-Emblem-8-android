@@ -143,6 +143,13 @@ public class ChapterData(
     public fun fadeToBlack(chapterIndex: Int): Int = u8(chapterIndex, OFF_FADE_TO_BLACK)
 
     /**
+     * `statusObjectiveTextId` (u16, 0x88) of chapter [chapterIndex]: chapter status objective
+     * text id.
+     */
+    public fun statusObjectiveTextId(chapterIndex: Int): Int =
+        rom.u16(getROMChapterStruct(chapterIndex) + OFF_STATUS_OBJECTIVE_TEXT_ID)
+
+    /**
      * `mapBgmIds[slot]` (u16 array at 0x16) of chapter [chapterIndex]: the song for a
      * `MAP_BGM_*` slot (`slot` 0 until [BGM_SLOTS]): 0 player phase, 1 enemy, 2 NPC, 3-5 the
      * same three for the Hector story (left over from FE7), 6 / 7 the player/NPC and enemy
@@ -270,6 +277,9 @@ public class ChapterData(
 
         /** Offset of `fadeToBlack` in `struct ROMChapterData`. */
         public const val OFF_FADE_TO_BLACK: Int = 0x87
+
+        /** Offset of `statusObjectiveTextId` in `struct ROMChapterData`. */
+        public const val OFF_STATUS_OBJECTIVE_TEXT_ID: Int = 0x88
 
         /** Offset of `victorySongEnemyThreshold` in `struct ROMChapterData`. */
         public const val OFF_VICTORY_SONG_ENEMY_THRESHOLD: Int = 0x86

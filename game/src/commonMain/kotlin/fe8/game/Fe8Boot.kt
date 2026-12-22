@@ -1865,6 +1865,7 @@ public class Fe8Boot(
         val handles = UnitSpriteHandles(rom, sprites, units)
         val oam = UnitSpritesOam(
             rom, units, handles, bm, control.playSt, battleChapters, flags, loop.oam,
+            sprites, loop.sprites,
         ).also {
             it.clockSource = clock
             it.battleMapKind = { start.hooks.getBattleMapKind() }

@@ -27,7 +27,8 @@ Extensive modding scope, separate vanilla tests and replaceable camera/controls/
 
 ## In progress
 
-_(none)_
+- IS-5e: owner PC, until ~23:30Z
+- IS-6b: owner PC, until ~23:30Z
 
 ## Current state
 

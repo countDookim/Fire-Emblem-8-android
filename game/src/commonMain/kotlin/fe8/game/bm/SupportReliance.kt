@@ -176,6 +176,42 @@ public class SupportReliance(
         getUnitTotalSupportLevel(table.bytes, table.unitOffset(id))
 
     /**
+     * Returns whether the unit at [offset] in [bytes] is eligible for a support rank-up with
+     * supporter index [num].
+     *
+     * Partially ported from src/bmreliance.c: CanUnitSupportNow (verified: Prologue
+     * non-supporting path across Eirika and Seth's 12 supporter slots in
+     * `ram_trace_prologue_unit_list`; unverified: `PLAY_FLAG_EXTRA_MAP`, `PLAY_FLAG_TUTORIAL`,
+     * `HasUnitGainedSupportLevel`, `GetUnitTotalSupportLevel >= 5`, `exp == SUPPORT_EXP_A`, and
+     * `exp == maxExp` true arm)
+     */
+    public fun canUnitSupportNow(bytes: ByteArray, offset: Int, num: Int): Boolean {
+        if ((playSt.chapterStateBits and PLAY_FLAG_EXTRA_MAP) != 0) return false
+        if ((playSt.chapterStateBits and PLAY_FLAG_TUTORIAL) != 0) return false
+        if (hasUnitGainedSupportLevel(bytes, offset, num)) return false
+        if (getUnitTotalSupportLevel(bytes, offset) >= MAX_SIMULTANEOUS_SUPPORT_COUNT) return false
+
+        val otherOffset = getUnitSupporterUnit(bytes, offset, num)
+        if (otherOffset < 0) return false
+        if (getUnitTotalSupportLevel(table.bytes, otherOffset) >= MAX_SIMULTANEOUS_SUPPORT_COUNT) {
+            return false
+        }
+
+        val exp = u8(bytes, offset + OFF_SUPPORTS + num)
+        val maxExp = SUPPORT_MAX_EXP_LOOKUP[getUnitSupportLevel(bytes, offset, num)]
+
+        if (exp == SUPPORT_EXP_A) return false
+        return exp == maxExp
+    }
+
+    /** Helper taking unit [id]. */
+    public fun canUnitSupportNow(id: Int, num: Int): Boolean =
+        canUnitSupportNow(table.bytes, table.unitOffset(id), num)
+
+    private fun hasUnitGainedSupportLevel(bytes: ByteArray, offset: Int, num: Int): Boolean =
+        (u8(bytes, offset + OFF_SUPPORT_BITS) and (1 shl num)) != 0
+
+    /**
      * Ported from src/bmreliance.c: UnitGainSupportExp
      *
      * Increases the unit's support exp with supporter [num] by its growth rate, capped at the
@@ -386,6 +422,7 @@ public class SupportReliance(
         )
 
         private const val FACTION_BLUE = 0x00
+        private const val PLAY_FLAG_TUTORIAL = 1 shl 3
         private const val PLAY_FLAG_EXTRA_MAP = 1 shl 7
         private const val US_RESCUED = 1 shl 5
         private const val AFFINITY_BONUSES = 0x088B05F8
@@ -400,5 +437,6 @@ public class SupportReliance(
         private const val OFF_Y = 0x11
         private const val OFF_RESCUE = 0x1B
         private const val OFF_SUPPORTS = 0x32
+        private const val OFF_SUPPORT_BITS = 0x39
     }
 }

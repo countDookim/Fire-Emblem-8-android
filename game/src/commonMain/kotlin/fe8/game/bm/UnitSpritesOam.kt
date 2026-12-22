@@ -7,6 +7,8 @@ import fe8.game.bm.StructCodec.u8
 import gbafe.core.flags.FlagStore
 import gbafe.core.time.GameClock
 import gbafe.render.OamBuffer
+import gbafe.render.SpriteLayers
+import gbafe.render.SpriteObject
 
 /**
  * The map sprite OAM pushers of src/bmudisp.c: the unit figures of the handle list, the status,
@@ -33,6 +35,10 @@ public class UnitSpritesOam(
     private val flags: FlagStore,
     /** The OAM the objects are pushed to. */
     private val oam: OamBuffer,
+    /** Sprite slot loader (`UseUnitSprite`) used by [putUnitSprite]. */
+    private val unitSprites: UnitSprites? = null,
+    /** Sprite layer lists (`PutSprite`) used by [putUnitSprite]. */
+    private val spriteLayers: SpriteLayers? = null,
 ) {
     /** `GetGameClock`: the frame counter all blink and animation timings below run on. */
     public var gameClock: () -> Int = { 0 }
@@ -58,10 +64,16 @@ public class UnitSpritesOam(
     /** `gBmMapTerrain[y][x]`: the terrain id of the tile. */
     public var terrainAt: (x: Int, y: Int) -> Int = { _, _ -> 0 }
 
+    private val spritesLoader: UnitSprites
+        get() = unitSprites ?: handles.sprites
+
     private val object8x8 by lazy { rom.objN(OBJECT_8X8).data }
-    private val object16x16 by lazy { rom.objN(OBJECT_16X16).data }
-    private val object16x32 by lazy { rom.objN(OBJECT_16X32).data }
-    private val object32x32 by lazy { rom.objN(OBJECT_32X32).data }
+    private val sprite16x16: SpriteObject by lazy { rom.objN(OBJECT_16X16) }
+    private val sprite16x32: SpriteObject by lazy { rom.objN(OBJECT_16X32) }
+    private val sprite32x32: SpriteObject by lazy { rom.objN(OBJECT_32X32) }
+    private val object16x16: ShortArray get() = sprite16x16.data
+    private val object16x32: ShortArray get() = sprite16x32.data
+    private val object32x32: ShortArray get() = sprite32x32.data
     private val poisonIcons by lazy { iconTable(POISON_ICONS, 12) }
     private val sleepIcons by lazy { iconTable(SLEEP_ICONS, 7) }
     private val berserkIcons by lazy { iconTable(BERSERK_ICONS, 9) }
@@ -81,6 +93,35 @@ public class UnitSpritesOam(
      */
     private fun push(x: Int, y: Int, data: ShortArray, oam2: Int) {
         oam.putHi((0x200 + x) and 0x1FF, (0x100 + y) and 0xFF, data, oam2)
+    }
+
+    /**
+     * Loads the standing map sprite for [unitId] if needed (`UseUnitSprite`) and pushes its
+     * 16x16, 16x32, or 32x32 sprite object onto [spriteLayers] at [layer] and screen position
+     * `([x], [y])` when within the visible bounds (`-16 <= x <= 240`, `-32 <= y <= 160`).
+     *
+     * Partially ported from src/bmudisp.c: PutUnitSprite (verified: `UNIT_ICON_SIZE_16x16`
+     * Eirika and `UNIT_ICON_SIZE_16x32` Seth arms on layer 4 in `ram_trace_prologue_unit_list`;
+     * unverified: `UNIT_ICON_SIZE_32x32` arm and out-of-bounds early returns)
+     */
+    public fun putUnitSprite(layer: Int, x: Int, y: Int, unitId: Int) {
+        val id = units.getUnitSMSId(unitId)
+        val chr = spritesLoader.useUnitSprite(id)
+
+        if (x < -16 || x > DISPLAY_WIDTH) return
+        if (y < -32 || y > DISPLAY_HEIGHT) return
+
+        val layers = checkNotNull(spriteLayers) {
+            "spriteLayers must be provided to UnitSpritesOam.putUnitSprite"
+        }
+        val oam2 = ((handles.getUnitDisplayedSpritePalette(unitId) and 0xF) * 0x1000) +
+            UNIT_SPRITE_OAM2_BASE + chr
+
+        when (spritesLoader.iconSize(id)) {
+            SIZE_16X16 -> layers.put(layer, x, y, sprite16x16, oam2)
+            SIZE_16X32 -> layers.put(layer, x, y - 16, sprite16x32, oam2)
+            SIZE_32X32 -> layers.put(layer, x - 8, y - 16, sprite32x32, oam2)
+        }
     }
 
     /**
@@ -228,6 +269,10 @@ public class UnitSpritesOam(
     private companion object {
         const val DISPLAY_WIDTH = 240
         const val DISPLAY_HEIGHT = 160
+        const val UNIT_SPRITE_OAM2_BASE = 0x880
+        const val SIZE_16X16 = 0
+        const val SIZE_16X32 = 1
+        const val SIZE_32X32 = 2
         /** `protectCharacterIndex` of the ROM chapter struct. */
         const val OFF_PROTECT_CHARACTER = 0x8E
         /** `destPosX` of the ROM chapter struct. */

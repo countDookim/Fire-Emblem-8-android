@@ -30,7 +30,7 @@ public class UnitSpriteHandles(
     /** ROM the unit icon table and class data are read from. */
     private val rom: RomView,
     /** The sprite slot loader `UseUnitSprite` is called on. */
-    private val sprites: UnitSprites,
+    internal val sprites: UnitSprites,
     /** The unit arrays (`gUnitArray*`). */
     private val units: UnitTable,
 ) {

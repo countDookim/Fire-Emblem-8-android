@@ -50,6 +50,13 @@ Install the next CI APK built after commit `f86b6953` (Wait until `Latest APK` a
   - Toggle `LEFT`/`RIGHT` and cancel with `B` (or `A` on No): verify the prompt closes cleanly and restores Player Phase idle on the map with the prior suspend state untouched.
   - Reopen `Suspend`, toggle `LEFT`/`RIGHT` to choice 1 (`Yes`) and confirm with `A`, dismiss `EvtTextShow2(0x8ff)` with `A`, and verify music/screen fade out to the title screen.
   - Press `START` to open the Save menu (`MAIN_MENU_OPTION_RESUME` / `Resume Chapter` selected by default), choose `Resume Chapter`, and verify Prologue Player Phase reloads cleanly with all units and cursor at their suspended positions (both directly and after restarting the app).
+- **IS-6 (Map menu `Status` / Chapter Status screen):**
+  - During Prologue Player Phase idle, press `A` on an empty tile to open the map menu (`gMapMenuDef`), press `DOWN` to highlight `Status`, and press `A` to open Chapter Status: verify the scrolling mural background, chapter banner and title graphic, 1-line objective text, ally/enemy counts, turn count, gold, ticking playtime (`PutTime` blinking colon), and blue leader (`Eirika` name, LV/HP, mini portrait, animated map sprite, glowing selector).
+  - Press `RIGHT` to switch to the enemy boss (`O'Neill`), confirming the name, LV/HP, mini portrait, map sprite, and selector glow reset cleanly; press `LEFT` to switch back to `Eirika`.
+  - Press `R` to open the help box (`sHelpInfo_ChapterStatus_AllyUnits`), traverse all 7 nodes with the D-pad (`AllyUnits`, `EnemyUnits`, `Goal`, `TurnCount`, `Funds`, `TimePlayed`, `Leader`), and press `B` (or `R`) to close the help box.
+  - Press `B` to exit Chapter Status (`focusUnitOnExit = false`): confirm fade-out/fade-in completes cleanly with all map layers, tileset, unit palettes, side windows, and map cursor restored at the original tile.
+  - Reopen `Status` from `gMapMenuDef`, press `RIGHT` (boss), and press `A` (`focusUnitOnExit = true`): confirm `ADJUSTSFROMXI` moves the cursor and camera to O'Neill's tile with all map layers restored cleanly.
+  - **Known limits (`IS-6`):** two-line objective text (`SplitObjectiveTextOnNewline` `CHFE_L_NL`), fog-of-war enemy count dashes (`chapterVisionRange != 0`), skirmish objective text (`MSG_1C0`), completion count (`timesCompleted != 0`), hidden/rooftop unit dashes (`US_UNDER_A_ROOF | US_BIT9`), `hp >= 100` dashes, `A` on a null/hidden unit, `restoreStateOnExit = true`, and prep-screen entry (`StartChapterStatusScreen_FromPrep`) are unexercised in Prologue captures and await later chapters (`M6-H`/`M6-I`).
 
 ## 2. Open bugs (no fix yet)
 
@@ -67,7 +74,7 @@ Retest these only when a change to them is announced.
   deferred to `EP-21cap`/`EP-21b` and `LG-dragon-*`.
 - **Commands and screens:**
   - The `Item` unit-menu command (`gItemSelectMenuDef`) still awaits `M6-H` (only beeps).
-  - The map menu's Unit, Status, Guide, and Options do nothing, and Start (minimap) does nothing on the map (`L` unit cycling and `R` stat screen are wired via `IS-1`, `R` help boxes across Stat Screen, weapon list, and Battle Forecast are wired via `IS-2`, and map-menu `Suspend` is wired via `IS-4`, pending confirmation above).
+  - The map menu's Unit, Guide, and Options do nothing, and Start (minimap) does nothing on the map (`L` unit cycling and `R` stat screen are wired via `IS-1`, `R` help boxes across Stat Screen, weapon list, and Battle Forecast are wired via `IS-2`, map-menu `Suspend` is wired via `IS-4`, and map-menu `Status` is wired via `IS-6`, pending confirmation above).
   - There is no `Item` inventory command or map-menu info screens (`M6-F`, `M6-H`).
 - **Chapter 1 and saves:**
   - Selecting a unit and opening its menu crashes ("EvCheck05_LOCA is not ported yet", EP-35b).

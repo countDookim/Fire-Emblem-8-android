@@ -67,6 +67,7 @@ import fe8.game.ui.Menu
 import fe8.game.ui.UiFrame
 import fe8.game.ui.ItemIcon
 import fe8.game.ui.MsgSpecialPrefix
+import fe8.game.ui.MuralBackground
 import fe8.game.ui.PopupScript
 import fe8.game.ui.UiHand
 import fe8.game.ui.YesNoChoice
@@ -74,6 +75,10 @@ import fe8.game.bm.UnitSpriteHandles
 import fe8.game.bm.UnitSprites
 import fe8.game.bm.UnitSpritesOam
 import fe8.game.bm.UnitTable
+import fe8.game.chapterstatus.ChapterStatusHelp
+import fe8.game.chapterstatus.ChapterStatusScreen
+import fe8.game.chapterstatus.ChapterStatusSprites
+import fe8.game.chapterstatus.ChapterStatusText
 import fe8.game.event.ActiveEventRegistry
 import fe8.game.event.EventConst
 import fe8.game.event.EventEngine
@@ -262,6 +267,9 @@ public class Fe8Boot(
     /** The blend fades of `src/bmlib.c` (`StartMidFadeFromBlack`, the event fade command). */
     public val screenFade: ScreenFade = ScreenFade(engine, hw.lcd)
 
+    /** Scrolling mural background (`src/mural_background.c`), shared with GameControl and ChapterStatus. */
+    public val muralBackground: MuralBackground by lazy { MuralBackground(engine, rom, hw) }
+
     /** The LCD I/O register image (offset 0 = 0x04000000) that [loop] flushes each frame. */
     private val io = ByteArray(0x60)
 
@@ -361,10 +369,24 @@ public class Fe8Boot(
         )
     }
 
+    private fun createChapterTitle(): ChapterTitle {
+        val nodes = WmNodeData(rom)
+        return ChapterTitle(
+            rom, hw, battleChapters,
+            getPlayChapterId = { chapter ->
+                (0 until WM_NODE_COUNT).firstOrNull { node ->
+                    nodes.chapterId(node, control.playSt.chapterModeIndex) == chapter
+                } ?: -1
+            },
+            getNextUnclearedNode = {
+                WorldMapPath(gmData, WmPathData(rom)).getNextUnclearedNode()
+            },
+        )
+    }
+
     /** The shared [SaveMenuAssembly.Deps] of [postChapterSaveMenu] and [titleSaveMenu]. */
     private val saveMenuDeps: SaveMenuAssembly.Deps by lazy {
         val scene = talkScene
-        val nodes = WmNodeData(rom)
         val gameSave = BmGameSave(saveLib, statsUnitLoader, rom)
         val ram = GameSaveRam(control.playSt, loop.bmSt, units, flags, clock, gmData = gmData)
         SaveMenuAssembly.Deps(
@@ -385,17 +407,7 @@ public class Fe8Boot(
             gmData = gmData,
             saveLib = saveLib,
             archivedFade = ArchivedPaletteFade(PaletteFade(hw, engine), hw, engine),
-            chapterTitle = ChapterTitle(
-                rom, hw, battleChapters,
-                getPlayChapterId = { chapter ->
-                    (0 until WM_NODE_COUNT).firstOrNull { node ->
-                        nodes.chapterId(node, control.playSt.chapterModeIndex) == chapter
-                    } ?: -1
-                },
-                getNextUnclearedNode = {
-                    WorldMapPath(gmData, WmPathData(rom)).getNextUnclearedNode()
-                },
-            ),
+            chapterTitle = createChapterTitle(),
             text = scene.text,
             messages = scene.messages,
             lcg = rng.lcg,
@@ -1238,6 +1250,9 @@ public class Fe8Boot(
      */
     public var unitSprites: UnitSprites? = null
 
+    /** The unit sprite OAM renderer (`PutUnitSprite` / `PutUnitSpritesOam`), set by [wireUnitSprites]. */
+    private var unitSpritesOam: UnitSpritesOam? = null
+
     /** The player phase proc owner, set by the battle map wiring (null before it ran). */
     private var playerPhaseOrNull: PlayerPhase? = null
 
@@ -1272,6 +1287,22 @@ public class Fe8Boot(
     /** The player phase menu controller (null before it ran). */
     public val playerMenu: Menu?
         get() = playerWiring?.menu
+
+    /** The chapter status screen controller of the player phase wiring (null before it ran). */
+    public val chapterStatus: ChapterStatusScreen?
+        get() = playerWiring?.chapterStatus
+
+    /** The chapter status text controller of the player phase wiring (null before it ran). */
+    public val chapterStatusText: ChapterStatusText?
+        get() = playerWiring?.chapterStatusText
+
+    /** The chapter status help controller of the player phase wiring (null before it ran). */
+    public val chapterStatusHelp: ChapterStatusHelp?
+        get() = playerWiring?.chapterStatusHelp
+
+    /** The chapter status sprite drawer of the player phase wiring (null before it ran). */
+    public val chapterStatusSprites: ChapterStatusSprites?
+        get() = playerWiring?.chapterStatusSprites
 
     /** The active unit (`gActiveUnit`), set by the battle map wiring. */
     private var activeUnit: ActiveUnit? = null
@@ -1445,6 +1476,15 @@ public class Fe8Boot(
         EntityBmMaps(battleBmMap, units, control.playSt)
     }
 
+    /** World map nodes of this boot, or [NO_WORLD_MAP_NODES] when using boot-window ROM views. */
+    private val battleMapNodes: BattleMapNodes by lazy {
+        if (rom.isWholeRom) {
+            WorldMapNodes(WmNodeData(rom), gmData, control.playSt)
+        } else {
+            NO_WORLD_MAP_NODES
+        }
+    }
+
     /**
      * Builds the battle map: [BMapMain] (first) with the player phase, phase intro, events, map
      * music and chapter intro hooked up, and its [BattleMapStart] (second).
@@ -1456,11 +1496,7 @@ public class Fe8Boot(
         val camMove = this.camMove
         val reset = ResetCursorPosition(
             engine, bm, control.playSt, units, camMove,
-            if (rom.isWholeRom) {
-                WorldMapNodes(WmNodeData(rom), gmData, control.playSt)
-            } else {
-                NO_WORLD_MAP_NODES
-            },
+            battleMapNodes,
         )
         val main = BMapMain(
             engine, control.playSt, units, flags, chapters, rom, reset, camMove,
@@ -1679,6 +1715,16 @@ public class Fe8Boot(
             isFirstPlaythrough = { isFirstPlaythrough() },
             actionItem = IntSupplier { StructCodec.u16(suspendRam.actionData, ACTION_ITEM_OFFSET) },
             callSuspendPromptEvent = { eventEngine.callSuspendPromptEvent() },
+            screenFade = screenFade,
+            fadeCore = skipFade,
+            unitSprites = checkNotNull(unitSprites),
+            unitSpritesOam = checkNotNull(unitSpritesOam),
+            chapterData = battleChapters,
+            battleMapNodes = battleMapNodes,
+            chapterTitle = createChapterTitle(),
+            muralBackground = muralBackground,
+            getGlobalCompletionCount = { saveLib.getGlobalCompletionCount() },
+            refreshUnitSprites = { refreshSprites() },
         ).also { playerWiring = it }.wire(phase, main, eventInfos)
         // The enemy phase (EP-2a, EP-3a/b): `AiPhaseInit`, the unit order and the decision loop.
         // The script interpreter (EP-4), the attack search (EP-5), the score (EP-6a) and the reach
@@ -1872,6 +1918,7 @@ public class Fe8Boot(
             it.fogAt = { x, y -> map.fog[y, x] }
             it.terrainAt = { x, y -> map.terrain[y, x] }
         }
+        unitSpritesOam = oam
         val traps = trapPool
         val mapUnitAt = UnitSpriteHandles.MapUnitAt { x, y -> map.unit[y, x] }
         val refresh = { handles.refreshUnitSprites(mapUnitAt, traps) }
@@ -2074,6 +2121,7 @@ public class Fe8Boot(
                 }
             }
         }
+        control.hooks.endMuralBackground = ProcFunc { muralBackground.endMuralBackground() }
         control.hooks.blendSetup = ProcFunc {
             hw.lcd.setBlendConfig(3, 0, 0, 16)
             hw.lcd.setBlendTargetA(1, 1, 1, 1, 1)

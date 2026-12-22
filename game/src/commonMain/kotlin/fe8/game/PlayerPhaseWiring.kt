@@ -8,19 +8,20 @@ import fe8.game.bm.BMapMain
 import fe8.game.bm.BattleForecast
 import fe8.game.bm.BattleForecastHelp
 import fe8.game.bm.BattleGenerate
+import fe8.game.bm.BattleMapNodes
 import fe8.game.bm.BattleMapStart
 import fe8.game.bm.BmBattle
 import fe8.game.bm.BmMap
 import fe8.game.bm.BmMapRender
 import fe8.game.bm.BmSt
 import fe8.game.bm.CamMove
+import fe8.game.bm.ChapterData
+import fe8.game.bm.ChapterMapGfx
+import fe8.game.bm.ChapterTitle
 import fe8.game.bm.CombatAction
 import fe8.game.bm.EntityBmMaps
 import fe8.game.bm.ItemInfo
 import fe8.game.bm.ItemMenuLine
-import fe8.game.bm.MenuItemPanel
-import fe8.game.bm.MenuTargets
-import fe8.game.bm.ChapterMapGfx
 import fe8.game.bm.MapAnimApi
 import fe8.game.bm.MapAnimExpBar
 import fe8.game.bm.MapAnimInfoBox
@@ -29,6 +30,8 @@ import fe8.game.bm.MapCursor
 import fe8.game.bm.MapLevelUpFrame
 import fe8.game.bm.MapLevelUpStats
 import fe8.game.bm.MapMenu
+import fe8.game.bm.MenuItemPanel
+import fe8.game.bm.MenuTargets
 import fe8.game.bm.MoveLimitView
 import fe8.game.bm.Mu
 import fe8.game.bm.MuProc
@@ -44,7 +47,14 @@ import fe8.game.bm.UnitActionMenu
 import fe8.game.bm.UnitLoader
 import fe8.game.bm.UnitFacing
 import fe8.game.bm.UnitSpriteHandles
+import fe8.game.bm.UnitSprites
+import fe8.game.bm.UnitSpritesOam
 import fe8.game.bm.UnitTable
+import fe8.game.chapterstatus.ChapterStatusHelp
+import fe8.game.chapterstatus.ChapterStatusInput
+import fe8.game.chapterstatus.ChapterStatusScreen
+import fe8.game.chapterstatus.ChapterStatusSprites
+import fe8.game.chapterstatus.ChapterStatusText
 import fe8.game.event.EventInfos
 import fe8.game.mapanim.ApProcs
 import fe8.game.mapanim.MapLevelUpAnnouncement
@@ -74,6 +84,7 @@ import fe8.game.ui.HelpBoxMoveCtrl
 import fe8.game.ui.HelpPromptSprite
 import fe8.game.ui.Menu
 import fe8.game.ui.MsgSpecialPrefix
+import fe8.game.ui.MuralBackground
 import fe8.game.ui.UiFrame
 import fe8.game.ui.UiHand
 import fe8.game.worldmap.WorldMapApHost
@@ -82,6 +93,8 @@ import gbafe.input.KeyStatus
 import gbafe.proc.Proc
 import gbafe.proc.ProcEngine
 import gbafe.proc.ProcFunc
+import gbafe.render.FadeCore
+import gbafe.render.ScreenFade
 import gbafe.render.SpriteAnimPlayer
 
 /**
@@ -150,6 +163,16 @@ internal class PlayerPhaseWiring(
     private val actionItem: IntSupplier = IntSupplier { 0 },
     /** `CallSuspendPromptEvent()` for the map menu's Suspend command. */
     private val callSuspendPromptEvent: () -> Unit = {},
+    private val screenFade: ScreenFade,
+    private val fadeCore: FadeCore,
+    private val unitSprites: UnitSprites,
+    private val unitSpritesOam: UnitSpritesOam,
+    private val chapterData: ChapterData,
+    private val battleMapNodes: BattleMapNodes,
+    private val chapterTitle: ChapterTitle,
+    private val muralBackground: MuralBackground,
+    private val getGlobalCompletionCount: () -> Int = { 0 },
+    private val refreshUnitSprites: () -> Unit = {},
 ) {
     private val items = ItemInfo(rom)
     private val uiHand = UiHand(rom, loop.sprites)
@@ -365,6 +388,58 @@ internal class PlayerPhaseWiring(
         itemInfo = items,
         supportReliance = battle.supportReliance,
     )
+    internal val chapterStatus = ChapterStatusScreen(
+        engine = engine,
+        rom = rom,
+        hardware = hw,
+        playSt = playSt,
+        units = units,
+        text = talk.text,
+        fade = screenFade,
+        helpPromptSprite = helpPrompt,
+        unitSprites = unitSprites,
+        battleMapNodes = battleMapNodes,
+    )
+    internal val chapterStatusText = ChapterStatusText(
+        rom = rom,
+        hardware = hw,
+        playSt = playSt,
+        units = units,
+        unitLoader = unitLoader,
+        chapterData = chapterData,
+        text = talk.text,
+        messages = talk.messages,
+        unitSprites = unitSprites,
+        battleMapNodes = battleMapNodes,
+        statusScreenSt = chapterStatus.statusScreenSt,
+        setupFont = chapterStatus::setupFont,
+        putFaceChibi = playerInterface::putFaceChibi,
+    )
+    internal val chapterStatusHelp = ChapterStatusHelp(helpBox, helpBoxMoveCtrl)
+    internal val chapterStatusSprites = ChapterStatusSprites(
+        rom = rom,
+        hardware = hw,
+        sprites = loop.sprites,
+        playSt = playSt,
+        text = talk.text,
+        chapterMapGfx = mapGfx,
+        chapterTitle = chapterTitle,
+        unitSprites = unitSprites,
+        unitSpritesOam = unitSpritesOam,
+        gameClock = loop.clock,
+    )
+    internal val chapterStatusInput = ChapterStatusInput(
+        engine = engine,
+        keys = keys,
+        units = units,
+        statScreenState = statScreenState,
+        helpPromptSprite = helpPrompt,
+        startChapterStatusHelpBox = chapterStatusHelp::startChapterStatusHelpBox,
+        drawChapterStatusTextForUnit = chapterStatusText::drawChapterStatusTextForUnit,
+        statusScreenSpriteDrawScript = { chapterStatusSprites.script },
+        adjustsFromXiScript = { adjustFromXi.adjustsFromXiScript },
+        playSoundEffect = { song -> sound.playSoundEffect(song) },
+    )
 
     private fun fe8PlayerPhaseScript() = playerPhaseScript()
 
@@ -382,7 +457,41 @@ internal class PlayerPhaseWiring(
         wireAction(phase, main, infos)
         wireStatScreen(phase)
         wireStatScreenReturn(phase)
+        wireChapterStatus()
         wireStandIns(phase)
+    }
+
+    private fun wireChapterStatus() {
+        chapterStatus.hooks.apply {
+            lockGame = { loop.lockGame() }
+            unlockGame = { loop.unlockGame() }
+            bMapDispSuspend = this@PlayerPhaseWiring.bMapDispSuspend
+            bMapDispResume = this@PlayerPhaseWiring.bMapDispResume
+            refreshBMapGraphics = this@PlayerPhaseWiring::refreshBMapGraphics
+            getGlobalCompletionCount = this@PlayerPhaseWiring.getGlobalCompletionCount
+            startMuralBackground = { parent, vramOffset, pal ->
+                muralBackground.startMuralBackground(parent, vramOffset, pal)
+            }
+            endMuralBackground = { muralBackground.endMuralBackground() }
+            drawText = chapterStatusText::drawText
+            loopKeyHandler = chapterStatusInput::loopKeyHandler
+            onEnd = chapterStatusInput::onEnd
+            focusLeaderUnit = chapterStatusInput::focusLeaderUnit
+            sub8013F58 = fadeCore::startFastFadeToDark
+            statusScreenSpriteDrawScript = { chapterStatusSprites.script }
+        }
+    }
+
+    private fun refreshBMapGraphics() {
+        hw.setupBackgrounds(
+            cloudsWeather = playSt.chapterWeatherId == ChapterMapGfx.WEATHER_CLOUDS,
+        )
+        mapGfx.readGameSaveCoreGfx()
+        mapGfx.unpackChapterMapGraphics(playSt.chapterIndex)
+        render.renderBmMap()
+        refreshUnitSprites()
+        applyUnitSpritePalettes()
+        talk.text.initSystemTextFont()
     }
 
     private fun wireStatScreen(phase: PlayerPhase) {
@@ -479,6 +588,7 @@ internal class PlayerPhaseWiring(
             mapGfx.unpackChapterMapGraphics(playSt.chapterIndex)
             render.renderBmMap()
             h.refreshUnitSprites.invoke(proc)
+            applyUnitSpritePalettes()
             talk.text.initSystemTextFont()
         }
         h.setDefaultColorEffects = { hw.lcd.setBlendConfig(0, 0x10, 0, 0) }
@@ -599,6 +709,7 @@ internal class PlayerPhaseWiring(
         mapMenu.hooks.isGuideLocked = { false }
         mapMenu.hooks.guideTextShowGreenOrNormal = { true }
         mapMenu.hooks.callSuspendPromptEvent = callSuspendPromptEvent
+        mapMenu.hooks.startChapterStatusScreen = chapterStatus::startChapterStatusScreen
         mapMenu.install(menu, rom)
         for (def in intArrayOf(
             Menu.UNIT_ACTION_MENU_DEF, Menu.MAP_MENU_DEF, Menu.WEAPON_SELECT_MENU_DEF,
@@ -620,7 +731,7 @@ internal class PlayerPhaseWiring(
      * `onInit`, `onEnd`, `onBPress` and `onRPress`, and each item's `onDraw`, `onIdle`,
      * `onSwitchIn` and `onSwitchOut`. The `onSelected` of an unported command plays the refusal
      * sound (`SONG_6C`) and returns 0 (keeps the menu open). Stand-in: Item and the other
-     * commands (`M6-H`) and the map menu's Unit, Status, Guide and Options (`M6-F`).
+     * commands (`M6-H`) and the map menu's Unit, Guide and Options (`M6-F`).
      */
     private fun registerMenuStandIns(def: Int) {
         for (offset in intArrayOf(0x0C, 0x10, 0x18, 0x1C)) {

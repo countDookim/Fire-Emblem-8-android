@@ -471,7 +471,7 @@ public class GameControl(
         public var callEraseSaveEvent: ProcFunc = ProcFunc { },
         /** `StartMidFadeToBlack`. Stand-in until M6-E (erase-save). */
         public var startMidFadeToBlack: ProcFunc = ProcFunc { },
-        /** `EndMuralBackground`. Stand-in until M6-E (erase-save). */
+        /** `EndMuralBackground`; `Fe8Boot` sets `MuralBackground.endMuralBackground`. */
         public var endMuralBackground: ProcFunc = ProcFunc { },
         /** `GmDataInit` (world map data); `Fe8Boot` sets the port of `GmDataInit`. */
         public var gmDataInit: ProcFunc = ProcFunc { },

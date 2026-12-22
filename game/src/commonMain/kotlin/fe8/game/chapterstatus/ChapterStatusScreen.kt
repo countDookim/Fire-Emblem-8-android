@@ -102,9 +102,9 @@ public class ChapterStatusScreen(
     /**
      * Main chapter status proc script (`gProcScr_ChapterStatusScreen` at `0x08A01B54`).
      *
-     * Transcribed from src/uichapterstatus.c: gProcScr_ChapterStatusScreen (not verified: entry
-     * portion through `ChapterStatus_ShowAllLayers` and `ChapterStatus_LoopKeyHandler` is
-     * exercised by `IS-6a`; exit portion waits on `IS-6c`)
+     * Transcribed from src/uichapterstatus.c: gProcScr_ChapterStatusScreen (not verified: procs
+     * watch cannot tag a script directly; full entry, idle, toggle, help, and B/A exits are
+     * verified end-to-end by `ChapterStatusWireTest`)
      */
     public val script: ProcScript = ProcScript(
         "gProcScr_ChapterStatusScreen",

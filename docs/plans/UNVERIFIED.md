@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 710 across 110 decomp files (missing reason: 0).
+Total entries: 711 across 111 decomp files (missing reason: 0).
 
 ## src/bmunit.c (33)
 
@@ -1202,6 +1202,12 @@ Total entries: 710 across 110 decomp files (missing reason: 0).
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
 | `GetStringFromIndexInBuffer` | `engine/text/src/commonMain/kotlin/gbafe/text/MsgStrings.kt` | the reference trace never shows a caller-supplied buffer filled by it |
+
+## src/mural_background.c (1)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `ProcScr_SlidingWallBg` | `game/src/commonMain/kotlin/fe8/game/ui/MuralBackground.kt` | script command order is verified via StartMuralBackground and BackgroundSlide_Init/Loop against the procs watch in UnitListSharedHelpersDifferentialTest, and data tables are not in decomp_functions.tsv |
 
 ## src/prep_sallycursor.c (1)
 

@@ -230,6 +230,13 @@ public class FadeCore(
     public fun startFadeToDark(parent: Proc): Unit = start(3, 0x20, parent, darkenEndCallback)
 
     /**
+     * Starts a blocking fade to black at speed 0x40 that leaves the screen dark ([darkenEnd]).
+     *
+     * Ported from src/bmlib.c: sub_8013F58
+     */
+    public fun startFastFadeToDark(parent: Proc): Unit = start(3, 0x40, parent, darkenEndCallback)
+
+    /**
      * Ported from src/bmlib.c: FadeCore_Init
      */
     public fun init(proc: Proc) {

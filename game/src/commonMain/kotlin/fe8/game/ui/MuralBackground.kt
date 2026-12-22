@@ -112,6 +112,15 @@ public class MuralBackground(
         }
     }
 
+    /**
+     * Ends every active `ProcScr_SlidingWallBg` proc (`Proc_EndEach(ProcScr_SlidingWallBg)`).
+     *
+     * Ported from src/mural_background.c: EndMuralBackground
+     */
+    public fun endMuralBackground() {
+        engine.endEach(script)
+    }
+
     /** ROM addresses and hardware constants for `MuralBackground`. */
     public companion object {
         /** ROM address of `Img_CommGameBgScreen`. */

@@ -4,6 +4,7 @@ Archived from [TASKS.md](../TASKS.md) on 2026-12-23 when consolidating active mi
 
 ## Done
 
+- **Antigravity 2026-12-23 (17:15Z):** IS-9a (`MinimapTerrain`, 8 fns: `GetMinimapConnectKindAt`, `GetMinimapRiverKindAt`, `GetMinimapCliffKindAt`, `GetMinimapDoorTileAt`, `GetMinimapBridgeKindAt`, `NormalizeSeaMinimapTerrain`, `GetMinimapSeaKindAt`, `GetMinimapTileAt`; `MinimapTerrainDifferentialTest` 8/8 ok, 8/8 break-checks).
 - **Antigravity 2026-12-23 (17:13Z):** IS-9i (`MinimapInventoryTest` 2 ok over `ram_trace_prologue_minimap` `15x10` & `ram_trace_ch6_minimap` `29x20`, `calls.txt` & `gProcScr_Minimap` lifetimes; froze `IS-9a..e`).
 
 - **Antigravity 2026-12-23 (17:12Z):** IS-8 (wired `GuideScreen`, `GuideDraw`, `GuideSprites`, `GuideListScroll`, `GuideDetails`, and `MapMenu.Hooks.{isGuideLocked,guideTextShowGreenOrNormal,startGuide}` through `Fe8Boot` & `PlayerPhaseWiring`; `GuideWireTest` 2 ok incl. `0 B/frame` steady alloc over 10 idle frames; `MANUAL_TEST.md` updated).

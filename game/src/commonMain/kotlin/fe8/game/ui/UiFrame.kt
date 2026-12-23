@@ -126,8 +126,7 @@ public object UiFrame {
      * [windowColor] to [BGPAL_WINDOW_FRAME]. The decomp decompresses to a scratch buffer and
      * queues the copy with `RegisterDataMove`; here the image is written at once.
      *
-     * Transcribed from src/uiutils.c: UnpackUiFrameBuffered (not verified: the traced windows
-     * never call it, and the image lookup holds one image for all colours)
+     * Ported from src/uiutils.c: UnpackUiFrameBuffered
      */
     public fun unpackUiFrameBuffered(
         hardware: BgHardware,

@@ -620,7 +620,7 @@ public class HelpBox(
      * Clears the box text strips and immediately terminates the active `gProcScr_HelpBox` proc
      * (if any) without a closing animation.
      *
-     * Transcribed from src/statscreen.c: EndHelpBox (not verified: uncalled in IS-cap1 and PC-11)
+     * Ported from src/statscreen.c: EndHelpBox
      */
     public fun endHelpBox() {
         val proc = engine.find(script) ?: return

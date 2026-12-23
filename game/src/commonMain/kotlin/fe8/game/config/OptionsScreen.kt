@@ -571,21 +571,33 @@ public class OptionsScreen(
         return true
     }
 
+    /**
+     * Handles `GAME_OPTION_WINDOW_COLOR` changes via [genericOptionChangeHandler], refreshing the
+     * active window frame graphics/palette (`UnpackUiFrameBuffered(-1)`) when changed.
+     *
+     * Ported from src/uiconfig.c: WindowColorOptionChangeHandler
+     */
+    public fun windowColorOptionChangeHandler(proc: Proc): Boolean {
+        if (genericOptionChangeHandler(proc)) {
+            hooks.onWindowColorChanged()
+        }
+        return false
+    }
+
     /** Wires [getGameOption], [configLoopKeyHandler], and [configHandleExit] onto [hooks]. */
     public fun wireSelfCallbacks() {
         hooks.getGameOption = ::getGameOption
         hooks.loopKeyHandler = ::configLoopKeyHandler
         hooks.handleExit = ::configHandleExit
+        hooks.onWindowColorChanged = {
+            UiFrame.unpackUiFrameBuffered(hardware, rom, playSt.windowColor, -1)
+        }
     }
 
     private fun dispatchOptionChange(proc: Proc) {
         val optionIdx = optionIdAt(uiState.selectedOptionIdx)
         when (optionIdx) {
-            GAME_OPTION_WINDOW_COLOR -> {
-                if (genericOptionChangeHandler(proc)) {
-                    hooks.onWindowColorChanged()
-                }
-            }
+            GAME_OPTION_WINDOW_COLOR -> windowColorOptionChangeHandler(proc)
             GAME_OPTION_MUSIC -> {
                 if (genericOptionChangeHandler(proc)) {
                     hooks.onMusicChanged(proc)

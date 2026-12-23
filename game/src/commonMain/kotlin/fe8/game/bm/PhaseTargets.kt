@@ -36,17 +36,17 @@ public class PhaseTargets(
     }
 
     /**
-     * Transcribed from src/bmmap.c: GetTerrainHealAmount (not verified: no unit in a capture
-     * stands on a terrain that heals, and the map of the Prologue has none)
+     * Ported from src/bmmap.c: GetTerrainHealAmount
      *
      * The percentage of its maximum HP a unit on [terrainId] heals at the start of the phase.
+     * Verified against `ram_trace_phase_terrain_heal` (Fort 0x0A -> 20%, ordinary tiles -> 0%).
      */
     public fun getTerrainHealAmount(terrainId: Int): Int =
         rom.u8(TERRAIN_TABLE_HEAL_AMOUNT + terrainId).toByte().toInt()
 
     /**
-     * Transcribed from src/bmmap.c: GetTerrainHealsStatus (not verified: no unit in a capture
-     * stands on a terrain that heals a status, and the map of the Prologue has none)
+     * Partially ported from src/bmmap.c: GetTerrainHealsStatus (unexercised: non-zero status-heal
+     * terrain return)
      *
      * Whether [terrainId] heals the status of a unit on it (non-zero), as a signed byte.
      */
@@ -54,13 +54,14 @@ public class PhaseTargets(
         rom.u8(TERRAIN_TABLE_HEALS_STATUS + terrainId).toByte().toInt()
 
     /**
-     * Transcribed from src/bmtarget.c: MakeTerrainHealTargetList (not verified: the captured
-     * lists are empty, the Prologue map has no terrain that heals and no unit has a status)
+     * Partially ported from src/bmtarget.c: MakeTerrainHealTargetList (unexercised: status-heal
+     * and `UNIT_STATUS_13` conversion branches)
      *
      * For every valid unit of [faction] that is not dead, undeployed, rescued or `US_BIT16`:
      * adds a target with the HP it heals (the terrain percentage of its maximum HP, rounded down)
      * if its terrain heals and it is hurt; then, if the terrain heals statuses and the unit has
      * one, turns `UNIT_STATUS_13` into `UNIT_STATUS_PETRIFY` and adds a target with extra -1.
+     * Verified against `ram_trace_phase_terrain_heal` (`f1531`, `f1684`, `f1773` finding Franz).
      */
     public fun makeTerrainHealTargetList(faction: Int) {
         targets.initTargets(0, 0)

@@ -113,6 +113,55 @@ public class MuralBackground(
     }
 
     /**
+     * Loads `Img_CommGameBgScreen` into BG3 VRAM at [vramOffset] (or `GetBackgroundTileDataOffset(3)`
+     * when `0`), loads 2 palette banks starting at `Pal_CommGameBgScreenInShop + palOffset * 0x10`
+     * into BG palettes `0xE..0xF`, fills rows `0 until a` with pal `0xE` and `a until a + b` with
+     * pal `0xF` in `gBG3TilemapBuffer`, and starts `ProcScr_SlidingWallBg`.
+     *
+     * Ported from src/mural_background.c: StartMuralBackgroundExt
+     */
+    public fun startMuralBackgroundExt(
+        parent: Proc? = null,
+        a: Int,
+        b: Int,
+        palOffset: Int,
+        vramOffset: Int = 0,
+    ): Proc {
+        val bg3TileBase = hardware.tileDataOffset(BG_3)
+        val dstOffset = if (vramOffset == 0) bg3TileBase else vramOffset
+
+        val palCount = MURAL_PAL_COUNT * COLORS_PER_BANK
+        val dstPalStart = DEFAULT_PAL_BANK * COLORS_PER_BANK
+        val srcPalStart = PAL_COMM_GAME_BG_IN_SHOP + palOffset * 0x10 * 2
+        for (i in 0 until palCount) {
+            hardware.palette[dstPalStart + i] = rom.u16(srcPalStart + 2 * i).toShort()
+        }
+        hardware.enablePaletteSync()
+
+        rom.decompressInto(IMG_COMM_GAME_BG_SCREEN, hardware.vram, dstOffset)
+
+        val baseChr = ((dstOffset - bg3TileBase) / CHR_SIZE) and TILE_MASK
+        val tm = hardware.mapBuffer(BG_3)
+        var i = 0
+        val tilerefE = baseChr + (DEFAULT_PAL_BANK shl 12)
+        while (i < a * 0x20) {
+            tm[i] = (i + tilerefE).toShort()
+            i++
+        }
+        val tilerefF = baseChr + ((DEFAULT_PAL_BANK + 1) shl 12)
+        while (i < (a + b) * 0x20) {
+            tm[i] = (i + tilerefF).toShort()
+            i++
+        }
+
+        return if (parent != null) {
+            engine.start(script, parent)
+        } else {
+            engine.start(script, PROC_TREE_VSYNC)
+        }
+    }
+
+    /**
      * Ends every active `ProcScr_SlidingWallBg` proc (`Proc_EndEach(ProcScr_SlidingWallBg)`).
      *
      * Ported from src/mural_background.c: EndMuralBackground

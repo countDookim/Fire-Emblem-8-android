@@ -51,6 +51,15 @@ public class UiHand(rom: RomView, private val sprites: SpriteLayers) {
         sprites.put(2, handX, handY, handSprite, 0)
     }
 
+    /**
+     * Draws a non-animated pointing hand at `([x] - 12, [y])` on sprite layer 3.
+     *
+     * Ported from src/uiutils.c: DisplayFrozenUiHand
+     */
+    public fun displayFrozenUiHand(x: Int, y: Int) {
+        sprites.put(3, x - 12, y, handSprite, 0)
+    }
+
     private companion object {
         /** ROM address of `sSprite_Hand`: a sprite with one 16x16 object, tile 0. */
         const val SPRITE_HAND = 0x085B6490

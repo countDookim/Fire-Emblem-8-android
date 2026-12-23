@@ -12,6 +12,8 @@ import gbafe.proc.ProcScripts.label
 import gbafe.proc.ProcScripts.name
 import gbafe.proc.ProcScripts.repeat
 import gbafe.render.BgHardware
+import gbafe.render.SpriteLayers
+import gbafe.render.SpriteObject
 
 /**
  * Per-proc state of `ProcScr_menu_scroll` (`struct MenuScrollBarProc` at `+0x2A..0x3B` in
@@ -65,7 +67,17 @@ public class MenuScrollBar(
     private val engine: ProcEngine,
     private val rom: RomView,
     private val hardware: BgHardware,
+    private val sprites: SpriteLayers? = null,
 ) {
+    private val containerSprite: SpriteObject = rom.objN(SPRITE_CONTAINER)
+    private val topDecalSprite: SpriteObject = rom.objN(SPRITE_TOP_DECAL)
+    private val bottomDecalSprite: SpriteObject = rom.objN(SPRITE_BOTTOM_DECAL)
+    private val segmentSprites: Array<SpriteObject?> = Array(9) { idx ->
+        if (idx == 0) null else rom.objN(rom.u32(SEGMENT_SPRITES_ADDR + idx * 4))
+    }
+    private val arrowSprites: Array<SpriteObject> = Array(6) { idx ->
+        rom.objN(rom.u32(ARROW_SPRITES_ADDR + idx * 4))
+    }
     private val initFunc = ProcFunc { menuScrollInit(it) }
     private val loopFunc = ProcFunc { menuScrollLoop(it) }
 
@@ -114,21 +126,113 @@ public class MenuScrollBar(
 
     /**
      * Per-frame scroll bar update on [proc]; returns early without drawing OAM when
-     * `numTotalRows <= numVisibleRows`.
+     * `numTotalRows <= numVisibleRows`, otherwise draws container, active thumb segments, top and
+     * bottom decals, and animated scroll arrows onto sprite layer 4.
      *
-     * Partially ported from src/prep_menuscroll.c: MenuScroll_Loop
-     *
-     * Verified: `numTotalRows <= numVisibleRows` early return (`numTotalRows = 2 <= 6` in
-     * `ram_trace_prologue_unit_list`).
-     * Unverified: `numTotalRows > numVisibleRows` container, bar segment, decal, and arrow OAM
-     * draw (excluded).
+     * Ported from src/prep_menuscroll.c: MenuScroll_Loop
      */
     public fun menuScrollLoop(proc: Proc) {
         val st = proc.state as MenuScrollBarState
+        val oam2 = st.oam2Chr + st.oam2Pal
+
         if (st.numTotalRows <= st.numVisibleRows) {
             return
         }
-        error("MenuScroll_Loop bar/arrow sprite draw is not ported (IS-5f)")
+
+        val layer = sprites ?: return
+        var i = 0
+        while (i < st.numSegments) {
+            layer.putExt(4, st.xBase + 1, st.yBase + 1 + 8 * i, containerSprite, oam2)
+            i++
+        }
+
+        if (i != 0) {
+            val r7 = (st.numSegments shl 0x13).toLong() and 0xFFFFFFFFL
+            val curSeg = st.currentSegment and U16_MASK
+            val totalRows = (st.numTotalRows and U16_MASK).toLong()
+            if (totalRows > st.numVisibleRows) {
+                val sp04 = r7 / totalRows
+                val sp08 = (r7 * st.numVisibleRows.toLong()) / totalRows
+
+                if (curSeg != 0) {
+                    layer.putExt(
+                        4,
+                        st.xBase + OAM1_VFLIP + 1,
+                        st.yBase - 8,
+                        arrowSprites[st.topArrowFrameIdx ushr 3],
+                        oam2,
+                    )
+                }
+
+                val fullSegs = (sp08 ushr 0x13).toInt()
+                val thumbYOff = ((sp04 * curSeg.toLong()) ushr 0x14).toInt()
+                i = 0
+                while (i < fullSegs) {
+                    layer.putExt(
+                        4,
+                        st.xBase + 1,
+                        st.yBase + thumbYOff + 1 + i * 8,
+                        segmentSprites[8]!!,
+                        oam2,
+                    )
+                    i++
+                }
+
+                if (((curSeg ushr 4) + st.numVisibleRows) == totalRows.toInt()) {
+                    val rem = st.numSegments * 8 - (thumbYOff + i * 8)
+                    if (rem in 1..8) {
+                        layer.putExt(
+                            4,
+                            st.xBase + 1,
+                            st.yBase + thumbYOff + 1 + i * 8,
+                            segmentSprites[rem]!!,
+                            oam2,
+                        )
+                    }
+                } else {
+                    val part = ((sp08 ushr 0x10) and 7L).toInt()
+                    if (part != 0) {
+                        layer.putExt(
+                            4,
+                            st.xBase + 1,
+                            st.yBase + thumbYOff + 1 + i * 8,
+                            segmentSprites[part]!!,
+                            oam2,
+                        )
+                    }
+                    layer.putExt(
+                        4,
+                        st.xBase + 1,
+                        st.numSegments * 8 + st.yBase + 2,
+                        arrowSprites[st.bottomArrowFrameIdx ushr 3],
+                        oam2,
+                    )
+                }
+            }
+
+            layer.putExt(4, st.xBase + 1, st.yBase - 7, topDecalSprite, oam2)
+            layer.putExt(4, st.xBase + 1, st.yBase + st.numSegments * 8 + 1, bottomDecalSprite, oam2)
+        }
+
+        if (st.prevSegment != st.currentSegment) {
+            if (st.prevSegment > st.currentSegment) {
+                st.topArrowFrameIdx += 3
+            }
+            if (st.prevSegment < st.currentSegment) {
+                st.bottomArrowFrameIdx += 3
+            }
+            st.prevSegment = st.currentSegment
+        }
+
+        st.topArrowFrameIdx = (st.topArrowFrameIdx + 1) and U8_MASK
+        st.bottomArrowFrameIdx = (st.bottomArrowFrameIdx + 1) and U8_MASK
+
+        if ((st.topArrowFrameIdx ushr 3) > 5) {
+            st.topArrowFrameIdx = 0
+        }
+        if ((st.bottomArrowFrameIdx ushr 3) > 5) {
+            st.bottomArrowFrameIdx = 0
+        }
     }
 
     /**
@@ -197,6 +301,39 @@ public class MenuScrollBar(
         st.oam2Pal = (pal shl 12) and U16_MASK
     }
 
+    /**
+     * Starts `ProcScr_menu_scroll`, sets its position to `([x], [y])`, loads its palette/tiles at
+     * [chr] / [pal], and returns the started proc.
+     *
+     * Ported from src/prep_menuscroll.c: StartMenuScrollBarExt
+     */
+    public fun startMenuScrollBarExt(parent: Proc?, x: Int, y: Int, chr: Int, pal: Int): Proc {
+        val proc = startMenuScrollBar(parent)
+        val st = proc.state as MenuScrollBarState
+        st.xBase = x and U16_MASK
+        st.yBase = y and U8_MASK
+
+        val palStart = (pal + OBJ_PAL_OFFSET) * COLORS_PER_BANK
+        for (i in 0 until COLORS_PER_BANK) {
+            hardware.palette[palStart + i] = rom.u16(PAL_MENU_SCROLL_BAR + i * 2).toShort()
+        }
+        hardware.enablePaletteSync()
+
+        rom.decompressInto(IMG_MENU_SCROLL_BAR, hardware.vram, OBJ_VRAM0 + chr)
+        st.oam2Chr = (chr ushr 5) and U16_MASK
+        st.oam2Pal = (pal shl 12) and U16_MASK
+        return proc
+    }
+
+    /**
+     * Ends the active `ProcScr_menu_scroll` proc if one is running.
+     *
+     * Ported from src/prep_menuscroll.c: EndMenuScrollBar
+     */
+    public fun endMenuScrollBar() {
+        engine.find(script)?.let { engine.end(it) }
+    }
+
     /** ROM addresses and hardware constants for `MenuScrollBar`. */
     public companion object {
         /** ROM address of `Img_MenuScrollBar` (`data/data_A195B0.s`). */
@@ -204,6 +341,13 @@ public class MenuScrollBar(
 
         /** ROM address of `Pal_MenuScrollBar` (`data/data_A195B0.s`). */
         public const val PAL_MENU_SCROLL_BAR: Int = 0x08A19CAC
+
+        private const val SPRITE_CONTAINER = 0x08A18744
+        private const val SPRITE_TOP_DECAL = 0x08A1874C
+        private const val SPRITE_BOTTOM_DECAL = 0x08A18754
+        private const val SEGMENT_SPRITES_ADDR = 0x08A1879C
+        private const val ARROW_SPRITES_ADDR = 0x08A187F0
+        private const val OAM1_VFLIP = 1 shl 13
 
         private const val PROC_TREE_VSYNC = 0
         private const val OBJ_VRAM0 = 0x10000

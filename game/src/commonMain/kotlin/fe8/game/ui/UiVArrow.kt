@@ -1,0 +1,35 @@
+package fe8.game.ui
+
+import fe8.game.RomView
+import gbafe.render.BgHardware
+
+/**
+ * Vertical spinning arrow graphics helper (`src/bmshop.c`): [unpackUiVArrowGfx].
+ */
+public object UiVArrow {
+    /** ROM address of `Img_SpinningArrow`. */
+    public const val IMG_SPINNING_ARROW: Int = 0x08A1C704
+
+    /** ROM address of `Pal_SpinningArrow`. */
+    public const val PAL_SPINNING_ARROW: Int = 0x08A1A084
+
+    private const val OBJ_VRAM0 = 0x10000
+    private const val CHR_SIZE = 32
+    private const val OBJ_PAL_OFFSET = 0x10
+    private const val COLORS_PER_BANK = 16
+
+    /**
+     * Decompresses `Img_SpinningArrow` into OBJ VRAM at `OBJ_VRAM0 + chr * 32` and loads
+     * `Pal_SpinningArrow` into OBJ palette bank [pal] (`pal + 0x10` in `gPaletteBuffer`).
+     *
+     * Ported from src/bmshop.c: UnpackUiVArrowGfx
+     */
+    public fun unpackUiVArrowGfx(hardware: BgHardware, rom: RomView, chr: Int, pal: Int) {
+        rom.decompressInto(IMG_SPINNING_ARROW, hardware.vram, OBJ_VRAM0 + (chr and 0x3FF) * CHR_SIZE)
+        val palStart = (pal + OBJ_PAL_OFFSET) * COLORS_PER_BANK
+        for (i in 0 until COLORS_PER_BANK) {
+            hardware.palette[palStart + i] = rom.u16(PAL_SPINNING_ARROW + i * 2).toShort()
+        }
+        hardware.enablePaletteSync()
+    }
+}

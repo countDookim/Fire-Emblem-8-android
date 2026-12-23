@@ -10,11 +10,11 @@ public class GuideState {
     /** `categoryIdx` (+0x29, s8): selected category row index. */
     public var categoryIdx: Int = 0
 
-    /** `unk_2a` (+0x2A, s8): selected entry row index within the active category. */
-    public var entryIdx: Int = 0
-
-    /** `unk_2b` (+0x2B, s8): category scroll top offset. */
+    /** `unk_2a` (+0x2A, s8): category scroll top offset (`y1` calculation in `src/bmguide.c`). */
     public var categoryScroll: Int = 0
+
+    /** `unk_2b` (+0x2B, s8): selected entry row index within the active category. */
+    public var entryIdx: Int = 0
 
     /** `unk_2c` (+0x2C, s8): entry scroll top offset. */
     public var entryScroll: Int = 0

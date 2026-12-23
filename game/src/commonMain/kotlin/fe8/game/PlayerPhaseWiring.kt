@@ -55,6 +55,9 @@ import fe8.game.chapterstatus.ChapterStatusInput
 import fe8.game.chapterstatus.ChapterStatusScreen
 import fe8.game.chapterstatus.ChapterStatusSprites
 import fe8.game.chapterstatus.ChapterStatusText
+import fe8.game.config.ConfigUiState
+import fe8.game.config.OptionsScreen
+import fe8.game.config.OptionsSprites
 import fe8.game.event.EventInfos
 import fe8.game.mapanim.ApProcs
 import fe8.game.mapanim.MapLevelUpAnnouncement
@@ -450,7 +453,29 @@ internal class PlayerPhaseWiring(
         playSoundEffect = { song -> sound.playSoundEffect(song) },
     )
 
-    internal val menuScrollBar = MenuScrollBar(engine, rom, hw)
+    internal val menuScrollBar = MenuScrollBar(engine, rom, hw, loop.sprites)
+    internal val configUiState = ConfigUiState()
+    internal val optionsScreen = OptionsScreen(
+        engine = engine,
+        rom = rom,
+        hardware = hw,
+        playSt = playSt,
+        chapterMapGfx = mapGfx,
+        text = talk.text,
+        messages = talk.messages,
+        uiState = configUiState,
+    )
+    internal val optionsSprites = OptionsSprites(
+        rom = rom,
+        hardware = hw,
+        sprites = loop.sprites,
+        uiHand = uiHand,
+        menuScrollBar = menuScrollBar,
+        optionsScreen = optionsScreen,
+        uiState = configUiState,
+        gameClock = loop.clock,
+        getGameOption = optionsScreen::getGameOption,
+    )
     private val unitListDrawnIcons = ByteArray(ItemIcon.MAX_ICON_COUNT * ItemIcon.ICON_ENTRY_SIZE)
     private val unitListIconGfxIds = ByteArray(ItemIcon.MAX_ICON_GFX_COUNT)
     internal val unitListState = UnitListState()
@@ -546,6 +571,7 @@ internal class PlayerPhaseWiring(
         wireStatScreenReturn(phase)
         wireChapterStatus()
         wireUnitList()
+        wireOptions()
         wireStandIns(phase)
     }
 
@@ -609,6 +635,29 @@ internal class PlayerPhaseWiring(
             drawColumnNames = unitListPages::drawColumnNames
             drawSortKeyLabel = unitListPages::sub8090238
             drawPageHeaders = unitListPages::sub8092298
+        }
+    }
+
+    private fun wireOptions() {
+        optionsScreen.wireSelfCallbacks()
+        optionsScreen.hooks.apply {
+            keys = this@PlayerPhaseWiring.keys
+            playSoundEffect = { song -> sound.playSoundEffect(song) }
+            startMenuScrollBarExt = { parent, x, y, vramOff, pal ->
+                menuScrollBar.startMenuScrollBarExt(parent, x, y, vramOff, pal)
+            }
+            endMenuScrollBar = menuScrollBar::endMenuScrollBar
+            startMuralBackgroundExt = { parent, palBank, kind ->
+                muralBackground.startMuralBackgroundExt(parent, palBank, kind, 0)
+            }
+            endMuralBackground = muralBackground::endMuralBackground
+            drawSpritesScript = { optionsSprites.script }
+            lockGame = { loop.lockGame() }
+            unlockGame = { loop.unlockGame() }
+            bMapDispSuspend = this@PlayerPhaseWiring.bMapDispSuspend
+            bMapDispResume = this@PlayerPhaseWiring.bMapDispResume
+            refreshBMapGraphics = this@PlayerPhaseWiring::refreshBMapGraphics
+            endHelpBox = helpBox::endHelpBox
         }
     }
 
@@ -842,6 +891,9 @@ internal class PlayerPhaseWiring(
         mapMenu.hooks.callSuspendPromptEvent = callSuspendPromptEvent
         mapMenu.hooks.startChapterStatusScreen = chapterStatus::startChapterStatusScreen
         mapMenu.hooks.startUnitListScreenField = unitList::startUnitListScreenField
+        mapMenu.hooks.startConfigField = {
+            engine.start(optionsScreen.fieldScript, 3)
+        }
         mapMenu.install(menu, rom)
         for (def in intArrayOf(
             Menu.UNIT_ACTION_MENU_DEF, Menu.MAP_MENU_DEF, Menu.WEAPON_SELECT_MENU_DEF,

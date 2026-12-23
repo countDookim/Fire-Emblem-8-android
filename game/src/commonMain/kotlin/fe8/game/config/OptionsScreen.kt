@@ -87,6 +87,24 @@ public class OptionsScreen(
         /** `MusicOptionChangeHandler(proc)` (unexercised in `IS-options-cap`). */
         public var onMusicChanged: (proc: Proc) -> Unit = {}
 
+        /** `LockGame()` called on entry to `ProcScr_Config_Field`. */
+        public var lockGame: () -> Unit = {}
+
+        /** `UnlockGame()` called on exit from `ProcScr_Config_Field`. */
+        public var unlockGame: () -> Unit = {}
+
+        /** `BMapDispSuspend()` called before `Config_Init`. */
+        public var bMapDispSuspend: () -> Unit = {}
+
+        /** `BMapDispResume()` called after `Config_HandleExit`. */
+        public var bMapDispResume: () -> Unit = {}
+
+        /** `RefreshBMapGraphics()` called after `BMapDispResume`. */
+        public var refreshBMapGraphics: () -> Unit = {}
+
+        /** `EndHelpBox()` called before `Config_HandleExit`. */
+        public var endHelpBox: () -> Unit = {}
+
         /** `KeyStatus` for `Config_Loop_KeyHandler` and `GenericOptionChangeHandler`. */
         public var keys: KeyStatus? = null
     }
@@ -112,6 +130,7 @@ public class OptionsScreen(
     private val initFunc = ProcFunc { configInit(it) }
     private val loopFunc = ProcFunc { hooks.loopKeyHandler(it) }
     private val exitFunc = ProcFunc {
+        hooks.endHelpBox()
         if (!hooks.handleExit(it)) {
             engine.goto(it, LABEL_LOOP)
         }
@@ -128,10 +147,19 @@ public class OptionsScreen(
         "ProcScr_Config_Field",
         listOf(
             name("config"),
-            call(initFunc),
+            call(ProcFunc {
+                hooks.lockGame()
+                hooks.bMapDispSuspend()
+            }),
             label(LABEL_LOOP),
+            call(initFunc),
             repeat(loopFunc),
             call(exitFunc),
+            call(ProcFunc {
+                hooks.bMapDispResume()
+                hooks.refreshBMapGraphics()
+                hooks.unlockGame()
+            }),
             end(),
         ),
         newState = { ConfigProcState() },

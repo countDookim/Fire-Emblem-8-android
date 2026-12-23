@@ -4,6 +4,8 @@ Archived from [TASKS.md](../TASKS.md) on 2026-12-23 when consolidating active mi
 
 ## Done
 
+- **Antigravity 2026-12-23 (16:57Z):** IS-7 (wired `OptionsScreen`, `OptionsSprites`, `MenuScrollBar` with `sprites = loop.sprites`, and `MapMenu.Hooks.startConfigField` through `Fe8Boot` & `PlayerPhaseWiring`; added `LockGame`/`BMapDispSuspend`/`BMapDispResume`/`RefreshBMapGraphics`/`EndHelpBox`/`UnlockGame` to `ProcScr_Config_Field`; `OptionsWireTest` 2 ok incl. `0 B/frame` steady alloc over 10 idle frames; `MANUAL_TEST.md` updated).
+
 - **Antigravity 2026-12-23 (16:56Z):** IS-7d (`fe8.game.config.OptionsScreen.windowColorOptionChangeHandler`, `fe8.game.ui.UiFrame.unpackUiFrameBuffered`, `fe8.game.ui.HelpBox.endHelpBox` `Ported`; `OptionsWindowColorDifferentialTest` 3 ok, 3/3 break-checks).
 
 - **Antigravity 2026-12-23 (16:54Z):** IS-7c (`fe8.game.config.OptionsScreen`: `GetSelectedGameOption`/`GetSelectedOptionValue`/`GetGameOption`/`SetGameOption`/`GenericOptionChangeHandler` `Ported`, `Config_Loop_KeyHandler`/`Config_HandleExit` `Partially ported`, `gProcScr_RedrawConfigHelpText` `Transcribed`; `OptionsInputDifferentialTest` 7 ok, 7/7 break-checks).

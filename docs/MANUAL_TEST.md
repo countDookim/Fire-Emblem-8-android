@@ -63,6 +63,12 @@ Install the next CI APK built after commit `f86b6953` (Wait until `Latest APK` a
   - Press `B` to exit Chapter Status (`focusUnitOnExit = false`): confirm fade-out/fade-in completes cleanly with all map layers, tileset, unit palettes, side windows, and map cursor restored at the original tile.
   - Reopen `Status` from `gMapMenuDef`, press `RIGHT` (boss), and press `A` (`focusUnitOnExit = true`): confirm `ADJUSTSFROMXI` moves the cursor and camera to O'Neill's tile with all map layers restored cleanly.
   - **Known limits (`IS-6`):** two-line objective text (`SplitObjectiveTextOnNewline` `CHFE_L_NL`), fog-of-war enemy count dashes (`chapterVisionRange != 0`), skirmish objective text (`MSG_1C0`), completion count (`timesCompleted != 0`), hidden/rooftop unit dashes (`US_UNDER_A_ROOF | US_BIT9`), `hp >= 100` dashes, `A` on a null/hidden unit, `restoreStateOnExit = true`, and prep-screen entry (`StartChapterStatusScreen_FromPrep`) are unexercised in Prologue captures and await later chapters (`M6-H`/`M6-I`).
+- **IS-7 (Map menu `OptionsScreen` / `ProcScr_Config_Field`):**
+  - During Prologue Player Phase idle, press `A` on an empty tile to open `gMapMenuDef`, move to the `Options` slot, and press `A` to open `OptionsScreen` (scrolling mural, header sprite, frozen/active hands, 13-row scrollbar, and option icons/labels/values/help bar).
+  - Use `LEFT`/`RIGHT` on `GAME_OPTION_TEXT_SPEED` (`1 -> 2 -> 1 -> 2 -> 3`) and verify immediate redraw and SFX.
+  - Press `DOWN` through row 12 (`GAME_OPTION_WINDOW_COLOR`) verifying smooth 3-frame vertical scrolling (`bg1YOffset` `0 -> 112`), then toggle `LEFT`/`RIGHT` (`0 -> 1 -> 2`) and verify `PLTT[1]` window frames recolor live.
+  - Press `B` to exit and reopen to verify `textSpeed` and `windowColor` persist across reopen and into `StatScreen`/`HelpBox`.
+  - **Known limits (`IS-7`):** `MusicOptionChangeHandler` BGM toggle and `loadSoloAnimScreen` solo-animation branch are unexercised in Prologue captures.
 
 ## 2. Open bugs (no fix yet)
 
@@ -80,7 +86,7 @@ Retest these only when a change to them is announced.
   deferred to `EP-21cap`/`EP-21b` and `LG-dragon-*`.
 - **Commands and screens:**
   - The `Item` unit-menu command (`gItemSelectMenuDef`) still awaits `M6-H` (only beeps).
-  - The map menu's Guide and Options do nothing, and Start (minimap) does nothing on the map (`L` unit cycling and `R` stat screen are wired via `IS-1`, `R` help boxes across Stat Screen, weapon list, and Battle Forecast are wired via `IS-2`, map-menu `Suspend` is wired via `IS-4`, map-menu `Unit` is wired via `IS-5`, and map-menu `Status` is wired via `IS-6`, pending confirmation above).
+  - The map menu's Guide does nothing, and Start (minimap) does nothing on the map (`L` unit cycling and `R` stat screen are wired via `IS-1`, `R` help boxes across Stat Screen, weapon list, and Battle Forecast are wired via `IS-2`, map-menu `Suspend` is wired via `IS-4`, map-menu `Unit` is wired via `IS-5`, map-menu `Status` is wired via `IS-6`, and map-menu `Options` is wired via `IS-7`, pending confirmation above).
   - There is no `Item` inventory command or map-menu info screens (`M6-F`, `M6-H`).
 - **Chapter 1 and saves:**
   - Selecting a unit and opening its menu crashes ("EvCheck05_LOCA is not ported yet", EP-35b).

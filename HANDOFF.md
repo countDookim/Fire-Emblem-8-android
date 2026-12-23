@@ -1,17 +1,19 @@
 # HANDOFF
 
-_Updated 2026-12-23 16:22Z (Antigravity: switched project to the two-chat milestone workflow — Builder on Helium Medium working sequentially from canonical `docs/TASKS.md` and committing locally without pushing, Reviewer on Neon Medium auditing against all rules and pushing to `origin/master`; retired scheduled runs/`tools/run_clock.sh`/subagent worktree delegation/claim locks; consolidated `docs/plans/M6-task-scopes.md` into self-contained `docs/TASKS.md` and broke down all remaining milestones `M6-F`, `M6-D2`, `M6-G`, `M6-H`, `M6-I`, `M6-J`, `M6-P`, and `M7`). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-23 16:28Z (Antigravity: added `helium-milestone` and `neon-review` workspace skills with `"wrap up"` stop-and-save checkpoint protocol on top of the two-chat milestone workflow & canonical `docs/TASKS.md`). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference
 
-1. **Builder chat (Helium Medium — one chat per milestone):**
+1. **Builder chat (Helium Medium — skill: [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md)):**
    - Point Helium Medium at a single milestone section in [docs/TASKS.md](docs/TASKS.md).
    - Complete tasks sequentially one by one in dependency order (no subagents, no worktrees, no claim locks).
    - Run the full verification suite at milestone completion (`:testing:test`, `jvmTest`, untargeted `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true`, `check_no_game_text_in_source.py`, `standins.py`, `unverified.py`, `progress.py`, `sync_agent_instructions.py`, `tools/tests`), complete a `docs/READABILITY.md` pass (Rule 11), update `docs/MANUAL_TEST.md`, `docs/TASKS.md`, and `HANDOFF.md`, and **commit locally on `master` (do NOT push)**.
-2. **Reviewer chat (Neon Medium):**
+   - **Stop trigger (`"wrap up"`):** Halts immediately, reverts any mid-flight break-check mutation, saves unverified mid-task code to local `wip/<task-id>`, records a resume checkpoint in `docs/TASKS.md` + `HANDOFF.md` on `master`, and stops without pushing.
+2. **Reviewer chat (Neon Medium — skill: [`neon-review`](.agents/skills/neon-review/SKILL.md)):**
    - Audit `origin/master..master` against Rules 3, 4, 6, 8, 11, 12, `0 B/frame` steady allocations, Dokka, and generated tracking docs.
    - Return an exact `file:line` + rule fix list for Helium if issues are found; once clean and verified, **push `master` to `origin/master`** and check CI.
+   - **Stop trigger (`"wrap up"`):** Halts immediately, reverts any temporary spot-check mutation, saves a structured review checkpoint to `.cache/neon-review-checkpoint.md`, and summarizes partial findings + remaining files.
 
 ## NEEDS USER / Open owner decisions
 

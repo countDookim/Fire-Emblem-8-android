@@ -38,14 +38,14 @@
 | `M6-D` | Prologue Enemy Phase & boss AI (`EP-w`, `EP-11`) | Closed (follow-ups in `M6-D2`) | 0 | 0 | 0 | 0 | 0 | 0 |
 | `M6-E` | Prologue victory, save, Ch1 handoff, game-over, Easy tutorial (`PC-w`, `PC-easy-w`) | Wired & tested (pending device check) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [`M6-F`](#m6-f) | Info screens: `StatScreen`, `HelpBox`, `UnitListScreen`, `ChapterStatus`, `Options`, `Guide`, `Minimap` (`IS-w`) | Wired & tested (pending Neon review & device check) | 0 | 0 | 0 | 0 | 0 | **0** |
-| [`M6-D2`](#m6-d2) | Non-Prologue AI (`EP12-*`), Ch1 menu events (`EP-35b`), phase hazards & map-anim branches | Ready (`EP-35b`, `todo` CAPs/INVs) | 27 | 12 | 33 | 1 | 0 | **73** |
+| [`M6-D2`](#m6-d2) | Non-Prologue AI (`EP12-*`), Ch1 menu events (`EP-35b`), phase hazards & map-anim branches | Ready (`todo` CAPs/INVs) | 27 | 12 | 32 | 1 | 0 | **72** |
 | [`M6-G`](#m6-g) | Full-screen melee battle animations (`banim-*.c`) & title-idle Class Reel (`opinfo.c`) | In progress (`BA-p1..5,8..9` done) | 6 | 9 | 30 | 3 | 0 | **48** |
 | [`M6-H`](#m6-h) | Chapters 1–4 systems (`C14-*`: item, trade, rescue, visit, seize, heal, shop, fog, ...) | Ready (`C14-scout1`, `C14-ma`) | 16 | 21 | 33 | 1 | 0 | **71** |
 | [`M6-I`](#m6-i) | Battle Preparations (`prep_*.c`) & Free-Roam WorldMap (`worldmap_*.c`, skirmish, Tower) | Scoped (waits on `C14-scout4`/`C14-w`) | 12 | 13 | 34 | 2 | 0 | **61** |
 | [`M6-J`](#m6-j) | Late game & extras (promote, arena, support, route, dance, summon, spells, dragons, ending) | Scoped (waits on `PW-fixtures`/`PW-w`) | 17 | 20 | 44 | 1 | 0 | **82** |
 | [`M6-P`](#m6-p) | Cross-chapter verification (`Hard` autolevel, collision, gold, popups, rankings) & `APP-icon3` | Ready (independent `CAP`/`APP` rows) | 5 | 0 | 6 | 0 | 1 | **12** |
 | [`M7`](#m7) | Extensive modding (`M7-S0` inventories + `M7-S1..S4` VFS/data/audio/AI/camera/input/rules/saves) | Design + S1 ready; `D2/D4..D10` open | 0 | 10 | 20 | 12 | 0 | **42** |
-| **Total** | **All open tasks across active milestones** | — | **83** | **85** | **200** | **20** | **1** | **389** |
+| **Total** | **All open tasks across active milestones** | — | **83** | **85** | **199** | **20** | **1** | **388** |
 
 ### Completed Prerequisite IDs & Decided/Open Owner Decisions
 
@@ -87,7 +87,6 @@
 
 | # | ID | Kind | Deps | Decomp Source & Target Functions (`<= 8` fns/PORT) | Target Kotlin & Helpers to Reuse | Capture / Fixture / Frame Window | Acceptance Criteria & Proposed Test | Status |
 |---:|---|---|---|---|---|---|---|---|
-| 2 | `EP-35b` | `PORT` | `EP-35`, `EP-35cap` | **Candidate (verify against `EP-35cap`, 4 fns):** `src/eventinfo.c`: `EvCheck03_CHAR`, `EvCheck05_LOCA`, `CheckForCharacterEvents`, `GetAvailableTileEventCommand` | `fe8.game.event.EventInfo`, `fe8.game.{Fe8Boot,PlayerPhaseWiring}`; reuse `UnitActionMenu` (`TalkCommandUsability`, `VisitCommandUsability`), `EventFlags` | `ram_trace_ch1_unit_menu_events` (`EP-35cap`) | Event check return values and unit-menu entries match `EP-35cap` (fixes issue #8 Ch1 unit-menu crash); 4/4 break-checks; `Ch1UnitMenuEventChecksDifferentialTest` | `todo` |
 | 3 | `D12-2cap` | `CAP` | — | Capture enemy-phase `PhaseIntro` banner (`src/phasechangefx.c`) with per-scanline `VCOUNT` `BLDCNT`/`BLDALPHA` trace and full VRAM/palette/OAM | ROM repo `Fire-Emblem-8-rom` (`prologue.sav` enemy-phase transition `f1535..1606` or `f3726..3796`) + `M4aRuns.kt` | New run `ram_trace_prologue_enemy_banner_hblank` (`PC-cap2b` Thumb `tracecall` style on `PhaseIntroVMatchHi`/`Mid`/`Lo` + `displayio`/VRAM/pal/OAM) | Published `assets-<sha>` (7 assets) capturing all scanline blend writes and banner graphics; registered in `M4aRuns.kt` | `todo` |
 | 4 | `D12-2` | `PORT` | `D12-2cap` | **Candidate (verify against `D12-2cap`, 4 fns):** `src/phasechangefx.c`: `PhaseIntroVMatchHi`, `PhaseIntroVMatchMid`, `PhaseIntroVMatchLo`, `PhaseIntroInitText` (upgrade from `Transcribed`) | `fe8.game.bm.PhaseIntro`, `docs/MANUAL_TEST.md`; reuse `LcdControl`, `VCountHandler` | `ram_trace_prologue_enemy_banner_hblank` (`D12-2cap`) | Enemy banner VRAM/palette/OAM and per-scanline `BLDCNT`/`BLDALPHA` match `D12-2cap`; `PhaseIntroDifferentialTest` (4/4 break-checks); `MANUAL_TEST.md` updated | `blocked: needs D12-2cap` |
 | 5 | `EP1b-heal-cap` | `CAP` | `EP-1b` | Capture phase-start terrain healing (`src/bmtarget.c` + `src/bmusailment.c`) with a damaged unit on a `TERRAIN_FORT`/`TERRAIN_THRONE`/`TERRAIN_GATE_*` tile | ROM repo `Fire-Emblem-8-rom` + `M4aRuns.kt` | New run `ram_trace_phase_terrain_heal`: watches (`gbmst`, `procs`, `rng`, `oam`, `pal`) + `tracecall` on `MakeTerrainHealTargetList`, `TerrainHealDisplay_Next`, `TerrainHealDisplay_Display` | Published `assets-<sha>` (7 assets) with target list, HP/status recovery, and `ProcScr_TerrainHealDisplay` lifecycle | `todo` |

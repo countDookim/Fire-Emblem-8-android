@@ -193,9 +193,9 @@ public class EventInfos(
         CmdInfo(::evCheck00Always, 1),
         CmdInfo(::evCheck01Afev, 3),
         CmdInfo(::evCheck02Turn, 3),
-        CmdInfo(todo("EvCheck03_CHAR"), 4),
+        CmdInfo(::evCheck03Char, 4),
         CmdInfo(todo("EvCheck04_CHARASM"), 4),
-        CmdInfo(todo("EvCheck05_LOCA"), 3),
+        CmdInfo(::evCheck05Loca, 3),
         CmdInfo(todo("EvCheck06_VILL"), 3),
         CmdInfo(todo("EvCheck07_CHES"), 3),
         CmdInfo(todo("EvCheck08_DOOR"), 3),
@@ -271,10 +271,12 @@ public class EventInfos(
     }
 
     /**
-     * Transcribed from src/eventinfo.c: CheckForCharacterEvents (not verified: no captured call finds an event or a queued tutorial, so the result equals a check that finds nothing; the f4130..4240 test only shows that reading a wrong list would start one)
+     * Partially ported from src/eventinfo.c: CheckForCharacterEvents (unexercised: skirmish map
+     * and non-matching false return)
      *
      * True when the chapter's `characterBasedEvents` list has an entry for the character pair
-     * ([pidA], [pidB]); false on skirmish maps.
+     * ([pidA], [pidB]); false on skirmish maps. Verified against `ram_trace_ch1_unit_menu_events`
+     * step 1294 (Eirika/Franz match returning 1).
      */
     public fun checkForCharacterEvents(pidA: Int, pidB: Int): Boolean {
         if (hooks.getBattleMapKind() == KIND_SKIRMISH) return false
@@ -286,10 +288,13 @@ public class EventInfos(
     }
 
     /**
-     * Transcribed from src/eventinfo.c: GetAvailableTileEventCommand (not verified: no captured call finds an event or a queued tutorial, so the result equals a check that finds nothing; the f4130..4240 test only shows that reading a wrong list would start one)
+     * Partially ported from src/eventinfo.c: GetAvailableTileEventCommand (unexercised: skirmish
+     * map)
      *
      * The `commandId` (`TILE_COMMAND_*`) of the entry of the chapter's `locationBasedEvents` list
-     * that matches the tile ([x], [y]); 0 for none and on skirmish maps.
+     * that matches the tile ([x], [y]); 0 for none and on skirmish maps. Verified against
+     * `ram_trace_ch1_unit_menu_events` steps 1294 (`(7, 4)` -> 0), 1369 (`(10, 4)` ->
+     * `TILE_COMMAND_VISIT` 0x10), and 1432 (`(8, 4)` -> 0).
      */
     public fun getAvailableTileEventCommand(x: Int, y: Int): Int {
         val info = EventInfo()
@@ -642,6 +647,60 @@ public class EventInfos(
     }
 
     /**
+     * Partially ported from src/eventinfo.c: EvCheck03_CHAR (unexercised: `unkC` cases 1, 2, 3)
+     *
+     * Checks `EVT_LIST_CMD_CHAR` (struct `EvCheck03`, 16 bytes): matches when `info.pidA == pidA`
+     * (or entry `pidA == 0`) and `info.pidB == pidB`, filling `info.script` and `info.flag`.
+     * Verified against `ram_trace_ch1_unit_menu_events` step 1294 (two misses returning 0, then
+     * Eirika/Franz returning 1).
+     */
+    public fun evCheck03Char(info: EventInfo): Int {
+        val entry = info.listScript
+        val pairWord = memory.u16(entry + 8)
+        val pidA = pairWord and 0xFF
+        val pidB = (pairWord ushr 8) and 0xFF
+        val unkC = memory.u16(entry + 12)
+        when (unkC) {
+            1, 2 -> return 0
+            3 -> if (!flags.checkFlag(memory.u16(entry + 14))) return 0
+        }
+        if ((info.pidA == pidA || pidA == 0) && info.pidB == pidB) {
+            info.script = u32(entry + 4)
+            info.flag = u32(entry) ushr 16
+            return 1
+        }
+        return 0
+    }
+
+    /**
+     * Partially ported from src/eventinfo.c: EvCheck05_LOCA (unexercised: `TILE_COMMAND_CHEST`
+     * `givenItem` reset)
+     *
+     * Checks `EVT_LIST_CMD_LOCA` (struct `EvCheck05`, 12 bytes): clears `info.givenMoney` and
+     * matches when `(x, y)` equals `(info.xPos, info.yPos)`, filling `info.script`, `info.flag`,
+     * and `info.commandId`. Verified against `ram_trace_ch1_unit_menu_events` steps 1294, 1369
+     * (`(10, 4)` -> `TILE_COMMAND_VISIT` 0x10), and 1432.
+     */
+    public fun evCheck05Loca(info: EventInfo): Int {
+        val entry = info.listScript
+        val posWord = memory.u16(entry + 8)
+        val x = posWord and 0xFF
+        val y = (posWord ushr 8) and 0xFF
+        val cmdId = memory.u16(entry + 10)
+        info.givenMoney = 0
+        if (x == info.xPos && y == info.yPos) {
+            info.script = u32(entry + 4)
+            info.flag = u32(entry) ushr 16
+            info.commandId = cmdId
+            if (cmdId == TILE_COMMAND_CHEST) {
+                info.givenItem = 0
+            }
+            return 1
+        }
+        return 0
+    }
+
+    /**
      * Transcribed from src/eventinfo.c: EvCheck0C_Never (not verified: not reached by a trace)
      *
      * The check of `EVT_LIST_CMD_NEVER_C`: never matches.
@@ -904,5 +963,8 @@ public class EventInfos(
 
         /** `EVFLAG_HIDE_BLINKING_ICON`. */
         const val EVFLAG_HIDE_BLINKING_ICON = 132
+
+        /** `TILE_COMMAND_CHEST` (eventinfo.h). */
+        const val TILE_COMMAND_CHEST = 0x14
     }
 }

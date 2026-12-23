@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 722 across 113 decomp files (missing reason: 0).
+Total entries: 708 across 109 decomp files (missing reason: 0).
 
 ## src/bmunit.c (33)
 
@@ -290,7 +290,7 @@ Total entries: 722 across 113 decomp files (missing reason: 0).
 | `CheckBattleUnitLevelUp` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no blue autolevel unit is loaded in the traced runs |
 | `UpdateUnitFromBattle` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no blue autolevel unit is loaded in the traced runs |
 
-## src/eventinfo.c (19)
+## src/eventinfo.c (17)
 
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
@@ -306,8 +306,6 @@ Total entries: 722 across 113 decomp files (missing reason: 0).
 | `CheckFlag` | `engine/core/src/commonMain/kotlin/gbafe/core/flags/EventFlags.kt` | no non-zero state is cleared in any trace; needs a later chapter |
 | `sub_80832C4` | `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | it returns 0 and writes nothing, so no capture can show it |
 | `sub_80832C8` | `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | it returns 0 and writes nothing, so no capture can show it |
-| `CheckForCharacterEvents` | `game/src/commonMain/kotlin/fe8/game/event/EventInfo.kt` | no captured call finds an event or a queued tutorial, so the result equals a check that finds nothing; the f4130..4240 test only shows that reading a wrong list would start one |
-| `GetAvailableTileEventCommand` | `game/src/commonMain/kotlin/fe8/game/event/EventInfo.kt` | no captured call finds an event or a queued tutorial, so the result equals a check that finds nothing; the f4130..4240 test only shows that reading a wrong list would start one |
 | `sub_80832D4` | `game/src/commonMain/kotlin/fe8/game/event/EventInfo.kt` | returns the constant 0; its caller `sub_8015434` is written without the call, see its KDoc |
 | `SearchNextAvailableEvent` | `game/src/commonMain/kotlin/fe8/game/event/EventInfo.kt` | the Prologue's misc list reaches it, but skipping the step past the entry changes nothing there, as the started entry's flag is set and the entry is skipped anyway |
 | `EvCheck0C_Never` | `game/src/commonMain/kotlin/fe8/game/event/EventInfo.kt` | not reached by a trace |
@@ -711,17 +709,6 @@ Total entries: 722 across 113 decomp files (missing reason: 0).
 | `sub_80AB56C` | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveDrawEffects.kt` | the bottom deactivation check unk_04 > 0xB3F is never taken and unk_0a += unk_0d is unobservable because unk_0d stays 0 across PC-cap1; active drawing/clipping, velocity/acceleration updates, horizontal/top deactivation, LCG spawning up to 19 particles, and layer 14 OAM output match PC-cap1 |
 | `sub_80AAF6C` | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveDrawSlots.kt` | early exit only, `unk_46 == 0` is the only case PC-cap1 runs; the rest runs [Hooks.extraOptions] |
 
-## src/bmmap.c (6)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `BmMapFillEdges` | `game/src/commonMain/kotlin/fe8/game/bm/BmMap.kt` | no test checks it against a trace yet |
-| `UnpackChapterMapGraphics` | `game/src/commonMain/kotlin/fe8/game/bm/ChapterMapGfx.kt` | both traced chapters have obj2Id 0, so the second tileset branch never runs |
-| `RefreshTorchlightsOnBmMap` | `game/src/commonMain/kotlin/fe8/game/bm/EntityBmMaps.kt` | the Prologue has no trap, so the pool is empty in every capture |
-| `RefreshMinesOnBmMap` | `game/src/commonMain/kotlin/fe8/game/bm/EntityBmMaps.kt` | the Prologue has no trap |
-| `GetTerrainHealAmount` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseTargets.kt` | no unit in a capture stands on a terrain that heals, and the map of the Prologue has none |
-| `GetTerrainHealsStatus` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseTargets.kt` | no unit in a capture stands on a terrain that heals a status, and the map of the Prologue has none |
-
 ## src/bmreliance.c (6)
 
 | Function | Kotlin file | Reason |
@@ -815,6 +802,15 @@ Total entries: 722 across 113 decomp files (missing reason: 0).
 | `GenerateMovementMapOnWorkingMap` | `game/src/commonMain/kotlin/fe8/game/bm/MovementMap.kt` | only `ResetPathArrow` and the path arrow's re-route call it, and the capture runs neither |
 | `UnitApplyWorkingMovementScript` | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | the trap and hidden-unit branches, no capture walks onto one |
 
+## src/bmmap.c (4)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `BmMapFillEdges` | `game/src/commonMain/kotlin/fe8/game/bm/BmMap.kt` | no test checks it against a trace yet |
+| `UnpackChapterMapGraphics` | `game/src/commonMain/kotlin/fe8/game/bm/ChapterMapGfx.kt` | both traced chapters have obj2Id 0, so the second tileset branch never runs |
+| `RefreshTorchlightsOnBmMap` | `game/src/commonMain/kotlin/fe8/game/bm/EntityBmMaps.kt` | the Prologue has no trap, so the pool is empty in every capture |
+| `RefreshMinesOnBmMap` | `game/src/commonMain/kotlin/fe8/game/bm/EntityBmMaps.kt` | the Prologue has no trap |
+
 ## src/bmpatharrowdisp.c (4)
 
 | Function | Kotlin file | Reason |
@@ -824,21 +820,12 @@ Total entries: 722 across 113 decomp files (missing reason: 0).
 | `ResetPathArrow` | `game/src/commonMain/kotlin/fe8/game/bm/PathArrow.kt` | the capture's cursor never leaves the range or crosses the path, so no re-route runs |
 | `PathContainsNoCycle` | `game/src/commonMain/kotlin/fe8/game/bm/PathArrow.kt` | only the re-route branch calls it |
 
-## src/bmtarget.c (4)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `MakeTerrainHealTargetList` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseTargets.kt` | the captured lists are empty, the Prologue map has no terrain that heals and no unit has a status |
-| `MakePoisonDamageTargetList` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseTargets.kt` | no unit in a capture is poisoned, so the damage roll never runs |
-| `MakeGorgonEggHatchTargetList` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseTargets.kt` | no Gorgon egg exists in the Prologue |
-| `sub_8026414` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseTargets.kt` | the captured lists are empty, so no target is ever recorded |
-
 ## src/cp_0803E2F4.c (4)
 
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
 | `sub_803EC18` | `game/src/commonMain/kotlin/fe8/game/bm/CpEquip.kt` | no staff in the capture |
-| `AiEquipBestConsideringDanger` | `game/src/commonMain/kotlin/fe8/game/bm/CpEquip.kt` | with the danger 0 it does nothing, and the boss has one item, so no equip happens |
+| `AiEquipBestConsideringDanger` | `game/src/commonMain/kotlin/fe8/game/bm/CpEquip.kt` | with zero danger in Ch6 Turn 1 no equip occurs |
 | `AiEquipBestMatch` | `game/src/commonMain/kotlin/fe8/game/bm/CpEquip.kt` | never reached, see [aiEquipBestConsideringDanger] |
 | `AiCheckDangerAt` | `game/src/commonMain/kotlin/fe8/game/bm/CpUtility.kt` | the captures pass threshold 0xFF so no candidate tile is filtered by danger, and no captured decision depends on a threshold comparison |
 
@@ -926,13 +913,13 @@ Total entries: 722 across 113 decomp files (missing reason: 0).
 | `WriteWorldMapSkirmishes` | `game/src/commonMain/kotlin/fe8/game/save/BmSaveGmap.kt` | `gGMData.unk_c9` is all zeros in every reference capture, which proves the 3-byte target write when seeded with sentinel, not non-zero skirmish data |
 | `ClearWorldMapStuff` | `game/src/commonMain/kotlin/fe8/game/save/BmSaveLib.kt` | NewGameSaveReferenceTest covers its write but no break-check has been run on it yet |
 
-## src/cp_order.c (3)
+## src/bmtarget.c (3)
 
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
-| `GetUnitBattleAiPriority` | `game/src/commonMain/kotlin/fe8/game/bm/CpPhase.kt` | the three Prologue enemies all come out 20 and no mutation of it changes the captured order |
-| `GetUnitAiPriority` | `game/src/commonMain/kotlin/fe8/game/bm/CpPhase.kt` | the three Prologue enemies all come out 25, so no mutation changes the captured order |
-| `SortAiUnitList` | `game/src/commonMain/kotlin/fe8/game/bm/CpPhase.kt` | the priorities are equal, so only the stability is seen, not the direction |
+| `MakePoisonDamageTargetList` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseTargets.kt` | no unit in a capture is poisoned, so the damage roll never runs |
+| `MakeGorgonEggHatchTargetList` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseTargets.kt` | no Gorgon egg exists in the Prologue |
+| `sub_8026414` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseTargets.kt` | the captured lists are empty, so no target is ever recorded |
 
 ## src/cp_perform.c (3)
 
@@ -973,14 +960,6 @@ Total entries: 722 across 113 decomp files (missing reason: 0).
 | `Proc_SetEndCb` | `engine/core/src/commonMain/kotlin/gbafe/proc/ProcEngine.kt` | the game never calls it |
 | `Proc_ForAll` | `engine/core/src/commonMain/kotlin/gbafe/proc/ProcEngine.kt` | its only callers, sub_8009A84 via GameControl label 3 and ClassReel_OnEnd, were not found running in any of the 41 reference runs; the search was not exhaustive |
 | `Proc_ForEachMarked` | `engine/core/src/commonMain/kotlin/gbafe/proc/ProcEngine.kt` | the game never calls it |
-
-## src/soundwrapper.c (3)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `DeleteAll6CWaitMusicRelated` | `game/src/commonMain/kotlin/fe8/game/SoundWrapper.kt` | no capture calls it while `gMusicProc3Script` is running |
-| `StartOrChangeBgm` | `game/src/commonMain/kotlin/fe8/game/SoundWrapper.kt` | BGM-disabled return, cancellation of a pending start and transition behavior are not fully observed |
-| `StartBgm` | `game/src/commonMain/kotlin/fe8/game/SoundWrapper.kt` | captured call already plays requested song; speed/transition unobserved |
 
 ## src/spellassoc.c (3)
 
@@ -1075,13 +1054,6 @@ Total entries: 722 across 113 decomp files (missing reason: 0).
 | --- | --- | --- |
 | `OpAnimMergeBGProcInit` | `game/src/commonMain/kotlin/fe8/game/opanim/OpAnim.kt` | the timer already starts at 0 and no trace compare depends on this call |
 | `sub_80C8608` | `game/src/commonMain/kotlin/fe8/game/opanim/OpAnim.kt` | the blend registers it sets are rewritten before any traced frame compares them |
-
-## src/phasechangefx.c (2)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `PhaseIntroVMatchHi` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseIntro.kt` | the reference dumps hold the registers only after the frame |
-| `PhaseIntroInitText` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseIntro.kt` | sound only |
 
 ## src/player_interface.c (2)
 
@@ -1223,12 +1195,6 @@ Total entries: 722 across 113 decomp files (missing reason: 0).
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
 | `sub_807B4D0` | `game/src/commonMain/kotlin/fe8/game/bm/MapAnimApi.kt` | its only effect is the sprite animation layer, the display hook [Hooks.setMuAnimLayer], in no captured value |
-
-## src/mapanim_scanline.c (1)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `sub_8081FFC` | `game/src/commonMain/kotlin/fe8/game/bm/MapAnimScanline.kt` | the capture's hardware palette is not sampled at a known line and its entry 33 matches no buffer value; a per-line palette trace would verify it |
 
 ## src/msg.c (1)
 

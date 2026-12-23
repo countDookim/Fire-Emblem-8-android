@@ -77,6 +77,14 @@ public class MapMenu(
         public var startChapterStatusScreen: (parent: Proc?) -> Unit = {
             error("StartChapterStatusScreen is not wired")
         }
+
+        /**
+         * `Proc_Start(ProcScr_Config_Field, PROC_TREE_3)` (`src/bmmenu.c:
+         * MapMenu_OptionsCommand`): opens the field options screen.
+         */
+        public var startConfigField: () -> Unit = {
+            error("ProcScr_Config_Field is not wired")
+        }
     }
 
     /** The outside calls; the boot wiring sets them (the defaults fail loudly). */
@@ -91,6 +99,8 @@ public class MapMenu(
             Menu.MenuFunc { m, item, _, _ -> unitCommand(m!!, item!!) }
         menu.callbacks[GUIDE_USABILITY] =
             Menu.MenuFunc { _, _, def, number -> guideCommandUsability(def, number) }
+        menu.callbacks[OPTIONS_COMMAND] =
+            Menu.MenuFunc { m, item, _, _ -> optionsCommand(m!!, item!!) }
         menu.callbacks[STATUS_COMMAND] =
             Menu.MenuFunc { m, item, _, _ -> statusCommand(m!!, item!!) }
         menu.callbacks[GUIDE_DRAW] = Menu.MenuFunc { m, item, _, _ ->
@@ -163,6 +173,18 @@ public class MapMenu(
         if (playSt.chapterStateBits and PLAY_FLAG_TUTORIAL != 0) return Menu.MENU_DISABLED
 
         return Menu.MENU_ENABLED
+    }
+
+    /**
+     * Ported from src/bmmenu.c: MapMenu_OptionsCommand
+     *
+     * Starts `ProcScr_Config_Field` on `PROC_TREE_3` via [Hooks.startConfigField] and returns
+     * `MENU_ACT_SKIPCURSOR | MENU_ACT_END | MENU_ACT_SND6A | MENU_ACT_CLEAR` (`0x17`).
+     */
+    public fun optionsCommand(menu: Menu.MenuProc, menuItem: Menu.MenuItemProc): Int {
+        hooks.startConfigField()
+        return Menu.MENU_ACT_SKIPCURSOR or Menu.MENU_ACT_END or Menu.MENU_ACT_SND6A or
+            Menu.MENU_ACT_CLEAR
     }
 
     /**
@@ -272,6 +294,9 @@ public class MapMenu(
     public companion object {
         /** ROM address of `MapMenu_UnitCommand` (thumb). */
         public const val UNIT_COMMAND: Int = 0x0802260D
+
+        /** ROM address of `MapMenu_OptionsCommand` (thumb). */
+        public const val OPTIONS_COMMAND: Int = 0x08022629
 
         /** ROM address of `MapMenu_StatusCommand` (thumb). */
         public const val STATUS_COMMAND: Int = 0x08022651

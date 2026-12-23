@@ -4,6 +4,8 @@ Archived from [TASKS.md](../TASKS.md) on 2026-12-23 when consolidating active mi
 
 ## Done
 
+- **Antigravity 2026-12-23 (16:48Z):** IS-7a (`fe8.game.bm.MapMenu.optionsCommand`, `fe8.game.config.{ConfigUiState,OptionsScreen}`: `MapMenu_OptionsCommand`/`Config_Init`/`DrawGameOptionIcon`/`DrawGameOptionHelpText`/`DrawGameOptionText`/`DrawOptionValueTexts`/`PutGameOptionRow` `Ported`, `ProcScr_Config_Field` `Transcribed`; `OptionsDisplayDifferentialTest` 7 ok, 7/7 break-checks).
+
 - **Antigravity 2026-12-23 (16:41Z):** IS-7i (`OptionsInventoryTest` 4 ok over `ram_trace_prologue_options` `f1245..1865`, 8 `tracecall` hooks, `gPlaySt.config` `+0x40`/`+0x41` mutations, live `PLTT[1]` window color updates, `ProcScr_Config_Field`/`ProcScr_SlidingWallBg`/`ProcScr_menu_scroll`/`StatScreen`/`HelpBox` lifetimes; froze `IS-7a..d`).
 
 - **Antigravity 2026-12-23 (16:40Z):** IS-5 (wired field `UnitListScreen`, `UnitListPages`, `UnitListSort`, `UnitListInput`, `UnitListPageSlide`, `UnitListSprites`, `MenuScrollBar`, and `menuTargets.hooks.canUnitSupportNow` through `Fe8Boot` & `PlayerPhaseWiring`; `UnitListWireTest` 2 ok incl. `0 B/frame` steady alloc over 10 idle frames; `MANUAL_TEST.md` updated).

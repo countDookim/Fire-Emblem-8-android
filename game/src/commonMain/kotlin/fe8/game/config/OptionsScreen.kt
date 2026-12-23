@@ -6,6 +6,7 @@ import fe8.game.bm.PlaySt
 import fe8.game.ui.UiFrame
 import gbafe.input.KeyStatus
 import gbafe.proc.Proc
+import gbafe.proc.ProcBoolFunc
 import gbafe.proc.ProcEngine
 import gbafe.proc.ProcFunc
 import gbafe.proc.ProcScript
@@ -14,6 +15,9 @@ import gbafe.proc.ProcScripts.end
 import gbafe.proc.ProcScripts.label
 import gbafe.proc.ProcScripts.name
 import gbafe.proc.ProcScripts.repeat
+import gbafe.proc.ProcScripts.sleep
+import gbafe.proc.ProcScripts.whileTrue
+import gbafe.proc.ProcScripts.yield
 import gbafe.render.BgHardware
 import gbafe.render.BgTilemap
 import gbafe.text.MsgStrings
@@ -56,11 +60,11 @@ public class OptionsScreen(
             pal: Int,
         ) -> Proc? = { _, _, _, _, _ -> null }
 
-        /** `StartMuralBackgroundExt(proc, vramOff, pal, unused)` (`IS-7b`). */
+        /** `StartMuralBackgroundExt(parent, palERows, palFRows, 0)` (`IS-7b`). */
         public var startMuralBackgroundExt: (
             parent: Proc,
-            pal: Int,
-            kind: Int,
+            palERows: Int,
+            palFRows: Int,
         ) -> Proc? = { _, _, _ -> null }
 
         /** `gProcScr_DrawConfigUiSprites` (`IS-7b`). */
@@ -105,6 +109,27 @@ public class OptionsScreen(
         /** `EndHelpBox()` called before `Config_HandleExit`. */
         public var endHelpBox: () -> Unit = {}
 
+        /** `NewFadeOut(speed, parent)` called on `ProcScr_Config_Field` entry. */
+        public var newFadeOut: (speed: Int, parent: Proc) -> Unit = { _, _ -> }
+
+        /** `FadeOutExists()` polled after `NewFadeOut`. */
+        public var fadeOutExists: () -> Boolean = { false }
+
+        /** `NewFadeIn(speed, parent)` called after `Config_Init`. */
+        public var newFadeIn: (speed: Int, parent: Proc) -> Unit = { _, _ -> }
+
+        /** `FadeInExists()` polled after `NewFadeIn`. */
+        public var fadeInExists: () -> Boolean = { false }
+
+        /** `StartFastFadeToBlack()` called on `ProcScr_Config_Field` exit. */
+        public var startFastFadeToBlack: () -> Unit = {}
+
+        /** `StartFastFadeFromBlack()` called after `RefreshBMapGraphics`. */
+        public var startFastFadeFromBlack: () -> Unit = {}
+
+        /** `WaitForFade(proc)` called after fast fade starts. Null breaks immediately. */
+        public var waitForFade: ((proc: Proc) -> Unit)? = null
+
         /** `KeyStatus` for `Config_Loop_KeyHandler` and `GenericOptionChangeHandler`. */
         public var keys: KeyStatus? = null
     }
@@ -118,7 +143,8 @@ public class OptionsScreen(
     public val redrawHelpTextScript: ProcScript = ProcScript(
         "gProcScr_RedrawConfigHelpText",
         listOf(
-            name("RedrawConfigHelpText"),
+            name("E_CfExplReWrite"),
+            sleep(1),
             call(ProcFunc { drawGameOptionHelpText() }),
             end(),
         ),
@@ -129,6 +155,7 @@ public class OptionsScreen(
 
     private val initFunc = ProcFunc { configInit(it) }
     private val loopFunc = ProcFunc { hooks.loopKeyHandler(it) }
+    private val waitFadeFunc = ProcFunc { hooks.waitForFade?.invoke(it) ?: engine.breakProc(it) }
     private val exitFunc = ProcFunc {
         hooks.endHelpBox()
         if (!hooks.handleExit(it)) {
@@ -146,20 +173,29 @@ public class OptionsScreen(
     public val fieldScript: ProcScript = ProcScript(
         "ProcScr_Config_Field",
         listOf(
-            name("config"),
+            name("E_config"),
             call(ProcFunc {
                 hooks.lockGame()
-                hooks.bMapDispSuspend()
+                hooks.newFadeOut(FIELD_FADE_SPEED, it)
             }),
+            whileTrue(ProcBoolFunc { hooks.fadeOutExists() }),
+            call(ProcFunc { hooks.bMapDispSuspend() }),
             label(LABEL_LOOP),
+            yield(),
             call(initFunc),
+            call(ProcFunc { hooks.newFadeIn(FIELD_FADE_SPEED, it) }),
+            whileTrue(ProcBoolFunc { hooks.fadeInExists() }),
             repeat(loopFunc),
+            call(ProcFunc { hooks.startFastFadeToBlack() }),
+            repeat(waitFadeFunc),
             call(exitFunc),
             call(ProcFunc {
                 hooks.bMapDispResume()
                 hooks.refreshBMapGraphics()
-                hooks.unlockGame()
+                hooks.startFastFadeFromBlack()
             }),
+            repeat(waitFadeFunc),
+            call(ProcFunc { hooks.unlockGame() }),
             end(),
         ),
         newState = { ConfigProcState() },
@@ -248,7 +284,7 @@ public class OptionsScreen(
             drawOptionValueTexts(i, i, y)
         }
 
-        hooks.startMuralBackgroundExt(proc, MURAL_PAL_BANK, MURAL_KIND)
+        hooks.startMuralBackgroundExt(proc, MURAL_PAL_E_ROWS, MURAL_PAL_F_ROWS)
         engine.start(hooks.drawSpritesScript(), proc)
 
         hardware.enableBgSyncByMask(BG_SYNC_ALL)
@@ -781,8 +817,9 @@ public class OptionsScreen(
         private const val SCROLL_BAR_Y = 47
         private const val SCROLL_BAR_VRAM_OFF = 0x390 * 32
 
-        private const val MURAL_PAL_BANK = 18
-        private const val MURAL_KIND = 2
+        private const val MURAL_PAL_E_ROWS = 18
+        private const val MURAL_PAL_F_ROWS = 2
+        private const val FIELD_FADE_SPEED = 16
 
         private const val ROW_Y_BASE = 5
         private const val ICON_PAL_BANK = 4

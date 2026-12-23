@@ -115,10 +115,12 @@ public class MuralBackground(
     /**
      * Loads `Img_CommGameBgScreen` into BG3 VRAM at [vramOffset] (or `GetBackgroundTileDataOffset(3)`
      * when `0`), loads 2 palette banks starting at `Pal_CommGameBgScreenInShop + palOffset * 0x10`
-     * into BG palettes `0xE..0xF`, fills rows `0 until a` with pal `0xE` and `a until a + b` with
-     * pal `0xF` in `gBG3TilemapBuffer`, and starts `ProcScr_SlidingWallBg`.
+     * into BG palettes `0xE..0xF`, fills rows `0 until a` with pal `0xE`, `a until a + b` with
+     * pal `0xF`, and `(a + b) until 20` with pal `0xE` in `gBG3TilemapBuffer`, and starts
+     * `ProcScr_SlidingWallBg`.
      *
-     * Ported from src/mural_background.c: StartMuralBackgroundExt
+     * Partially ported from src/mural_background.c: StartMuralBackgroundExt (the third loop for
+     * `(a + b) < 20` is unexercised in `ram_trace_prologue_options`).
      */
     public fun startMuralBackgroundExt(
         parent: Proc? = null,
@@ -151,6 +153,10 @@ public class MuralBackground(
         val tilerefF = baseChr + ((DEFAULT_PAL_BANK + 1) shl 12)
         while (i < (a + b) * 0x20) {
             tm[i] = (i + tilerefF).toShort()
+            i++
+        }
+        while (i < TILEMAP_ENTRY_COUNT) {
+            tm[i] = (i + tilerefE).toShort()
             i++
         }
 

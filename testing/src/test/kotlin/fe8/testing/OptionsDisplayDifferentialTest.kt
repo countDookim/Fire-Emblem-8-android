@@ -177,6 +177,7 @@ class OptionsDisplayDifferentialTest {
         h.playSt.windowColor = (playStWatch.u8(1290, 0x41) shr 2) and 3
 
         val proc = h.engine.start(h.options.fieldScript, 3)
+        h.engine.run(proc)
         assertNotNull(proc)
         assertEquals(13, h.uiState.maxOption)
         assertEquals(0, h.uiState.selectedOptionIdx)
@@ -239,10 +240,11 @@ class OptionsDisplayDifferentialTest {
         val h = createHarness()
         h.text.resetText()
         h.text.initText(h.uiState.optionHelpText, 22)
-        val vramDest = h.uiState.optionHelpText.chrPosition * 32
+        val vramDest =
+            (h.text.defaultFont.vramDest - VRAM_BASE) + h.uiState.optionHelpText.chrPosition * 64
         h.uiState.selectedOptionIdx = 0
         h.options.drawGameOptionHelpText()
-        val nonZeroBytes = (vramDest until vramDest + 22 * 32).count { h.hw.vram[it] != 0.toByte() }
+        val nonZeroBytes = (vramDest until vramDest + 22 * 64).count { h.hw.vram[it] != 0.toByte() }
         assertTrue(nonZeroBytes >= 100, "expected >=100 non-zero help glyph bytes, got $nonZeroBytes")
         val bg0 = h.hw.mapBuffer(0)
         assertTrue((bg0[18 * 0x20 + 4].toInt() and 0xFFFF) != 0, "help text tilemap written at (4,18)")
@@ -254,9 +256,10 @@ class OptionsDisplayDifferentialTest {
         val h = createHarness()
         h.text.resetText()
         h.text.initText(h.uiState.optionTexts[0], 9)
-        val vramDest = h.uiState.optionTexts[0].chrPosition * 32
+        val vramDest =
+            (h.text.defaultFont.vramDest - VRAM_BASE) + h.uiState.optionTexts[0].chrPosition * 64
         h.options.drawGameOptionText(0, 0, 5)
-        val nonZeroBytes = (vramDest until vramDest + 9 * 32).count { h.hw.vram[it] != 0.toByte() }
+        val nonZeroBytes = (vramDest until vramDest + 9 * 64).count { h.hw.vram[it] != 0.toByte() }
         assertTrue(nonZeroBytes >= 40, "expected >=40 non-zero label glyph bytes, got $nonZeroBytes")
         val bg1 = h.hw.mapBuffer(1)
         assertTrue((bg1[5 * 0x20 + 4].toInt() and 0xFFFF) != 0, "option label tilemap written at (4,5)")
@@ -268,9 +271,10 @@ class OptionsDisplayDifferentialTest {
         val h = createHarness()
         h.text.resetText()
         h.text.initText(h.uiState.valueTexts[0], 14)
-        val vramDest = h.uiState.valueTexts[0].chrPosition * 32
+        val vramDest =
+            (h.text.defaultFont.vramDest - VRAM_BASE) + h.uiState.valueTexts[0].chrPosition * 64
         h.options.drawOptionValueTexts(0, 0, 5)
-        val nonZeroBytes = (vramDest until vramDest + 14 * 32).count { h.hw.vram[it] != 0.toByte() }
+        val nonZeroBytes = (vramDest until vramDest + 14 * 64).count { h.hw.vram[it] != 0.toByte() }
         assertTrue(nonZeroBytes >= 40, "expected >=40 non-zero value glyph bytes, got $nonZeroBytes")
         val bg1 = h.hw.mapBuffer(1)
         val x = h.options.selectorXPos(h.options.optionIdAt(0), 0) / 8

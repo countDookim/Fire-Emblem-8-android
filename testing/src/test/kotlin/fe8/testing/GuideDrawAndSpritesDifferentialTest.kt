@@ -100,6 +100,16 @@ class GuideDrawAndSpritesDifferentialTest {
         h.draw.drawCategoryLine(0, 0, 5)
         val nonZero = (vramOff until vramOff + 9 * 32).count { h.hw.vram[it] != 0.toByte() }
         assertTrue(nonZero >= 40, "expected >=40 non-zero category glyph bytes, got $nonZero")
+
+        // Verify chapter sort mode uses 4-byte stride (u32) on gTextIds_GuideCategoriesChapter.
+        h.state.sortMode = GuideState.SORT_MODE_CHAPTER
+        h.state.chapterCategories[0] = 1
+        assertEquals(0x05C1, h.rom.u32(GuideScreen.TEXT_IDS_CATEGORIES_CHAPTER + 1 * 4))
+        val chVramOff =
+            (h.text.defaultFont.vramDest - VRAM_BASE) + h.state.categoryTexts[1].chrPosition * 64
+        h.draw.drawCategoryLine(0, 1, 7)
+        val chNonZero = (chVramOff until chVramOff + 9 * 64).count { h.hw.vram[it] != 0.toByte() }
+        assertTrue(chNonZero >= 40, "expected >=40 non-zero chapter category glyph bytes, got $chNonZero")
     }
 
     @Test

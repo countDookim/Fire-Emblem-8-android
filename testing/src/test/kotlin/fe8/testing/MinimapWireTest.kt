@@ -102,6 +102,7 @@ class MinimapWireTest {
         repeat(24) { boot.frame() }
         assertNotNull(boot.ui.env.hardware.hblank.primary, "Minimap HBlank handler active")
         assertTrue(boot.ui.env.hardware.mapBuffer(1)[0] != 0.toShort(), "BG1 minimap populated")
+        boot.pack()
 
         // Hold L to enable transparency blend.
         keyHolder[0] = KEY_L

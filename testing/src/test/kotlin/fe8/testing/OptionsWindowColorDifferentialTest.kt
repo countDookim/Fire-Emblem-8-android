@@ -115,6 +115,7 @@ class OptionsWindowColorDifferentialTest {
         val h = createHarness()
         val palBuf = h.run.watch("palbuf")
         val proc = h.engine.start(h.options.fieldScript, 3)
+        h.engine.run(proc)
 
         h.playSt.windowColor = 0
         h.uiState.selectedOptionIdx = 12 // GAME_OPTION_WINDOW_COLOR

@@ -119,8 +119,8 @@ class EnemyPhaseTimingInventoryTest {
         println("EP-drift CpPhase frames cap $capCp our $ourCp")
         println("EP-drift events cap $capEvents our $ourEvents flag262 cap f$capFlag262 " +
             "flag363 our f$ourFlag363")
-        assertEquals(1340, firstDivergence, divergence)
-        assertTrue(divergence.contains("ProcScr_Config_Field"), divergence)
+        assertEquals(1350, firstDivergence, divergence)
+        assertTrue(divergence.contains("ProcScr_BmFadeIN"), divergence)
         // Both capture and port run the second-kill event (`0x089EF0D8`) and set chapter flag 7
         // (bit 262 in gPermanentFlagBits + gChapterFlagBits, flag 363 in EventFlags); the 17-frame
         // lead (f2386 vs f2403) comes from the earlier Options-screen divergence and minor drift.

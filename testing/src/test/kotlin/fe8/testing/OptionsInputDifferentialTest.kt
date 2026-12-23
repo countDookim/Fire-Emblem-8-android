@@ -143,6 +143,7 @@ class OptionsInputDifferentialTest {
     fun `genericOptionChangeHandler steps textSpeed 1-2-1-2-3 with LR SFX`() {
         val h = createHarness()
         val proc = h.engine.start(h.options.fieldScript, 3)
+        h.engine.run(proc)
         h.playSt.textSpeed = 1
         h.uiState.selectedOptionIdx = 2 // GAME_OPTION_TEXT_SPEED
 
@@ -173,6 +174,7 @@ class OptionsInputDifferentialTest {
     fun `configLoopKeyHandler scrolls bg1YOffset from 0 to 112 and breaks on B`() {
         val h = createHarness()
         val proc = h.engine.start(h.options.fieldScript, 3)
+        h.engine.run(proc)
         val st = proc.state as ConfigProcState
         assertEquals(0, h.uiState.bg1YOffset)
 

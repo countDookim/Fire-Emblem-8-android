@@ -117,7 +117,9 @@ import gbafe.input.KeyStatus
 import gbafe.proc.Proc
 import gbafe.proc.ProcEngine
 import gbafe.proc.ProcFunc
+import gbafe.render.ArchivedPaletteFade
 import gbafe.render.FadeCore
+import gbafe.render.PaletteFade
 import gbafe.render.ScreenFade
 import gbafe.render.SpriteAnimPlayer
 
@@ -317,6 +319,7 @@ internal class PlayerPhaseWiring(
     private lateinit var playerPhaseScript: () -> gbafe.proc.ProcScript
 
     private val greenText = GreenText(engine, rom, hw, clock)
+    private val archivedFade = ArchivedPaletteFade(PaletteFade(hw, engine), hw, engine)
     private val effectivePidStats: PidStats = pidStats ?: PidStats(rom)
     private val statBarGfx = StatBarGfx()
     private val statScreenFace = StatScreenFace(rom)
@@ -748,8 +751,8 @@ internal class PlayerPhaseWiring(
                 menuScrollBar.startMenuScrollBarExt(parent, x, y, vramOff, pal)
             }
             endMenuScrollBar = menuScrollBar::endMenuScrollBar
-            startMuralBackgroundExt = { parent, palBank, kind ->
-                muralBackground.startMuralBackgroundExt(parent, palBank, kind, 0)
+            startMuralBackgroundExt = { parent, palERows, palFRows ->
+                muralBackground.startMuralBackgroundExt(parent, palERows, palFRows, 0)
             }
             endMuralBackground = muralBackground::endMuralBackground
             drawSpritesScript = { optionsSprites.script }
@@ -759,6 +762,13 @@ internal class PlayerPhaseWiring(
             bMapDispResume = this@PlayerPhaseWiring.bMapDispResume
             refreshBMapGraphics = this@PlayerPhaseWiring::refreshBMapGraphics
             endHelpBox = helpBox::endHelpBox
+            newFadeOut = { speed, parent -> archivedFade.newFadeOut(speed, parent) }
+            fadeOutExists = archivedFade::fadeOutExists
+            newFadeIn = { speed, parent -> archivedFade.newFadeIn(speed, parent) }
+            fadeInExists = archivedFade::exists
+            startFastFadeToBlack = screenFade::startFastFadeToBlack
+            startFastFadeFromBlack = { screenFade.startFadeFromBlack(0x40) }
+            waitForFade = screenFade::waitForFade
         }
     }
 
@@ -782,6 +792,11 @@ internal class PlayerPhaseWiring(
             bMapDispSuspend = this@PlayerPhaseWiring.bMapDispSuspend
             bMapDispResume = this@PlayerPhaseWiring.bMapDispResume
             refreshBMapGraphics = this@PlayerPhaseWiring::refreshBMapGraphics
+            startGreenText = greenText::startGreenText
+            endGreenText = greenText::endGreenText
+            startFastFadeToBlack = screenFade::startFastFadeToBlack
+            startFastFadeFromBlack = { screenFade.startFadeFromBlack(0x40) }
+            waitForFade = screenFade::waitForFade
         }
     }
 

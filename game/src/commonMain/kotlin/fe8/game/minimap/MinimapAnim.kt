@@ -104,6 +104,9 @@ public class MinimapAnim(
      */
     override fun onHBlank(vcount: Int, io: ByteArray) {
         var nextLine = (vcount and 0xFFFF) + 1
+        if (nextLine == DISPLAY_HEIGHT) {
+            return
+        }
         if (nextLine > DISPLAY_HEIGHT) {
             state.displayedWinBufIdx = state.frontWinBufIdx
             nextLine = 0

@@ -159,7 +159,7 @@ class OptionsWireTest {
         rig.runTo(1660)
         assertNotNull(boot.engine.find(options.fieldScript), "Options reopened at f1660")
         assertEquals(2, options.getGameOption(OptionsScreen.GAME_OPTION_WINDOW_COLOR))
-        assertNotNull(boot.engine.find(menu.menuScript) == null)
+        assertNull(boot.engine.find(menu.menuScript))
         boot.render()
         assertTrue(boot.screen.pixels.any { (it and 0xFFFFFF) != 0 }, "Options render non-blank")
     }

@@ -140,7 +140,7 @@ fe8.game.worldmap files that had none (sizes on that date).
 | game | fe8.game.config (ConfigUiState, OptionsScreen, OptionsSprites) | 3 | 1013 | done 2026-12-23 IS-w |
 | game | fe8.game.guide (GuideState, GuideScreen, GuideDraw, GuideSprites, GuideListScroll, GuideDetails) | 6 | 1636 | done 2026-12-23 IS-w |
 | game | fe8.game.minimap (MinimapTerrain, MinimapState, MinimapScreen, MinimapAnim, MinimapInput, MinimapPalette) | 6 | 1202 | done 2026-12-23 IS-w |
-| game | fe8.game.ui (MuralBackground, MenuScrollBar) | 2 | 359 | done 2026-12-23 IS-w |
+| game | fe8.game.ui (MuralBackground, MenuScrollBar, UiVArrow) | 3 | 638 | done 2026-12-23 IS-w |
 | game | fe8.game.scene | 7 | 3521 | done 2026-11-09 c3bb2ed; audit done 2026-11-12 24bb602 |
 | game | fe8.game.text | 1 | 64 | done 2026-11-09 0194222; audit done 2026-11-12 24bb602 |
 | game | fe8.game.title | 1 | 924 | done 2026-11-09 83f2cb6; audit done 2026-11-13 0efa0a2 |

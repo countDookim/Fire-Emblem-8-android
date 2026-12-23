@@ -12,6 +12,7 @@ import gbafe.proc.ProcScripts.call
 import gbafe.proc.ProcScripts.end
 import gbafe.proc.ProcScripts.name
 import gbafe.proc.ProcScripts.repeat
+import gbafe.proc.ProcScripts.yield
 import gbafe.render.BgHardware
 import gbafe.render.BgTilemap
 import gbafe.text.MsgStrings
@@ -96,6 +97,21 @@ public class GuideScreen(
 
         /** `RefreshBMapGraphics()` called after `BMapDispResume`. */
         public var refreshBMapGraphics: () -> Unit = {}
+
+        /** `StartGreenText(proc)` called after `Guide_Init`. */
+        public var startGreenText: (proc: Proc) -> Unit = {}
+
+        /** `EndGreenText()` called before `Guide_OnEnd`. */
+        public var endGreenText: () -> Unit = {}
+
+        /** `StartFastFadeToBlack()` called on Guide entry and exit. */
+        public var startFastFadeToBlack: () -> Unit = {}
+
+        /** `StartFastFadeFromBlack()` called after `StartGreenText` and `RefreshBMapGraphics`. */
+        public var startFastFadeFromBlack: () -> Unit = {}
+
+        /** `WaitForFade(proc)` called after each fade start. Null breaks immediately. */
+        public var waitForFade: ((proc: Proc) -> Unit)? = null
     }
 
     private val frameTsaBuf = ByteArray(FRAME_TSA_BUF_SIZE)
@@ -105,6 +121,7 @@ public class GuideScreen(
     private val setBlendFunc = ProcFunc { guideSetBlend() }
     private val loopFunc = ProcFunc { hooks.mainLoop(it) }
     private val endFunc = ProcFunc { hooks.onEnd() }
+    private val waitFadeFunc = ProcFunc { hooks.waitForFade?.invoke(it) ?: engine.breakProc(it) }
 
     /**
      * Guide screen proc script (`ProcScr_E_Guide1` at `0x08B12C64`).
@@ -119,17 +136,31 @@ public class GuideScreen(
             name("guide"),
             call(ProcFunc {
                 hooks.lockGame()
-                hooks.bMapDispSuspend()
+                hooks.startFastFadeToBlack()
             }),
+            repeat(waitFadeFunc),
+            call(ProcFunc { hooks.bMapDispSuspend() }),
+            yield(),
             call(initFunc),
+            call(ProcFunc {
+                hooks.startGreenText(it)
+                hooks.startFastFadeFromBlack()
+            }),
+            repeat(waitFadeFunc),
             call(setBlendFunc),
             repeat(loopFunc),
+            call(ProcFunc { hooks.startFastFadeToBlack() }),
+            repeat(waitFadeFunc),
+            call(ProcFunc { hooks.endGreenText() }),
             call(endFunc),
+            yield(),
             call(ProcFunc {
                 hooks.bMapDispResume()
                 hooks.refreshBMapGraphics()
-                hooks.unlockGame()
+                hooks.startFastFadeFromBlack()
             }),
+            repeat(waitFadeFunc),
+            call(ProcFunc { hooks.unlockGame() }),
             end(),
         ),
         newState = { GuideProcState() },

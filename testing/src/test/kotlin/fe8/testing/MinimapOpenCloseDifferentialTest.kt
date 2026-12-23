@@ -103,6 +103,12 @@ class MinimapOpenCloseDifferentialTest {
         assertEquals(0, h.state.displayedWinBufIdx)
         assertEquals(180, io[0x40].toInt() and 0xFF)
         assertEquals(30, io[0x41].toInt() and 0xFF)
+
+        // Scanline 159 -> nextLine 160 (VBlank) must return without OOB or modifying WIN0H.
+        h.anim.onHBlank(159, io)
+        assertEquals(0, h.state.displayedWinBufIdx)
+        assertEquals(180, io[0x40].toInt() and 0xFF)
+        assertEquals(30, io[0x41].toInt() and 0xFF)
     }
 
     @Test

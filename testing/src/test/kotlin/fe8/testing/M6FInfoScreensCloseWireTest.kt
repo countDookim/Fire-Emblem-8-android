@@ -120,12 +120,12 @@ class M6FInfoScreensCloseWireTest {
 
         // 1. OptionsScreen: mutate textSpeed and exit.
         boot.engine.start(options.fieldScript, 3)
-        repeat(4) { boot.frame() }
+        repeat(24) { boot.frame() }
         assertNotNull(boot.engine.find(options.fieldScript))
         val initialSpeed = boot.control.playSt.textSpeed
         val nextSpeed = if (initialSpeed == 1) 2 else 1
         options.setGameOption(OptionsScreen.GAME_OPTION_TEXT_SPEED, nextSpeed)
-        rig.tap(KEY_B, settle = 12)
+        rig.tap(KEY_B, settle = 16)
         rig.waitUnlocked()
         assertNull(boot.engine.find(options.fieldScript), "OptionsScreen should close")
         assertEquals(nextSpeed, boot.control.playSt.textSpeed)
@@ -134,11 +134,11 @@ class M6FInfoScreensCloseWireTest {
         val firstDisplay = rom.u16(GuideScreen.GUIDE_TABLE + 6)
         boot.flags.setFlag(firstDisplay)
         boot.engine.start(guide.script, 3)
-        repeat(4) { boot.frame() }
+        repeat(24) { boot.frame() }
         assertNotNull(boot.engine.find(guide.script))
         rig.tap(KEY_SELECT)
         assertTrue(boot.flags.checkFlag(GuideScreen.FLAG_SORT_MODE))
-        rig.tap(KEY_B, settle = 16)
+        rig.tap(KEY_B, settle = 24)
         rig.waitUnlocked()
         assertNull(boot.engine.find(guide.script), "GuideScreen should close")
 
@@ -158,6 +158,7 @@ class M6FInfoScreensCloseWireTest {
         rig.tap(KEY_START, settle = 24)
         assertNotNull(boot.engine.find(minimap.script), "MinimapScreen should open on START")
         assertNotNull(boot.ui.env.hardware.hblank.primary, "Minimap HBlank active")
+        boot.pack()
         rig.tap(KEY_B, settle = 28)
         rig.waitUnlocked()
         assertNull(boot.engine.find(minimap.script), "MinimapScreen should close on B")

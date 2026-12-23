@@ -29,7 +29,7 @@ public class GuideDraw(
         val handle = state.categoryTexts[textIndex]
         text.clearText(handle)
         val msgId = if (state.sortMode != GuideState.SORT_MODE_TOPIC) {
-            rom.u16(GuideScreen.TEXT_IDS_CATEGORIES_CHAPTER + state.chapterCategories[strIndex] * 2)
+            rom.u32(GuideScreen.TEXT_IDS_CATEGORIES_CHAPTER + state.chapterCategories[strIndex] * 4)
         } else {
             rom.u16(GuideScreen.TEXT_IDS_CATEGORIES_TOPIC + state.topicCategories[strIndex] * 2)
         }

@@ -170,6 +170,7 @@ class GuideEntryDifferentialTest {
         val h = createHarness()
         h.flags.setFlag(h.rom.u16(GuideScreen.GUIDE_TABLE + 6))
         val proc = h.engine.start(h.guide.script, 3)
+        repeat(3) { h.engine.run(proc) }
         assertTrue(h.muralStarted)
         assertTrue(h.scrollStarted)
         assertEquals(0x00F0, h.hw.lcd.winH[0] or (h.hw.lcd.winH[1] shl 8), "WIN0H")

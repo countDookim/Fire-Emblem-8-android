@@ -110,6 +110,7 @@ class GuideWireTest {
 
         // Start Guide on PROC_TREE_3 (as MapMenu_GuideCommand does).
         val proc = boot.engine.start(guide.script, 3)
+        repeat(24) { boot.frame() }
         assertNotNull(boot.engine.find(guide.script), "ProcScr_E_Guide1 active")
         assertNotNull(boot.engine.find(boot.muralBackground.script), "mural active")
         assertEquals(0x3F00, boot.ui.env.hardware.lcd.dispcnt, "Guide DISPCNT == 0x3F00")
@@ -134,6 +135,7 @@ class GuideWireTest {
         rig.tap(0x0002)
         assertEquals(GuideState.GUIDE_STATE_0, guide.state.state)
         rig.tap(0x0002)
+        repeat(32) { boot.frame() }
         assertNull(proc.script, "Guide exited cleanly")
         assertEquals(0, boot.loop.bmSt.lock, "game lock released")
         assertEquals(0x1F00, boot.ui.env.hardware.lcd.dispcnt, "map DISPCNT restored")
@@ -151,7 +153,7 @@ class GuideWireTest {
         boot.flags.setFlag(rom.u16(GuideScreen.GUIDE_TABLE + 6))
 
         boot.engine.start(guide.script, 3)
-        repeat(5) { boot.frame() }
+        repeat(24) { boot.frame() }
         assertNotNull(boot.engine.find(guide.script))
 
         assumeTrue(AllocationMeter.supported, "allocation meter not supported")

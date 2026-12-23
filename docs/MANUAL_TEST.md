@@ -94,7 +94,6 @@ Retest these only when a change to them is announced.
 - **Commands and screens:**
   - The `Item` unit-menu command (`gItemSelectMenuDef`) still awaits `M6-H` (only beeps).
   - Map `START` (minimap), `L` unit cycling, `R` stat screen (`IS-1`), `R` help boxes (`IS-2`), map-menu `Suspend` (`IS-4`), map-menu `Unit` (`IS-5`), map-menu `Status` (`IS-6`), map-menu `Options` (`IS-7`), and map-menu `Guide` (`IS-8`) are wired (pending device confirmation above).
-  - There is no `Item` inventory command or map-menu info screens (`M6-F`, `M6-H`).
 - **Chapter 1 and saves:**
   - Selecting a unit and opening its menu crashes ("EvCheck05_LOCA is not ported yet", EP-35b).
   - Battle animations in the Chapter 1 opening are skipped (M6-G).

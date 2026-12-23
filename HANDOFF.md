@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-23 17:46Z (Antigravity: **M6-F complete** locally on `master`, 26 commits ahead of `origin/master`; Neon Reviewer fix list saved unverified on local branch `wip/m6f-neon-fixes` `a13bc58d`). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-23 20:13Z (Antigravity: **M6-F complete + Neon Reviewer fixes applied & verified** locally on `master`, unpushed). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference
@@ -31,16 +31,16 @@ Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/RO
 
 ## Local repo & active milestone state
 
-- **Unpushed commits on `master` (`origin/master..master`, 26 commits + this checkpoint commit):**
-  - All `M6-F` tasks (`IS-5d`, `IS-5`, `IS-7i`, `IS-7a..d`, `IS-7`, `IS-8i`, `IS-8a..d`, `IS-8`, `IS-9i`, `IS-9a..e`, `IS-9`, `IS-w`) are complete, break-checked, verified, and committed locally on `master`.
-  - Neon Reviewer returned 6 fix items (5 blocking, 1 non-blocking) for `M6-F`. All 6 edits are applied and saved (unverified) on local branch `wip/m6f-neon-fixes`.
+- **Unpushed commits on `master` (`origin/master..master`, ready for Neon re-review):**
+  - All `M6-F` tasks (`IS-5d`, `IS-5`, `IS-7i`, `IS-7a..d`, `IS-7`, `IS-8i`, `IS-8a..d`, `IS-8`, `IS-9i`, `IS-9a..e`, `IS-9`, `IS-w`) and all 6 Neon Reviewer fixes (5 blocking + 1 non-blocking) are complete, break-checked, verified, and committed locally on `master` (NOT pushed).
 - **Preserved WIP branches:**
-  - `wip/m6f-neon-fixes` (`a13bc58d`): All 6 Neon Reviewer fix items for `M6-F` edited across 14 files (source, tests, `docs/MANUAL_TEST.md`, `docs/READABILITY.md`). **Remaining:** cherry-pick/apply onto `master`, run targeted tests + break-check (`GuideDrawAndSpritesDifferentialTest` item 2), run the full end-of-milestone verification suite (`:testing:test`, `jvmTest`, untargeted `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true`, Stage A Python guards), commit locally on `master` (do NOT push), and hand back for Neon re-review.
+  - `wip/m6f-neon-fixes` (`a13bc58d`): Superseded by the verified Neon fix commit on `master`; kept intact until Reviewer/owner cleans it up.
   - `wip/is-5d` (`91fcb414`): Superseded by committed `IS-5d` (`16f5aa5f`) on `master`; kept intact until Reviewer/owner cleans it up.
 - **Next recommended Builder milestone (after Neon pushes `M6-F`):** Start **`M6-D2`** (Non-Prologue AI, phase hazards, `EP-35b`, map-anim follow-ups) or **`M6-G`** in [docs/TASKS.md](docs/TASKS.md).
 
 ## Recent milestone progress
 
+- **2026-12-23 (`M6-F` Neon Reviewer fixes verified):** Applied all 6 Neon fix items (`MinimapAnim.onHBlank` scanline 159 guard + `boot.pack()` coverage, `GuideDraw` 4-byte `u32` stride on `gTextIds_GuideCategoriesChapter`, `MuralBackground` third BG3 tilemap loop + `Partially ported` KDoc, `GuideScreen.script` green text/fades/`yield()`, `OptionsScreen.fieldScript` fades/`yield()` + `E_CfExplReWrite` `sleep(1)` + `palERows`/`palFRows` + `OptionsWireTest` `assertNull`, `MANUAL_TEST.md` + `READABILITY.md` cleanup), fixed 2-tile-per-char `chrPosition * 64` assertions in `GuideDrawAndSpritesDifferentialTest` and `OptionsDisplayDifferentialTest`, updated `EnemyPhaseTimingInventoryTest` (`f1340` → `f1350` on `ProcScr_BmFadeIN`), passed break-checks for both `GuideDraw` and `MinimapAnim`, and passed the full end-of-milestone verification suite.
 - **2026-12-23 (`M6-F` complete — `IS-5d` through `IS-w`):** Finished and wired `UnitListScreen` (`IS-5d`/`IS-5`), `OptionsScreen` (`IS-7i`/`IS-7a..d`/`IS-7`), `GuideScreen` (`IS-8i`/`IS-8a..d`/`IS-8`), and `MinimapScreen` (`IS-9i`/`IS-9a..e`/`IS-9`); closed `M6-F` with `IS-w` (`M6FInfoScreensCloseWireTest` 2/2 ok, `0 B/frame` steady alloc across all info screens, Rule 11 `docs/READABILITY.md` pass). Full verification suite green (`:testing:test`, `jvmTest`, untargeted `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true`, `check_no_game_text_in_source.py`, `standins.py`, `unverified.py`, `progress.py`, `sync_agent_instructions.py`, `tools/tests`).
 - **2026-12-23 (`M6-F` captures `IS-options-cap`, `IS-guide-cap`, `IS-mini-cap`):** Published `Fire-Emblem-8-rom` `90a6f17` / `assets-90a6f17` (99 runs, 7 assets), synced `.assets/`, and registered `ram_trace_prologue_options` (`1865f`), `ram_trace_prologue_guide` (`1730f`), `ram_trace_prologue_minimap` (`1410f`), and `ram_trace_ch6_minimap` (`2045f`) in `M4aRuns.kt` (`3ec08fd4`).
 - **2026-12-22 (`M6-F` ChapterStatus wired & UnitListScreen core):** Completed `IS-5e` (`MuralBackground`, `CanUnitSupportNow`, `PutUnitSprite`), `IS-6b..d`, `IS-6` WIRE (`ChapterStatusScreen` wired end-to-end through `Fe8Boot` with `0 B/frame` steady alloc), `IS-5f` (`MenuScrollBar`), `IS-5b` (`UnitListPages`, `UnitListSort`), `IS-5c` (`UnitListInput`, `UnitListPageSlide`), and fixed `tools/progress.py` nested-class attribution (`bcffb232`, `1,782 / 7,732` verified functions, `23%`).

@@ -28,9 +28,9 @@ Extensive modding scope, separate vanilla tests and replaceable camera/controls/
 ## In progress
 
 - IS-5d: owner PC, until ~11:28Z
-- IS-options-cap: owner PC, until ~11:28Z
-- IS-guide-cap: owner PC, until ~11:28Z
-- IS-mini-cap: owner PC, until ~11:28Z
+- IS-7i: owner PC, until ~11:28Z
+- IS-8i: owner PC, until ~11:28Z
+- IS-9i: owner PC, until ~11:28Z
 
 ## Current state
 

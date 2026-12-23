@@ -81,6 +81,21 @@ public class GuideScreen(
 
         /** `Guide_OnEnd()` (`IS-8d`). */
         public var onEnd: () -> Unit = {}
+
+        /** `LockGame()` called on Guide entry. */
+        public var lockGame: () -> Unit = {}
+
+        /** `UnlockGame()` called on Guide exit. */
+        public var unlockGame: () -> Unit = {}
+
+        /** `BMapDispSuspend()` called before `Guide_Init`. */
+        public var bMapDispSuspend: () -> Unit = {}
+
+        /** `BMapDispResume()` called after `Guide_OnEnd`. */
+        public var bMapDispResume: () -> Unit = {}
+
+        /** `RefreshBMapGraphics()` called after `BMapDispResume`. */
+        public var refreshBMapGraphics: () -> Unit = {}
     }
 
     private val frameTsaBuf = ByteArray(FRAME_TSA_BUF_SIZE)
@@ -102,10 +117,19 @@ public class GuideScreen(
         "ProcScr_E_Guide1",
         listOf(
             name("guide"),
+            call(ProcFunc {
+                hooks.lockGame()
+                hooks.bMapDispSuspend()
+            }),
             call(initFunc),
             call(setBlendFunc),
             repeat(loopFunc),
             call(endFunc),
+            call(ProcFunc {
+                hooks.bMapDispResume()
+                hooks.refreshBMapGraphics()
+                hooks.unlockGame()
+            }),
             end(),
         ),
         newState = { GuideProcState() },

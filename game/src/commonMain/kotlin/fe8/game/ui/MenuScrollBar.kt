@@ -326,6 +326,24 @@ public class MenuScrollBar(
     }
 
     /**
+     * Transitions the active `ProcScr_menu_scroll` to label 1 (`PROC_BLOCK`), pausing drawing.
+     *
+     * Ported from src/prep_menuscroll.c: LockMenuScrollBar
+     */
+    public fun lockMenuScrollBar() {
+        engine.find(script)?.let { engine.goto(it, 1) }
+    }
+
+    /**
+     * Transitions the active `ProcScr_menu_scroll` back to label 0 (`MenuScroll_Loop`).
+     *
+     * Ported from src/prep_menuscroll.c: UnlockMenuScrollBar
+     */
+    public fun unlockMenuScrollBar() {
+        engine.find(script)?.let { engine.goto(it, 0) }
+    }
+
+    /**
      * Ends the active `ProcScr_menu_scroll` proc if one is running.
      *
      * Ported from src/prep_menuscroll.c: EndMenuScrollBar

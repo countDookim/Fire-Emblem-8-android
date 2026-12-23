@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-23 20:13Z (Antigravity: **M6-F complete + Neon Reviewer fixes applied & verified** locally on `master`, unpushed). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-23 22:00Z (Antigravity: **M6-D2 in progress — 15 tasks completed & verified locally on `master`, unpushed**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference

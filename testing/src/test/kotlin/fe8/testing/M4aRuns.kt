@@ -93,4 +93,6 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     "ram_trace_ch6_minimap",
     // EP-35cap: chapter1.sav Turn 3 Player Phase resume prefix; diverges like resume runs.
     "ram_trace_ch1_unit_menu_events",
+    // D12-2cap: PRO_CANCEL_END prefix through f1550; diverges like prologue resume runs.
+    "ram_trace_prologue_enemy_banner_hblank",
 )

@@ -4,6 +4,8 @@ Archived from [TASKS.md](../TASKS.md) on 2026-12-23 when consolidating active mi
 
 ## Done
 
+- **Antigravity 2026-12-23 (21:13Z):** D12-2cap (`Fire-Emblem-8-rom` `c892e12` / `assets-c892e12`, registered in `M4aRuns.kt`, `:testing:test --tests "*M4a*"` ok): `ram_trace_prologue_enemy_banner_hblank` (`1550f`, `PRO_CANCEL_END` enemy-phase `PhaseIntro` banner; `tracecall` on `PhaseIntroInitText` f1521 and 5 full VCount cycles of `PhaseIntroVMatchHi`/`Mid`/`Lo` f1546..1550; 103 runs total, `53 MB`).
+
 - **Antigravity 2026-12-23 (21:04Z):** EP-35b (`EventInfo.kt`: `EvCheck03_CHAR`, `EvCheck05_LOCA`, `CheckForCharacterEvents`, `GetAvailableTileEventCommand` `Partially ported`; fixes issue #8 Ch1 unit-menu crash; `Ch1UnitMenuEventChecksDifferentialTest` 2/2 ok, 4/4 break-checks against `ram_trace_ch1_unit_menu_events`).
 
 - **Antigravity 2026-12-23 (20:58Z):** EP-35cap (`Fire-Emblem-8-rom` `b298845` / `assets-b298845`, registered in `M4aRuns.kt`, `:testing:test --tests "*M4a*"` ok): `ram_trace_ch1_unit_menu_events` (`1465f`, `chapter1.sav` Turn 3 Player Phase; `EvCheck03_CHAR`, `EvCheck05_LOCA`, `CheckForCharacterEvents`, `GetAvailableTileEventCommand` `tracecall` hits covering adjacent Talk `1`, House Visit `0x10`, and ordinary tile `0`; 102 runs total). Repacked `dist/reference.tar.xz` with `tar --sort=name` + `xz -T0 -9` (`53 MB`).

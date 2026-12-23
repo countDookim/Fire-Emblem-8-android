@@ -84,4 +84,11 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     "ram_trace_prologue_unit_list",
     // IS-status-cap: same prologue.sav resume prefix as ram_trace_prologue_resume; diverges like the resume run.
     "ram_trace_prologue_status",
+    // IS-options-cap: same prologue.sav resume prefix as ram_trace_prologue_resume; diverges like the resume run.
+    "ram_trace_prologue_options",
+    // IS-guide-cap: same prologue.sav resume prefix as ram_trace_prologue_resume; diverges like the resume run.
+    "ram_trace_prologue_guide",
+    // IS-mini-cap: prologue.sav resume prefix & chapter6.sav prefix; diverge like resume/ch6 runs.
+    "ram_trace_prologue_minimap",
+    "ram_trace_ch6_minimap",
 )

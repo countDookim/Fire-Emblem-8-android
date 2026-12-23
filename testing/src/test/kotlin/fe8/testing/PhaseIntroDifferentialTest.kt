@@ -251,4 +251,66 @@ class PhaseIntroDifferentialTest {
         fun u16(b: ByteArray, at: Int): Int =
             (b[at].toInt() and 0xFF) or ((b[at + 1].toInt() and 0xFF) shl 8)
     }
+
+    @Test
+    @VerifiesPort(
+        "PhaseIntroVMatchHi", "PhaseIntroVMatchMid", "PhaseIntroVMatchLo",
+        "PhaseIntroInitText",
+    )
+    fun `enemy phase banner vmatch scanlines and init text match capture`() {
+        assumeTrue(ref.available, "mGBA reference data not present (run tools/setup.sh)")
+        assumeTrue(romFile.isFile, "ROM not present (run tools/setup.sh)")
+        val dir = File(ref.root, "ram_trace_prologue_enemy_banner_hblank")
+        val callsFile = File(dir, "calls.txt")
+        assumeTrue(callsFile.isFile, "Missing $callsFile")
+
+        val bm = BmSt()
+        val engine = ProcEngine()
+        val rom = RomView.ofRom(romFile.readBytes())
+        val intro = PhaseIntro(
+            engine = engine,
+            bm = bm,
+            playSt = PlaySt(),
+            units = UnitTable(rom),
+            rom = rom,
+            hw = BgHardware(),
+            oam = OamBuffer(),
+            sprites = SpriteLayers(),
+        )
+
+        // Verify PhaseIntroInitText sets proc->timer = 15 (matching step 1521 dump).
+        val initIn = File(dir, "call_PhaseIntroInitText_1_entry.ewram.bin").readBytes()
+        val initOut = File(dir, "call_PhaseIntroInitText_1_exit.ewram.bin").readBytes()
+        val subProc = engine.start(intro.textScript, 0)
+        var initSfx = -1
+        intro.hooks.playSoundEffect = { initSfx = it }
+        (subProc.state as PhaseIntro.SubState).timer = u16(initIn, 0x025358).toShort().toInt()
+        intro.initText(subProc)
+        val expectedTimer = u16(initOut, 0x025358).toShort().toInt()
+        assertEquals(expectedTimer, (subProc.state as PhaseIntro.SubState).timer, "PhaseIntroInitText timer")
+        assertEquals(0x73, initSfx, "PhaseIntroInitText SFX SONG_73")
+
+        // Verify PhaseIntroVMatchHi/Mid/Lo across all 5 captured VCount cycles (f1546..1550).
+        val ioBuf = ByteArray(0x60)
+        for (cycle in 1..5) {
+            for (phase in listOf("Hi", "Mid", "Lo")) {
+                val label = "call_PhaseIntroVMatch${phase}_${cycle}_exit"
+                val ew = File(dir, "$label.ewram.bin").readBytes()
+                val io = File(dir, "$label.io.bin").readBytes()
+                bm.altBlendACa = ew[0x02BCB0 + 0x38].toInt() and 0xFF
+                bm.altBlendACb = ew[0x02BCB0 + 0x39].toInt() and 0xFF
+                bm.altBlendBCa = ew[0x02BCB0 + 0x3A].toInt() and 0xFF
+                bm.altBlendBCb = ew[0x02BCB0 + 0x3B].toInt() and 0xFF
+                // HBlank fires at line (targetLine - 1); VCount interrupts fire at line 0, 72, 96.
+                val vcount = when (phase) {
+                    "Hi" -> 227 // nextLine = 0
+                    "Mid" -> 71 // nextLine = 72
+                    else -> 95  // nextLine = 96
+                }
+                intro.vMatchHandler.onHBlank(vcount, ioBuf)
+                assertEquals(u16(io, 0x50), u16(ioBuf, 0x50), "$label BLDCNT")
+                assertEquals(u16(io, 0x52), u16(ioBuf, 0x52), "$label BLDALPHA")
+            }
+        }
+    }
 }

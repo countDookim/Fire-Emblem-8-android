@@ -171,13 +171,15 @@ public class PhaseIntro(
     public fun start(parent: Proc): Proc = engine.start(script, parent)
 
     /**
-     * Transcribed from src/phasechangefx.c: PhaseIntroVMatchHi/Mid/Lo (not verified: the
-     * reference dumps hold the registers only after the frame)
+     * Ported from src/phasechangefx.c: PhaseIntroVMatchHi
+     * Ported from src/phasechangefx.c: PhaseIntroVMatchMid
+     * Ported from src/phasechangefx.c: PhaseIntroVMatchLo
      *
      * One scanline handler for the three VCount interrupts. Lines 0..71 and 96..159 blend BG1
      * (the squares) over BG2/BG3/OBJ/backdrop with `altBlendBCa/Cb`; lines 72..95, the three tile
      * rows of the banner text (BG0 rows 9..11), blend BG0 (the text) over all the others with
      * `altBlendACa/Cb`. So the text fades by its own weights while the squares fade by theirs.
+     * Verified against `ram_trace_prologue_enemy_banner_hblank` (`f1546..1550` VCount callbacks).
      */
     public val vMatchHandler: HBlankHandler = HBlankHandler { vcount, io ->
         // HBlank writes take effect on the next line; VCount interrupts switch at the line start.
@@ -207,10 +209,12 @@ public class PhaseIntro(
     }
 
     /**
-     * Transcribed from src/phasechangefx.c: PhaseIntroInitText (not verified: sound only)
+     * Partially ported from src/phasechangefx.c: PhaseIntroInitText (unexercised: sound fade-out
+     * and SFX playback hooks)
      *
-     * Fades the music out if it is not the chapter's map song (the 4 is the fade speed; its
-     * scale is unknown), plays the banner sound and starts the 16-frame text fade-in timer.
+     * Fades the music out if it is not the chapter's map song (the 4 is the fade speed), plays
+     * the banner sound and starts the 16-frame text fade-in timer. Timer transition (`0 -> 15`)
+     * verified against `ram_trace_prologue_enemy_banner_hblank` step 1521.
      */
     public fun initText(proc: Proc) {
         if (hooks.currentBgmSong() != hooks.currentMapMusicIndex()) hooks.fadeOutBgm(4)

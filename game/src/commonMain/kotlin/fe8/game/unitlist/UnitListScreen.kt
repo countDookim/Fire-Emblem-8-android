@@ -6,6 +6,7 @@ import fe8.game.bm.ChapterMapGfx
 import fe8.game.bm.PlaySt
 import fe8.game.bm.UnitSprites
 import fe8.game.bm.UnitTable
+import fe8.game.statscreen.StatScreenState
 import fe8.game.ui.GreenText
 import fe8.game.ui.HelpBox
 import fe8.game.ui.ItemIcon
@@ -144,6 +145,15 @@ public class UnitListScreen(
 
         /** `UnitList_ResetDispFromStatScreen()` (`IS-5d`): restores display after StatScreen. */
         public var resetDispFromStatScreen: () -> Unit = {}
+
+        /** `SetStatScreenConfig(config)` (`src/statscreen.c`): sets unit-cycling filter mask. */
+        public var setStatScreenConfig: (config: Int) -> Unit = {}
+
+        /** `StartStatScreen(unitId, parent)` (`src/statscreen.c`): starts `gProcScr_StatScreen`. */
+        public var openStatScreen: (unitId: Int, parent: Proc) -> Unit = { _, _ -> }
+
+        /** `GetLastStatScreenUid()` (`src/statscreen.c`): returns last viewed unit index. */
+        public var getLastStatScreenUid: () -> Int = { 0 }
     }
 
     /** Pre-allocated buffer for `gUnknown_08A1C8B4` (30x20 raw TSA, 1202 bytes). */
@@ -482,6 +492,105 @@ public class UnitListScreen(
         }
     }
 
+    /**
+     * Partially ported from src/unitlistscreen.c: sub_8090418
+     *
+     * Restores [UnitListState.unitIndex], [UnitListState.rowCursor], and
+     * [UnitListState.yScrollOff] from the last viewed stat-screen unit (`GetLastStatScreenUid`).
+     * Verified: `isPrepMenu == false` restoring Seth at `unitIndex = 1` (`sortedUnitCount < 7`)
+     * with `rowCursor = 1` and `yScrollOff = 0`.
+     * Excluded: `isPrepMenu == true` (`PrepGetLatestCharId`), `sortedUnitCount >= 7` scroll
+     * path, and middle-row scroll clamping (`1 until sortedUnitCount - 1`).
+     * Unverified: `i == 0` early return and no-match exit.
+     */
+    public fun sub8090418(proc: Proc, isPrepMenu: Boolean) {
+        if (isPrepMenu) {
+            error("sub_8090418 unk != 0 (PrepGetLatestCharId) is excluded in IS-5d")
+        }
+        val st = procState(proc)
+        val unitId = hooks.getLastStatScreenUid()
+        for (i in 0 until st.sortedUnitCount) {
+            if (units.index(st.sortedUnits[i].unitId) != unitId) continue
+            st.unitIndex = i
+            if (i == 0) {
+                st.rowCursor = 0
+                st.yScrollOff = 0
+                return
+            }
+            if (i == st.sortedUnitCount - 1) {
+                if (st.sortedUnitCount < SCROLL_ROW_THRESHOLD) {
+                    st.rowCursor = i
+                    st.yScrollOff = 0
+                    return
+                }
+                error("sub_8090418 sortedUnitCount >= 7 scroll path is excluded in IS-5d")
+            }
+            error("sub_8090418 middle-row scroll path is excluded in IS-5d")
+        }
+    }
+
+    /**
+     * Partially ported from src/unitlistscreen.c: UnitList_StartStatScreen
+     *
+     * Cleans up active MUs, child sprite/mural procs, green text, and windows; configures stat
+     * screen cycling for field mode; opens `gProcScr_StatScreen` blocking [proc]; saves
+     * `gPlaySt.lastUnitSortType`; and sets [UnitListState.listState] to
+     * [UnitListState.STATE_STAT_SCREEN].
+     * Excluded: `UNITLIST_MODE_PREPMENU` config branch.
+     */
+    public fun startStatScreen(proc: Proc) {
+        val st = procState(proc)
+        hooks.endAllMus()
+        engine.end(st.spriteProc)
+        engine.end(st.muralProc)
+        greenText.endGreenText()
+
+        hardware.lcd.setWinEnable(0, 0, 0)
+
+        if (st.mode == UnitListState.MODE_PREPMENU) {
+            error(
+                "UnitList_StartStatScreen UNITLIST_MODE_PREPMENU config branch is excluded " +
+                    "in IS-5d",
+            )
+        }
+        hooks.setStatScreenConfig(FIELD_STATSCREEN_CONFIG)
+
+        hooks.openStatScreen(st.sortedUnits[st.unitIndex].unitId, proc)
+        playSt.lastUnitSortType = ((st.sortDir shl 7) + st.sortKey) and 0xFF
+        st.listState = UnitListState.STATE_STAT_SCREEN
+    }
+
+    /**
+     * Ported from src/unitlistscreen.c: UnitList_ResetFromStatScreen
+     *
+     * Rebuilds the unit list display via [sub8090D80] and blanks all display layers until
+     * [resetDispFromStatScreen] runs on the next frame.
+     */
+    public fun resetFromStatScreen(proc: Proc) {
+        sub8090D80(proc)
+        hardware.lcd.setDispEnable(0, 0, 0, 0, 0)
+    }
+
+    /**
+     * Ported from src/unitlistscreen.c: UnitList_ResetDispFromStatScreen
+     *
+     * Re-enables BG0..3 and OBJ layers after returning from the stat screen.
+     */
+    public fun resetDispFromStatScreen() {
+        hardware.lcd.setDispEnable(1, 1, 1, 1, 1)
+    }
+
+    /**
+     * Wires [sub8090418], [startStatScreen], [resetFromStatScreen], and
+     * [resetDispFromStatScreen] onto [hooks] for stat-screen round-trip handling.
+     */
+    public fun wireStatScreenCallbacks() {
+        hooks.restoreUnitListCursor = { proc, isPrepMenu -> sub8090418(proc, isPrepMenu) }
+        hooks.startStatScreen = { proc -> startStatScreen(proc) }
+        hooks.resetFromStatScreen = { proc -> resetFromStatScreen(proc) }
+        hooks.resetDispFromStatScreen = { resetDispFromStatScreen() }
+    }
+
     private fun procState(proc: Proc): UnitListState = (proc.state as? UnitListState) ?: state
 
     private fun applyPaletteRange(romAddr: Int, firstBank: Int, bankCount: Int) {
@@ -608,6 +717,16 @@ public class UnitListScreen(
 
         /** ROM address of `Pal_08A1D448`. */
         private const val PAL_08A1D448 = 0x08A1D448
+
+        /** Row count threshold below which bottom-row restore uses `yScrollOff = 0`. */
+        private const val SCROLL_ROW_THRESHOLD = 7
+
+        /** Field-mode `SetStatScreenConfig` filter mask (`0x1F`). */
+        private const val FIELD_STATSCREEN_CONFIG = StatScreenState.CONFIG_NONDEAD or
+            StatScreenState.CONFIG_NONBENCHED or
+            StatScreenState.CONFIG_NONUNK9 or
+            StatScreenState.CONFIG_NONROOFED or
+            StatScreenState.CONFIG_NONUNK16
 
         private val EMPTY_CHILD_SCRIPT = ProcScript("EmptyChild", listOf(end()))
     }

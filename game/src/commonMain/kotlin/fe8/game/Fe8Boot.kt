@@ -81,6 +81,8 @@ import fe8.game.chapterstatus.ChapterStatusSprites
 import fe8.game.chapterstatus.ChapterStatusText
 import fe8.game.config.OptionsScreen
 import fe8.game.config.OptionsSprites
+import fe8.game.guide.GuideScreen
+import fe8.game.guide.GuideSprites
 import fe8.game.unitlist.UnitListInput
 import fe8.game.unitlist.UnitListPageSlide
 import fe8.game.unitlist.UnitListPages
@@ -1343,6 +1345,14 @@ public class Fe8Boot(
     /** The options screen sprite drawer of the player phase wiring (null before it ran). */
     public val optionsSprites: OptionsSprites?
         get() = playerWiring?.optionsSprites
+
+    /** The guide screen controller of the player phase wiring (null before it ran). */
+    public val guideScreen: GuideScreen?
+        get() = playerWiring?.guideScreen
+
+    /** The guide screen sprite drawer of the player phase wiring (null before it ran). */
+    public val guideSprites: GuideSprites?
+        get() = playerWiring?.guideSprites
 
     /** The active unit (`gActiveUnit`), set by the battle map wiring. */
     private var activeUnit: ActiveUnit? = null

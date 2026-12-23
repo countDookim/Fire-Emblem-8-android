@@ -4,6 +4,8 @@ Archived from [TASKS.md](../TASKS.md) on 2026-12-23 when consolidating active mi
 
 ## Done
 
+- **Antigravity 2026-12-23 (17:12Z):** IS-8 (wired `GuideScreen`, `GuideDraw`, `GuideSprites`, `GuideListScroll`, `GuideDetails`, and `MapMenu.Hooks.{isGuideLocked,guideTextShowGreenOrNormal,startGuide}` through `Fe8Boot` & `PlayerPhaseWiring`; `GuideWireTest` 2 ok incl. `0 B/frame` steady alloc over 10 idle frames; `MANUAL_TEST.md` updated).
+
 - **Antigravity 2026-12-23 (17:11Z):** IS-8d (`fe8.game.guide.{GuideDetails,GuideScreen}`, `fe8.game.ui.MenuScrollBar`: `GetStringNextLine`/`MoveGuideDetailText`/`GuideDetailsRedraw_Init`/`GuideDetailsRedraw_Loop`/`Guide_MainLoop`/`Guide_OnEnd`/`LockMenuScrollBar`/`UnlockMenuScrollBar` `Ported`, `gProcScr_GuideDetailsRedraw` `Transcribed`; `GuideDetailsAndExitDifferentialTest` 8 ok, 8/8 break-checks).
 
 - **Antigravity 2026-12-23 (17:07Z):** IS-8c (`fe8.game.guide.GuideListScroll`: `GuideMenuRefresh_SyncBg1`/`GuideMenuRefresh_SyncBg0Bg1`/`GuideEntry_RedrawUp`/`GuideEntry_RedrawDown`/`sub_80CE750`/`sub_80CE858`/`sub_80CEC68`/`GetGuideAction` `Ported`, redraw proc scripts `Transcribed`; `GuideListMovementDifferentialTest` 8 ok, 8/8 break-checks).

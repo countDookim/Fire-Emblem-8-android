@@ -69,6 +69,10 @@ Install the next CI APK built after commit `f86b6953` (Wait until `Latest APK` a
   - Press `DOWN` through row 12 (`GAME_OPTION_WINDOW_COLOR`) verifying smooth 3-frame vertical scrolling (`bg1YOffset` `0 -> 112`), then toggle `LEFT`/`RIGHT` (`0 -> 1 -> 2`) and verify `PLTT[1]` window frames recolor live.
   - Press `B` to exit and reopen to verify `textSpeed` and `windowColor` persist across reopen and into `StatScreen`/`HelpBox`.
   - **Known limits (`IS-7`):** `MusicOptionChangeHandler` BGM toggle and `loadSoloAnimScreen` solo-animation branch are unexercised in Prologue captures.
+- **IS-8 (Map menu `GuideScreen` / `ProcScr_E_Guide1`):**
+  - Open `gMapMenuDef` and select the Guide slot (green when any unlocked `gGuideTable` entry has its `readFlag` clear, normal white once all unlocked entries are read).
+  - Verify `SELECT` toggles between Topic and Chapter sort modes (updating flag `0xB3`).
+  - Press `A` to enter the entry list, `A` to open detail view (marking `readFlag` set and locking the scrollbar), `A`/`RIGHT`/`LEFT`/`UP`/`DOWN` to scroll details, and `B` to back out through state `2 -> 1 -> 0` and restore the map cleanly.
 
 ## 2. Open bugs (no fix yet)
 
@@ -86,7 +90,7 @@ Retest these only when a change to them is announced.
   deferred to `EP-21cap`/`EP-21b` and `LG-dragon-*`.
 - **Commands and screens:**
   - The `Item` unit-menu command (`gItemSelectMenuDef`) still awaits `M6-H` (only beeps).
-  - The map menu's Guide does nothing, and Start (minimap) does nothing on the map (`L` unit cycling and `R` stat screen are wired via `IS-1`, `R` help boxes across Stat Screen, weapon list, and Battle Forecast are wired via `IS-2`, map-menu `Suspend` is wired via `IS-4`, map-menu `Unit` is wired via `IS-5`, map-menu `Status` is wired via `IS-6`, and map-menu `Options` is wired via `IS-7`, pending confirmation above).
+  - Start (minimap) does nothing on the map (`L` unit cycling and `R` stat screen are wired via `IS-1`, `R` help boxes across Stat Screen, weapon list, and Battle Forecast are wired via `IS-2`, map-menu `Suspend` is wired via `IS-4`, map-menu `Unit` is wired via `IS-5`, map-menu `Status` is wired via `IS-6`, map-menu `Options` is wired via `IS-7`, and map-menu `Guide` is wired via `IS-8`, pending confirmation above).
   - There is no `Item` inventory command or map-menu info screens (`M6-F`, `M6-H`).
 - **Chapter 1 and saves:**
   - Selecting a unit and opening its menu crashes ("EvCheck05_LOCA is not ported yet", EP-35b).

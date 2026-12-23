@@ -58,6 +58,12 @@ import fe8.game.chapterstatus.ChapterStatusText
 import fe8.game.config.ConfigUiState
 import fe8.game.config.OptionsScreen
 import fe8.game.config.OptionsSprites
+import fe8.game.guide.GuideDetails
+import fe8.game.guide.GuideDraw
+import fe8.game.guide.GuideListScroll
+import fe8.game.guide.GuideScreen
+import fe8.game.guide.GuideSprites
+import fe8.game.guide.GuideState
 import fe8.game.event.EventInfos
 import fe8.game.mapanim.ApProcs
 import fe8.game.mapanim.MapLevelUpAnnouncement
@@ -476,6 +482,64 @@ internal class PlayerPhaseWiring(
         gameClock = loop.clock,
         getGameOption = optionsScreen::getGameOption,
     )
+    internal val guideState = GuideState()
+    internal val guideScreen = GuideScreen(
+        engine = engine,
+        rom = rom,
+        hardware = hw,
+        playSt = playSt,
+        flags = flags,
+        text = talk.text,
+        messages = talk.messages,
+        state = guideState,
+    )
+    internal val guideDraw = GuideDraw(
+        rom = rom,
+        hardware = hw,
+        flags = flags,
+        text = talk.text,
+        messages = talk.messages,
+        state = guideState,
+    )
+    internal val guideSprites = GuideSprites(
+        rom = rom,
+        hardware = hw,
+        sprites = loop.sprites,
+        uiHand = uiHand,
+        menuScrollBar = menuScrollBar,
+        state = guideState,
+        gameClock = loop.clock,
+    )
+    internal val guideListScroll = GuideListScroll(
+        engine = engine,
+        rom = rom,
+        hardware = hw,
+        flags = flags,
+        keys = keys,
+        text = talk.text,
+        messages = talk.messages,
+        state = guideState,
+        draw = guideDraw,
+        putBottomBarText = guideScreen::putGuideBottomBarText,
+    )
+    internal val guideDetails = GuideDetails(
+        engine = engine,
+        rom = rom,
+        hardware = hw,
+        flags = flags,
+        keys = keys,
+        text = talk.text,
+        messages = talk.messages,
+        state = guideState,
+        draw = guideDraw,
+        listScroll = guideListScroll,
+        playSoundEffect = { song -> sound.playSoundEffect(song) },
+        lockMenuScrollBar = menuScrollBar::lockMenuScrollBar,
+        unlockMenuScrollBar = menuScrollBar::unlockMenuScrollBar,
+        endMenuScrollBar = menuScrollBar::endMenuScrollBar,
+        endMuralBackground = muralBackground::endMuralBackground,
+        drawSpritesScript = { guideSprites.script },
+    )
     private val unitListDrawnIcons = ByteArray(ItemIcon.MAX_ICON_COUNT * ItemIcon.ICON_ENTRY_SIZE)
     private val unitListIconGfxIds = ByteArray(ItemIcon.MAX_ICON_GFX_COUNT)
     internal val unitListState = UnitListState()
@@ -572,6 +636,7 @@ internal class PlayerPhaseWiring(
         wireChapterStatus()
         wireUnitList()
         wireOptions()
+        wireGuide()
         wireStandIns(phase)
     }
 
@@ -658,6 +723,29 @@ internal class PlayerPhaseWiring(
             bMapDispResume = this@PlayerPhaseWiring.bMapDispResume
             refreshBMapGraphics = this@PlayerPhaseWiring::refreshBMapGraphics
             endHelpBox = helpBox::endHelpBox
+        }
+    }
+
+    private fun wireGuide() {
+        guideScreen.hooks.apply {
+            startMuralBackgroundExt = { parent, a, b, palOffset ->
+                muralBackground.startMuralBackgroundExt(parent, a, b, palOffset, 0)
+            }
+            startMenuScrollBarExt = { parent, x, y, chr, pal ->
+                menuScrollBar.startMenuScrollBarExt(parent, x, y, chr, pal)
+            }
+            updateMenuScrollBarConfig = menuScrollBar::updateMenuScrollBarConfig
+            unlockMenuScrollBar = menuScrollBar::unlockMenuScrollBar
+            drawSpritesScript = { guideSprites.script }
+            drawCategories = guideDraw::drawInitialCategories
+            drawEntries = guideDraw::drawEntries
+            mainLoop = guideDetails::guideMainLoop
+            onEnd = guideDetails::guideOnEnd
+            lockGame = { loop.lockGame() }
+            unlockGame = { loop.unlockGame() }
+            bMapDispSuspend = this@PlayerPhaseWiring.bMapDispSuspend
+            bMapDispResume = this@PlayerPhaseWiring.bMapDispResume
+            refreshBMapGraphics = this@PlayerPhaseWiring::refreshBMapGraphics
         }
     }
 
@@ -885,9 +973,10 @@ internal class PlayerPhaseWiring(
         unitMenu.hooks.startItemHelpBox = { x, y, item -> helpBox.startItemHelpBox(x, y, item) }
         unitMenu.install(menu, rom)
         mapMenu.hooks.battleMapKind = battleMapKind
-        // The map menu's Guide entry is never locked and always uses the normal text color.
-        mapMenu.hooks.isGuideLocked = { false }
-        mapMenu.hooks.guideTextShowGreenOrNormal = { true }
+        // The map menu's Guide entry is wired to the real gGuideTable flags and screen.
+        mapMenu.hooks.isGuideLocked = guideScreen::isGuideLocked
+        mapMenu.hooks.guideTextShowGreenOrNormal = guideScreen::bmGuideTextShowGreenOrNormal
+        mapMenu.hooks.startGuide = { engine.start(guideScreen.script, 3) }
         mapMenu.hooks.callSuspendPromptEvent = callSuspendPromptEvent
         mapMenu.hooks.startChapterStatusScreen = chapterStatus::startChapterStatusScreen
         mapMenu.hooks.startUnitListScreenField = unitList::startUnitListScreenField

@@ -38,7 +38,7 @@
 | `M6-D` | Prologue Enemy Phase & boss AI (`EP-w`, `EP-11`) | Closed (follow-ups in `M6-D2`) | 0 | 0 | 0 | 0 | 0 | 0 |
 | `M6-E` | Prologue victory, save, Ch1 handoff, game-over, Easy tutorial (`PC-w`, `PC-easy-w`) | Wired & tested (pending device check) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [`M6-F`](#m6-f) | Info screens: `StatScreen`, `HelpBox`, `UnitListScreen`, `ChapterStatus`, `Options`, `Guide`, `Minimap` (`IS-w`) | Wired & tested (pending Neon review & device check) | 0 | 0 | 0 | 0 | 0 | **0** |
-| [`M6-D2`](#m6-d2) | Non-Prologue AI (`EP12-*`), Ch1 menu events (`EP-35b`), phase hazards & map-anim branches | Ready (`todo` CAPs; late-game fixtures needed) | 19 | 10 | 26 | 1 | 0 | **56** |
+| [`M6-D2`](#m6-d2) | Non-Prologue AI (`EP12-*`), Ch1 menu events (`EP-35b`), phase hazards & map-anim branches | In progress (18 done; `EP-23cap-crit` wip `b498862`; late-game fixtures needed) | 19 | 10 | 26 | 1 | 0 | **56** |
 | [`M6-G`](#m6-g) | Full-screen melee battle animations (`banim-*.c`) & title-idle Class Reel (`opinfo.c`) | In progress (`BA-p1..5,8..9` done) | 6 | 9 | 30 | 3 | 0 | **48** |
 | [`M6-H`](#m6-h) | Chapters 1–4 systems (`C14-*`: item, trade, rescue, visit, seize, heal, shop, fog, ...) | Ready (`C14-scout1`, `C14-ma`) | 16 | 21 | 33 | 1 | 0 | **71** |
 | [`M6-I`](#m6-i) | Battle Preparations (`prep_*.c`) & Free-Roam WorldMap (`worldmap_*.c`, skirmish, Tower) | Scoped (waits on `C14-scout4`/`C14-w`) | 12 | 13 | 34 | 2 | 0 | **61** |
@@ -52,6 +52,7 @@
 - **Completed prerequisite task IDs referenced in `Deps`** (full details in [TASKS-done-archive.md](plans/TASKS-done-archive.md)):
   - `M6-B..E`: `PP-17`, `MC-w1`, `MC-w2`, `MC-18`, `EP-cap1`, `EP-cap2`, `EP-w`, `EP-1b`, `EP-10a`, `EP-10c`, `EP-11`, `EP-21`, `EP-22`, `EP-23`, `EP-24`, `EP-35`, `PC-w`, `PC-easy-w`
   - `M6-F`: `IS-cap1`, `IS-0`, `IS-1`, `IS-2i`, `IS-2`, `IS-3`, `IS-4`, `IS-unit-cap`, `IS-5i`, `IS-5a..f`, `IS-5`, `IS-status-cap`, `IS-6i`, `IS-6`, `IS-options-cap`, `IS-7i`, `IS-7a..d`, `IS-7`, `IS-guide-cap`, `IS-8i`, `IS-8a..d`, `IS-8`, `IS-mini-cap`, `IS-9i`, `IS-9a..e`, `IS-9`, `IS-w`
+  - `M6-D2` (in progress, 18 done): `EP-35cap`, `EP-35b`, `D12-2cap`, `D12-2`, `EP1b-heal-cap`, `EP1b-heal`, `EP11g-cap-cancel`, `EP11g-cap-start`, `EP11g-cap-save`, `EP-11g`, `EP-22cap`, `EP-22b`, `EP-21cap`, `EP-21b`, `EP-12`, `EP12-score-cap`, `EP12-score-inv`, `EP12-score-p3`
   - `M6-G`: `BA-0`, `BA-i1..i5`, `BA-i4b`, `BA-i8`, `BA-p1a..c`, `BA-p2a..c`, `BA-p3a..d`, `BA-p4a..d`, `BA-p5a..c`, `BA-p8a..b`, `BA-p9a..d`
   - `M7`: `M7-24` (boundary audit complete in [M7-modding.md](plans/M7-modding.md)), `D1` (ROM vanilla base + per-table VFS overrides), `D3` (separate vanilla reference vs mod tests; disabling mods restores vanilla), `D7` (vanilla stays `240x160`; mods may replace camera/zoom/viewport)
 - **Open `M7` owner decisions (block dependent `M7` implementation rows until answered; never invent answers):**
@@ -83,7 +84,7 @@
 ## M6-D2 — Non-Prologue AI, Phase-Start & Map-Animation Follow-Ups
 
 **Goal:** Close all non-Prologue enemy-phase AI, phase-start hazard/support, BGM, enemy-banner scanline, Ch1 unit-menu event check (`EP-35b`), and map-combat (`animations off`) follow-up rows deferred after Prologue `M6-C`/`M6-D` (`MC-w2`, `EP-w`).
-- **Execution order:** `EP-35cap -> EP-35b` (fixes Ch1 unit-menu `Talk`/`Visit` checks) and `D12-2cap -> D12-2` come first, followed by phase-start/support/BGM/map-anim pairs, then `EP-12` (ROM fixture audit) -> all 11 `EP12-*` AI scenario `CAP -> INV -> <= 8-fn PORT` triples -> `EP-d2-w`.
+- **Execution order:** `EP-35cap`/`EP-35b`, `D12-2cap`/`D12-2`, `EP1b-heal-cap`/`EP1b-heal`, `EP11g-cap-*`/`EP-11g`, `EP-22cap`/`EP-22b`, `EP-21cap`/`EP-21b`, `EP-12`, and `EP12-score-cap`/`EP12-score-inv`/`EP12-score-p3` are **done & archived**. Resume at `EP-23cap-crit` (`wip/ep-23cap-crit` `b498862` in `Fire-Emblem-8-rom`) -> `EP-23b`, then remaining reachable `CAP`/`PORT` rows (`EP1b-poison`, `EP10c`, `EP-23c/d`, `EP-24b`, `EP-29a`, `EP-36`, `EP12-heal`, `EP12-staff`) and fixture-gated `EP12-*` triples -> `EP-d2-w`.
 
 | # | ID | Kind | Deps | Decomp Source & Target Functions (`<= 8` fns/PORT) | Target Kotlin & Helpers to Reuse | Capture / Fixture / Frame Window | Acceptance Criteria & Proposed Test | Status |
 |---:|---|---|---|---|---|---|---|---|

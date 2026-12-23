@@ -4,6 +4,8 @@ Archived from [TASKS.md](../TASKS.md) on 2026-12-23 when consolidating active mi
 
 ## Done
 
+- **Antigravity 2026-12-23 (21:25Z):** EP1b-heal-cap (`Fire-Emblem-8-rom` `206c986` / `assets-206c986`, registered in `M4aRuns.kt`, `:testing:test --tests "*M4a*"` ok): `ram_trace_phase_terrain_heal` (`2000f`, `chapter1.sav` Turn 3 -> Franz onto Fort `(7,2)` -> Turn 4 heals `15/20 -> 19/20`; `tracecall` on `MakeTerrainHealTargetList` f1531/f1684/f1773, `TerrainHealDisplay_Display` f1773, `TerrainHealDisplay_Next` f1953; 104 runs total, `53 MB`).
+
 - **Antigravity 2026-12-23 (21:15Z):** D12-2 (`PhaseIntro.kt`: `PhaseIntroVMatchHi`, `PhaseIntroVMatchMid`, `PhaseIntroVMatchLo` `Ported`, `PhaseIntroInitText` `Partially ported`; `PhaseIntroDifferentialTest` ok, 4/4 break-checks against `ram_trace_prologue_enemy_banner_hblank`).
 
 - **Antigravity 2026-12-23 (21:13Z):** D12-2cap (`Fire-Emblem-8-rom` `c892e12` / `assets-c892e12`, registered in `M4aRuns.kt`, `:testing:test --tests "*M4a*"` ok): `ram_trace_prologue_enemy_banner_hblank` (`1550f`, `PRO_CANCEL_END` enemy-phase `PhaseIntro` banner; `tracecall` on `PhaseIntroInitText` f1521 and 5 full VCount cycles of `PhaseIntroVMatchHi`/`Mid`/`Lo` f1546..1550; 103 runs total, `53 MB`).

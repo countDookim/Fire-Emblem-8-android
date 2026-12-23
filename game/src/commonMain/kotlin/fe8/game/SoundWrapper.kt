@@ -26,6 +26,12 @@ public class SoundWrapper(
     /** `gPlaySt.config` (see [GameControl.CONFIG_DISABLE_BGM]). */
     private val config: () -> Int,
 ) {
+    /**
+     * Hook invoked from [playSong] for songs `< 128` (`UnlockSoundRoomSong(NULL, song)`).
+     * Wired to [fe8.game.save.BmSaveLib.unlockSoundRoomSong] in `Fe8Boot`.
+     */
+    public var onUnlockSoundRoomSong: (Int) -> Unit = {}
+
     /** `gSoundSt.songId`. */
     public var songId: Int = 0
         private set
@@ -200,8 +206,7 @@ public class SoundWrapper(
     /**
      * Ends every running delayed-song proc (`gMusicProc3Script`).
      *
-     * Transcribed from src/soundwrapper.c: DeleteAll6CWaitMusicRelated (not verified: no capture
-     * calls it while `gMusicProc3Script` is running)
+     * Ported from src/soundwrapper.c: DeleteAll6CWaitMusicRelated
      */
     public fun deleteAll6CWaitMusicRelated() {
         engine.endEach(delayedSongScript)
@@ -212,8 +217,8 @@ public class SoundWrapper(
      * delayed starts, then either fades the current song out at [speed] and starts [song]
      * `speed * 16` frames later, or starts it at once.
      *
-     * Transcribed from src/soundwrapper.c: StartOrChangeBgm (not verified: BGM-disabled return,
-     * cancellation of a pending start and transition behavior are not fully observed)
+     * Partially ported from src/soundwrapper.c: StartOrChangeBgm (unexercised: BGM-disabled
+     * config return)
      */
     public fun startOrChangeBgm(song: Int, speed: Int, player: Int) {
         if (isSongPlaying && getCurrentBgmSong() == song) return
@@ -228,11 +233,10 @@ public class SoundWrapper(
     }
 
     /**
-     * `StartBgm`: [startOrChangeBgm] with speed 3. The captured call already plays the
-     * requested song, so the speed and transition remain unverified.
+     * `StartBgm`: [startOrChangeBgm] with speed 3. Verified against `ram_trace_bgm_start`
+     * (`f1111` new song, `f1132` same song no-op, `f1321` change song).
      *
-     * Transcribed from src/soundwrapper.c: StartBgm (not verified: captured call already plays
-     * requested song; speed/transition unobserved)
+     * Ported from src/soundwrapper.c: StartBgm
      */
     public fun startBgm(song: Int, player: Int): Unit = startOrChangeBgm(song, 3, player)
 
@@ -282,7 +286,10 @@ public class SoundWrapper(
      * Partially ported from src/soundwrapper.c: PlaySong
      */
     public fun playSong(song: Int, player: Int) {
-        if (song < 128) setChannelsForSong(song)
+        if (song < 128) {
+            onUnlockSoundRoomSong(song)
+            setChannelsForSong(song)
+        }
         val soundState = sound ?: return
         if (player >= 0) {
             val header = soundState.songs.header(song and 0xFFFF)

@@ -4,6 +4,8 @@ Archived from [TASKS.md](../TASKS.md) on 2026-12-23 when consolidating active mi
 
 ## Done
 
+- **Antigravity 2026-12-23 (21:57Z):** EP-11g (`SoundWrapper.kt`, `BmSaveLib.kt`: `DeleteAll6CWaitMusicRelated`, `StartBgm` `Ported`, `PlaySong`, `StartOrChangeBgm`, `IsSoundRoomSongUnlocked`, `UnlockSoundRoomSong` `Partially ported`; `SoundWrapperUnlockDifferentialTest` 2/2 ok, 6/6 break-checks against `ram_trace_bgm_proc_cancel`, `ram_trace_bgm_start`, `ram_trace_soundroom_unlock_sram`).
+
 - **Antigravity 2026-12-23 (21:51Z):** EP-21b (`MapAnimInfoBox.kt`: `sub_807BCA8` rising HP `+4` Q4/frame with `SONG_75` tick & `sub_807BB40` BG0 HP-bar tiles verified in `MapAnimInfoBoxDifferentialTest` against `ram_trace_mapanim_infobox_edges`, 2/2 break-checks).
 
 - **Antigravity 2026-12-23 (21:48Z):** EP11g-cap-save, EP-21cap (`Fire-Emblem-8-rom` `2a3e9e3` / `assets-2a3e9e3`, registered in `M4aRuns.kt`, `:testing:test --tests "*M4a*"` ok): `ram_trace_soundroom_unlock_sram` (`1130f`, 6 `calls.txt`, `UnlockSoundRoomSong` `0x01`/`0x43`/`0x09` with SRAM dumps before/after), `ram_trace_mapanim_infobox_edges` (`1815f`, 48 `calls.txt`, `sub_807BB40` f1785 + rising HP `sub_807BCA8` f1793..1815; 109 runs total, `54 MB`).

@@ -327,6 +327,67 @@ public class BmSaveLib(public val sram: CartSram) {
     }
 
     /**
+     * Partially ported from src/bmsave-lib.c: IsSoundRoomSongUnlocked (unexercised: direct ROM
+     * call; bit layout verified against `ram_trace_soundroom_unlock_sram` SRAM)
+     *
+     * True when song [songId] is marked unlocked in [buf] (or SRAM when null).
+     */
+    public fun isSoundRoomSongUnlocked(buf: ByteArray?, songId: Int): Boolean {
+        val data = buf ?: genericBuffer.also { loadAndVerifySoundRoomData(it) }
+        val wordIndex = songId ushr 5
+        val bitIndex = (songId and 0x1F)
+        val wordOff = wordIndex * 4
+        if (wordOff + 3 >= L.SOUND_ROOM_CHECKSUM) return false
+        val word = u32Le(data, wordOff)
+        return ((word ushr bitIndex) and 1) != 0
+    }
+
+    /**
+     * Partially ported from src/bmsave-lib.c: UnlockSoundRoomSong (unexercised: newly unlocking
+     * a song, invalid checksum return, and paired song flags `0x43/2/0x54/0x30`)
+     *
+     * Marks [songId] unlocked in [buf] (or loads/writes SRAM when null) along with the four
+     * paired sound-room entries defined by vanilla. Returns early without rewriting SRAM when the
+     * song is already unlocked (`ram_trace_soundroom_unlock_sram` steps 608, 706, 1111).
+     */
+    public fun unlockSoundRoomSong(buf: ByteArray?, songId: Int) {
+        val data = if (buf != null) {
+            buf
+        } else {
+            if (!loadAndVerifySoundRoomData(genericBuffer)) return
+            genericBuffer
+        }
+        val wordIndex = songId ushr 5
+        val bit = 1 shl (songId and 0x1F)
+        val wordOff = wordIndex * 4
+        if (wordOff + 3 >= L.SOUND_ROOM_CHECKSUM) return
+        val current = u32Le(data, wordOff)
+        if ((current and bit) != 0) return
+
+        writeU32Le(data, wordOff, current or bit)
+        when (songId) {
+            0x43 -> writeU32Le(data, 0, u32Le(data, 0) or 4)
+            2 -> writeU32Le(data, 8, u32Le(data, 8) or 8)
+            0x54 -> writeU32Le(data, 4, u32Le(data, 4) or (1 shl 0x10))
+            0x30 -> writeU32Le(data, 8, u32Le(data, 8) or (1 shl 0x14))
+        }
+        writeSoundRoomSaveData(data)
+    }
+
+    private fun u32Le(buf: ByteArray, off: Int): Int =
+        (buf[off].toInt() and 0xFF) or
+            ((buf[off + 1].toInt() and 0xFF) shl 8) or
+            ((buf[off + 2].toInt() and 0xFF) shl 16) or
+            ((buf[off + 3].toInt() and 0xFF) shl 24)
+
+    private fun writeU32Le(buf: ByteArray, off: Int, value: Int) {
+        buf[off] = value.toByte()
+        buf[off + 1] = (value ushr 8).toByte()
+        buf[off + 2] = (value ushr 16).toByte()
+        buf[off + 3] = (value ushr 24).toByte()
+    }
+
+    /**
      * Ported from src/bmsave-lib.c: LoadAndVerfyLinkArenaStruct2
      *
      * Reads `struct bmsave_unkstruct2` (`gSram->unkstruct2`, 0x14 bytes: 4 flag words, `magic1`,

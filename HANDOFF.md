@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-23 16:28Z (Antigravity: added `helium-milestone` and `neon-review` workspace skills with `"wrap up"` stop-and-save checkpoint protocol on top of the two-chat milestone workflow & canonical `docs/TASKS.md`). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-23 17:34Z (Antigravity: **M6-F complete** locally on `master`, 25 commits ahead of `origin/master`, pending Neon Reviewer audit and push). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference
@@ -18,7 +18,7 @@ Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/RO
 ## NEEDS USER / Open owner decisions
 
 - **Gameplay (`M6`):** Nothing blocks development.
-  - **Device status:** Owner confirmed `M6-A..C` (`PP-17`, `MC-w2`/`MC-18`, 0.1.852/856), `EP-11` & `D-23` (0.1.889/892), and `PP-enemy` + title Resume/Normal slots 1–3 (0.1.938). Pending owner device confirmation on next published APK: `M6-E` fixes (`D-25`, `D-26`, `D-27`, `PC-8c`, `PC-9`, `PC-w`, `PC-10y`, `PC-10`, `PC-easy-w`, `PC-11l`, `PC-11m`, `PC-11b2d`) and wired `M6-F` screens (`IS-1` Stat Screen, `IS-2` Help Boxes, `IS-3` Map `R`/`L`, `IS-4` Map Suspend, `IS-6` Chapter Status).
+  - **Device status:** Owner confirmed `M6-A..C` (`PP-17`, `MC-w2`/`MC-18`, 0.1.852/856), `EP-11` & `D-23` (0.1.889/892), and `PP-enemy` + title Resume/Normal slots 1–3 (0.1.938). Pending owner device confirmation on next published APK: `M6-E` fixes (`D-25`, `D-26`, `D-27`, `PC-8c`, `PC-9`, `PC-w`, `PC-10y`, `PC-10`, `PC-easy-w`, `PC-11l`, `PC-11m`, `PC-11b2d`) and wired `M6-F` screens (`IS-1` Stat Screen, `IS-2` Help Boxes, `IS-3` Map `R`/`L`, `IS-4` Map Suspend, `IS-5` UnitList, `IS-6` Chapter Status, `IS-7` Options, `IS-8` Guide, `IS-9` Minimap).
   - **APP-icon2 (decided 2026-11-22):** Remove "Add to home screen" shortcut; keep Rule 3 intact (no bundled ROM data). Low-priority original vector launcher icon tracked as `APP-icon3`.
 - **Modding (`M7`, [M7-modding.md](docs/plans/M7-modding.md)):** Extensive modding scope is accepted ([ADR 0016](docs/decisions/0016-faithful-vanilla-extensive-mods.md)); read-only design inventories `M7-25..32` are unblocked (`M7-24` is done). Staged `M7` implementation rows remain gated on open owner decisions:
   - `D2` (first release cut / staging across required content & executable groups)
@@ -31,15 +31,16 @@ Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/RO
 
 ## Local repo & active milestone state
 
-- **Unpushed commits on `master`:**
-  1. `2c24dba8`: Closed `IS-options-cap`, `IS-guide-cap`, `IS-mini-cap` (`Fire-Emblem-8-rom` `90a6f17` / `assets-90a6f17` published with all 7 assets, 99 runs total, synced to `.assets/`, registered in `M4aRuns.kt` in `3ec08fd4`).
-  2. Current commit: Restructured workflow to two-chat milestone model and consolidated/broke down all remaining milestones (`M6-F`, `M6-D2`, `M6-G`, `M6-H`, `M6-I`, `M6-J`, `M6-P`, `M7`) in [docs/TASKS.md](docs/TASKS.md).
-- **Preserved WIP branch (do not delete until `IS-5d` lands):**
-  - `wip/is-5d` (`91fcb414`): Unverified WIP for `IS-5d` (`UnitListScreen.kt`, `UnitListSprites.kt`, `UnitListSpritesAndStatReturnDifferentialTest.kt`); inspect, verify, and break-check when completing `M6-F`.
-- **Next recommended Builder milestone:** Finish **`M6-F` (Info screens)** in [docs/TASKS.md](docs/TASKS.md) (`IS-5d` → `IS-5` → `IS-7i` → `IS-7a..d` → `IS-7` → `IS-8i` → `IS-8a..d` → `IS-8` → `IS-9i` → `IS-9a..e` → `IS-9` → `IS-w`).
+- **Unpushed commits on `master` (`origin/master..master`, 25 commits + this HANDOFF commit):**
+  - All `M6-F` tasks (`IS-5d`, `IS-5`, `IS-7i`, `IS-7a..d`, `IS-7`, `IS-8i`, `IS-8a..d`, `IS-8`, `IS-9i`, `IS-9a..e`, `IS-9`, `IS-w`) are complete, break-checked, verified, and committed locally on `master`.
+  - Ready for **Neon Reviewer (`neon-review`)** audit and push to `origin/master`.
+- **Preserved WIP branch:**
+  - `wip/is-5d` (`91fcb414`): Superseded by committed `IS-5d` (`16f5aa5f`) on `master`; kept intact until Reviewer/owner cleans it up.
+- **Next recommended Builder milestone (after Neon pushes `M6-F`):** Start **`M6-D2`** (Non-Prologue AI, phase hazards, `EP-35b`, map-anim follow-ups) or **`M6-G`** in [docs/TASKS.md](docs/TASKS.md).
 
 ## Recent milestone progress
 
+- **2026-12-23 (`M6-F` complete — `IS-5d` through `IS-w`):** Finished and wired `UnitListScreen` (`IS-5d`/`IS-5`), `OptionsScreen` (`IS-7i`/`IS-7a..d`/`IS-7`), `GuideScreen` (`IS-8i`/`IS-8a..d`/`IS-8`), and `MinimapScreen` (`IS-9i`/`IS-9a..e`/`IS-9`); closed `M6-F` with `IS-w` (`M6FInfoScreensCloseWireTest` 2/2 ok, `0 B/frame` steady alloc across all info screens, Rule 11 `docs/READABILITY.md` pass). Full verification suite green (`:testing:test`, `jvmTest`, untargeted `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true`, `check_no_game_text_in_source.py`, `standins.py`, `unverified.py`, `progress.py`, `sync_agent_instructions.py`, `tools/tests`).
 - **2026-12-23 (`M6-F` captures `IS-options-cap`, `IS-guide-cap`, `IS-mini-cap`):** Published `Fire-Emblem-8-rom` `90a6f17` / `assets-90a6f17` (99 runs, 7 assets), synced `.assets/`, and registered `ram_trace_prologue_options` (`1865f`), `ram_trace_prologue_guide` (`1730f`), `ram_trace_prologue_minimap` (`1410f`), and `ram_trace_ch6_minimap` (`2045f`) in `M4aRuns.kt` (`3ec08fd4`).
 - **2026-12-22 (`M6-F` ChapterStatus wired & UnitListScreen core):** Completed `IS-5e` (`MuralBackground`, `CanUnitSupportNow`, `PutUnitSprite`), `IS-6b..d`, `IS-6` WIRE (`ChapterStatusScreen` wired end-to-end through `Fe8Boot` with `0 B/frame` steady alloc), `IS-5f` (`MenuScrollBar`), `IS-5b` (`UnitListPages`, `UnitListSort`), `IS-5c` (`UnitListInput`, `UnitListPageSlide`), and fixed `tools/progress.py` nested-class attribution (`bcffb232`, `1,782 / 7,732` verified functions, `23%`).
 - **2026-12-17..21 (`M6-F` Map Suspend & Unit/Status inventories):** Completed `IS-4i`, `IS-4a`, `IS-4b`, `IS-4` WIRE (Map menu `Suspend` + Resume round-trip wired in `Fe8Boot`), `IS-unit-cap`, `IS-5i`, `IS-5a`, `IS-status-cap`, `IS-6i`, `IS-6a`, and completed Rule 11 readability passes across all of `fe8.game.savemenu`.

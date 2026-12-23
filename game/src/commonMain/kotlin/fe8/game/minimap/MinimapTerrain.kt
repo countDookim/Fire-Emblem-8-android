@@ -231,65 +231,125 @@ public class MinimapTerrain(
 
     /** `TERRAIN_*` constants from `include/constants/terrains.h`. */
     public companion object {
+        /** `TERRAIN_NONE` (`0x00`). */
         public const val TERRAIN_NONE: Int = 0x00
+        /** `TERRAIN_PLAINS` (`0x01`). */
         public const val TERRAIN_PLAINS: Int = 0x01
+        /** `TERRAIN_ROAD` (`0x02`). */
         public const val TERRAIN_ROAD: Int = 0x02
+        /** `TERRAIN_VILLAGE_REGULAR` (`0x03`). */
         public const val TERRAIN_VILLAGE_REGULAR: Int = 0x03
+        /** `TERRAIN_VILLAGE_CLOSED` (`0x04`). */
         public const val TERRAIN_VILLAGE_CLOSED: Int = 0x04
+        /** `TERRAIN_HOUSE` (`0x05`). */
         public const val TERRAIN_HOUSE: Int = 0x05
+        /** `TERRAIN_ARMORY` (`0x06`). */
         public const val TERRAIN_ARMORY: Int = 0x06
+        /** `TERRAIN_VENDOR` (`0x07`). */
         public const val TERRAIN_VENDOR: Int = 0x07
+        /** `TERRAIN_ARENA_REGULAR` (`0x08`). */
         public const val TERRAIN_ARENA_REGULAR: Int = 0x08
+        /** `TERRAIN_FORT` (`0x0A`). */
         public const val TERRAIN_FORT: Int = 0x0A
+        /** `TERRAIN_GATE_CASTLE` (`0x0B`). */
         public const val TERRAIN_GATE_CASTLE: Int = 0x0B
+        /** `TERRAIN_FOREST` (`0x0C`). */
         public const val TERRAIN_FOREST: Int = 0x0C
+        /** `TERRAIN_THICKET` (`0x0D`). */
         public const val TERRAIN_THICKET: Int = 0x0D
+        /** `TERRAIN_SAND` (`0x0E`). */
         public const val TERRAIN_SAND: Int = 0x0E
+        /** `TERRAIN_DESERT` (`0x0F`). */
         public const val TERRAIN_DESERT: Int = 0x0F
+        /** `TERRAIN_RIVER` (`0x10`). */
         public const val TERRAIN_RIVER: Int = 0x10
+        /** `TERRAIN_MOUNTAIN` (`0x11`). */
         public const val TERRAIN_MOUNTAIN: Int = 0x11
+        /** `TERRAIN_PEAK` (`0x12`). */
         public const val TERRAIN_PEAK: Int = 0x12
+        /** `TERRAIN_BRIDGE_REGULAR` (`0x13`). */
         public const val TERRAIN_BRIDGE_REGULAR: Int = 0x13
+        /** `TERRAIN_SEA` (`0x15`). */
         public const val TERRAIN_SEA: Int = 0x15
+        /** `TERRAIN_LAKE` (`0x16`). */
         public const val TERRAIN_LAKE: Int = 0x16
+        /** `TERRAIN_FLOOR_REGULAR` (`0x17`). */
         public const val TERRAIN_FLOOR_REGULAR: Int = 0x17
+        /** `TERRAIN_FLOOR_MAGIC` (`0x18`). */
         public const val TERRAIN_FLOOR_MAGIC: Int = 0x18
+        /** `TERRAIN_FENCE_REGULAR` (`0x19`). */
         public const val TERRAIN_FENCE_REGULAR: Int = 0x19
+        /** `TERRAIN_WALL_REGULAR` (`0x1A`). */
         public const val TERRAIN_WALL_REGULAR: Int = 0x1A
+        /** `TERRAIN_WALL_DAMAGED` (`0x1B`). */
         public const val TERRAIN_WALL_DAMAGED: Int = 0x1B
+        /** `TERRAIN_RUBBLE` (`0x1C`). */
         public const val TERRAIN_RUBBLE: Int = 0x1C
+        /** `TERRAIN_PILLAR` (`0x1D`). */
         public const val TERRAIN_PILLAR: Int = 0x1D
+        /** `TERRAIN_DOOR` (`0x1E`). */
         public const val TERRAIN_DOOR: Int = 0x1E
+        /** `TERRAIN_THRONE` (`0x1F`). */
         public const val TERRAIN_THRONE: Int = 0x1F
+        /** `TERRAIN_CHEST_EMPTY` (`0x20`). */
         public const val TERRAIN_CHEST_EMPTY: Int = 0x20
+        /** `TERRAIN_CHEST_FULL` (`0x21`). */
         public const val TERRAIN_CHEST_FULL: Int = 0x21
+        /** `TERRAIN_ROOF` (`0x22`). */
         public const val TERRAIN_ROOF: Int = 0x22
+        /** `TERRAIN_GATE_REGULAR` (`0x23`). */
         public const val TERRAIN_GATE_REGULAR: Int = 0x23
+        /** `TERRAIN_RUINS_VILLAGE` (`0x25`). */
         public const val TERRAIN_RUINS_VILLAGE: Int = 0x25
+        /** `TERRAIN_CLIFF` (`0x26`). */
         public const val TERRAIN_CLIFF: Int = 0x26
+        /** `TERRAIN_BALLISTA_REGULAR` (`0x27`). */
         public const val TERRAIN_BALLISTA_REGULAR: Int = 0x27
+        /** `TERRAIN_BALLISTA_LONG` (`0x28`). */
         public const val TERRAIN_BALLISTA_LONG: Int = 0x28
+        /** `TERRAIN_BALLISTA_KILLER` (`0x29`). */
         public const val TERRAIN_BALLISTA_KILLER: Int = 0x29
+        /** `TERRAIN_SHIP_FLAT` (`0x2A`). */
         public const val TERRAIN_SHIP_FLAT: Int = 0x2A
+        /** `TERRAIN_SHIP_WRECK` (`0x2B`). */
         public const val TERRAIN_SHIP_WRECK: Int = 0x2B
+        /** `TERRAIN_TILE_2C` (`0x2C`). */
         public const val TERRAIN_TILE_2C: Int = 0x2C
+        /** `TERRAIN_STAIRS` (`0x2D`). */
         public const val TERRAIN_STAIRS: Int = 0x2D
+        /** `TERRAIN_TILE_2E` (`0x2E`). */
         public const val TERRAIN_TILE_2E: Int = 0x2E
+        /** `TERRAIN_GLACIER` (`0x2F`). */
         public const val TERRAIN_GLACIER: Int = 0x2F
+        /** `TERRAIN_VALLEY` (`0x31`). */
         public const val TERRAIN_VALLEY: Int = 0x31
+        /** `TERRAIN_BONE` (`0x33`). */
         public const val TERRAIN_BONE: Int = 0x33
+        /** `TERRAIN_DARK` (`0x34`). */
         public const val TERRAIN_DARK: Int = 0x34
+        /** `TERRAIN_WATER` (`0x35`). */
         public const val TERRAIN_WATER: Int = 0x35
+        /** `TERRAIN_GUNNELS` (`0x36`). */
         public const val TERRAIN_GUNNELS: Int = 0x36
+        /** `TERRAIN_DECK` (`0x37`). */
         public const val TERRAIN_DECK: Int = 0x37
+        /** `TERRAIN_BRACE` (`0x38`). */
         public const val TERRAIN_BRACE: Int = 0x38
+        /** `TERRAIN_MAST` (`0x39`). */
         public const val TERRAIN_MAST: Int = 0x39
+        /** `TERRAIN_RUINS_REGULAR` (`0x3A`). */
         public const val TERRAIN_RUINS_REGULAR: Int = 0x3A
+        /** `TERRAIN_SKY` (`0x3B`). */
         public const val TERRAIN_SKY: Int = 0x3B
+        /** `TERRAIN_DEEPS` (`0x3C`). */
         public const val TERRAIN_DEEPS: Int = 0x3C
+        /** `TERRAIN_SNAG` (`0x3E`). */
         public const val TERRAIN_SNAG: Int = 0x3E
+        /** `TERRAIN_BRIDGE_SNAG` (`0x3F`). */
         public const val TERRAIN_BRIDGE_SNAG: Int = 0x3F
+        /** `TERRAIN_BARREL` (`0x40`). */
         public const val TERRAIN_BARREL: Int = 0x40
+        /** `TERRAIN_INN` (`0x24`). */
         public const val TERRAIN_INN: Int = 0x24
     }
 }

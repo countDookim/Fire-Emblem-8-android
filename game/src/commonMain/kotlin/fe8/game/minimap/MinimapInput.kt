@@ -161,12 +161,25 @@ public class MinimapInput(
     public companion object {
         private const val DISPLAY_WIDTH = 240
         private const val DISPLAY_HEIGHT = 160
+        /** GBA `B_BUTTON` bit mask. */
         public const val B_BUTTON: Int = 1 shl 1
+
+        /** GBA `DPAD_RIGHT` bit mask. */
         public const val DPAD_RIGHT: Int = 1 shl 4
+
+        /** GBA `DPAD_LEFT` bit mask. */
         public const val DPAD_LEFT: Int = 1 shl 5
+
+        /** GBA `DPAD_UP` bit mask. */
         public const val DPAD_UP: Int = 1 shl 6
+
+        /** GBA `DPAD_DOWN` bit mask. */
         public const val DPAD_DOWN: Int = 1 shl 7
+
+        /** GBA `R_BUTTON` bit mask. */
         public const val R_BUTTON: Int = 1 shl 8
+
+        /** GBA `L_BUTTON` bit mask. */
         public const val L_BUTTON: Int = 1 shl 9
 
         /** 4-entry 8x8 corner bracket sprite (`OAM2_CHR(0x28)`). */

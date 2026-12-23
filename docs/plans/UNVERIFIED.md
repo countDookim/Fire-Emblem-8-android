@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 713 across 112 decomp files (missing reason: 0).
+Total entries: 722 across 113 decomp files (missing reason: 0).
 
 ## src/bmunit.c (33)
 
@@ -357,26 +357,6 @@ Total entries: 713 across 112 decomp files (missing reason: 0).
 | `APProc_SetParameters` | `game/src/commonMain/kotlin/fe8/game/mapanim/ApProcs.kt` | PC-cap1 only calls it with `tileBase != -1`; exercised through SaveDrawSlotsDifferentialTest, which compares sprites but not the handle's tile base |
 | `APProc_Delete` | `game/src/commonMain/kotlin/fe8/game/mapanim/ApProcs.kt` | not run in PC-cap1 before the suspend bookmark is deleted |
 
-## src/statscreen.c (15)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `gProcScr_SSPageNameCtrl` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt` | script command order is checked against the procs watch in `StatScreenPageNameDifferentialTest`, which cannot tag a script |
-| `gProcScr_SSPageNumCtrl` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt` | script command order is checked against the procs watch in `StatScreenPageNumDifferentialTest`, which cannot tag a script |
-| `gProcScr_SSGlowyBlendCtrl` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt` | script command order is checked against the procs watch in `StatScreenGlowAndBgOffDifferentialTest`, which cannot tag a script |
-| `gProcScr_SSBgOffsetCtrl` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt` | script command order is checked against the procs watch in `StatScreenGlowAndBgOffDifferentialTest`, which cannot tag a script |
-| `gProcScr_SSPageSlide` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt` | script order checked against the procs watch in StatScreenPageSlideDifferentialTest, which cannot tag a script |
-| `gProcScr_SSUnitSlide` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt` | script command order checked against the procs watch in StatScreenUnitSlideDifferentialTest, which cannot tag a script |
-| `HbPopulate_SSWExp` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenHelp.kt` | Page 2 help uncaptured in IS-cap1 |
-| `HbRedirect_SSSupports` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenHelp.kt` | Page 2 help uncaptured in IS-cap1 |
-| `GetLastStatScreenUid` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenState.kt` | no differential test exercises this getter directly in IS-1a |
-| `SetLastStatScreenUid` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenState.kt` | no differential test exercises this setter directly in IS-1a |
-| `gProcScr_HelpBox` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the cursor positions match the capture every frame |
-| `StartHelpBox` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | uncalled in IS-cap1 and PC-11 |
-| `EndHelpBox` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | uncalled in IS-cap1 and PC-11 |
-| `gProcScr_HelpBoxMoveCtrl` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBoxMoveCtrl.kt` | the procs watch cannot tag a script; per-frame `scrCur` and parent unblock match `IS-cap1` Windows A & B |
-| `gProcScr_HelpPromptSpr` | `game/src/commonMain/kotlin/fe8/game/ui/HelpPromptSprite.kt` | the procs watch cannot tag a script; the one-frame yield shows as the proc's first drawn frame |
-
 ## src/worldmap_scrollmanage.c (15)
 
 | Function | Kotlin file | Reason |
@@ -415,6 +395,25 @@ Total entries: 713 across 112 decomp files (missing reason: 0).
 | `ReadGMMonsterRnState` | `game/src/commonMain/kotlin/fe8/game/save/BmSuspendSave.kt` | no suspend-trace state covers it; its caller `ReadGameSave` is ported |
 | `WriteTraps` | `game/src/commonMain/kotlin/fe8/game/save/BmSuspendSave.kt` | every trap in the reference is zero, which proves the target, not the data |
 | `WriteGMMonsterRnState` | `game/src/commonMain/kotlin/fe8/game/save/BmSuspendSave.kt` | no suspend-trace state covers it; its caller `WriteGameSave` is ported |
+
+## src/statscreen.c (14)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `gProcScr_SSPageNameCtrl` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt` | script command order is checked against the procs watch in `StatScreenPageNameDifferentialTest`, which cannot tag a script |
+| `gProcScr_SSPageNumCtrl` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt` | script command order is checked against the procs watch in `StatScreenPageNumDifferentialTest`, which cannot tag a script |
+| `gProcScr_SSGlowyBlendCtrl` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt` | script command order is checked against the procs watch in `StatScreenGlowAndBgOffDifferentialTest`, which cannot tag a script |
+| `gProcScr_SSBgOffsetCtrl` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenChrome.kt` | script command order is checked against the procs watch in `StatScreenGlowAndBgOffDifferentialTest`, which cannot tag a script |
+| `gProcScr_SSPageSlide` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt` | script order checked against the procs watch in StatScreenPageSlideDifferentialTest, which cannot tag a script |
+| `gProcScr_SSUnitSlide` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenEffects.kt` | script command order checked against the procs watch in StatScreenUnitSlideDifferentialTest, which cannot tag a script |
+| `HbPopulate_SSWExp` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenHelp.kt` | Page 2 help uncaptured in IS-cap1 |
+| `HbRedirect_SSSupports` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenHelp.kt` | Page 2 help uncaptured in IS-cap1 |
+| `GetLastStatScreenUid` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenState.kt` | no differential test exercises this getter directly in IS-1a |
+| `SetLastStatScreenUid` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenState.kt` | no differential test exercises this setter directly in IS-1a |
+| `gProcScr_HelpBox` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the cursor positions match the capture every frame |
+| `StartHelpBox` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | uncalled in IS-cap1 and PC-11 |
+| `gProcScr_HelpBoxMoveCtrl` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBoxMoveCtrl.kt` | the procs watch cannot tag a script; per-frame `scrCur` and parent unblock match `IS-cap1` Windows A & B |
+| `gProcScr_HelpPromptSpr` | `game/src/commonMain/kotlin/fe8/game/ui/HelpPromptSprite.kt` | the procs watch cannot tag a script; the one-frame yield shows as the proc's first drawn frame |
 
 ## src/worldmap_path.c (14)
 
@@ -663,6 +662,18 @@ Total entries: 713 across 112 decomp files (missing reason: 0).
 | `MoveUnitExt` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | W1 uses REDA walks via MuCtr_StartDefinedMove, never reaching the immediate-move branch |
 | `MoveUnit_` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | W1 uses REDA walks via MuCtr_StartDefinedMove, never reaching the immediate-move branch |
 | `GenUnitDefinitionFinalPosition` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | LoadUnit_800F704 immediately overwrites xPos/yPos with def.x/def.y and no Chapter 1 tile is TERRAIN_ROOF, so writing (0, 0) survives PC-cap1 W1 and RamTraceNewgameBm |
+
+## src/bmguide.c (7)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `gProcScr_GuideDetailsRedraw` | `game/src/commonMain/kotlin/fe8/game/guide/GuideDetails.kt` | data tables are not in `decomp_functions.tsv` |
+| `gProcScr_GuideCategoryRedraw` | `game/src/commonMain/kotlin/fe8/game/guide/GuideListScroll.kt` | data tables are not in `decomp_functions.tsv` |
+| `gProcScr_GuideEntryListRedraw_Initial` | `game/src/commonMain/kotlin/fe8/game/guide/GuideListScroll.kt` | data tables are not in `decomp_functions.tsv` |
+| `gProcScr_GuideEntryListRedraw_Up` | `game/src/commonMain/kotlin/fe8/game/guide/GuideListScroll.kt` | data tables are not in `decomp_functions.tsv` |
+| `gProcScr_GuideEntryListRedraw_Down` | `game/src/commonMain/kotlin/fe8/game/guide/GuideListScroll.kt` | data tables are not in `decomp_functions.tsv` |
+| `ProcScr_E_Guide1` | `game/src/commonMain/kotlin/fe8/game/guide/GuideScreen.kt` | data tables are not in `decomp_functions.tsv`; `Guide_Init` and `Guide_SetBlend` are verified in `GuideEntryDifferentialTest` |
+| `gProcScr_Guide_DrawSprites` | `game/src/commonMain/kotlin/fe8/game/guide/GuideSprites.kt` | data tables are not in `decomp_functions.tsv` |
 
 ## src/cp_utility.c (7)
 
@@ -979,6 +990,14 @@ Total entries: 713 across 112 decomp files (missing reason: 0).
 | `GetSpellAssocReturnBool` | `game/src/commonMain/kotlin/fe8/game/bm/SpellAssoc.kt` | its caller, the info box (EP-20), is not written, so no captured value shows the result |
 | `GetSpellAssocFlashColor` | `game/src/commonMain/kotlin/fe8/game/bm/SpellAssoc.kt` | its caller, the hit flash (EP-25), is not written, so no captured value shows the result |
 
+## src/uiconfig.c (3)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `gProcScr_RedrawConfigHelpText` | `game/src/commonMain/kotlin/fe8/game/config/OptionsScreen.kt` | data tables are not in `decomp_functions.tsv` |
+| `ProcScr_Config_Field` | `game/src/commonMain/kotlin/fe8/game/config/OptionsScreen.kt` | data tables are not in `decomp_functions.tsv`; `Config_Init` and `PutGameOptionRow` are verified in `OptionsDisplayDifferentialTest` |
+| `gProcScr_DrawConfigUiSprites` | `game/src/commonMain/kotlin/fe8/game/config/OptionsSprites.kt` | data tables are not in `decomp_functions.tsv` |
+
 ## src/worldmap_screen.c (3)
 
 | Function | Kotlin file | Reason |
@@ -1105,6 +1124,13 @@ Total entries: 713 across 112 decomp files (missing reason: 0).
 | --- | --- | --- |
 | `LinkTargets` | `game/src/commonMain/kotlin/fe8/game/bm/SelectTargets.kt` | never run in the attack captures |
 | `GetLinkedTargetsFar` | `game/src/commonMain/kotlin/fe8/game/bm/SelectTargets.kt` | never run in the attack captures |
+
+## src/unitlistscreen.c (2)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `ProcScr_UnitListScreen_Field` | `game/src/commonMain/kotlin/fe8/game/unitlist/UnitListScreen.kt` | full loop/page/exit branches wait on IS-5c..d; entry fade/init/blend commands are exercised by UnitListEntryDifferentialTest |
+| `ProcScr_bmview` | `game/src/commonMain/kotlin/fe8/game/unitlist/UnitListSprites.kt` | data tables are not in decomp_functions.tsv; Init and Main lifecycle across f1275..1530 and f1586..1637 are verified in UnitListSpritesAndStatReturnDifferentialTest |
 
 ## src/worldmap_line_fade.c (2)
 
@@ -1239,18 +1265,6 @@ Total entries: 713 across 112 decomp files (missing reason: 0).
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
 | `Title_IDLE` | `game/src/commonMain/kotlin/fe8/game/title/TitleScreen.kt` | the 815-step class reel branch never runs in the traces and the next-action id and sound effect are not compared |
-
-## src/uiutils.c (1)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `UnpackUiFrameBuffered` | `game/src/commonMain/kotlin/fe8/game/ui/UiFrame.kt` | the traced windows never call it, and the image lookup holds one image for all colours |
-
-## src/unitlistscreen.c (1)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `ProcScr_UnitListScreen_Field` | `game/src/commonMain/kotlin/fe8/game/unitlist/UnitListScreen.kt` | full loop/page/exit branches wait on IS-5c..d; entry fade/init/blend commands are exercised by UnitListEntryDifferentialTest |
 
 ## src/worldmap_cursor.c (1)
 

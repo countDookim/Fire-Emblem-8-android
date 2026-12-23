@@ -4,6 +4,8 @@ Archived from [TASKS.md](../TASKS.md) on 2026-12-23 when consolidating active mi
 
 ## Done
 
+- **Antigravity 2026-12-23 (16:54Z):** IS-7c (`fe8.game.config.OptionsScreen`: `GetSelectedGameOption`/`GetSelectedOptionValue`/`GetGameOption`/`SetGameOption`/`GenericOptionChangeHandler` `Ported`, `Config_Loop_KeyHandler`/`Config_HandleExit` `Partially ported`, `gProcScr_RedrawConfigHelpText` `Transcribed`; `OptionsInputDifferentialTest` 7 ok, 7/7 break-checks).
+
 - **Antigravity 2026-12-23 (16:51Z):** IS-7b (`fe8.game.config.OptionsSprites`, `fe8.game.ui.{MuralBackground,MenuScrollBar,UiHand,UiVArrow}`: `ConfigSprites_Init`/`StartMuralBackgroundExt`/`StartMenuScrollBarExt`/`EndMenuScrollBar`/`MenuScroll_Loop`/`UnpackUiVArrowGfx`/`DisplayFrozenUiHand` `Ported`, `DrawConfigUiSprites` `Partially ported`, `gProcScr_DrawConfigUiSprites` `Transcribed`; `OptionsSpritesDifferentialTest` 8 ok, 8/8 break-checks).
 
 - **Antigravity 2026-12-23 (16:48Z):** IS-7a (`fe8.game.bm.MapMenu.optionsCommand`, `fe8.game.config.{ConfigUiState,OptionsScreen}`: `MapMenu_OptionsCommand`/`Config_Init`/`DrawGameOptionIcon`/`DrawGameOptionHelpText`/`DrawGameOptionText`/`DrawOptionValueTexts`/`PutGameOptionRow` `Ported`, `ProcScr_Config_Field` `Transcribed`; `OptionsDisplayDifferentialTest` 7 ok, 7/7 break-checks).

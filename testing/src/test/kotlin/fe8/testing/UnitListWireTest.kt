@@ -24,15 +24,15 @@ import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.Timeout
 
 /**
- * `IS-5` WIRE: end-to-end verification of the field Unit List screen through [Fe8Boot]
+ * `IS-5` WIRE: end-to-end verification of the field `UnitListScreen` through [Fe8Boot]
  * (`prologue.sav` from `ram_trace_prologue_resume`, replaying `ram_trace_prologue_unit_list`):
- * 1. Open Unit List from `gMapMenuDef` (slot 0) and verify `ProcScr_UnitListScreen_Field`,
+ * 1. Open `UnitListScreen` from `gMapMenuDef` (slot 0) and verify `ProcScr_UnitListScreen_Field`,
  *    `ProcScr_bmview`, `MuralBackground`, Page 1..3 slides, header cursor, and two-direction Str
  *    sort (`Eirika <-> Seth`).
- * 2. Open `StatScreen` from Unit List on row 1 (Seth, `unitId == 1`) and return cleanly with
+ * 2. Open `StatScreen` from `UnitListScreen` on row 1 (Seth, `unitId == 1`) and return cleanly with
  *    `B`, restoring Page 2 row 1.
- * 3. Exit Unit List with `B` and verify map layers, cursor, palettes, and `DISPCNT` are restored.
- * 4. `@Tag("serial")` steady-state `0 B/frame` allocation check while idling on Unit List.
+ * 3. Exit `UnitListScreen` with `B` and verify map layers, cursor, palettes, and `DISPCNT` are restored.
+ * 4. `@Tag("serial")` steady-state `0 B/frame` allocation check while idling on `UnitListScreen`.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @Timeout(300)
@@ -148,7 +148,7 @@ class UnitListWireTest {
         assertNotNull(mapMenuProc, "gMapMenuDef active after A")
         assertEquals(0, (mapMenuProc!!.state as Menu.MenuProc).itemCurrent, "slot 0 is Unit")
 
-        // Run into settled Unit List Page 1 (f1290).
+        // Run into settled UnitListScreen Page 1 (f1290).
         rig.runTo(1290)
         val ulProc = checkNotNull(boot.engine.find(ul.fieldScript))
         val st = ulProc.state as UnitListState

@@ -104,4 +104,6 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     // EP11g-cap-save / EP-21cap: chapter1.sav boot/resume prefixes.
     "ram_trace_soundroom_unlock_sram",
     "ram_trace_mapanim_infobox_edges",
+    // EP12-score-cap: chapter6.sav Turn 1 Enemy/Green Phase prefix.
+    "ram_trace_ai_multi_score",
 )

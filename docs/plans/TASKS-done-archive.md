@@ -4,6 +4,10 @@ Archived from [TASKS.md](../TASKS.md) on 2026-12-23 when consolidating active mi
 
 ## Done
 
+- **Antigravity 2026-12-23 (22:08Z):** EP12-score-inv (`AiMultiScoreInventoryTest` ok, zero `@VerifiesPort` tags): froze `EP12-score-p3` to 5 exercised functions (`GetUnitBattleAiPriority`, `GetUnitAiPriority`, `SortAiUnitList`, `AiEquipBestConsideringDanger`, `CpPerform_EquipBest`) over `ram_trace_ai_multi_score` (24 red + 3 green units, 8 distinct `GetUnitAiPriority`, 4 distinct `GetUnitBattleAiPriority`).
+
+- **Antigravity 2026-12-23 (22:07Z):** EP12-score-cap (`Fire-Emblem-8-rom` `abd7ef1` / `assets-abd7ef1`, registered in `M4aRuns.kt`, `:testing:test --tests "*M4a*"` ok): `ram_trace_ai_multi_score` (`2174f`, `chapter6.sav` Turn 1 Enemy/Green Phase: `SortAiUnitList` x2, `GetUnitAiPriority` x27 with 8 distinct values, `GetUnitBattleAiPriority` x27 with 4 distinct values, `AiEquipBestConsideringDanger` x2, `CpPerform_EquipBest` x2; 110 runs total, `54 MB`).
+
 - **Antigravity 2026-12-23 (21:58Z):** EP-12 (`AiScenarioFixtureInventoryTest` 2/2 ok, zero `@VerifiesPort` tags): ROM trap scan identified ballista chapters `[8, 11, 13, 18, 31, 50, 54]`; `chapter6.sav` holds `ITEM_STAFF_MEND` (`0x4C`), `ITEM_ELIXIR` (`0x6D`), `ITEM_MONSTER_VENINCLW` (`0xAF`), and >= 4 multi-weapon/item enemies covering `EP12-heal-cap`, `EP12-staff-cap`, `EP12-score-cap`, and `EP1b-poison-cap`. Remaining `EP12-*` scenarios require mid/late-game save acquisition.
 
 - **Antigravity 2026-12-23 (21:57Z):** EP-11g (`SoundWrapper.kt`, `BmSaveLib.kt`: `DeleteAll6CWaitMusicRelated`, `StartBgm` `Ported`, `PlaySong`, `StartOrChangeBgm`, `IsSoundRoomSongUnlocked`, `UnlockSoundRoomSong` `Partially ported`; `SoundWrapperUnlockDifferentialTest` 2/2 ok, 6/6 break-checks against `ram_trace_bgm_proc_cancel`, `ram_trace_bgm_start`, `ram_trace_soundroom_unlock_sram`).

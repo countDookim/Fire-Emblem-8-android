@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Session bootstrap for scheduled/interactive cloud sessions. NOT used by CI (CI has its own setup).
+# Session bootstrap for local/cloud workspaces. NOT used by CI (CI has its own setup).
 #
 #   Minimal:    JDK check, kotlinc, ROM-repo assets (ROM, headless mGBA harness, reference data, extracted/),
-#               and a Gradle warm-up for the pure-JVM modules (no Android SDK, ever).
+#               and a Gradle warm-up for the pure-JVM modules (no Android SDK required here).
 #   Idempotent: every step is skipped when its output already exists and verifies.
-#   Fast:       target < 3 min on a fresh session; logs its own duration.
+#   Fast:       target < 3 min on a fresh checkout; logs its own duration.
 #
 # Env:
 #   FE8_ASSETS   where assets go (default: <repo>/.assets, gitignored)
@@ -13,7 +13,6 @@
 #   SKIP_GRADLE  set to 1 to skip the Gradle warm-up
 set -euo pipefail
 START=$(date +%s)
-"$(dirname "$0")/run_clock.sh" start || true
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FE8_ASSETS="${FE8_ASSETS:-$ROOT/.assets}"
 FE8_TOOLS="${FE8_TOOLS:-$HOME/.local/fe8-tools}"

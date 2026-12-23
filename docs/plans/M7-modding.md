@@ -118,6 +118,8 @@ not M6 ports or the read-only design inventories below.
 
 ## 4. Proposed M7 rows
 
+> **Canonical execution queue (2026-12-23):** The active staged `M7` milestone table (`M7-S0` design inventories `M7-25..32` + `M7-S1..S4` implementation rows + `M7-23` closing gate, with explicit `D2`/`D4`/`D5`/`D6`/`D8`/`D9`/`D10` decision dependencies) lives in **[docs/TASKS.md](../TASKS.md#m7)**. Keep this file for the historical ROM-read audit, decision table, and `M7-24..32` design outputs.
+
 The original M7-1..23 rows below are retained as proposals, amended for the accepted scope. They are
 not all ready coding briefs. M7-24..32 are bounded design inventories in TASKS; their results split the
 implementation proposals and add executable-logic work before coding. Existing engine libraries are

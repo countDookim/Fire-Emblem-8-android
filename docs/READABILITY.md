@@ -135,9 +135,12 @@ fe8.game.worldmap files that had none (sizes on that date).
 | game | fe8.game.savemenu (SaveDrawSlots, SaveMenuScreen, SaveMenuSlotFlip, SaveSlotData) | 4 | 1088 | done 2026-12-15 de1d28bf |
 | game | fe8.game.savemenu (SaveMenuPostChapter, PostSaveMenu, SaveMenuChoice, SaveMenuStart) | 4 | 1116 | done 2026-12-17 cf6d98a3 |
 | game | fe8.game.savemenu (SaveMenuMainLoop, SaveMenuSelectLoop, SaveMenuAssembly) | 3 | 1044 | done 2026-12-21 d1775856 |
-| game | fe8.game.chapterstatus (ChapterStatusProcState, ChapterStatusScreen, ChapterStatusText, ChapterStatusHelp, ChapterStatusInput, ChapterStatusSprites) | 6 | 1581 | todo |
-| game | fe8.game.unitlist (UnitListState, UnitListScreen, UnitListPages, UnitListSort, UnitListInput, UnitListPageSlide) | 6 | 2281 | todo |
-| game | fe8.game.ui (MuralBackground, MenuScrollBar) | 2 | 359 | todo |
+| game | fe8.game.chapterstatus (ChapterStatusProcState, ChapterStatusScreen, ChapterStatusText, ChapterStatusHelp, ChapterStatusInput, ChapterStatusSprites) | 6 | 1581 | done 2026-12-23 IS-w (KDoc/decomp alignment checked during M6-F close) |
+| game | fe8.game.unitlist (UnitListState, UnitListScreen, UnitListPages, UnitListSort, UnitListInput, UnitListPageSlide, UnitListSprites) | 7 | 2281 | done 2026-12-23 IS-w (KDoc/decomp alignment checked during M6-F close) |
+| game | fe8.game.config (ConfigUiState, OptionsScreen, OptionsSprites) | 3 | 1013 | done 2026-12-23 IS-w |
+| game | fe8.game.guide (GuideState, GuideScreen, GuideDraw, GuideSprites, GuideListScroll, GuideDetails) | 6 | 1636 | done 2026-12-23 IS-w |
+| game | fe8.game.minimap (MinimapTerrain, MinimapState, MinimapScreen, MinimapAnim, MinimapInput, MinimapPalette) | 6 | 1202 | done 2026-12-23 IS-w |
+| game | fe8.game.ui (MuralBackground, MenuScrollBar) | 2 | 359 | done 2026-12-23 IS-w |
 | game | fe8.game.scene | 7 | 3521 | done 2026-11-09 c3bb2ed; audit done 2026-11-12 24bb602 |
 | game | fe8.game.text | 1 | 64 | done 2026-11-09 0194222; audit done 2026-11-12 24bb602 |
 | game | fe8.game.title | 1 | 924 | done 2026-11-09 83f2cb6; audit done 2026-11-13 0efa0a2 |

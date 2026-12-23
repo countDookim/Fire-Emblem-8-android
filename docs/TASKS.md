@@ -37,7 +37,7 @@
 | `M6-C` | Prologue map combat (`animations off`), kill, EXP/level-up (`MC-w2`, `MC-18`) | Closed (owner-confirmed `0.1.856`) | 0 | 0 | 0 | 0 | 0 | 0 |
 | `M6-D` | Prologue Enemy Phase & boss AI (`EP-w`, `EP-11`) | Closed (follow-ups in `M6-D2`) | 0 | 0 | 0 | 0 | 0 | 0 |
 | `M6-E` | Prologue victory, save, Ch1 handoff, game-over, Easy tutorial (`PC-w`, `PC-easy-w`) | Wired & tested (pending device check) | 0 | 0 | 0 | 0 | 0 | 0 |
-| [`M6-F`](#m6-f) | Info screens: finish UnitListScreen (`IS-5d`/`IS-5`), Options, Guide, Minimap -> `IS-w` | Active (next Builder milestone) | 0 | 3 | 14 | 5 | 0 | **22** |
+| [`M6-F`](#m6-f) | Info screens: `StatScreen`, `HelpBox`, `UnitListScreen`, `ChapterStatus`, `Options`, `Guide`, `Minimap` (`IS-w`) | Wired & tested (pending Neon review & device check) | 0 | 0 | 0 | 0 | 0 | **0** |
 | [`M6-D2`](#m6-d2) | Non-Prologue AI (`EP12-*`), Ch1 menu events (`EP-35b`), phase hazards & map-anim branches | Ready (`todo` CAPs/INVs) | 28 | 12 | 33 | 1 | 0 | **74** |
 | [`M6-G`](#m6-g) | Full-screen melee battle animations (`banim-*.c`) & title-idle Class Reel (`opinfo.c`) | In progress (`BA-p1..5,8..9` done) | 6 | 9 | 30 | 3 | 0 | **48** |
 | [`M6-H`](#m6-h) | Chapters 1–4 systems (`C14-*`: item, trade, rescue, visit, seize, heal, shop, fog, ...) | Ready (`C14-scout1`, `C14-ma`) | 16 | 21 | 33 | 1 | 0 | **71** |
@@ -45,13 +45,13 @@
 | [`M6-J`](#m6-j) | Late game & extras (promote, arena, support, route, dance, summon, spells, dragons, ending) | Scoped (waits on `PW-fixtures`/`PW-w`) | 17 | 20 | 44 | 1 | 0 | **82** |
 | [`M6-P`](#m6-p) | Cross-chapter verification (`Hard` autolevel, collision, gold, popups, rankings) & `APP-icon3` | Ready (independent `CAP`/`APP` rows) | 5 | 0 | 6 | 0 | 1 | **12** |
 | [`M7`](#m7) | Extensive modding (`M7-S0` inventories + `M7-S1..S4` VFS/data/audio/AI/camera/input/rules/saves) | Design + S1 ready; `D2/D4..D10` open | 0 | 10 | 20 | 12 | 0 | **42** |
-| **Total** | **All open tasks across active milestones** | — | **84** | **88** | **214** | **25** | **1** | **412** |
+| **Total** | **All open tasks across active milestones** | — | **84** | **85** | **200** | **20** | **1** | **390** |
 
 ### Completed Prerequisite IDs & Decided/Open Owner Decisions
 
 - **Completed prerequisite task IDs referenced in `Deps`** (full details in [TASKS-done-archive.md](plans/TASKS-done-archive.md)):
   - `M6-B..E`: `PP-17`, `MC-w1`, `MC-w2`, `MC-18`, `EP-cap1`, `EP-cap2`, `EP-w`, `EP-1b`, `EP-10a`, `EP-10c`, `EP-11`, `EP-21`, `EP-22`, `EP-23`, `EP-24`, `EP-35`, `PC-w`, `PC-easy-w`
-  - `M6-F`: `IS-cap1`, `IS-0`, `IS-1`, `IS-2i`, `IS-2`, `IS-3`, `IS-4`, `IS-unit-cap`, `IS-5i`, `IS-5a`, `IS-5b`, `IS-5c`, `IS-5e`, `IS-5f`, `IS-status-cap`, `IS-6i`, `IS-6`, `IS-options-cap`, `IS-guide-cap`, `IS-mini-cap`
+  - `M6-F`: `IS-cap1`, `IS-0`, `IS-1`, `IS-2i`, `IS-2`, `IS-3`, `IS-4`, `IS-unit-cap`, `IS-5i`, `IS-5a..f`, `IS-5`, `IS-status-cap`, `IS-6i`, `IS-6`, `IS-options-cap`, `IS-7i`, `IS-7a..d`, `IS-7`, `IS-guide-cap`, `IS-8i`, `IS-8a..d`, `IS-8`, `IS-mini-cap`, `IS-9i`, `IS-9a..e`, `IS-9`, `IS-w`
   - `M6-G`: `BA-0`, `BA-i1..i5`, `BA-i4b`, `BA-i8`, `BA-p1a..c`, `BA-p2a..c`, `BA-p3a..d`, `BA-p4a..d`, `BA-p5a..c`, `BA-p8a..b`, `BA-p9a..d`
   - `M7`: `M7-24` (boundary audit complete in [M7-modding.md](plans/M7-modding.md)), `D1` (ROM vanilla base + per-table VFS overrides), `D3` (separate vanilla reference vs mod tests; disabling mods restores vanilla), `D7` (vanilla stays `240x160`; mods may replace camera/zoom/viewport)
 - **Open `M7` owner decisions (block dependent `M7` implementation rows until answered; never invent answers):**
@@ -75,7 +75,7 @@
 
 | # | ID | Kind | Deps | Decomp Source & Target Functions (`<= 8` fns/PORT) | Target Kotlin & Helpers to Reuse | Capture / Fixture / Frame Window | Acceptance Criteria & Proposed Test | Status |
 |---:|---|---|---|---|---|---|---|---|
-| 1 | `IS-w` | `WIRE` | `PP-17`, `IS-1`, `IS-2`, `IS-3`, `IS-4`, `IS-5`, `IS-6`, `IS-7`, `IS-8`, `IS-9` | `M6-F` milestone closing gate: verify all info screens (`StatScreen`, `HelpBox`, map `R`/`L`/`START`, `UnitList`, `ChapterStatus`, `Guide`, `Options`, `Minimap`, `Suspend`/Resume) coexist cleanly in `Fe8Boot` | `fe8.game.Fe8Boot`, `testing/.../M6FInfoScreensCloseWireTest.kt`, `docs/MANUAL_TEST.md`, `docs/READABILITY.md` (`fe8.game.chapterstatus`, `fe8.game.unitlist`, `fe8.game.config`, `fe8.game.guide`, `fe8.game.minimap`, `fe8.game.ui`) | Sequential multi-screen session from `prologue.sav` opening & closing every info screen + `Suspend`/Resume round-trip | Map graphics, unit sprites/palettes, cursor/selection, and persisted `gPlaySt.config` / flags survive every screen transition; `@Tag("serial")` `0 B/frame` steady alloc across all screens; complete `MANUAL_TEST.md` device checklist; `M6FInfoScreensCloseWireTest` | `todo` |
+| — | — | — | — | All `M6-F` tasks complete and archived in [TASKS-done-archive.md](plans/TASKS-done-archive.md) (`IS-w` closing gate passed). | — | — | — | `done` |
 
 ---
 

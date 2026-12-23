@@ -4,6 +4,8 @@ Archived from [TASKS.md](../TASKS.md) on 2026-12-23 when consolidating active mi
 
 ## Done
 
+- **Antigravity 2026-12-23 (20:58Z):** EP-35cap (`Fire-Emblem-8-rom` `b298845` / `assets-b298845`, registered in `M4aRuns.kt`, `:testing:test --tests "*M4a*"` ok): `ram_trace_ch1_unit_menu_events` (`1465f`, `chapter1.sav` Turn 3 Player Phase; `EvCheck03_CHAR`, `EvCheck05_LOCA`, `CheckForCharacterEvents`, `GetAvailableTileEventCommand` `tracecall` hits covering adjacent Talk `1`, House Visit `0x10`, and ordinary tile `0`; 102 runs total). Repacked `dist/reference.tar.xz` with `tar --sort=name` + `xz -T0 -9` (`53 MB`).
+
 - **Antigravity 2026-12-23 (17:28Z):** IS-w (`M6-F` closing gate: `M6FInfoScreensCloseWireTest` 2/2 ok cycling `OptionsScreen`, `GuideScreen`, `ChapterStatusScreen`, `UnitListScreen`, `MinimapScreen` via `Fe8Boot` with config/flags preserved, HBlank cleared, `lock == 0`, and `0 B/frame` steady alloc; `docs/READABILITY.md` updated for `M6-F` packages).
 - **Antigravity 2026-12-23 (17:26Z):** IS-9 (`MinimapScreen` wired into `Fe8Boot` and `PlayerPhaseWiring` on `START_BUTTON` in `PlayerPhase_MainIdle`; `MinimapWireTest` 2/2 ok incl. `0 B/frame` steady alloc over 10 idle frames; `docs/MANUAL_TEST.md` updated).
 - **Antigravity 2026-12-23 (17:25Z):** IS-9e (`MinimapPalette`, 3 fns: `InitMinimapFlashPalette`, `Minimap_ApplyFlashPalette`, `Minimap_ApplyViewportFlashColor`; `MinimapFlashDifferentialTest` 3/3 ok, 3/3 break-checks).

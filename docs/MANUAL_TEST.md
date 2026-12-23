@@ -73,6 +73,9 @@ Install the next CI APK built after commit `f86b6953` (Wait until `Latest APK` a
   - Open `gMapMenuDef` and select the Guide slot (green when any unlocked `gGuideTable` entry has its `readFlag` clear, normal white once all unlocked entries are read).
   - Verify `SELECT` toggles between Topic and Chapter sort modes (updating flag `0xB3`).
   - Press `A` to enter the entry list, `A` to open detail view (marking `readFlag` set and locking the scrollbar), `A`/`RIGHT`/`LEFT`/`UP`/`DOWN` to scroll details, and `B` to back out through state `2 -> 1 -> 0` and restore the map cleanly.
+- **IS-9 (Map `START` / `MinimapScreen`):**
+  - During Player Phase idle, press `START` to open `MinimapScreen` (`ProcScr_Minimap`) with the rotating WIN0 HBlank open animation, BG0 unit dots, BG1 terrain tiles, and flashing viewport corners.
+  - On larger chapters (Ch6), use directional keys to scroll `gBmSt.camera` in 8px steps (clamped to `cameraMax`); hold `L`/`R` for transparency blend; press `B` or `START` to trigger close animation, clearing HBlank and restoring map/cursor.
 
 ## 2. Open bugs (no fix yet)
 
@@ -90,7 +93,7 @@ Retest these only when a change to them is announced.
   deferred to `EP-21cap`/`EP-21b` and `LG-dragon-*`.
 - **Commands and screens:**
   - The `Item` unit-menu command (`gItemSelectMenuDef`) still awaits `M6-H` (only beeps).
-  - Start (minimap) does nothing on the map (`L` unit cycling and `R` stat screen are wired via `IS-1`, `R` help boxes across Stat Screen, weapon list, and Battle Forecast are wired via `IS-2`, map-menu `Suspend` is wired via `IS-4`, map-menu `Unit` is wired via `IS-5`, map-menu `Status` is wired via `IS-6`, map-menu `Options` is wired via `IS-7`, and map-menu `Guide` is wired via `IS-8`, pending confirmation above).
+  - Map `START` (minimap), `L` unit cycling, `R` stat screen (`IS-1`), `R` help boxes (`IS-2`), map-menu `Suspend` (`IS-4`), map-menu `Unit` (`IS-5`), map-menu `Status` (`IS-6`), map-menu `Options` (`IS-7`), and map-menu `Guide` (`IS-8`) are wired (pending device confirmation above).
   - There is no `Item` inventory command or map-menu info screens (`M6-F`, `M6-H`).
 - **Chapter 1 and saves:**
   - Selecting a unit and opening its menu crashes ("EvCheck05_LOCA is not ported yet", EP-35b).

@@ -83,6 +83,7 @@ import fe8.game.config.OptionsScreen
 import fe8.game.config.OptionsSprites
 import fe8.game.guide.GuideScreen
 import fe8.game.guide.GuideSprites
+import fe8.game.minimap.MinimapScreen
 import fe8.game.unitlist.UnitListInput
 import fe8.game.unitlist.UnitListPageSlide
 import fe8.game.unitlist.UnitListPages
@@ -1353,6 +1354,10 @@ public class Fe8Boot(
     /** The guide screen sprite drawer of the player phase wiring (null before it ran). */
     public val guideSprites: GuideSprites?
         get() = playerWiring?.guideSprites
+
+    /** The minimap screen controller of the player phase wiring (null before it ran). */
+    public val minimapScreen: MinimapScreen?
+        get() = playerWiring?.minimapScreen
 
     /** The active unit (`gActiveUnit`), set by the battle map wiring. */
     private var activeUnit: ActiveUnit? = null

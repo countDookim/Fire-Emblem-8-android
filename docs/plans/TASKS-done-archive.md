@@ -4,6 +4,7 @@ Archived from [TASKS.md](../TASKS.md) on 2026-12-23 when consolidating active mi
 
 ## Done
 
+- **Antigravity 2026-12-23 (17:26Z):** IS-9 (`MinimapScreen` wired into `Fe8Boot` and `PlayerPhaseWiring` on `START_BUTTON` in `PlayerPhase_MainIdle`; `MinimapWireTest` 2/2 ok incl. `0 B/frame` steady alloc over 10 idle frames; `docs/MANUAL_TEST.md` updated).
 - **Antigravity 2026-12-23 (17:25Z):** IS-9e (`MinimapPalette`, 3 fns: `InitMinimapFlashPalette`, `Minimap_ApplyFlashPalette`, `Minimap_ApplyViewportFlashColor`; `MinimapFlashDifferentialTest` 3/3 ok, 3/3 break-checks).
 - **Antigravity 2026-12-23 (17:23Z):** IS-9d (`MinimapInput`, 5 fns: `Minimap_PutViewport`, `Minimap_AdjustDisplay`, `Minimap_HandleMoveInput`, `Minimap_AdjustCursorOnClose`, `Minimap_Main`; `MinimapInputDifferentialTest` 5/5 ok, 5/5 break-checks; `PlayerPhase_MainIdle` `START_BUTTON` arm wired in `IS-9`).
 - **Antigravity 2026-12-23 (17:21Z):** IS-9c (`MinimapAnim`, 8 fns: `sub_80131D0`, `sub_80131F0`, `InitMinimapWindowBuffers`, `Minimap_OnHBlank`, `Minimap_InitOpenAnim`, `Minimap_OpenAnim`, `Minimap_InitCloseAnim`, `Minimap_CloseAnim`; `MinimapOpenCloseDifferentialTest` 8/8 ok, 8/8 break-checks).

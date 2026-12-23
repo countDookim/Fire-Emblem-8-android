@@ -64,6 +64,12 @@ import fe8.game.guide.GuideListScroll
 import fe8.game.guide.GuideScreen
 import fe8.game.guide.GuideSprites
 import fe8.game.guide.GuideState
+import fe8.game.minimap.MinimapAnim
+import fe8.game.minimap.MinimapInput
+import fe8.game.minimap.MinimapPalette
+import fe8.game.minimap.MinimapScreen
+import fe8.game.minimap.MinimapState
+import fe8.game.minimap.MinimapTerrain
 import fe8.game.event.EventInfos
 import fe8.game.mapanim.ApProcs
 import fe8.game.mapanim.MapLevelUpAnnouncement
@@ -540,6 +546,35 @@ internal class PlayerPhaseWiring(
         endMuralBackground = muralBackground::endMuralBackground,
         drawSpritesScript = { guideSprites.script },
     )
+    internal val minimapState = MinimapState()
+    internal val minimapTerrain = MinimapTerrain(map)
+    internal val minimapScreen = MinimapScreen(
+        engine = engine,
+        rom = rom,
+        hardware = hw,
+        map = map,
+        terrain = minimapTerrain,
+        state = minimapState,
+    )
+    internal val minimapAnim = MinimapAnim(
+        engine = engine,
+        rom = rom,
+        hardware = hw,
+        state = minimapState,
+    )
+    internal val minimapPalette = MinimapPalette(
+        hardware = hw,
+        gameClock = loop.clock,
+        state = minimapState,
+    )
+    internal val minimapInput = MinimapInput(
+        engine = engine,
+        hardware = hw,
+        map = map,
+        bmSt = bm,
+        keys = keys,
+        state = minimapState,
+    )
     private val unitListDrawnIcons = ByteArray(ItemIcon.MAX_ICON_COUNT * ItemIcon.ICON_ENTRY_SIZE)
     private val unitListIconGfxIds = ByteArray(ItemIcon.MAX_ICON_GFX_COUNT)
     internal val unitListState = UnitListState()
@@ -637,6 +672,7 @@ internal class PlayerPhaseWiring(
         wireUnitList()
         wireOptions()
         wireGuide()
+        wireMinimap(phase)
         wireStandIns(phase)
     }
 
@@ -746,6 +782,51 @@ internal class PlayerPhaseWiring(
             bMapDispSuspend = this@PlayerPhaseWiring.bMapDispSuspend
             bMapDispResume = this@PlayerPhaseWiring.bMapDispResume
             refreshBMapGraphics = this@PlayerPhaseWiring::refreshBMapGraphics
+        }
+    }
+
+    private fun wireMinimap(phase: PlayerPhase) {
+        minimapAnim.playSoundEffect = { song -> sound.playSoundEffect(song) }
+        minimapInput.hooks.apply {
+            applyFlashPalette = minimapPalette::applyFlashPalette
+            applyViewportFlashColor = minimapPalette::applyViewportFlashColor
+            setCursorMapPosition = { x, y ->
+                bm.playerCursorX = x
+                bm.playerCursorY = y
+                bm.playerCursorDisplayX = x * 16
+                bm.playerCursorDisplayY = y * 16
+            }
+            pushViewportOam = { x, y, sprite ->
+                loop.sprites.put(0, x, y, sprite, 0)
+            }
+        }
+        minimapScreen.hooks.apply {
+            lockGame = { loop.lockGame() }
+            unlockGame = { loop.unlockGame() }
+            clearBg0Bg1 = {
+                hw.fill(hw.mapBuffer(0), 0)
+                hw.fill(hw.mapBuffer(1), 0)
+                hw.enableBgSyncByMask(3)
+            }
+            loadUiFrameGraphics = {
+                UiFrame.loadUiFrameGraphics(hw, rom, playSt.windowColor)
+            }
+            resetText = { talk.text.resetText() }
+            loadObjUiGfx = { mapGfx.loadObjUiGfx() }
+            playSoundEffect = { song -> sound.playSoundEffect(song) }
+            adjustDisplay = minimapInput::adjustDisplay
+            initOpenAnim = minimapAnim::initOpenAnim
+            openAnim = minimapAnim::openAnim
+            initFlashPalette = minimapPalette::initFlashPalette
+            main = minimapInput::main
+            initCloseAnim = minimapAnim::initCloseAnim
+            closeAnim = minimapAnim::closeAnim
+            adjustCursorOnClose = minimapInput::adjustCursorOnClose
+        }
+        phase.hooks.startButton = gbafe.proc.ProcBoolFunc { proc ->
+            minimapScreen.startMinimapPlayerPhase()
+            engine.goto(proc, 9)
+            true
         }
     }
 

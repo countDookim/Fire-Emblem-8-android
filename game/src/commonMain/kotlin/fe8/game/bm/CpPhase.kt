@@ -295,12 +295,12 @@ public class CpPhase(
     }
 
     /**
-     * Transcribed from src/cp_order.c: GetUnitBattleAiPriority (not verified: the three Prologue
-     * enemies all come out 20 and no mutation of it changes the captured order)
+     * Ported from src/cp_order.c: GetUnitBattleAiPriority
      *
      * Smaller values act first. Looks at the unit's usable items (weapons and staffs it can
      * use): 72 if one is a staff, else 40 if one is a weapon with a maximum range above 1, else
-     * 20 if one is a melee weapon, else 87. The values are literals in the decomp.
+     * 20 if one is a melee weapon, else 87. Verified against `ram_trace_ai_multi_score` (27 calls,
+     * 4 distinct return values: 20, 40, 72, 87).
      */
     public fun getUnitBattleAiPriority(id: Int): Int {
         val o = units.unitOffset(id)
@@ -325,14 +325,15 @@ public class CpPhase(
     }
 
     /**
-     * Transcribed from src/cp_order.c: GetUnitAiPriority (not verified: the three Prologue enemies
-     * all come out 25, so no mutation changes the captured order)
+     * Partially ported from src/cp_order.c: GetUnitAiPriority (unexercised: `CA_DANCE`/`CA_PLAY`,
+     * `CA_STEAL`, `AI_UNIT_FLAG_0`)
      *
      * The sort key of [sortAiUnitList]; lower acts first. Starts from the unit's Mov. A dancer or
      * bard (`CA_DANCE`, `CA_PLAY`) returns that minus 149. Otherwise, unless the unit has
      * `AI_UNIT_FLAG_0` (healing, or carrying a magic item; see [CpUtility]), the leader's
      * character id times 256 is added, then 60 for a thief (`CA_STEAL`), 87 for a lord
-     * (`CA_LORD`) or the leader itself, or else [getUnitBattleAiPriority].
+     * (`CA_LORD`) or the leader itself, or else [getUnitBattleAiPriority]. Verified against
+     * `ram_trace_ai_multi_score` (27 calls, 8 distinct priorities: 24, 25, 27, 44, 45, 77, 78, 92).
      */
     public fun getUnitAiPriority(id: Int): Int {
         var priority = units.movement(id)
@@ -375,11 +376,11 @@ public class CpPhase(
     }
 
     /**
-     * Transcribed from src/cp_order.c: SortAiUnitList (not verified: the priorities are equal, so
-     * only the stability is seen, not the direction)
+     * Ported from src/cp_order.c: SortAiUnitList
      *
      * Bubble sort of the first [count] entries of [AiState.units] by [priorities] (compared as
-     * unsigned, lowest first); equal priorities keep their order.
+     * unsigned, lowest first); equal priorities keep their order. Verified against
+     * `ram_trace_ai_multi_score` (24 red units + 3 green units sorted order).
      */
     public fun sortAiUnitList(count: Int) {
         if (count <= 1) return

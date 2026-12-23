@@ -4,6 +4,8 @@ Archived from [TASKS.md](../TASKS.md) on 2026-12-23 when consolidating active mi
 
 ## Done
 
+- **Antigravity 2026-12-23 (22:11Z):** EP12-score-p3 (`CpPhase.kt`: `GetUnitBattleAiPriority`, `SortAiUnitList` `Ported`, `GetUnitAiPriority` `Partially ported`; `AiOrderAndEquipDifferentialTest` ok across all 27 calls, 24 red + 3 green units, 3/3 break-checks; `AiEquipBestConsideringDanger` and `CpPerform_EquipBest` kept `Transcribed` honestly because Ch6 Turn 1 has zero danger).
+
 - **Antigravity 2026-12-23 (22:08Z):** EP12-score-inv (`AiMultiScoreInventoryTest` ok, zero `@VerifiesPort` tags): froze `EP12-score-p3` to 5 exercised functions (`GetUnitBattleAiPriority`, `GetUnitAiPriority`, `SortAiUnitList`, `AiEquipBestConsideringDanger`, `CpPerform_EquipBest`) over `ram_trace_ai_multi_score` (24 red + 3 green units, 8 distinct `GetUnitAiPriority`, 4 distinct `GetUnitBattleAiPriority`).
 
 - **Antigravity 2026-12-23 (22:07Z):** EP12-score-cap (`Fire-Emblem-8-rom` `abd7ef1` / `assets-abd7ef1`, registered in `M4aRuns.kt`, `:testing:test --tests "*M4a*"` ok): `ram_trace_ai_multi_score` (`2174f`, `chapter6.sav` Turn 1 Enemy/Green Phase: `SortAiUnitList` x2, `GetUnitAiPriority` x27 with 8 distinct values, `GetUnitBattleAiPriority` x27 with 4 distinct values, `AiEquipBestConsideringDanger` x2, `CpPerform_EquipBest` x2; 110 runs total, `54 MB`).

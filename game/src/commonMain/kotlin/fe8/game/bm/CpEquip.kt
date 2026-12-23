@@ -177,8 +177,8 @@ public class CpEquip(
     }
 
     /**
-     * Transcribed from src/cp_0803E2F4.c: AiEquipBestConsideringDanger (not verified: with the
-     * danger 0 it does nothing, and the boss has one item, so no equip happens)
+     * Transcribed from src/cp_0803E2F4.c: AiEquipBestConsideringDanger (not verified: with zero
+     * danger in Ch6 Turn 1 no equip occurs)
      *
      * With any danger (melee plus ranged non-zero), equips the best melee weapon (flag 1) when
      * the melee danger is at least the ranged one, else the best ranged weapon (flag 2):

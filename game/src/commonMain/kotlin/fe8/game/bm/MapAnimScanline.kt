@@ -137,9 +137,9 @@ public class MapAnimScanline(private val hblank: HBlankHandlers? = null) {
      * halves; the line past the screen picks up the buffer that was swapped in
      * (`gManimScanlineBufs[0]`) and starts at line 0.
      *
-     * Transcribed from src/mapanim_scanline.c: sub_8081FFC (not verified: the capture's hardware
-     * palette is not sampled at a known line and its entry 33 matches no buffer value; a
-     * per-line palette trace would verify it)
+     * Partially ported from src/mapanim_scanline.c: sub_8081FFC (unexercised: VBlank line 159
+     * out-of-bounds read intentionally skipped). Verified against
+     * `ram_trace_mapanim_infobox_scanline` across all 227 non-VBlank scanlines (`f1876`).
      */
     public fun sub8081FFC(vcount: Int) {
         var line = vcount

@@ -4,6 +4,8 @@ Archived from [TASKS.md](../TASKS.md) on 2026-12-23 when consolidating active mi
 
 ## Done
 
+- **Antigravity 2026-12-23 (21:40Z):** EP-22b (`MapAnimScanline.kt`: `sub_8081FFC` `Partially ported`; `MapAnimScanlineGradientDifferentialTest` ok across all 227 non-VBlank scanlines of `ram_trace_mapanim_infobox_scanline` f1876, 1/1 break-check).
+
 - **Antigravity 2026-12-23 (21:38Z):** EP11g-cap-cancel, EP11g-cap-start, EP-22cap (`Fire-Emblem-8-rom` `4aefc71` / `assets-4aefc71`, registered in `M4aRuns.kt`, `:testing:test --tests "*M4a*"` ok): `ram_trace_bgm_proc_cancel` (`720f`, 8 `calls.txt`), `ram_trace_bgm_start` (`1340f`, 12 `calls.txt`), `ram_trace_mapanim_infobox_scanline` (`1876f`, 456 `sub_8081FFC` calls, 34 changed scanlines; 107 runs total, `53 MB`).
 
 - **Antigravity 2026-12-23 (21:29Z):** EP1b-heal (`PhaseTargets.kt`, `PhaseAilments.kt`: `GetTerrainHealAmount` & `BeginUnitHealAnim` `Ported`, `GetTerrainHealsStatus`/`MakeTerrainHealTargetList`/`ApplyHazardHealing`/`TerrainHealDisplay_Display`/`FinishDamageDisplay`/`TerrainHealDisplay_Next` `Partially ported`; `TerrainHealPhaseDifferentialTest` ok, 8/8 break-checks against `ram_trace_phase_terrain_heal`).

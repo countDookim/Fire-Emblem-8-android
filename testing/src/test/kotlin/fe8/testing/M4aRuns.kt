@@ -97,4 +97,8 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     "ram_trace_prologue_enemy_banner_hblank",
     // EP1b-heal-cap: chapter1.sav Turn 3->4 resume prefix; diverges like resume runs.
     "ram_trace_phase_terrain_heal",
+    // EP11g-cap-cancel / EP11g-cap-start / EP-22cap: boot/resume/noanim prefixes.
+    "ram_trace_bgm_proc_cancel",
+    "ram_trace_bgm_start",
+    "ram_trace_mapanim_infobox_scanline",
 )

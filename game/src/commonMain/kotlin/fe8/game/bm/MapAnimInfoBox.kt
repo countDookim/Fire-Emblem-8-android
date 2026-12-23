@@ -49,6 +49,9 @@ public class MapAnimInfoBox(
 ) {
     private val genericBuffer = ByteArray(GENERIC_BUFFER_SIZE)
 
+    /** Receives sound effect ids played during info-box updates (`SONG_75` on rising HP ticks). */
+    public var playSoundEffect: (Int) -> Unit = {}
+
     /** The digit characters of [sub807BA28] (reused: it runs every frame the HP or exp moves). */
     private val digitBuffer = CharArray(8)
 
@@ -281,11 +284,12 @@ public class MapAnimInfoBox(
 
     /**
      * Steps the HP shown for each actor of the info window towards its real HP: a falling value
-     * drops by one HP (16 in Q4) per frame. Clears [ManimSt.hpChanging] on a frame in which no
+     * drops by one HP (16 in Q4) per frame, and a rising value climbs by 4 per frame (playing
+     * `SONG_75` on every whole HP point). Clears [ManimSt.hpChanging] on a frame in which no
      * actor's value moved.
      *
-     * The rising branch (`+4` per frame with the `SONG_75` tick, used by healing) is not written:
-     * the Prologue capture never raises an actor's HP in the info box.
+     * Verified against `ram_trace_prologue_clear` (falling) and `ram_trace_mapanim_infobox_edges`
+     * (rising `15 -> 19`, `f1793..1808`).
      *
      * Ported from src/mapanim_infobox.c: sub_807BCA8
      */
@@ -298,7 +302,10 @@ public class MapAnimInfoBox(
             if (shown > target) shown -= 16
 
             if (shown < target) {
-                TODO("sub_807BCA8: rising HP (healing) is not exercised by the capture")
+                shown += 4
+                if (shown % 16 == 0) {
+                    playSoundEffect(SONG_75)
+                }
             }
 
             if (shown != manim.hpDisplayedQ4[i]) {
@@ -560,9 +567,10 @@ public class MapAnimInfoBox(
         /** Faction bits mask (`unit->index & 0xC0`). */
         public const val FACTION_MASK: Int = 0xC0
 
-        /**
-         * `TsaSet_MapBattleBoxGfx[3][2]` (src/mapanim_infobox.c:291).
-         */
+        /** `SONG_75` (include/constants/songs.h): HP-bar heal tick. */
+        private const val SONG_75: Int = 0x75
+
+        /** `FACTION_MASK` and `TsaSet_MapBattleBoxGfx[3][2]` (src/mapanim_infobox.c:291). */
         public val TSA_SET_MAP_BATTLE_BOX_GFX: Array<IntArray> = arrayOf(
             intArrayOf(TSA_MAP_BATTLE_BOX_GFX1, TSA_MAP_BATTLE_BOX_GFX1),
             intArrayOf(TSA_MAP_BATTLE_BOX_GFX1, TSA_MAP_BATTLE_BOX_GFX1),

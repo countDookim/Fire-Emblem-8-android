@@ -88,6 +88,50 @@ class MapAnimInfoBoxDifferentialTest {
     }
 
     @Test
+    @VerifiesPort("sub_807BCA8", "sub_807BB40")
+    fun `rising hp and hp bar match EP-21cap capture`() {
+        val dir = File(ref.root, "ram_trace_mapanim_infobox_edges")
+        assumeTrue(File(dir, "calls.txt").isFile, "Missing EP-21cap calls.txt")
+        val bbOut = File(dir, "call_sub_807BB40_1_exit.ewram.bin").readBytes()
+        val hw = BgHardware()
+        val manim = ManimSt()
+        val infoBox = MapAnimInfoBox(ProcEngine(), manim, rom, createHwText(hw), messages, hw)
+
+        manim.actorCount = 1
+        manim.hpInfoX[0] = 0
+        manim.hpInfoY[0] = 0
+        manim.hpMax[0] = 20
+        manim.hpCur[0] = 15
+        manim.hpDisplayedQ4[0] = 15 * 16
+        manim.hpChanging = 1
+
+        val proc = MAInfoFrameProc()
+        infoBox.sub807BD54(proc, 0)
+        val bg0Off = 0x022F44 - 0x022CA8
+        for (i in 0 until 7) {
+            val expected = (bbOut[0x022CA8 + bg0Off + i * 2].toInt() and 0xFF) or
+                ((bbOut[0x022CA8 + bg0Off + i * 2 + 1].toInt() and 0xFF) shl 8)
+            val actual = hw.tilemaps[0][3 * 32 + 4 + i].toInt() and 0xFFFF
+            assertEquals(expected, actual, "sub_807BB40 tile $i (15/20)")
+        }
+
+        // Rising HP 15 -> 19 (16 calls at +4 Q4/frame) + 4 whole-HP SONG_75 ticks.
+        manim.hpCur[0] = 19
+        var healTicks = 0
+        infoBox.playSoundEffect = { sfx -> if (sfx == 0x75) healTicks++ }
+        var expectedQ4 = 15 * 16
+        for (step in 1..16) {
+            expectedQ4 += 4
+            infoBox.sub807BCA8(proc)
+            assertEquals(expectedQ4, manim.hpDisplayedQ4[0], "step $step hp_displayed_q4")
+        }
+        assertEquals(4, healTicks, "4 whole-HP SONG_75 ticks")
+        assertEquals(1, manim.hpChanging, "hpChanging still 1 on tick reaching 19")
+        infoBox.sub807BCA8(proc)
+        assertEquals(0, manim.hpChanging, "hpChanging clears once settled")
+    }
+
+    @Test
     @VerifiesPort("PutStringCentered")
     fun `putStringCentered matches the name rows of the BG0 tilemap at f4470`() {
         val run = ref.run("ram_trace_prologue_clear")

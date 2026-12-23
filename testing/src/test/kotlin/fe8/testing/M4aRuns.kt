@@ -101,4 +101,7 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     "ram_trace_bgm_proc_cancel",
     "ram_trace_bgm_start",
     "ram_trace_mapanim_infobox_scanline",
+    // EP11g-cap-save / EP-21cap: chapter1.sav boot/resume prefixes.
+    "ram_trace_soundroom_unlock_sram",
+    "ram_trace_mapanim_infobox_edges",
 )

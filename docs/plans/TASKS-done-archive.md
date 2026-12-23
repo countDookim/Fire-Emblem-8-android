@@ -4,6 +4,8 @@ Archived from [TASKS.md](../TASKS.md) on 2026-12-23 when consolidating active mi
 
 ## Done
 
+- **Antigravity 2026-12-23 (21:48Z):** EP11g-cap-save, EP-21cap (`Fire-Emblem-8-rom` `2a3e9e3` / `assets-2a3e9e3`, registered in `M4aRuns.kt`, `:testing:test --tests "*M4a*"` ok): `ram_trace_soundroom_unlock_sram` (`1130f`, 6 `calls.txt`, `UnlockSoundRoomSong` `0x01`/`0x43`/`0x09` with SRAM dumps before/after), `ram_trace_mapanim_infobox_edges` (`1815f`, 48 `calls.txt`, `sub_807BB40` f1785 + rising HP `sub_807BCA8` f1793..1815; 109 runs total, `54 MB`).
+
 - **Antigravity 2026-12-23 (21:40Z):** EP-22b (`MapAnimScanline.kt`: `sub_8081FFC` `Partially ported`; `MapAnimScanlineGradientDifferentialTest` ok across all 227 non-VBlank scanlines of `ram_trace_mapanim_infobox_scanline` f1876, 1/1 break-check).
 
 - **Antigravity 2026-12-23 (21:38Z):** EP11g-cap-cancel, EP11g-cap-start, EP-22cap (`Fire-Emblem-8-rom` `4aefc71` / `assets-4aefc71`, registered in `M4aRuns.kt`, `:testing:test --tests "*M4a*"` ok): `ram_trace_bgm_proc_cancel` (`720f`, 8 `calls.txt`), `ram_trace_bgm_start` (`1340f`, 12 `calls.txt`), `ram_trace_mapanim_infobox_scanline` (`1876f`, 456 `sub_8081FFC` calls, 34 changed scanlines; 107 runs total, `53 MB`).

@@ -50,6 +50,12 @@ Install the next CI APK built after commit `f86b6953` (Wait until `Latest APK` a
   - Toggle `LEFT`/`RIGHT` and cancel with `B` (or `A` on No): verify the prompt closes cleanly and restores Player Phase idle on the map with the prior suspend state untouched.
   - Reopen `Suspend`, toggle `LEFT`/`RIGHT` to choice 1 (`Yes`) and confirm with `A`, dismiss `EvtTextShow2(0x8ff)` with `A`, and verify music/screen fade out to the title screen.
   - Press `START` to open the Save menu (`MAIN_MENU_OPTION_RESUME` / `Resume Chapter` selected by default), choose `Resume Chapter`, and verify Prologue Player Phase reloads cleanly with all units and cursor at their suspended positions (both directly and after restarting the app).
+- **IS-5 (Map menu `Unit` / `UnitListScreen`):**
+  - During Prologue Player Phase idle, press `A` on an empty tile to open `gMapMenuDef`, keep slot 0 highlighted, and press `A` to open `UnitListScreen` (`ProcScr_UnitListScreen_Field`, `ProcScr_bmview`, scrolling mural background, page banner, scrollbar, bobbing sort arrow, and spinning page-turn arrows).
+  - Press `RIGHT`/`LEFT` to slide across Pages 1, 2, and 3; press `UP` onto the column header to display the hand cursor, move to `Str`, and press `A` to sort ascending/descending (`Eirika <-> Seth`).
+  - Move down to row 1 (`Seth`) and press `A` (or `R`) to open the Stat Screen, then press `B` to return to `UnitListScreen` with Page 2 row 1 (`Seth`) restored.
+  - Press `B` to exit back to the map, confirming `BG3`, tileset VRAM, palettes, cursor, and `DISPCNT` (`0x1F00`) are restored cleanly.
+  - **Known limits (`IS-5`):** scrolling lists (`sortedUnitCount > 6`), `UNITLIST_MODE_PREPMENU` / `UNITLIST_MODE_SOLOANIM`, and sort keys other than default/Str are unexercised in Prologue captures and await later chapters (`M6-I`).
 - **IS-6 (Map menu `Status` / Chapter Status screen):**
   - During Prologue Player Phase idle, press `A` on an empty tile to open the map menu (`gMapMenuDef`), press `DOWN` to highlight `Status`, and press `A` to open Chapter Status: verify the scrolling mural background, chapter banner and title graphic, 1-line objective text, ally/enemy counts, turn count, gold, ticking playtime (`PutTime` blinking colon), and blue leader (`Eirika` name, LV/HP, mini portrait, animated map sprite, glowing selector).
   - Press `RIGHT` to switch to the enemy boss (`O'Neill`), confirming the name, LV/HP, mini portrait, map sprite, and selector glow reset cleanly; press `LEFT` to switch back to `Eirika`.
@@ -74,7 +80,7 @@ Retest these only when a change to them is announced.
   deferred to `EP-21cap`/`EP-21b` and `LG-dragon-*`.
 - **Commands and screens:**
   - The `Item` unit-menu command (`gItemSelectMenuDef`) still awaits `M6-H` (only beeps).
-  - The map menu's Unit, Guide, and Options do nothing, and Start (minimap) does nothing on the map (`L` unit cycling and `R` stat screen are wired via `IS-1`, `R` help boxes across Stat Screen, weapon list, and Battle Forecast are wired via `IS-2`, map-menu `Suspend` is wired via `IS-4`, and map-menu `Status` is wired via `IS-6`, pending confirmation above).
+  - The map menu's Guide and Options do nothing, and Start (minimap) does nothing on the map (`L` unit cycling and `R` stat screen are wired via `IS-1`, `R` help boxes across Stat Screen, weapon list, and Battle Forecast are wired via `IS-2`, map-menu `Suspend` is wired via `IS-4`, map-menu `Unit` is wired via `IS-5`, and map-menu `Status` is wired via `IS-6`, pending confirmation above).
   - There is no `Item` inventory command or map-menu info screens (`M6-F`, `M6-H`).
 - **Chapter 1 and saves:**
   - Selecting a unit and opening its menu crashes ("EvCheck05_LOCA is not ported yet", EP-35b).

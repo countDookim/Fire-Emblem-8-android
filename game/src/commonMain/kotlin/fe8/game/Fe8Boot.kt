@@ -79,6 +79,12 @@ import fe8.game.chapterstatus.ChapterStatusHelp
 import fe8.game.chapterstatus.ChapterStatusScreen
 import fe8.game.chapterstatus.ChapterStatusSprites
 import fe8.game.chapterstatus.ChapterStatusText
+import fe8.game.unitlist.UnitListInput
+import fe8.game.unitlist.UnitListPageSlide
+import fe8.game.unitlist.UnitListPages
+import fe8.game.unitlist.UnitListScreen
+import fe8.game.unitlist.UnitListSort
+import fe8.game.unitlist.UnitListSprites
 import fe8.game.event.ActiveEventRegistry
 import fe8.game.event.EventConst
 import fe8.game.event.EventEngine
@@ -1303,6 +1309,30 @@ public class Fe8Boot(
     /** The chapter status sprite drawer of the player phase wiring (null before it ran). */
     public val chapterStatusSprites: ChapterStatusSprites?
         get() = playerWiring?.chapterStatusSprites
+
+    /** The unit list screen controller of the player phase wiring (null before it ran). */
+    public val unitList: UnitListScreen?
+        get() = playerWiring?.unitList
+
+    /** The unit list pages renderer of the player phase wiring (null before it ran). */
+    public val unitListPages: UnitListPages?
+        get() = playerWiring?.unitListPages
+
+    /** The unit list sorter of the player phase wiring (null before it ran). */
+    public val unitListSort: UnitListSort?
+        get() = playerWiring?.unitListSort
+
+    /** The unit list input handler of the player phase wiring (null before it ran). */
+    public val unitListInput: UnitListInput?
+        get() = playerWiring?.unitListInput
+
+    /** The unit list page-slide handler of the player phase wiring (null before it ran). */
+    public val unitListPageSlide: UnitListPageSlide?
+        get() = playerWiring?.unitListPageSlide
+
+    /** The unit list sprite drawer of the player phase wiring (null before it ran). */
+    public val unitListSprites: UnitListSprites?
+        get() = playerWiring?.unitListSprites
 
     /** The active unit (`gActiveUnit`), set by the battle map wiring. */
     private var activeUnit: ActiveUnit? = null

@@ -82,11 +82,20 @@ import fe8.game.ui.HelpBox
 import fe8.game.ui.HelpBoxExtInfo
 import fe8.game.ui.HelpBoxMoveCtrl
 import fe8.game.ui.HelpPromptSprite
+import fe8.game.ui.ItemIcon
 import fe8.game.ui.Menu
+import fe8.game.ui.MenuScrollBar
 import fe8.game.ui.MsgSpecialPrefix
 import fe8.game.ui.MuralBackground
 import fe8.game.ui.UiFrame
 import fe8.game.ui.UiHand
+import fe8.game.unitlist.UnitListInput
+import fe8.game.unitlist.UnitListPageSlide
+import fe8.game.unitlist.UnitListPages
+import fe8.game.unitlist.UnitListScreen
+import fe8.game.unitlist.UnitListSort
+import fe8.game.unitlist.UnitListSprites
+import fe8.game.unitlist.UnitListState
 import fe8.game.worldmap.WorldMapApHost
 import gbafe.core.flags.EventFlags
 import gbafe.input.KeyStatus
@@ -441,6 +450,84 @@ internal class PlayerPhaseWiring(
         playSoundEffect = { song -> sound.playSoundEffect(song) },
     )
 
+    internal val menuScrollBar = MenuScrollBar(engine, rom, hw)
+    private val unitListDrawnIcons = ByteArray(ItemIcon.MAX_ICON_COUNT * ItemIcon.ICON_ENTRY_SIZE)
+    private val unitListIconGfxIds = ByteArray(ItemIcon.MAX_ICON_GFX_COUNT)
+    internal val unitListState = UnitListState()
+    internal val unitList = UnitListScreen(
+        engine = engine,
+        rom = rom,
+        hardware = hw,
+        playSt = playSt,
+        units = units,
+        battle = battle,
+        unitSprites = unitSprites,
+        chapterMapGfx = mapGfx,
+        greenText = greenText,
+        helpBox = helpBox,
+        screenFade = screenFade,
+        text = talk.text,
+        messages = talk.messages,
+        state = unitListState,
+        drawnIconLookupTable = unitListDrawnIcons,
+        iconGfxIdLookupTable = unitListIconGfxIds,
+    )
+    internal val unitListPages = UnitListPages(
+        rom = rom,
+        hardware = hw,
+        units = units,
+        unitLoader = unitLoader,
+        battle = battle,
+        text = talk.text,
+        messages = talk.messages,
+        state = unitListState,
+        items = items,
+        drawnIconLookupTable = unitListDrawnIcons,
+        iconGfxIdLookupTable = unitListIconGfxIds,
+    )
+    internal val unitListSort = UnitListSort(
+        rom = rom,
+        units = units,
+        battle = battle,
+        state = unitListState,
+    )
+    internal val unitListInput = UnitListInput(
+        engine = engine,
+        rom = rom,
+        hardware = hw,
+        keys = keys,
+        playSt = playSt,
+        units = units,
+        statScreenState = statScreenState,
+        greenText = greenText,
+        helpBox = helpBox,
+        text = talk.text,
+        state = unitListState,
+        drawnIconLookupTable = unitListDrawnIcons,
+        iconGfxIdLookupTable = unitListIconGfxIds,
+    )
+    internal val unitListPageSlide = UnitListPageSlide(
+        engine = engine,
+        rom = rom,
+        hardware = hw,
+        state = unitListState,
+        drawnIconLookupTable = unitListDrawnIcons,
+        iconGfxIdLookupTable = unitListIconGfxIds,
+    )
+    internal val unitListSprites = UnitListSprites(
+        engine = engine,
+        rom = rom,
+        hardware = hw,
+        keys = keys,
+        sprites = loop.sprites,
+        uiHand = uiHand,
+        menuScrollBar = menuScrollBar,
+        unitSprites = unitSprites,
+        unitSpritesOam = unitSpritesOam,
+        unitListState = unitListState,
+        clockSource = loop.clock,
+    )
+
     private fun fe8PlayerPhaseScript() = playerPhaseScript()
 
     /**
@@ -458,6 +545,7 @@ internal class PlayerPhaseWiring(
         wireStatScreen(phase)
         wireStatScreenReturn(phase)
         wireChapterStatus()
+        wireUnitList()
         wireStandIns(phase)
     }
 
@@ -479,6 +567,48 @@ internal class PlayerPhaseWiring(
             focusLeaderUnit = chapterStatusInput::focusLeaderUnit
             sub8013F58 = fadeCore::startFastFadeToDark
             statusScreenSpriteDrawScript = { chapterStatusSprites.script }
+        }
+    }
+
+    private fun wireUnitList() {
+        unitList.wireStatScreenCallbacks()
+        unitList.hooks.apply {
+            lockGame = { loop.lockGame() }
+            unlockGame = { loop.unlockGame() }
+            bMapDispSuspend = this@PlayerPhaseWiring.bMapDispSuspend
+            bMapDispResume = this@PlayerPhaseWiring.bMapDispResume
+            refreshBMapGraphics = this@PlayerPhaseWiring::refreshBMapGraphics
+            endAllMus = { mu.endAllMus() }
+            canUnitSupportNow = battle.supportReliance::canUnitSupportNow
+            sortUnitList = unitListSort::sortUnitList
+            drawSortKeyLabel = unitListPages::sub8090238
+            putRow = unitListPages::putRow
+            drawPageHeaders = unitListPages::sub8092298
+            spriteProcScript = { unitListSprites.script }
+            startMuralBackground = { parent, vramOffset, pal ->
+                muralBackground.startMuralBackground(parent, vramOffset, pal)
+            }
+            loopMain = unitListInput::sub8091AEC
+            onEnd = unitListInput::unitListOnEnd
+            startPageChange = unitListPageSlide::startPageChange
+            pageChangeOut = unitListPageSlide::sub8091D54
+            pageChangeIn = unitListPageSlide::sub8091F10
+            setStatScreenConfig = statScreenState::setStatScreenConfig
+            getLastStatScreenUid = statScreenState::getLastStatScreenUid
+            openStatScreen = statScreen::startStatScreen
+        }
+        unitListInput.hooks.apply {
+            playSoundEffect = { song -> sound.playSoundEffect(song) }
+            sortUnitList = unitListSort::sortUnitList
+            putRow = unitListPages::putRow
+            drawSortKeyLabel = unitListPages::sub8090238
+            updateWeaponIconCache = unitListPages::sub8090358
+        }
+        unitListPageSlide.hooks.apply {
+            putRow = unitListPages::putRow
+            drawColumnNames = unitListPages::drawColumnNames
+            drawSortKeyLabel = unitListPages::sub8090238
+            drawPageHeaders = unitListPages::sub8092298
         }
     }
 
@@ -654,6 +784,7 @@ internal class PlayerPhaseWiring(
             menuTargets.targets.getSelectTargetCount()
         }
         menuTargets.hooks.checkForCharacterEvents = { a, b -> infos.checkForCharacterEvents(a, b) }
+        menuTargets.hooks.canUnitSupportNow = battle.supportReliance::canUnitSupportNow
         unitMenu.hooks.tradeTargetCount = { unit ->
             menuTargets.makeTradeTargetList(unit)
             menuTargets.targets.getSelectTargetCount()
@@ -710,6 +841,7 @@ internal class PlayerPhaseWiring(
         mapMenu.hooks.guideTextShowGreenOrNormal = { true }
         mapMenu.hooks.callSuspendPromptEvent = callSuspendPromptEvent
         mapMenu.hooks.startChapterStatusScreen = chapterStatus::startChapterStatusScreen
+        mapMenu.hooks.startUnitListScreenField = unitList::startUnitListScreenField
         mapMenu.install(menu, rom)
         for (def in intArrayOf(
             Menu.UNIT_ACTION_MENU_DEF, Menu.MAP_MENU_DEF, Menu.WEAPON_SELECT_MENU_DEF,

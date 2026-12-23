@@ -4,6 +4,8 @@ Archived from [TASKS.md](../TASKS.md) on 2026-12-23 when consolidating active mi
 
 ## Done
 
+- **Antigravity 2026-12-23 (17:07Z):** IS-8c (`fe8.game.guide.GuideListScroll`: `GuideMenuRefresh_SyncBg1`/`GuideMenuRefresh_SyncBg0Bg1`/`GuideEntry_RedrawUp`/`GuideEntry_RedrawDown`/`sub_80CE750`/`sub_80CE858`/`sub_80CEC68`/`GetGuideAction` `Ported`, redraw proc scripts `Transcribed`; `GuideListMovementDifferentialTest` 8 ok, 8/8 break-checks).
+
 - **Antigravity 2026-12-23 (17:05Z):** IS-8b (`fe8.game.guide.{GuideDraw,GuideSprites}`, `fe8.game.ui.UiVArrow`: `sub_80CE1C0`/`sub_80CE248`/`sub_80CE28C`/`sub_80CE414`/`GuideEntry_DrawInitial`/`GuideSpriteDraw_Init`/`GuideSpriteDraw_Loop`/`DisplayUiVArrow` `Ported`, `gProcScr_Guide_DrawSprites` `Transcribed`; `GuideDrawAndSpritesDifferentialTest` 8 ok, 8/8 break-checks).
 
 - **Antigravity 2026-12-23 (17:02Z):** IS-8a (`fe8.game.bm.MapMenu.guideCommand`, `fe8.game.guide.{GuideState,GuideScreen}`: `MapMenu_GuideCommand`/`IsGuideLocked`/`BmGuideTextShowGreenOrNormal`/`sub_80CEAE8`/`sub_80CEBA4`/`PutGuideBottomBarText`/`Guide_Init`/`Guide_SetBlend` `Ported`, `ProcScr_E_Guide1` `Transcribed`; `GuideEntryDifferentialTest` 8 ok, 8/8 break-checks).

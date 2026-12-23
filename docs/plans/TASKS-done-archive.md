@@ -4,6 +4,7 @@ Archived from [TASKS.md](../TASKS.md) on 2026-12-23 when consolidating active mi
 
 ## Done
 
+- **Antigravity 2026-12-23 (17:23Z):** IS-9d (`MinimapInput`, 5 fns: `Minimap_PutViewport`, `Minimap_AdjustDisplay`, `Minimap_HandleMoveInput`, `Minimap_AdjustCursorOnClose`, `Minimap_Main`; `MinimapInputDifferentialTest` 5/5 ok, 5/5 break-checks; `PlayerPhase_MainIdle` `START_BUTTON` arm wired in `IS-9`).
 - **Antigravity 2026-12-23 (17:21Z):** IS-9c (`MinimapAnim`, 8 fns: `sub_80131D0`, `sub_80131F0`, `InitMinimapWindowBuffers`, `Minimap_OnHBlank`, `Minimap_InitOpenAnim`, `Minimap_OpenAnim`, `Minimap_InitCloseAnim`, `Minimap_CloseAnim`; `MinimapOpenCloseDifferentialTest` 8/8 ok, 8/8 break-checks).
 - **Antigravity 2026-12-23 (17:18Z):** IS-9b (`MinimapState`, `MinimapScreen`, 7 fns: `GetMinimapTerrainCellAt`, `GetMinimapObjectCellAt`, `DrawMinimapInternal`, `ApplyMinimapGraphics`, `Minimap_Init`, `Minimap_InitProcVars`, `StartMinimapPlayerPhase`; `MinimapDrawDifferentialTest` 7/7 ok, 7/7 break-checks).
 - **Antigravity 2026-12-23 (17:15Z):** IS-9a (`MinimapTerrain`, 8 fns: `GetMinimapConnectKindAt`, `GetMinimapRiverKindAt`, `GetMinimapCliffKindAt`, `GetMinimapDoorTileAt`, `GetMinimapBridgeKindAt`, `NormalizeSeaMinimapTerrain`, `GetMinimapSeaKindAt`, `GetMinimapTileAt`; `MinimapTerrainDifferentialTest` 8/8 ok, 8/8 break-checks).

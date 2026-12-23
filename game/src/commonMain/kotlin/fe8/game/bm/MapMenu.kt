@@ -85,6 +85,14 @@ public class MapMenu(
         public var startConfigField: () -> Unit = {
             error("ProcScr_Config_Field is not wired")
         }
+
+        /**
+         * `Proc_Start(ProcScr_E_Guide1, PROC_TREE_3)` (`src/bmmenu.c: MapMenu_GuideCommand`):
+         * opens the field guide screen.
+         */
+        public var startGuide: () -> Unit = {
+            error("ProcScr_E_Guide1 is not wired")
+        }
     }
 
     /** The outside calls; the boot wiring sets them (the defaults fail loudly). */
@@ -103,6 +111,8 @@ public class MapMenu(
             Menu.MenuFunc { m, item, _, _ -> optionsCommand(m!!, item!!) }
         menu.callbacks[STATUS_COMMAND] =
             Menu.MenuFunc { m, item, _, _ -> statusCommand(m!!, item!!) }
+        menu.callbacks[GUIDE_COMMAND] =
+            Menu.MenuFunc { m, item, _, _ -> guideCommand(m!!, item!!) }
         menu.callbacks[GUIDE_DRAW] = Menu.MenuFunc { m, item, _, _ ->
             guideCommandDraw(m!!, item!!)
         }
@@ -173,6 +183,18 @@ public class MapMenu(
         if (playSt.chapterStateBits and PLAY_FLAG_TUTORIAL != 0) return Menu.MENU_DISABLED
 
         return Menu.MENU_ENABLED
+    }
+
+    /**
+     * Ported from src/bmmenu.c: MapMenu_GuideCommand
+     *
+     * Starts `ProcScr_E_Guide1` on `PROC_TREE_3` via [Hooks.startGuide] and returns
+     * `MENU_ACT_SKIPCURSOR | MENU_ACT_END | MENU_ACT_SND6A | MENU_ACT_CLEAR` (`0x17`).
+     */
+    public fun guideCommand(menu: Menu.MenuProc, menuItem: Menu.MenuItemProc): Int {
+        hooks.startGuide()
+        return Menu.MENU_ACT_SKIPCURSOR or Menu.MENU_ACT_END or Menu.MENU_ACT_SND6A or
+            Menu.MENU_ACT_CLEAR
     }
 
     /**
@@ -303,6 +325,9 @@ public class MapMenu(
 
         /** ROM address of `MapMenu_IsGuideCommandAvailable` (thumb). */
         public const val GUIDE_USABILITY: Int = 0x08022661
+
+        /** ROM address of `MapMenu_GuideCommand` (thumb). */
+        public const val GUIDE_COMMAND: Int = 0x080226E5
 
         /** ROM address of `MapMenu_GuideCommandDraw` (thumb). */
         public const val GUIDE_DRAW: Int = 0x08022679

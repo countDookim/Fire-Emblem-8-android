@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-23 17:34Z (Antigravity: **M6-F complete** locally on `master`, 25 commits ahead of `origin/master`, pending Neon Reviewer audit and push). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-23 17:46Z (Antigravity: **M6-F complete** locally on `master`, 26 commits ahead of `origin/master`; Neon Reviewer fix list saved unverified on local branch `wip/m6f-neon-fixes` `a13bc58d`). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference
@@ -31,10 +31,11 @@ Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/RO
 
 ## Local repo & active milestone state
 
-- **Unpushed commits on `master` (`origin/master..master`, 25 commits + this HANDOFF commit):**
+- **Unpushed commits on `master` (`origin/master..master`, 26 commits + this checkpoint commit):**
   - All `M6-F` tasks (`IS-5d`, `IS-5`, `IS-7i`, `IS-7a..d`, `IS-7`, `IS-8i`, `IS-8a..d`, `IS-8`, `IS-9i`, `IS-9a..e`, `IS-9`, `IS-w`) are complete, break-checked, verified, and committed locally on `master`.
-  - Ready for **Neon Reviewer (`neon-review`)** audit and push to `origin/master`.
-- **Preserved WIP branch:**
+  - Neon Reviewer returned 6 fix items (5 blocking, 1 non-blocking) for `M6-F`. All 6 edits are applied and saved (unverified) on local branch `wip/m6f-neon-fixes`.
+- **Preserved WIP branches:**
+  - `wip/m6f-neon-fixes` (`a13bc58d`): All 6 Neon Reviewer fix items for `M6-F` edited across 14 files (source, tests, `docs/MANUAL_TEST.md`, `docs/READABILITY.md`). **Remaining:** cherry-pick/apply onto `master`, run targeted tests + break-check (`GuideDrawAndSpritesDifferentialTest` item 2), run the full end-of-milestone verification suite (`:testing:test`, `jvmTest`, untargeted `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true`, Stage A Python guards), commit locally on `master` (do NOT push), and hand back for Neon re-review.
   - `wip/is-5d` (`91fcb414`): Superseded by committed `IS-5d` (`16f5aa5f`) on `master`; kept intact until Reviewer/owner cleans it up.
 - **Next recommended Builder milestone (after Neon pushes `M6-F`):** Start **`M6-D2`** (Non-Prologue AI, phase hazards, `EP-35b`, map-anim follow-ups) or **`M6-G`** in [docs/TASKS.md](docs/TASKS.md).
 

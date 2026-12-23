@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-23 22:13Z (Antigravity: **M6-D2 in progress — 18 tasks completed & verified locally on `master`, unpushed**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-23 22:14Z (Antigravity: **M6-D2 wrapped up at `EP-23cap-crit` — 18 tasks done & verified locally on `master`, unpushed**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference
@@ -31,12 +31,14 @@ Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/RO
 
 ## Local repo & active milestone state
 
-- **Unpushed commits on `master` (`origin/master..master`, ready for Neon re-review):**
-  - All `M6-F` tasks (`IS-5d`, `IS-5`, `IS-7i`, `IS-7a..d`, `IS-7`, `IS-8i`, `IS-8a..d`, `IS-8`, `IS-9i`, `IS-9a..e`, `IS-9`, `IS-w`) and all 6 Neon Reviewer fixes (5 blocking + 1 non-blocking) are complete, break-checked, verified, and committed locally on `master` (NOT pushed).
+- **Unpushed commits on `master` (`origin/master..master`, 16 commits through `ff1eba87`):**
+  - 18 `M6-D2` tasks completed & verified locally on `master` (NOT pushed): `EP-35cap` (`70789635`), `EP-35b` (`c921155f`), `D12-2cap` (`f7725c89`), `D12-2` (`f5f02b1c`), `EP1b-heal-cap` (`8d50beaa`), `EP1b-heal` (`d8a084ee`), `EP11g-cap-cancel`/`EP11g-cap-start`/`EP-22cap` (`c7202ceb`), `EP-22b` (`e2ba6e63`), `EP11g-cap-save`/`EP-21cap` (`374ba367`), `EP-21b` (`0e34a1a3`), `EP-11g` (`d14bf1ac`), `EP-12` (`57095ce6`), `EP12-score-cap`/`EP12-score-inv` (`98580f4a`), `EP12-score-p3` (`b33dcf3c`), plus tracking/HANDOFF refresh (`ff1eba87`).
+  - Reverted a stale break-check mutation (`song + 1`) in `game/src/commonMain/kotlin/fe8/game/SoundWrapper.kt` before saving this checkpoint.
 - **Preserved WIP branches:**
+  - `Fire-Emblem-8-rom` `wip/ep-23cap-crit` (`b498862`): Contains `harness/gen_scripts.py` + `reference/scripts/ram_trace_mapanim_crit.txt` (generated `reference/out/ram_trace_mapanim_crit/` is on disk, 1815f, 24M, 8/8 `tracecall` hooks hit). Needs `tar --sort=name ... | xz -T0 -9 > dist/reference.tar.xz`, `MANIFEST.sha1` update, commit/push, 7-asset `gh release create`, `.assets/` sync, and `M4aRuns.kt` registration.
   - `wip/m6f-neon-fixes` (`a13bc58d`): Superseded by the verified Neon fix commit on `master`; kept intact until Reviewer/owner cleans it up.
   - `wip/is-5d` (`91fcb414`): Superseded by committed `IS-5d` (`16f5aa5f`) on `master`; kept intact until Reviewer/owner cleans it up.
-- **Next recommended Builder milestone (after Neon pushes `M6-F`):** Start **`M6-D2`** (Non-Prologue AI, phase hazards, `EP-35b`, map-anim follow-ups) or **`M6-G`** in [docs/TASKS.md](docs/TASKS.md).
+- **Exact next task to resume:** `EP-23cap-crit` (finish repack/publish from `Fire-Emblem-8-rom` `wip/ep-23cap-crit` `b498862`), then `EP-23b` (`PORT`, 8 fns).
 
 ## Recent milestone progress
 

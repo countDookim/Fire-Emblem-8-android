@@ -106,4 +106,6 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     "ram_trace_mapanim_infobox_edges",
     // EP12-score-cap: chapter6.sav Turn 1 Enemy/Green Phase prefix.
     "ram_trace_ai_multi_score",
+    // EP-23cap-crit: prologue.sav clear prefix through f1815 covering crit flash & BG0 shaker.
+    "ram_trace_mapanim_crit",
 )

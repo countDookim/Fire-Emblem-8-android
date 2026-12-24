@@ -1059,6 +1059,9 @@ public class Mu(
     public class MuFlashState {
         /** `mu` (0x2C): the flashing MU. */
         public var mu: MuProc? = null
+
+        /** `timer` (0x30, s16): frame counter for `MuCritFlash_SpriteShakeLoop`. */
+        public var timer: Int = 0
     }
 
     /** `ProcScr_MuDeathFade`. */
@@ -1086,6 +1089,35 @@ public class Mu(
     /** Reused flash states (four MOVEUNITs flash at most), so a hit flash allocates nothing. */
     private val flashStates = Array(4) { MuFlashState() }
     private var nextFlashState = 0
+
+    /** `ProcScr_MuCritFlash`: flashes and shakes the MU on a critical hit. */
+    public val critFlashScript: ProcScript = ProcScript(
+        "ProcScr_MuCritFlash",
+        listOf(
+            ProcScripts.call(ProcFunc { muCritFlashInit(it) }),
+            ProcScripts.sleep(1),
+            ProcScripts.call(ProcFunc { muCritFlashSetFadedPalette(it) }),
+            ProcScripts.sleep(2),
+            ProcScripts.call(ProcFunc { muCritFlashSetRegularPalette(it) }),
+            ProcScripts.sleep(3),
+            ProcScripts.call(ProcFunc { muCritFlashSetFadedPalette(it) }),
+            ProcScripts.sleep(2),
+            ProcScripts.call(ProcFunc { muCritFlashSetRegularPalette(it) }),
+            ProcScripts.sleep(3),
+            ProcScripts.call(ProcFunc { muCritFlashSetFadedPalette(it) }),
+            ProcScripts.sleep(1),
+            ProcScripts.call(ProcFunc { muCritFlashStartFadeBack(it) }),
+            ProcScripts.repeat(ProcFunc { muCritFlashSpriteShakeLoop(it) }),
+            ProcScripts.sleep(17),
+            ProcScripts.call(ProcFunc { muCritFlashRestorePalette(it) }),
+            ProcScripts.end(),
+        ),
+        { critFlashStates[nextCritFlashState++ and 3] },
+    )
+
+    /** Reused crit-flash states (four MOVEUNITs flash at most), avoiding steady allocation. */
+    private val critFlashStates = Array(4) { MuFlashState() }
+    private var nextCritFlashState = 0
 
     /** `MuSlowDownAnimFreezeFunc` as the callback `StartMuSpeedUpAnim` queues (no allocation). */
     private val slowDownFreeze: (Int) -> Unit = { muSlowDownAnimFreezeFunc(it) }
@@ -1140,6 +1172,97 @@ public class Mu(
         val mu = (proc.state as MuFlashState).mu!!
         hooks.setSpriteAnimTileBase(
             mu.spriteAnim, (mu.config!!.pal shl 12) + mu.config!!.chr + mu.layer,
+        )
+    }
+
+    /**
+     * Ported from src/mu.c: StartMuCritFlash
+     *
+     * Loads `gMuFlashPalLut[flashType]` into OBJ palette bank `OBPAL_MU_FADE` and starts
+     * `ProcScr_MuCritFlash` on [mu]. Verified against `ram_trace_mapanim_crit` f1775.
+     */
+    public fun startMuCritFlash(mu: MuProc, flashType: Int): Proc {
+        hooks.applyPalette(rom!!.u32(MU_FLASH_PAL_LUT + 4 * flashType), 0x10 + OBPAL_MU_FADE)
+        val proc = procs.start(critFlashScript, mu.owner!!)
+        (proc.state as MuFlashState).mu = mu
+        return proc
+    }
+
+    /**
+     * Ported from src/mu.c: MuCritFlash_Init
+     *
+     * Resets `proc->timer` to 0. Verified against `ram_trace_mapanim_crit` f1775.
+     */
+    public fun muCritFlashInit(proc: Proc) {
+        (proc.state as MuFlashState).timer = 0
+    }
+
+    /**
+     * Ported from src/mu.c: MuCritFlash_SetFadedPalette
+     *
+     * Switches `mu->sprite_anim->tileBase` to `OBPAL_MU_FADE`. Verified against
+     * `ram_trace_mapanim_crit` f1776, f1781, f1786.
+     */
+    public fun muCritFlashSetFadedPalette(proc: Proc) {
+        val mu = (proc.state as MuFlashState).mu!!
+        val config = mu.config!!
+        hooks.setSpriteAnimTileBase(
+            mu.spriteAnim, (OBPAL_MU_FADE shl 12) + config.chr + mu.layer,
+        )
+    }
+
+    /**
+     * Ported from src/mu.c: MuCritFlash_SetRegularPalette
+     *
+     * Restores `mu->sprite_anim->tileBase` to the MU's own palette bank. Verified against
+     * `ram_trace_mapanim_crit` f1778, f1783.
+     */
+    public fun muCritFlashSetRegularPalette(proc: Proc) {
+        val mu = (proc.state as MuFlashState).mu!!
+        val config = mu.config!!
+        hooks.setSpriteAnimTileBase(
+            mu.spriteAnim, (config.pal shl 12) + config.chr + mu.layer,
+        )
+    }
+
+    /**
+     * Transcribed from src/mu.c: MuCritFlash_StartFadeBack_maybe (not verified: not traced in
+     * `ram_trace_mapanim_crit`)
+     */
+    public fun muCritFlashStartFadeBack(proc: Proc) {
+        val mu = (proc.state as MuFlashState).mu!!
+        hooks.startPalFade(0x10 + mu.config!!.pal, 0x10 + OBPAL_MU_FADE, 20, proc)
+    }
+
+    /**
+     * Ported from src/mu.c: MuCritFlash_SpriteShakeLoop
+     *
+     * Alternates horizontal MU offset `+/- 2 px` (`+/- 0x20` Q4) for 12 frames, then resets to
+     * `0` and breaks. Verified against `ram_trace_mapanim_crit` f1787..1798.
+     */
+    public fun muCritFlashSpriteShakeLoop(proc: Proc) {
+        val state = proc.state as MuFlashState
+        val mu = state.mu!!
+        state.timer++
+        val dx = if ((state.timer and 1) != 0) 2 else -2
+        mu.xOffsetQ4 = dx shl MU_SUBPIXEL_PRECISION
+        mu.yOffsetQ4 = 0
+        if (state.timer >= 12) {
+            mu.xOffsetQ4 = 0
+            mu.yOffsetQ4 = 0
+            procs.breakProc(proc)
+        }
+    }
+
+    /**
+     * Transcribed from src/mu.c: MuCritFlash_RestorePalette (not verified: not traced in
+     * `ram_trace_mapanim_crit`)
+     */
+    public fun muCritFlashRestorePalette(proc: Proc) {
+        val mu = (proc.state as MuFlashState).mu!!
+        val config = mu.config!!
+        hooks.setSpriteAnimTileBase(
+            mu.spriteAnim, ((config.pal and 0xF) shl 12) + config.chr + mu.layer,
         )
     }
 

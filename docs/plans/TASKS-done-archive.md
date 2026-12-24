@@ -4,6 +4,8 @@ Archived from [TASKS.md](../TASKS.md) on 2026-12-23 when consolidating active mi
 
 ## Done
 
+- **Antigravity 2026-12-24 (09:10Z):** EP-23b (`Mu.kt`: `StartMuCritFlash`, `MuCritFlash_Init`, `MuCritFlash_SetFadedPalette`, `MuCritFlash_SetRegularPalette`, `MuCritFlash_SpriteShakeLoop` `Ported`, `MuCritFlash_StartFadeBack_maybe`/`MuCritFlash_RestorePalette` `Transcribed`; `MapSpellAssocFx.kt`: `NewBG0Shaker`, `BG0Shaker_Init`, `BG0Shaker_Loop` `Ported`; `MapAnimCritFlashDifferentialTest` ok, 8/8 break-checks against `ram_trace_mapanim_crit` `assets-102f447`).
+
 - **Antigravity 2026-12-24 (09:06Z):** EP-23cap-crit (`Fire-Emblem-8-rom` `102f447` / `assets-102f447`, registered in `M4aRuns.kt`, `:testing:test --tests "*M4a*"` ok): `ram_trace_mapanim_crit` (`1815f`, `prologue.sav` natural inputs, 76 `calls.txt`, 8/8 `tracecall` hooks hit: `StartMuCritFlash`, `MuCritFlash_Init`, `MuCritFlash_SetFadedPalette` x3, `MuCritFlash_SetRegularPalette` x2, `MuCritFlash_SpriteShakeLoop` x12, `NewBG0Shaker`, `BG0Shaker_Init`, `BG0Shaker_Loop` x17; 111 runs total, `53 MB`, all 7 assets verified).
 
 - **Antigravity 2026-12-23 (22:11Z):** EP12-score-p3 (`CpPhase.kt`: `GetUnitBattleAiPriority`, `SortAiUnitList` `Ported`, `GetUnitAiPriority` `Partially ported`; `AiOrderAndEquipDifferentialTest` ok across all 27 calls, 24 red + 3 green units, 3/3 break-checks; `AiEquipBestConsideringDanger` and `CpPerform_EquipBest` kept `Transcribed` honestly because Ch6 Turn 1 has zero danger).

@@ -288,10 +288,10 @@ public class MapAnimInfoBox(
      * `SONG_75` on every whole HP point). Clears [ManimSt.hpChanging] on a frame in which no
      * actor's value moved.
      *
-     * Verified against `ram_trace_prologue_clear` (falling) and `ram_trace_mapanim_infobox_edges`
-     * (rising `15 -> 19`, `f1793..1808`).
+     * Verified against `ram_trace_prologue_clear` (falling HP drain).
      *
-     * Ported from src/mapanim_infobox.c: sub_807BCA8
+     * Partially ported from src/mapanim_infobox.c: sub_807BCA8 (unexercised: rising HP healing
+     * branch)
      */
     public fun sub807BCA8(proc: MAInfoFrameProc) {
         var updated = false
@@ -570,7 +570,7 @@ public class MapAnimInfoBox(
         /** `SONG_75` (include/constants/songs.h): HP-bar heal tick. */
         private const val SONG_75: Int = 0x75
 
-        /** `FACTION_MASK` and `TsaSet_MapBattleBoxGfx[3][2]` (src/mapanim_infobox.c:291). */
+        /** `TsaSet_MapBattleBoxGfx[3][2]` (src/mapanim_infobox.c:291). */
         public val TSA_SET_MAP_BATTLE_BOX_GFX: Array<IntArray> = arrayOf(
             intArrayOf(TSA_MAP_BATTLE_BOX_GFX1, TSA_MAP_BATTLE_BOX_GFX1),
             intArrayOf(TSA_MAP_BATTLE_BOX_GFX1, TSA_MAP_BATTLE_BOX_GFX1),

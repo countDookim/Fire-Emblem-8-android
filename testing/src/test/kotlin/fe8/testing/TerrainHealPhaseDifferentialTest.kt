@@ -84,6 +84,7 @@ class TerrainHealPhaseDifferentialTest {
         val rom = RomView.ofRom(romFile.readBytes())
         val ewEntry = File(dir, "call_MakeTerrainHealTargetList_3_exit.ewram.bin").readBytes()
         val ewDispOut = File(dir, "call_TerrainHealDisplay_Display_1_exit.ewram.bin").readBytes()
+        val ewNextIn = File(dir, "call_TerrainHealDisplay_Next_1_entry.ewram.bin").readBytes()
         val ewNextOut = File(dir, "call_TerrainHealDisplay_Next_1_exit.ewram.bin").readBytes()
 
         val units = UnitTable(rom)
@@ -106,13 +107,17 @@ class TerrainHealPhaseDifferentialTest {
         assertEquals(0, phaseTargets.getTerrainHealAmount(0x01), "Plain heal amount")
         assertEquals(0, phaseTargets.getTerrainHealsStatus(0x01), "Plain heals status")
 
-        // Verify MakeTerrainHealTargetList(FACTION_BLUE) finds Franz (uid=3, (7,2), heal=4).
+        // Verify MakeTerrainHealTargetList(FACTION_BLUE) matches sSelectTargetCount / sSelectTargetList.
         phaseTargets.makeTerrainHealTargetList(0x00)
-        assertEquals(1, targets.getSelectTargetCount(), "Blue terrain heal target count")
-        assertEquals(7, targets.targetX(0), "target x")
-        assertEquals(2, targets.targetY(0), "target y")
-        assertEquals(3, targets.targetUid(0), "target uid (Franz)")
-        assertEquals(4, targets.targetExtra(0), "target heal amount (20% of 20)")
+        val expectedCount = u32(ewEntry, 0x03E0EC)
+        assertEquals(expectedCount, targets.getSelectTargetCount(), "Blue terrain heal target count")
+        for (i in 0 until expectedCount) {
+            val off = 0x03DDEC + i * 12
+            assertEquals(ewEntry[off].toInt(), targets.targetX(i), "target[$i] x")
+            assertEquals(ewEntry[off + 1].toInt(), targets.targetY(i), "target[$i] y")
+            assertEquals(ewEntry[off + 2].toInt(), targets.targetUid(i), "target[$i] uid")
+            assertEquals(ewEntry[off + 3].toInt(), targets.targetExtra(i), "target[$i] extra")
+        }
 
         // Set up PhaseAilments with battle-actor capture hooks.
         var actorWeapon = 0
@@ -130,11 +135,14 @@ class TerrainHealPhaseDifferentialTest {
             targets = targets,
             maxHp = { id -> units.bytes[units.unitOffset(id) + 0x12].toInt() and 0xFF },
         )
+        val capturedSubject = ewNextIn[0x03A958 + 0x0C].toInt() and 0xFF
+        val capturedNextActorHp = ewNextIn[0x03A4EC + 0x13].toInt() and 0xFF
+
         ailments.hooks.apply {
             hideUnitSprite = { hiddenUid = it }
             showUnitSprite = { shownUid = it }
             endAllMus = { endedMus = true }
-            actionSubjectIndex = { 3 }
+            actionSubjectIndex = { capturedSubject }
             battleInitItemEffect = { uid, _ ->
                 actorHpInitial = units.currentHp(uid)
                 actorHp = actorHpInitial
@@ -161,10 +169,11 @@ class TerrainHealPhaseDifferentialTest {
         assertEquals(ewDispOut[0x03A5EC + 3].toInt(), hitHpChange, "battleHit hpChange")
         assertTrue(hitTerminated && animStarted, "BattleHitTerminate + BeginBattleAnimations")
 
-        // FinishDamageDisplay restores Franz's map sprite while actor HP > 0.
+        // FinishDamageDisplay restores gActionData.subjectIndex's map sprite when gBattleActor.unit.curHP != 0.
+        actorHp = capturedNextActorHp
         ailments.finishDamageDisplay()
         assertTrue(endedMus, "EndAllMus called")
-        assertEquals(3, shownUid, "ShowUnitSprite called for Franz")
+        assertEquals(capturedSubject, shownUid, "ShowUnitSprite called for gActionData.subjectIndex")
 
         // TerrainHealDisplay_Next -> ApplyHazardHealing commits 15 -> 19 and increments index.
         ailments.terrainHealDisplayNext(proc)

@@ -12,6 +12,7 @@ public class PhaseAilments(
     private val units: UnitTable,
     private val targets: SelectTargets,
     private val maxHp: (id: Int) -> Int,
+    /** Callbacks bridging terrain-heal display functions to map/battle subsystems. */
     public val hooks: Hooks = Hooks(),
 ) {
     /** Mutable state for `struct UnknownBMUSAilmentProc` (`+0x4C` target index). */
@@ -58,8 +59,10 @@ public class PhaseAilments(
         /** `gBattleActor.hpInitial` getter. */
         public var battleActorHpInitial: () -> Int = { 0 }
 
-        /** `gBattleActor.unit.curHP` getter/setter. */
+        /** `gBattleActor.unit.curHP` getter. */
         public var battleActorHp: () -> Int = { 0 }
+
+        /** `gBattleActor.unit.curHP` setter. */
         public var setBattleActorHp: (hp: Int) -> Unit = {}
 
         /** `gBattleHitIterator->hpChange` setter. */
@@ -168,6 +171,7 @@ public class PhaseAilments(
         state.index++
     }
 
+    /** Constants for terrain-heal item effects and unit struct offsets. */
     public companion object {
         /** `ITEM_VULNERARY` (include/constants/items.h). */
         public const val ITEM_VULNERARY: Int = 0x6C

@@ -88,8 +88,8 @@ class MapAnimInfoBoxDifferentialTest {
     }
 
     @Test
-    @VerifiesPort("sub_807BCA8", "sub_807BB40")
-    fun `rising hp and hp bar match EP-21cap capture`() {
+    @VerifiesPort("sub_807BB40")
+    fun `hp bar matches EP-21cap capture`() {
         val dir = File(ref.root, "ram_trace_mapanim_infobox_edges")
         assumeTrue(File(dir, "calls.txt").isFile, "Missing EP-21cap calls.txt")
         val bbOut = File(dir, "call_sub_807BB40_1_exit.ewram.bin").readBytes()
@@ -114,21 +114,6 @@ class MapAnimInfoBoxDifferentialTest {
             val actual = hw.tilemaps[0][3 * 32 + 4 + i].toInt() and 0xFFFF
             assertEquals(expected, actual, "sub_807BB40 tile $i (15/20)")
         }
-
-        // Rising HP 15 -> 19 (16 calls at +4 Q4/frame) + 4 whole-HP SONG_75 ticks.
-        manim.hpCur[0] = 19
-        var healTicks = 0
-        infoBox.playSoundEffect = { sfx -> if (sfx == 0x75) healTicks++ }
-        var expectedQ4 = 15 * 16
-        for (step in 1..16) {
-            expectedQ4 += 4
-            infoBox.sub807BCA8(proc)
-            assertEquals(expectedQ4, manim.hpDisplayedQ4[0], "step $step hp_displayed_q4")
-        }
-        assertEquals(4, healTicks, "4 whole-HP SONG_75 ticks")
-        assertEquals(1, manim.hpChanging, "hpChanging still 1 on tick reaching 19")
-        infoBox.sub807BCA8(proc)
-        assertEquals(0, manim.hpChanging, "hpChanging clears once settled")
     }
 
     @Test

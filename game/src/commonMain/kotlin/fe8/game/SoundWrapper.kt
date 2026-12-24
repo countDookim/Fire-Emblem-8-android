@@ -28,7 +28,8 @@ public class SoundWrapper(
 ) {
     /**
      * Hook invoked from [playSong] for songs `< 128` (`UnlockSoundRoomSong(NULL, song)`).
-     * Wired to [fe8.game.save.BmSaveLib.unlockSoundRoomSong] in `Fe8Boot`.
+     * Not yet wired to [fe8.game.save.BmSaveLib.unlockSoundRoomSong] in `Fe8Boot` (pending
+     * `EP-d2-w`).
      */
     public var onUnlockSoundRoomSong: (Int) -> Unit = {}
 
@@ -54,6 +55,17 @@ public class SoundWrapper(
     /** `gSoundSt.maxChannels` (s8). */
     public var maxChannels: Int = 0
         private set
+
+    /**
+     * Restores `gSoundSt` fields (`songId`, `isSongPlaying`, `unk7`, `maxChannels`) from a
+     * capture snapshot so differential tests can seed exact entry state.
+     */
+    public fun seedSoundState(songId: Int, isSongPlaying: Boolean, unk7: Int, maxChannels: Int) {
+        this.songId = songId and 0xFFFF
+        this.isSongPlaying = isSongPlaying
+        this.unk7 = unk7.toByte().toInt()
+        this.maxChannels = maxChannels.toByte().toInt()
+    }
 
     /** `sMusicProc1` (fade in) / `sMusicProc2` (volume change); not started by a ported caller. */
     private var musicProc1: Proc? = null
@@ -206,7 +218,8 @@ public class SoundWrapper(
     /**
      * Ends every running delayed-song proc (`gMusicProc3Script`).
      *
-     * Ported from src/soundwrapper.c: DeleteAll6CWaitMusicRelated
+     * Transcribed from src/soundwrapper.c: DeleteAll6CWaitMusicRelated (not verified:
+     * `gMusicProc3Script` not running in `ram_trace_bgm_proc_cancel`)
      */
     public fun deleteAll6CWaitMusicRelated() {
         engine.endEach(delayedSongScript)
@@ -218,7 +231,7 @@ public class SoundWrapper(
      * `speed * 16` frames later, or starts it at once.
      *
      * Partially ported from src/soundwrapper.c: StartOrChangeBgm (unexercised: BGM-disabled
-     * config return)
+     * config return and song-change fade-out/delayed-start branch)
      */
     public fun startOrChangeBgm(song: Int, speed: Int, player: Int) {
         if (isSongPlaying && getCurrentBgmSong() == song) return
@@ -234,9 +247,9 @@ public class SoundWrapper(
 
     /**
      * `StartBgm`: [startOrChangeBgm] with speed 3. Verified against `ram_trace_bgm_start`
-     * (`f1111` new song, `f1132` same song no-op, `f1321` change song).
+     * (`f1151` new song from silence, `f1172` same song no-op).
      *
-     * Ported from src/soundwrapper.c: StartBgm
+     * Partially ported from src/soundwrapper.c: StartBgm (unexercised: song-change branch)
      */
     public fun startBgm(song: Int, player: Int): Unit = startOrChangeBgm(song, 3, player)
 

@@ -327,8 +327,8 @@ public class BmSaveLib(public val sram: CartSram) {
     }
 
     /**
-     * Partially ported from src/bmsave-lib.c: IsSoundRoomSongUnlocked (unexercised: direct ROM
-     * call; bit layout verified against `ram_trace_soundroom_unlock_sram` SRAM)
+     * Transcribed from src/bmsave-lib.c: IsSoundRoomSongUnlocked (not verified: not called in
+     * `ram_trace_soundroom_unlock_sram`)
      *
      * True when song [songId] is marked unlocked in [buf] (or SRAM when null).
      */

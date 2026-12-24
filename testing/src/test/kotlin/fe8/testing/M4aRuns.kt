@@ -108,4 +108,7 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     "ram_trace_ai_multi_score",
     // EP-23cap-crit: prologue.sav clear prefix through f1815 covering crit flash & BG0 shaker.
     "ram_trace_mapanim_crit",
+    // EP-23cap-spell / EP12-staff-cap: chapter1.sav & chapter6.sav prefixes.
+    "ram_trace_mapanim_ranged_spell",
+    "ram_trace_ai_staff",
 )

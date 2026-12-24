@@ -4,6 +4,8 @@ Archived from [TASKS.md](../TASKS.md) on 2026-12-23 when consolidating active mi
 
 ## Done
 
+- **Antigravity 2026-12-24 (09:24Z):** EP-23d (`MapSpellAssocFx.kt`: `NewMapAnimEffectAnimator`, `MapAnimCallSpellAssocVulenrary`, `MapAnim_AnimateSubjectIdle`, `MapAnim_SubjectResetAnim` `Ported`; `MapAnimRangedSpellDifferentialTest` ok, 4/4 break-checks against `ram_trace_mapanim_ranged_spell` `assets-ca0e4fc`; `MapAnim_BeginRoundSpecificAnims` and `MapAnim_WaitForHPToEndChangingMaybe` already ported/verified in `MapAnimApi.kt`).
+
 - **Antigravity 2026-12-24 (09:23Z):** EP12-staff-p1 (`CpStaff.kt`: `GetAiStaffFuncIndex`, `AiTryDoStaff`, `AiStaffHealMendRecover` `Partially ported` — no-valid-target branch; `AiStaffDifferentialTest` ok across 2+24+2 calls, 3/3 break-checks against `ram_trace_ai_staff` `assets-ca0e4fc`).
 
 - **Antigravity 2026-12-24 (09:22Z):** EP12-staff-inv (`AiStaffInventoryTest` ok, zero `@VerifiesPort` tags): froze `EP12-staff-p1` to 3 observed `src/cp_staff.c` functions (`GetAiStaffFuncIndex`, `AiTryDoStaff`, `AiStaffHealMendRecover`) over `ram_trace_ai_staff` (`AiTryDoStaff` x24, `GetAiStaffFuncIndex` x2 returning `1` for Mend, `AiStaffHealMendRecover` x2; no wounded ally in range).

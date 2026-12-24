@@ -73,9 +73,87 @@ public class MapSpellAssocFx(
         }
     }
 
+    /** Mutable state of `ProcScr_MapAnimEffectAnimator` (`struct ProcMapAnimator`). */
+    public class EffectAnimatorState {
+        /** `unit` (`+0x2C`): target unit GBA address. */
+        public var unit: Int = 0
+
+        /** `img` (`+0x50`): ROM address of compressed effect graphics. */
+        public var img: Int = 0
+
+        /** `pal` (`+0x54`): ROM address of effect palette. */
+        public var pal: Int = 0
+
+        /** `song` (`+0x58`, u16): sound effect id. */
+        public var song: Int = 0
+    }
+
+    private val effectAnimatorState = EffectAnimatorState()
+
+    /** `ProcScr_MapAnimEffectAnimator` (`src/mapanim_staffeffect.c`). */
+    public val effectAnimatorScript: ProcScript = ProcScript(
+        "ProcScr_MapAnimEffectAnimator",
+        listOf(ProcScripts.end()),
+        { effectAnimatorState },
+    )
+
+    /**
+     * Ported from src/mapanim_staffeffect.c: NewMapAnimEffectAnimator
+     *
+     * Starts `ProcScr_MapAnimEffectAnimator` on `PROC_TREE_3` and stores [unit], [img], [pal],
+     * and [song]. Verified against `ram_trace_mapanim_ranged_spell` f1829.
+     */
+    public fun newMapAnimEffectAnimator(unit: Int, img: Int, pal: Int, song: Int): Proc {
+        val proc = procs.start(effectAnimatorScript, TREE_SHAKER)
+        val state = proc.state as EffectAnimatorState
+        state.unit = unit
+        state.img = img
+        state.pal = pal
+        state.song = song and 0xFFFF
+        return proc
+    }
+
+    /**
+     * Ported from src/mapanim_spellassoc.c: MapAnimCallSpellAssocVulenrary
+     *
+     * Starts the Vulnerary heal map effect animator on [targetUnit]. Verified against
+     * `ram_trace_mapanim_ranged_spell` f1829.
+     */
+    public fun mapAnimCallSpellAssocVulenrary(targetUnit: Int): Proc =
+        newMapAnimEffectAnimator(targetUnit, VULNERARY_IMG, VULNERARY_PAL, VULNERARY_SONG)
+
+    /**
+     * Ported from src/mapanim_spellassoc.c: MapAnim_AnimateSubjectIdle
+     *
+     * Starts the subject's idle action animation via [startActionAnim]. Verified against
+     * `ram_trace_mapanim_ranged_spell` f1799.
+     */
+    public fun mapAnimAnimateSubjectIdle(subjectMu: Int, startActionAnim: (Int) -> Unit) {
+        startActionAnim(subjectMu)
+    }
+
+    /**
+     * Ported from src/mapanim_spellassoc.c: MapAnim_SubjectResetAnim
+     *
+     * Resets the subject's facing toward the defender via [delayedFaceDefender]. Verified against
+     * `ram_trace_mapanim_ranged_spell` f1900.
+     */
+    public fun mapAnimSubjectResetAnim(subjectMu: Int, delayedFaceDefender: (Int) -> Unit) {
+        delayedFaceDefender(subjectMu)
+    }
+
     /** Proc-tree constant for `ProcScr_MapAnimBgShaker`. */
     public companion object {
         /** `PROC_TREE_3`. */
         public const val TREE_SHAKER: Int = 3
+
+        /** `gUnknown_089AF950`: Vulnerary effect graphics ROM address. */
+        public const val VULNERARY_IMG: Int = 0x089AF950
+
+        /** `Pal_089AFF78`: Vulnerary effect palette ROM address. */
+        public const val VULNERARY_PAL: Int = 0x089AFF78
+
+        /** Vulnerary effect sound id (`0x89`). */
+        public const val VULNERARY_SONG: Int = 0x89
     }
 }

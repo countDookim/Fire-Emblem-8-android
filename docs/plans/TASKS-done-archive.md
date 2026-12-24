@@ -4,6 +4,8 @@ Archived from [TASKS.md](../TASKS.md) on 2026-12-23 when consolidating active mi
 
 ## Done
 
+- **Antigravity 2026-12-24 (09:23Z):** EP12-staff-p1 (`CpStaff.kt`: `GetAiStaffFuncIndex`, `AiTryDoStaff`, `AiStaffHealMendRecover` `Partially ported` — no-valid-target branch; `AiStaffDifferentialTest` ok across 2+24+2 calls, 3/3 break-checks against `ram_trace_ai_staff` `assets-ca0e4fc`).
+
 - **Antigravity 2026-12-24 (09:22Z):** EP12-staff-inv (`AiStaffInventoryTest` ok, zero `@VerifiesPort` tags): froze `EP12-staff-p1` to 3 observed `src/cp_staff.c` functions (`GetAiStaffFuncIndex`, `AiTryDoStaff`, `AiStaffHealMendRecover`) over `ram_trace_ai_staff` (`AiTryDoStaff` x24, `GetAiStaffFuncIndex` x2 returning `1` for Mend, `AiStaffHealMendRecover` x2; no wounded ally in range).
 
 - **Antigravity 2026-12-24 (09:20Z):** EP-23cap-spell, EP12-staff-cap (`Fire-Emblem-8-rom` `ca0e4fc` / `assets-ca0e4fc`, registered in `M4aRuns.kt`, `:testing:test --tests "*M4a*"` ok): `ram_trace_mapanim_ranged_spell` (`8.8M`, 12 `calls.txt`, 6/6 hooks hit on `ProcScr_SpellAssocVulenrary`), `ram_trace_ai_staff` (`19M`, 56 `calls.txt`, `AiTryDoStaff` x24, `GetAiStaffFuncIndex` x2, `AiStaffHealMendRecover` x2 on `chapter6.sav` Turn 1 no-valid-target branch; 113 runs total, `53 MB`, all 7 assets verified).

@@ -8,7 +8,7 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 1898,
+    "verified": 1910,
     "implemented_unverified": 1
   },
   "functions": {
@@ -469,6 +469,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.AiStaffDifferentialTest#aiStaffEvalMatchesCh6Turn1Capture",
         "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture"
       ]
     },
@@ -827,6 +828,26 @@
       "status": "verified",
       "tests": [
         "fe8.testing.CombatActionDifferentialTest#the combat action follows the game from A on the target to the end of its proc"
+      ]
+    },
+    "BG0Shaker_Init": {
+      "decomp_file": "src/mapanim_spellassocfx.c",
+      "system": "map_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/mapanim/MapSpellAssocFx.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapAnimCritFlashDifferentialTest#critFlashAndBg0ShakerMatchCapture"
+      ]
+    },
+    "BG0Shaker_Loop": {
+      "decomp_file": "src/mapanim_spellassocfx.c",
+      "system": "map_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/mapanim/MapSpellAssocFx.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapAnimCritFlashDifferentialTest#critFlashAndBg0ShakerMatchCapture"
       ]
     },
     "BG_EnableSyncByMask": {
@@ -9436,6 +9457,16 @@
         "fe8.testing.EntityBmMapsDifferentialTest#fog maps match the game on chapter 6"
       ]
     },
+    "MapAnimCallSpellAssocVulenrary": {
+      "decomp_file": "src/mapanim_spellassoc.c",
+      "system": "map_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/mapanim/MapSpellAssocFx.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapAnimRangedSpellDifferentialTest#vulnerarySpellAssocMatchesCapture"
+      ]
+    },
     "MapAnimMoveUnitAwayFromTargetExt": {
       "decomp_file": "src/mapanim_spellassoc.c",
       "system": "map_anim",
@@ -9464,6 +9495,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.MapAnimFlowDifferentialTest#map animation battle reproduces script positions and gManimSt f4275 to f4484"
+      ]
+    },
+    "MapAnim_AnimateSubjectIdle": {
+      "decomp_file": "src/mapanim_spellassoc.c",
+      "system": "map_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/mapanim/MapSpellAssocFx.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapAnimRangedSpellDifferentialTest#vulnerarySpellAssocMatchesCapture"
       ]
     },
     "MapAnim_BeginMISSAnim": {
@@ -9615,6 +9656,16 @@
       "tests": [
         "fe8.testing.MapAnimFlowDifferentialTest#map animation battle reproduces script positions and gManimSt f4275 to f4484",
         "fe8.testing.MapAnimFlowDifferentialTest#map animation battle runs rounds, death and exp bar through the end script f4275 to f4891"
+      ]
+    },
+    "MapAnim_SubjectResetAnim": {
+      "decomp_file": "src/mapanim_spellassoc.c",
+      "system": "map_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/mapanim/MapSpellAssocFx.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapAnimRangedSpellDifferentialTest#vulnerarySpellAssocMatchesCapture"
       ]
     },
     "MapAnim_WaitForHPToEndChangingMaybe": {
@@ -10342,6 +10393,46 @@
         "fe8.testing.TalkInterpretDifferentialTest#the first talk runs frame by frame as traced"
       ]
     },
+    "MuCritFlash_Init": {
+      "decomp_file": "src/mu.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/Mu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapAnimCritFlashDifferentialTest#critFlashAndBg0ShakerMatchCapture"
+      ]
+    },
+    "MuCritFlash_SetFadedPalette": {
+      "decomp_file": "src/mu.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/Mu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapAnimCritFlashDifferentialTest#critFlashAndBg0ShakerMatchCapture"
+      ]
+    },
+    "MuCritFlash_SetRegularPalette": {
+      "decomp_file": "src/mu.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/Mu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapAnimCritFlashDifferentialTest#critFlashAndBg0ShakerMatchCapture"
+      ]
+    },
+    "MuCritFlash_SpriteShakeLoop": {
+      "decomp_file": "src/mu.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/Mu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapAnimCritFlashDifferentialTest#critFlashAndBg0ShakerMatchCapture"
+      ]
+    },
     "MuCtrExists": {
       "decomp_file": "src/muctrl.c",
       "system": "battle_map",
@@ -10490,6 +10581,16 @@
         "fe8.testing.BgmVolumeChangeTest#volume ramp matches the trace"
       ]
     },
+    "NewBG0Shaker": {
+      "decomp_file": "src/mapanim_spellassocfx.c",
+      "system": "map_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/mapanim/MapSpellAssocFx.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapAnimCritFlashDifferentialTest#critFlashAndBg0ShakerMatchCapture"
+      ]
+    },
     "NewBMXFADE": {
       "decomp_file": "src/bmxfade.c",
       "system": "battle_map",
@@ -10615,6 +10716,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.WorldMapUnitTest#container and sprites follow the traced fields every step"
+      ]
+    },
+    "NewMapAnimEffectAnimator": {
+      "decomp_file": "src/mapanim_staffeffect.c",
+      "system": "map_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/mapanim/MapSpellAssocFx.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapAnimRangedSpellDifferentialTest#vulnerarySpellAssocMatchesCapture"
       ]
     },
     "NewMapScreen": {
@@ -14647,6 +14758,16 @@
       "tests": [
         "fe8.testing.MapAnimStartDifferentialTest#the map animation start reproduces gManimSt, the MOVEUNIT procs and the animation proc",
         "fe8.testing.MuStartDifferentialTest#StartMu from the unit as dumped at f9674 matches the f9674 MU proc and config"
+      ]
+    },
+    "StartMuCritFlash": {
+      "decomp_file": "src/mu.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/Mu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapAnimCritFlashDifferentialTest#critFlashAndBg0ShakerMatchCapture"
       ]
     },
     "StartMuExt": {

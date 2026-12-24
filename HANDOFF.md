@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-23 22:14Z (Antigravity: **M6-D2 wrapped up at `EP-23cap-crit` — 18 tasks done & verified locally on `master`, unpushed**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-24 09:32Z (Antigravity: **M6-D2 reachable tasks complete — 24 tasks done & verified locally on `master`, unpushed; remaining rows gated on late-game `.sav` fixtures / multi-turn combat captures**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference
@@ -31,14 +31,15 @@ Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/RO
 
 ## Local repo & active milestone state
 
-- **Unpushed commits on `master` (`origin/master..master`, 16 commits through `ff1eba87`):**
-  - 18 `M6-D2` tasks completed & verified locally on `master` (NOT pushed): `EP-35cap` (`70789635`), `EP-35b` (`c921155f`), `D12-2cap` (`f7725c89`), `D12-2` (`f5f02b1c`), `EP1b-heal-cap` (`8d50beaa`), `EP1b-heal` (`d8a084ee`), `EP11g-cap-cancel`/`EP11g-cap-start`/`EP-22cap` (`c7202ceb`), `EP-22b` (`e2ba6e63`), `EP11g-cap-save`/`EP-21cap` (`374ba367`), `EP-21b` (`0e34a1a3`), `EP-11g` (`d14bf1ac`), `EP-12` (`57095ce6`), `EP12-score-cap`/`EP12-score-inv` (`98580f4a`), `EP12-score-p3` (`b33dcf3c`), plus tracking/HANDOFF refresh (`ff1eba87`).
-  - Reverted a stale break-check mutation (`song + 1`) in `game/src/commonMain/kotlin/fe8/game/SoundWrapper.kt` before saving this checkpoint.
+- **Unpushed commits on `master` (`origin/master..master`, 25 commits through `07fb9096` + this doc refresh):**
+  - 6 Neon Reviewer findings fixed & verified (`df05ff77`).
+  - 24 `M6-D2` tasks completed & verified locally on `master` (NOT pushed): `EP-35cap` (`70789635`), `EP-35b` (`c921155f`), `D12-2cap` (`f7725c89`), `D12-2` (`f5f02b1c`), `EP1b-heal-cap` (`8d50beaa`), `EP1b-heal` (`d8a084ee`), `EP11g-cap-cancel`/`EP11g-cap-start`/`EP-22cap` (`c7202ceb`), `EP-22b` (`e2ba6e63`), `EP11g-cap-save`/`EP-21cap` (`374ba367`), `EP-21b` (`0e34a1a3`), `EP-11g` (`d14bf1ac`), `EP-12` (`57095ce6`), `EP12-score-cap`/`EP12-score-inv` (`98580f4a`), `EP12-score-p3` (`b33dcf3c`), `EP-23cap-crit` (`26495691` / `assets-102f447`), `EP-23b` (`c835733e`, 8/8 break-checks), `EP-23cap-spell` + `EP12-staff-cap` (`7e987e95` / `assets-ca0e4fc`), `EP12-staff-inv` (`38638718`), `EP12-staff-p1` (`c63c48cc`, 3/3 break-checks), `EP-23d` (`07fb9096`, 4/4 break-checks).
+  - Full verification suite green (`24.7%`, `1910 / 7732` verified functions): `:testing:test jvmTest`, untargeted `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true`, `check_no_game_text_in_source.py`, `standins.py`, `unverified.py`, `progress.py`, `sync_agent_instructions.py`, `tools/tests` (58 OK).
 - **Preserved WIP branches:**
-  - `Fire-Emblem-8-rom` `wip/ep-23cap-crit` (`b498862`): Contains `harness/gen_scripts.py` + `reference/scripts/ram_trace_mapanim_crit.txt` (generated `reference/out/ram_trace_mapanim_crit/` is on disk, 1815f, 24M, 8/8 `tracecall` hooks hit). Needs `tar --sort=name ... | xz -T0 -9 > dist/reference.tar.xz`, `MANIFEST.sha1` update, commit/push, 7-asset `gh release create`, `.assets/` sync, and `M4aRuns.kt` registration.
+  - `Fire-Emblem-8-rom` `wip/ep-23cap-crit` (`b498862`): Superseded by `102f447` (`assets-102f447`) on `master`.
   - `wip/m6f-neon-fixes` (`a13bc58d`): Superseded by the verified Neon fix commit on `master`; kept intact until Reviewer/owner cleans it up.
   - `wip/is-5d` (`91fcb414`): Superseded by committed `IS-5d` (`16f5aa5f`) on `master`; kept intact until Reviewer/owner cleans it up.
-- **Exact next task to resume:** `EP-23cap-crit` (finish repack/publish from `Fire-Emblem-8-rom` `wip/ep-23cap-crit` `b498862`), then `EP-23b` (`PORT`, 8 fns).
+- **Remaining `M6-D2` rows (fixture / multi-turn combat gated):** Late-game `.sav` fixtures needed for `EP1b-egg-cap`, `EP-23cap-wall`, `EP-36cap`, `EP12-ballista-cap` (`ch 8/11/13/18/31/50/54`), `EP12-escape-cap`, `EP12-berserk-cap`, `EP12-rogue-cap`, `EP12-antitoxin-cap`, `EP12-seal-cap`, `EP12-steal-cap`, `EP12-script-cap`, plus multi-turn combat captures for `EP1b-poison-cap`, `EP10c-cap`, `EP-24cap`, `EP-29cap`, `EP12-heal-cap`, `EP12-staff-p2`, `EP12-score-p1/p2`, and closing gate `EP-d2-w`. Ready for **Neon Reviewer (`neon-review`)**.
 
 ## Recent milestone progress
 

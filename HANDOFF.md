@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-27 13:32Z (Antigravity: **M6-G inventories `BA-i6/i7/i9/i10` + `BA-p7b` complete & verified locally on `master`, unpushed**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-27 13:55Z (Antigravity: **M6-G `BA-p6b` complete & verified locally on `master`, unpushed**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference
@@ -31,11 +31,10 @@ Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/RO
 
 ## Local repo & active milestone state
 
-- **Unpushed commits on `master` (ahead of `origin/master` `686774fa` — do NOT push without Neon review):**
-  - `BA-i6`, `BA-i7`, `BA-i9`, `BA-i10` (`200706d2`): 4 inventory tests over `ram_trace_prologue_attack_gfx` and `ram_trace_prologue_battle_gfx` (`assets-944596d`, zero `@VerifiesPort` tags), freezing all 12 downstream rows (`BA-p6a..c`, `BA-p3e`, `BA-p7a..b`, `BA-p9e..h`, `BA-p10a..b`) in `docs/TASKS.md`.
-  - `BA-p7b` (`f9df18b0`): `EkrPopup.kt` (`CheckEkrPopupEnded`, `DeleteAnimsOnPopup` `Ported`; `NewEkrPopup` `Partially ported` — promotion & non-zero popup arms unexercised); `EkrPopupDifferentialTest` passed directly against `f1982..f1985` with **3/3** break-checks.
-  - Full verification suite green: `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true`, `:testing:test jvmTest`, `check_no_game_text_in_source.py`, `standins.py`, `unverified.py`, `progress.py --write` (`24.8%`, `1922 / 7732` functions in scope), `sync_agent_instructions.py --check`, `tools/tests` (58 OK).
-- **Exact next step:** Hand off `origin/master..master` to **Neon Reviewer (`neon-review M6-G`)** or continue `M6-G` with the newly frozen `todo` rows (`BA-p6a`, `BA-p6b`, `BA-p3e`, `BA-p7a`, `BA-p9e`, `BA-p9f`, `BA-p9h`, `BA-p10a`).
+- **Unpushed commits on `master` (ahead of `origin/master` `cb67faf2` — do NOT push without Neon review):**
+  - `BA-p6b` (`d29b21fd` + Dokka/tracking commit): `EfxQuake.kt` & `EfxFlashUnit.kt` (`NewEfxFlashUnit`, `NewEfxFlashHPBar` `Ported`; `NewEfxQuake`, `efxQuake_Loop`, `NewEfxHitQuake`, `efxHitQuake_Loop`, `EfxFlashUnitMain`, `EfxFlashUnitRestorePal` `Partially ported` — dragon/far/arena arms unexercised); `EfxQuakeAndFlashDifferentialTest` passed directly against `gEfxQuakeVecs2` (`0x0DA570`) and `ram_trace_prologue_attack_gfx` `quake2`/`displayio` (`assets-944596d`) with **8/8** break-checks. Unblocked `BA-p6c` (`todo`).
+  - Full verification suite green: `:testing:serialTest --rerun-tasks`, `:game:dokkaGenerate -Pfe8.docs=true`, `:testing:test jvmTest`, `check_no_game_text_in_source.py`, `standins.py`, `unverified.py`, `progress.py --write` (`24.8%`, `1924 / 7732` functions in scope), `sync_agent_instructions.py --check`, `tools/tests` (58 OK).
+- **Exact next step:** Hand off `origin/master..master` to **Neon Reviewer (`neon-review M6-G`)** or continue `M6-G` with `BA-p6c`, `BA-p6a`, `BA-p3e`, `BA-p7a`, `BA-p9e`, `BA-p9f`, `BA-p9h`, `BA-p10a`.
 - **Preserved WIP branches:**
   - `Fire-Emblem-8-rom` `wip/ep-29cap` (`1744784`): Superseded by `87a99d3` (`assets-87a99d3`) and `00b63ca` (`assets-00b63ca`) on `master`.
   - `Fire-Emblem-8-rom` `wip/ep-23cap-crit` (`b498862`): Superseded by `102f447` (`assets-102f447`) on `master`.

@@ -30,8 +30,10 @@ public class EfxQuake(
         /** `gEkrYPosReal[side]`. */
         public fun yPosReal(side: Int): Int
 
-        /** `gEkrBg0QuakeVec.x` and `.y`. */
+        /** `gEkrBg0QuakeVec.x`. */
         public val bg0QuakeX: Int
+
+        /** `gEkrBg0QuakeVec.y`. */
         public val bg0QuakeY: Int
 
         /** `SetEkrBg2QuakeVec(x, y)`. */

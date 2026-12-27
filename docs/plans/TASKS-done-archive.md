@@ -4,6 +4,8 @@ Archived from [TASKS.md](../TASKS.md) on 2026-12-23 when consolidating active mi
 
 ## Done
 
+- **Antigravity 2026-12-27 (13:44Z):** BA-p6b (`EfxQuake.kt`, `EfxFlashUnit.kt`: `NewEfxFlashUnit`, `NewEfxFlashHPBar` `Ported`, `NewEfxQuake`, `efxQuake_Loop`, `NewEfxHitQuake`, `efxHitQuake_Loop`, `EfxFlashUnitMain`, `EfxFlashUnitRestorePal` `Partially ported` — dragon/far/arena arms unexercised; `EfxQuakeAndFlashDifferentialTest` ok, 8/8 break-checks directly against `gEfxQuakeVecs2` `0x0DA570` and `ram_trace_prologue_attack_gfx` `quake2`/`displayio` `assets-944596d`).
+
 - **Antigravity 2026-12-27 (13:25Z):** BA-p7b (`EkrPopup.kt`: `CheckEkrPopupEnded`, `DeleteAnimsOnPopup` `Ported`, `NewEkrPopup` `Partially ported` — promotion & non-zero popup arms unexercised; `EkrPopupDifferentialTest` ok, 3/3 break-checks directly against `ram_trace_prologue_attack_gfx` `f1982..f1985` `assets-944596d`).
 
 - **Antigravity 2026-12-27 (13:22Z):** BA-i6, BA-i7, BA-i9, BA-i10 (`BattleHitEffectsInventoryTest`, `BattleExpAndPopupInventoryTest`, `BattleRenderPipelineInventoryTest`, `ScriptedBattleAnimInventoryTest` ok, zero `@VerifiesPort` tags): froze `BA-p6a..c`, `BA-p3e`, `BA-p7a..b`, `BA-p9e..h`, and `BA-p10a..b` over `ram_trace_prologue_attack_gfx` and `ram_trace_prologue_battle_gfx` (`assets-944596d`).

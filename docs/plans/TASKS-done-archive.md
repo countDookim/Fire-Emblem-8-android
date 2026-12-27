@@ -4,6 +4,8 @@ Archived from [TASKS.md](../TASKS.md) on 2026-12-23 when consolidating active mi
 
 ## Done
 
+- **Antigravity 2026-12-27 (14:41Z):** BA-p6a (`EfxHitEffects.kt`: `StartBattleAnimHitEffectsDefault`, `efxNormalEffectMain`, `efxNormalEffectBGMain`, `NewEfxDamageMojiEffect`, `efxDamageMojiEffectMain` `Ported`, `StartBattleAnimHitEffects`, `NewEfxNormalEffect`, `NewEfxNormalEffectBG` `Partially ported`; `EfxHitNormalAndMojiDifferentialTest` ok, 8/8 break-checks directly against `f01577.ewram.bin` `gEfxHpLut` and `ram_trace_prologue_attack_gfx`/`ram_trace_prologue_battle_gfx` `procs.watch.bin` `assets-944596d`). Unblocked `BA-p10b`.
+
 - **Antigravity 2026-12-27 (14:20Z):** BA-p6c (`EfxFlashUnit.kt`, `EfxStatusUnit.kt`: `EndEfxStatusUnits`, `EfxStatusUnitEnd` `Ported`; `EfxFlashHPBarMain1`, `EfxFlashHPBarRestorePal`, `NewEfxStatusUnit`, `EfxStatusUnitMain` `Partially ported`; `EfxFlashHPBarDelay`, `EfxStatusUnitFlashing` kept `Transcribed` untagged; `EfxStatusUnitDifferentialTest` ok, 6/6 break-checks directly against `ram_trace_prologue_attack_gfx` `pal`/`procs` `assets-944596d`).
 
 - **Antigravity 2026-12-27 (13:44Z):** BA-p6b (`EfxQuake.kt`, `EfxFlashUnit.kt`: `NewEfxFlashUnit`, `NewEfxFlashHPBar` `Ported`, `NewEfxQuake`, `efxQuake_Loop`, `NewEfxHitQuake`, `efxHitQuake_Loop`, `EfxFlashUnitMain`, `EfxFlashUnitRestorePal` `Partially ported` — dragon/far/arena arms unexercised; `EfxQuakeAndFlashDifferentialTest` ok, 8/8 break-checks directly against `gEfxQuakeVecs2` `0x0DA570` and `ram_trace_prologue_attack_gfx` `quake2`/`displayio` `assets-944596d`).

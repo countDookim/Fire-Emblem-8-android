@@ -137,4 +137,9 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     "ram_trace_ch1_seize",
     // C14-shop-cap: chapter2.sav Turn 1 Armory buy/exit run.
     "ram_trace_ch2_map_shop",
+    // C14-transfer-cap / C14-recruit-cap / C14-heal-cap / C14-reinforce-cap: Ch1/Ch2 action runs.
+    "ram_trace_ch1_take_give",
+    "ram_trace_ch2_recruit",
+    "ram_trace_ch2_heal_staff",
+    "ram_trace_ch2_reinforce",
 )

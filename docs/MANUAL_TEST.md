@@ -136,3 +136,4 @@ Retest these only when a change to them is announced.
   Eirika's death (D-20) have the normal colours.
 - **App icon:** no home-screen shortcut, default launcher icon, Eirika's portrait in recents.
 - **Game over (PC-8, 0.1.889):** Eirika's death fades to the game over screen and returns to the title/main menu on A (idle timeout PC-cap2c untested).
+- **Chapters 1–2 unit actions & map mechanics (M6-H, pending wiring):** Verify consumable item use (`UnitItemMenu`/`ItemUse`), trade menu transfer/cancel (`TradeMenu`), house/village visit (`VisitAction`), gate seize (`SeizeAction`), rescue/drop/take/give links (`RescueActions`/`TakeGiveActions`), `FACTION_GREEN` phase (`GreenPhase`), recruitment (`TalkRecruit`/`UnitChangeFaction`), `ITEM_STAFF_HEAL` (`HealStaff`), fog vision (`FogMap`), and `SHOP_TYPE_ARMORY` buy/exit (`MapShop`) once `C14-w` wires them into `Fe8Boot`.

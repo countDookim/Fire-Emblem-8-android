@@ -8,7 +8,7 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 2116,
+    "verified": 2133,
     "implemented_unverified": 1
   },
   "functions": {
@@ -84,6 +84,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.RescueAndDropActionDifferentialTest#actionRescueAndActionDropMatchCapturedEndState"
+      ]
+    },
+    "ActionTalk": {
+      "decomp_file": "src/bmmind.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TalkRecruit.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TalkRecruitDifferentialTest#matchesTalkAndRecruitCapture"
       ]
     },
     "ActionVisitAndSeize": {
@@ -5728,6 +5738,16 @@
         "fe8.testing.EasyTutorialONeillBattleDifferentialTest#FIGHT with MissedAttack runs Event3F_ScriptBattle BattleUnwindScripted and ScriptBattleDeamon f25176 to f25731"
       ]
     },
+    "ExecStandardHeal": {
+      "decomp_file": "src/bmusemind.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/HealStaff.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.HealStaffDifferentialTest#matchesHealStaffCapture"
+      ]
+    },
     "ExecVulneraryItem": {
       "decomp_file": "src/bmusemind.c",
       "system": "battle_logic",
@@ -7962,6 +7982,16 @@
         "fe8.testing.UnitTableDifferentialTest#GetUnitFromCharId finds Eirika where the player phase puts the cursor"
       ]
     },
+    "GetUnitItemHealAmount": {
+      "decomp_file": "src/bmitem.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/HealStaff.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.HealStaffDifferentialTest#matchesHealStaffCapture"
+      ]
+    },
     "GetUnitKeyItemSlotForTerrain": {
       "decomp_file": "src/bmunit.c",
       "system": "battle_map",
@@ -8175,6 +8205,36 @@
       "status": "verified",
       "tests": [
         "fe8.testing.TerrainDisplayDifferentialTest#select_move windows start after the unit waits"
+      ]
+    },
+    "GiveEffect": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TakeGiveActions.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TakeAndGiveDifferentialTest#matchesTakeAndGiveTransferCapture"
+      ]
+    },
+    "GiveSelection_OnInit": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TakeGiveActions.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TakeAndGiveDifferentialTest#matchesTakeAndGiveTransferCapture"
+      ]
+    },
+    "GiveSelection_OnSelect": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TakeGiveActions.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TakeAndGiveDifferentialTest#matchesTakeAndGiveTransferCapture"
       ]
     },
     "GiveUsability": {
@@ -10525,10 +10585,11 @@
       "decomp_file": "src/bmtarget.c",
       "system": "battle_map",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/MenuTargets.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TalkRecruit.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.MenuTargetListsDifferentialTest#menu lists at f4181 are empty with the ring of the four tiles marked"
+        "fe8.testing.MenuTargetListsDifferentialTest#menu lists at f4181 are empty with the ring of the four tiles marked",
+        "fe8.testing.TalkRecruitDifferentialTest#matchesTalkAndRecruitCapture"
       ]
     },
     "MakeTargetListForSupport": {
@@ -15823,13 +15884,24 @@
         "fe8.testing.SramSaveBlockReferenceTest#newgame sram has a valid game slot 0 and block info is reproduced"
       ]
     },
+    "StaffCommandEffect": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/HealStaff.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.HealStaffDifferentialTest#matchesHealStaffCapture"
+      ]
+    },
     "StaffCommandUsability": {
       "decomp_file": "src/bmmenu.c",
       "system": "menus",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/HealStaff.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.HealStaffDifferentialTest#matchesHealStaffCapture",
         "fe8.testing.UnitActionMenuDifferentialTest#unit menu build at f4181 evaluates usability C callbacks to NOTSHOWN"
       ]
     },
@@ -16999,6 +17071,46 @@
         "fe8.testing.TitleScreenDifferentialTest#title screen start matches the per-frame RAM trace"
       ]
     },
+    "TakeEffect": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TakeGiveActions.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TakeAndGiveDifferentialTest#matchesTakeAndGiveTransferCapture"
+      ]
+    },
+    "TakeSelection_OnChange": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TakeGiveActions.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TakeAndGiveDifferentialTest#matchesTakeAndGiveTransferCapture"
+      ]
+    },
+    "TakeSelection_OnInit": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TakeGiveActions.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TakeAndGiveDifferentialTest#matchesTakeAndGiveTransferCapture"
+      ]
+    },
+    "TakeSelection_OnSelect": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TakeGiveActions.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TakeAndGiveDifferentialTest#matchesTakeAndGiveTransferCapture"
+      ]
+    },
     "TakeUsability": {
       "decomp_file": "src/bmmenu.c",
       "system": "menus",
@@ -17019,13 +17131,24 @@
         "fe8.testing.TalkInterpretDifferentialTest#the first talk runs frame by frame as traced"
       ]
     },
+    "TalkCommandEffect": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TalkRecruit.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TalkRecruitDifferentialTest#matchesTalkAndRecruitCapture"
+      ]
+    },
     "TalkCommandUsability": {
       "decomp_file": "src/bmmenu.c",
       "system": "menus",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TalkRecruit.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.TalkRecruitDifferentialTest#matchesTalkAndRecruitCapture",
         "fe8.testing.UnitActionMenuDifferentialTest#unit menu build at f4181 evaluates usability D callbacks to NOTSHOWN"
       ]
     },
@@ -17109,6 +17232,16 @@
         "fe8.testing.TalkRomTest#talkPrepNextChar opens the bubble, starts the shift or puts the line as traced"
       ]
     },
+    "TalkSelection_OnSelect": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TalkRecruit.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TalkRecruitDifferentialTest#matchesTalkAndRecruitCapture"
+      ]
+    },
     "TalkShiftClear_OnIdle": {
       "decomp_file": "src/scene.c",
       "system": "presentation",
@@ -17137,6 +17270,26 @@
       "status": "verified",
       "tests": [
         "fe8.testing.WorldMapEventHostTest#the opening script starts the map, fades and entry bands like the original"
+      ]
+    },
+    "TalkSupportSelection_OnChange": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TalkRecruit.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TalkRecruitDifferentialTest#matchesTalkAndRecruitCapture"
+      ]
+    },
+    "TalkSupportSelection_OnInit": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TalkRecruit.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TalkRecruitDifferentialTest#matchesTalkAndRecruitCapture"
       ]
     },
     "TalkWaitForInput_OnIdle": {
@@ -18036,6 +18189,16 @@
         "fe8.testing.PlayerPhaseSelectDifferentialTest#select Eirika with enemies in reach matches the game in attack at f1260"
       ]
     },
+    "UnitChangeFaction": {
+      "decomp_file": "src/bmunit.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TalkRecruit.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TalkRecruitDifferentialTest#matchesTalkAndRecruitCapture"
+      ]
+    },
     "UnitDrop": {
       "decomp_file": "src/bmunit.c",
       "system": "battle_map",
@@ -18054,6 +18217,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.SupportRelianceDifferentialTest#ProcessTurnSupportExp reproduces unit supports and total gain at f2768 and f3877"
+      ]
+    },
+    "UnitGive": {
+      "decomp_file": "src/bmunit.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TakeGiveActions.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TakeAndGiveDifferentialTest#matchesTakeAndGiveTransferCapture"
       ]
     },
     "UnitInitFromDefinition": {

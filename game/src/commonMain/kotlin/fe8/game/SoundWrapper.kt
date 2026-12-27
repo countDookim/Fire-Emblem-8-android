@@ -33,6 +33,10 @@ public class SoundWrapper(
      */
     public var onUnlockSoundRoomSong: (Int) -> Unit = {}
 
+    /** `gSoundSt.unk2`: overridden BGM song ID saved by [overrideBgm]. */
+    public var overrideSongId: Int = 0
+        private set
+
     /** `gSoundSt.songId`. */
     public var songId: Int = 0
         private set
@@ -60,7 +64,14 @@ public class SoundWrapper(
      * Restores `gSoundSt` fields (`songId`, `isSongPlaying`, `unk7`, `maxChannels`) from a
      * capture snapshot so differential tests can seed exact entry state.
      */
-    public fun seedSoundState(songId: Int, isSongPlaying: Boolean, unk7: Int, maxChannels: Int) {
+    public fun seedSoundState(
+        songId: Int,
+        isSongPlaying: Boolean,
+        unk7: Int,
+        maxChannels: Int,
+        overrideSongId: Int = 0,
+    ) {
+        this.overrideSongId = overrideSongId and 0xFFFF
         this.songId = songId and 0xFFFF
         this.isSongPlaying = isSongPlaying
         this.unk7 = unk7.toByte().toInt()
@@ -140,6 +151,65 @@ public class SoundWrapper(
         bgm1?.let { M4aCommands.fadeOut(it, fadeSpeed) }
         bgm2?.let { M4aCommands.fadeOut(it, fadeSpeed) }
         isSongPlaying = false
+    }
+
+    /**
+     * `Sound_SetBGMVolume` (despite the name it sets SE1..SE7's volume):
+     * `m4aMPlayVolumeControl` of all tracks to [volume].
+     *
+     * Transcribed from src/soundwrapper.c: Sound_SetBGMVolume (not verified: SE track volX
+     * not in watch)
+     */
+    public fun setBgmVolume(volume: Int) {
+        val players = sound?.players ?: return
+        for (idx in SE1_SYS1..SE7_EVT) {
+            if (idx < players.size) M4aCommands.volumeControl(players[idx], 0xFFFF, volume)
+        }
+    }
+
+    /**
+     * `OverrideBgm`: saves [songId] into [overrideSongId] (`gSoundSt.unk2`), temporarily fades
+     * out `BGM2` when `unk7 == 0`, clears [isSongPlaying]/[unk7], and starts [songId] on
+     * `BGM1` after 32 frames when non-zero.
+     *
+     * Ported from src/soundwrapper.c: OverrideBgm
+     */
+    public fun overrideBgm(newSongId: Int) {
+        if (config() and GameControl.CONFIG_DISABLE_BGM != 0) return
+        overrideSongId = songId
+        if (unk7 == 0) bgm2?.let { M4aCommands.fadeOutTemporarily(it, 3) }
+        isSongPlaying = false
+        unk7 = 0
+        if (newSongId != 0) startSongDelayed(newSongId, 32, BGM1)
+    }
+
+    /**
+     * `RestoreBgm`: fades out `BGM1`, fades in `BGM2`, and restores [overrideSongId] to
+     * [songId] when BGM is enabled and [overrideSongId] is non-zero.
+     *
+     * Ported from src/soundwrapper.c: RestoreBgm
+     */
+    public fun restoreBgm() {
+        if (config() and GameControl.CONFIG_DISABLE_BGM != 0 || overrideSongId == 0) return
+        bgm1?.let { M4aCommands.fadeOut(it, 3) }
+        bgm2?.let { M4aCommands.fadeIn(it, 6) }
+        isSongPlaying = true
+        unk7 = 0
+        songId = overrideSongId
+        overrideSongId = 0
+    }
+
+    /**
+     * `MakeBgmOverridePersist`: commits [overrideSongId] to [songId] and clears
+     * [overrideSongId] when BGM is enabled.
+     *
+     * Transcribed from src/soundwrapper.c: MakeBgmOverridePersist (not verified: path not
+     * entered in BA-cap1)
+     */
+    public fun makeBgmOverridePersist() {
+        if (config() and GameControl.CONFIG_DISABLE_BGM != 0) return
+        songId = overrideSongId
+        overrideSongId = 0
     }
 
     /**
@@ -362,6 +432,12 @@ public class SoundWrapper(
 
         /** `gMPlayInfo_BGM2`. */
         public const val BGM2: Int = 1
+
+        /** `gMPlayInfo_SE1_SYS1`. */
+        public const val SE1_SYS1: Int = 2
+
+        /** `gMPlayInfo_SE7_EVT`. */
+        public const val SE7_EVT: Int = 8
 
         /** `SONG_THE_VALIANT`: the op anim BGM (`SetupOpAnimWorldMapfx`). */
         public const val SONG_THE_VALIANT: Int = 0x01

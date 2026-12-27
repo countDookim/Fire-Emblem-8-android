@@ -480,6 +480,26 @@ public object M4aCommands {
     }
 
     /**
+     * `m4aMPlayPanpotControl`: for every live track whose bit is set in [trackBits], sets
+     * `panX = pan` (s8) and flags a volume change. Ignored while [p] is locked.
+     *
+     * Transcribed from src/m4a.c: m4aMPlayPanpotControl (not verified: panX not in watch)
+     */
+    public fun panpotControl(p: M4aPlayer, trackBits: Int, pan: Int) {
+        if (p.ident != M4aPlayer.ID_NUMBER) return
+        p.ident++
+        val s8Pan = pan.toByte().toInt()
+        for (i in 0 until p.trackCount) {
+            val t = p.tracks[i]
+            if (trackBits ushr i and 1 != 0 && t.flags and M4aTrack.FLG_EXIST != 0) {
+                t.panX = s8Pan
+                t.flags = t.flags or M4aTrack.FLG_VOLCHG
+            }
+        }
+        p.ident = M4aPlayer.ID_NUMBER
+    }
+
+    /**
      * `m4aMPlayStop`: pauses [p] and stops each of its tracks ([trackStop]). Ignored while [p]
      * is locked (`ident` is not `ID_NUMBER`).
      *
@@ -504,6 +524,37 @@ public object M4aCommands {
         p.fadeOC = speed and 0xFFFF
         p.fadeOI = speed and 0xFFFF
         p.fadeOV = 64 shl 2
+    }
+
+    /**
+     * `m4aMPlayFadeOutTemporarily`: fades [p] out while keeping its tracks paused so
+     * [fadeIn] can resume them. Ignored while [p] is locked.
+     *
+     * Transcribed from src/m4a.c: m4aMPlayFadeOutTemporarily (not verified: no player watch)
+     */
+    public fun fadeOutTemporarily(p: M4aPlayer, speed: Int) {
+        if (p.ident != M4aPlayer.ID_NUMBER) return
+        p.ident++
+        p.fadeOC = speed and 0xFFFF
+        p.fadeOI = speed and 0xFFFF
+        p.fadeOV = (64 shl 2) or TEMPORARY_FADE
+        p.ident = M4aPlayer.ID_NUMBER
+    }
+
+    /**
+     * `m4aMPlayFadeIn`: resumes [p] from pause and fades its volume up to full. Ignored while
+     * [p] is locked.
+     *
+     * Transcribed from src/m4a.c: m4aMPlayFadeIn (not verified: no player watch)
+     */
+    public fun fadeIn(p: M4aPlayer, speed: Int) {
+        if (p.ident != M4aPlayer.ID_NUMBER) return
+        p.ident++
+        p.fadeOC = speed and 0xFFFF
+        p.fadeOI = speed and 0xFFFF
+        p.fadeOV = FADE_IN
+        p.status = p.status and M4aPlayer.STATUS_PAUSE.inv()
+        p.ident = M4aPlayer.ID_NUMBER
     }
 
     /**

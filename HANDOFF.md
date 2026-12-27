@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-27 15:04Z (Antigravity: **M6-G `BA-p6a` Neon Reviewer fixes applied & verified locally on `master`, unpushed**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-27 15:37Z (Antigravity: **M6-G 7 `BA-cap1` tasks verified locally on `master`, unpushed**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference
@@ -31,10 +31,10 @@ Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/RO
 
 ## Local repo & active milestone state
 
-- **Unpushed commits on `master` (ahead of `origin/master` `0a7efad6` — do NOT push without Neon review):**
-  - `BA-p6a` (`bd7ee664`, `fa13cd6d`, plus Neon fix commit): Fixed `ANIM_ROUND_PIERCE` (`0x0200`) in `EfxHitEffects.kt`, updated `EfxHitNormalAndMojiDifferentialTest` to return `-5` wait sentinel in `advanceFrameLut` (`writeBgMap == 10`, exercising wait-frame `return false`) and assert `ProcScr_efxNormalEffectBG` `timer` & lifetime across `f1582..f1600`; **3/3** break-checks passed on `NewEfxNormalEffect`, `NewEfxNormalEffectBG`, and `efxNormalEffectBGMain`. Unblocked `BA-p10b` (`todo`).
-  - Full verification suite green: `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true`, `:testing:test jvmTest`, `check_no_game_text_in_source.py`, `standins.py`, `unverified.py`, `progress.py --write` (`24.9%`, `1930 / 7732` functions in scope), `sync_agent_instructions.py --check`, `tools/tests` (58 OK).
-- **Exact next step:** Hand off `origin/master..master` to **Neon Reviewer (`neon-review M6-G`)** or continue `M6-G` with `BA-p3e`, `BA-p7a`, `BA-p9e`, `BA-p9f`, `BA-p9h`, `BA-p10a`, `BA-p10b`.
+- **Unpushed commits on `master` (ahead of `origin/master` `76ecb025` — do NOT push without Neon review):**
+  - Completed & verified 7 `BA-cap1` tasks (`BA-p3e`, `BA-p7a`, `BA-p9e`, `BA-p9f`, `BA-p9h`, `BA-p10a`, `BA-p10b`): `EfxSound.kt` + `SoundWrapper.kt` + `M4aCommands.kt` (`EfxBattleSoundWireTest`), `EfxUtils.kt` + `EkrGauge.kt` (`BattleExpBarGraphicsDifferentialTest`), `EkrBattleMainLoop.kt` (`EkrMainLoopDifferentialTest`), `AnimPool.kt` + `AnimRenderer.kt` (`AnimDisplayDifferentialTest`, unblocking `BA-p9g`), `EkrScreenFx.kt` (`EkrPanelsAndEntryPixelsDifferentialTest`), `EkrBattleQuote.kt` (`EkrBattleQuoteDifferentialTest`), `EkrMissRound.kt` (`EkrMissAndScriptDeamonDifferentialTest`).
+  - Full verification suite green: `:testing:test jvmTest`, `:testing:serialTest --rerun-tasks`, `:game:dokkaGenerate -Pfe8.docs=true`, `check_no_game_text_in_source.py`, `standins.py`, `unverified.py`, `progress.py --write` (`25.4%`, `1968 / 7732` functions in scope, `battle_anim`: `119 / 1495`), `sync_agent_instructions.py --check`, `tools/tests` (58 OK).
+- **Exact next step:** Hand off `origin/master..master` to **Neon Reviewer (`neon-review M6-G`)**, or continue with newly unblocked `BA-p9g` and the 3 `CAP` runs (`BA-level-cap`, `BA-cap2`, `BA-cap4`).
 - **Preserved WIP branches:**
   - `Fire-Emblem-8-rom` `wip/ep-29cap` (`1744784`): Superseded by `87a99d3` (`assets-87a99d3`) and `00b63ca` (`assets-00b63ca`) on `master`.
   - `Fire-Emblem-8-rom` `wip/ep-23cap-crit` (`b498862`): Superseded by `102f447` (`assets-102f447`) on `master`.

@@ -8,7 +8,7 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 1930,
+    "verified": 1968,
     "implemented_unverified": 1
   },
   "functions": {
@@ -551,6 +551,16 @@
         "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
       ]
     },
+    "AnimClearAll": {
+      "decomp_file": "src/animedrv.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "engine/core/src/commonMain/kotlin/gbafe/anim/AnimPool.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.AnimDisplayDifferentialTest#managesPoolOrderClearAndDelete"
+      ]
+    },
     "AnimCreate": {
       "decomp_file": "src/animedrv.c",
       "system": "presentation",
@@ -560,6 +570,36 @@
       "tests": [
         "fe8.testing.AnimCreateDifferentialTest#attack window f1497",
         "fe8.testing.AnimCreateDifferentialTest#scripted window f14468"
+      ]
+    },
+    "AnimDelete": {
+      "decomp_file": "src/animedrv.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "engine/core/src/commonMain/kotlin/gbafe/anim/AnimPool.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.AnimDisplayDifferentialTest#managesPoolOrderClearAndDelete"
+      ]
+    },
+    "AnimDisplay": {
+      "decomp_file": "src/animedrv.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "engine/core/src/commonMain/kotlin/gbafe/anim/AnimRenderer.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.AnimDisplayDifferentialTest#matchesF1577AffineMatricesAndOamEmission"
+      ]
+    },
+    "AnimDisplayPrivate": {
+      "decomp_file": "src/animedrv.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "engine/core/src/commonMain/kotlin/gbafe/anim/AnimRenderer.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.AnimDisplayDifferentialTest#matchesF1577AffineMatricesAndOamEmission"
       ]
     },
     "AnimInsert": {
@@ -581,6 +621,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.AnimInterpretDifferentialTest#waiting loop f1499 to f1536"
+      ]
+    },
+    "AnimSort": {
+      "decomp_file": "src/animedrv.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "engine/core/src/commonMain/kotlin/gbafe/anim/AnimPool.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.AnimDisplayDifferentialTest#managesPoolOrderClearAndDelete"
       ]
     },
     "AnimUpdateAll": {
@@ -1000,6 +1050,16 @@
       "tests": [
         "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Attack-only unit menu runs f22448 through A at f22530 to the weapon list at f22560",
         "fe8.testing.WeaponSelectMenuDifferentialTest#choosing a weapon equips it and clears the list"
+      ]
+    },
+    "BanimUpdateSpriteRotScale": {
+      "decomp_file": "src/banim-efxutils.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxUtils.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.AnimDisplayDifferentialTest#matchesF1577AffineMatricesAndOamEmission"
       ]
     },
     "BattleApplyExpGains": {
@@ -2196,6 +2256,16 @@
         "fe8.testing.ProcEngineDifferentialTest#intro proc runs frame by frame like the game"
       ]
     },
+    "CheckEkrNamewinAppearUnexist": {
+      "decomp_file": "src/banim-ekrbattleintro.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrBattleQuote.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrBattleQuoteDifferentialTest#matchesBattleGfxPreBattleQuoteWindowTimeline"
+      ]
+    },
     "CheckEkrPopupEnded": {
       "decomp_file": "src/banim-ekrpopup.c",
       "system": "battle_anim",
@@ -2204,6 +2274,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.EkrPopupDifferentialTest#matchesNoPopupCompletionAndCleanupAgainstBaCap1"
+      ]
+    },
+    "CheckEkrWindowAppearUnexist": {
+      "decomp_file": "src/banim-ekrbattleintro.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrBattleQuote.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrBattleQuoteDifferentialTest#matchesBattleGfxPreBattleQuoteWindowTimeline"
       ]
     },
     "CheckForWaitEvents": {
@@ -2226,6 +2306,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.WorldMapRmBorderLcdTest#border and pulse registers, palette 0x19 and sprites match the lcd watches every step"
+      ]
+    },
+    "CheckRoundMiss": {
+      "decomp_file": "src/banim-ekrmain.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrMissRound.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrMissAndScriptDeamonDifferentialTest#matchesBattleGfxMissAvoidAndScriptDeamon"
       ]
     },
     "CheckTutorialEvent": {
@@ -3636,6 +3726,26 @@
         "fe8.testing.UnitActionMenuDifferentialTest#unit menu without a target lists Item and Wait and Wait sets the action"
       ]
     },
+    "EfxAvoidMain": {
+      "decomp_file": "src/banim-efxhpbar.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrMissRound.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrMissAndScriptDeamonDifferentialTest#matchesBattleGfxMissAvoidAndScriptDeamon"
+      ]
+    },
+    "EfxClearScreenFx": {
+      "decomp_file": "src/banim-ekrdispup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrScreenFx.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrPanelsAndEntryPixelsDifferentialTest#matchesBattleBgOffsetsAndPrioritiesAtF1496"
+      ]
+    },
     "EfxDeadAlphaMain": {
       "decomp_file": "src/banim-efxdeath.c",
       "system": "battle_anim",
@@ -3656,6 +3766,26 @@
         "fe8.testing.EfxDeadDissolveDifferentialTest#matchesDeadBlinkAndAlphaFadeAgainstCapture"
       ]
     },
+    "EfxDecodeSplitedPalette": {
+      "decomp_file": "src/banim-efxutils.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxUtils.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrPanelsAndEntryPixelsDifferentialTest#verifiesGaugePaletteCopyTablesAndBlackFadeSplit"
+      ]
+    },
+    "EfxPalBlackInOut": {
+      "decomp_file": "src/banim-efxutils.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxUtils.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrPanelsAndEntryPixelsDifferentialTest#verifiesGaugePaletteCopyTablesAndBlackFadeSplit"
+      ]
+    },
     "EfxPalWhiteInOut": {
       "decomp_file": "src/banim-efxutils.c",
       "system": "battle_anim",
@@ -3666,6 +3796,26 @@
         "fe8.testing.EventShinningCursorDifferentialTest#flashing cursor OAM, PAL_OBJ 2, palette sync, and timer match f26246 to f26307"
       ]
     },
+    "EfxPlaySE": {
+      "decomp_file": "src/banim-efxsound.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxSound.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxBattleSoundWireTest#matchesAttackGfxBgmOverrideAndRestore"
+      ]
+    },
+    "EfxSplitColor": {
+      "decomp_file": "src/banim-efxutils.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxUtils.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrPanelsAndEntryPixelsDifferentialTest#verifiesGaugePaletteCopyTablesAndBlackFadeSplit"
+      ]
+    },
     "EfxStatusUnitEnd": {
       "decomp_file": "src/banim-efxstatusunit.c",
       "system": "battle_anim",
@@ -3674,6 +3824,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.EfxStatusUnitDifferentialTest#matchesHpBarFlashAndStatusUnitLifecycleAgainstBaCap1"
+      ]
+    },
+    "EfxTmCpyBG": {
+      "decomp_file": "src/banim-efxutils.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxUtils.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.BattleExpBarGraphicsDifferentialTest#matchesBg1ExpBarTilemapAndBg0PanelFill"
       ]
     },
     "EkrDispUP_SetPositionSync": {
@@ -3766,6 +3926,26 @@
         "fe8.testing.EkrGaugeDifferentialTest#ekrGaugeMain and setxy323A across prologue attack f1480 to f2008"
       ]
     },
+    "EkrModifyBarfx": {
+      "decomp_file": "src/banim-efxutils.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxUtils.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.BattleExpBarGraphicsDifferentialTest#matchesBg1ExpBarTilemapAndBg0PanelFill"
+      ]
+    },
+    "EkrsubAnimeEmulatorMain": {
+      "decomp_file": "src/banim-efxutils.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrMissRound.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrMissAndScriptDeamonDifferentialTest#matchesBattleGfxMissAvoidAndScriptDeamon"
+      ]
+    },
     "EnableKeyComboResetEN": {
       "decomp_file": "src/time.c",
       "system": "core",
@@ -3845,6 +4025,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.EfxStatusUnitDifferentialTest#matchesHpBarFlashAndStatusUnitLifecycleAgainstBaCap1"
+      ]
+    },
+    "EndEkrBattleDeamon": {
+      "decomp_file": "src/banim-ekrbattle.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrBattleMainLoop.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrMainLoopDifferentialTest#matchesAttackGfxMainLoopLifecycleAndProcOrder"
       ]
     },
     "EndEkrDispUP": {
@@ -5106,6 +5296,16 @@
         "fe8.testing.OpSubtitleProcDifferentialTest#continuous playback follows the original parent through the first cards"
       ]
     },
+    "FillBGRect": {
+      "decomp_file": "src/banim-efxutils.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxUtils.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.BattleExpBarGraphicsDifferentialTest#matchesBg1ExpBarTilemapAndBg0PanelFill"
+      ]
+    },
     "FillMovementAndRangeMapForItem": {
       "decomp_file": "src/cp_utility.c",
       "system": "ai",
@@ -5553,6 +5753,46 @@
       "status": "verified",
       "tests": [
         "fe8.testing.OptionsInputDifferentialTest#genericOptionChangeHandler steps textSpeed 1-2-1-2-3 with LR SFX"
+      ]
+    },
+    "GetAnimAnotherSide": {
+      "decomp_file": "src/banim-ekrmain.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrMissRound.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrMissAndScriptDeamonDifferentialTest#matchesBattleGfxMissAvoidAndScriptDeamon"
+      ]
+    },
+    "GetAnimPosition": {
+      "decomp_file": "src/banim-ekrmain.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrMissRound.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrMissAndScriptDeamonDifferentialTest#matchesBattleGfxMissAvoidAndScriptDeamon"
+      ]
+    },
+    "GetAnimSpriteRotScaleX": {
+      "decomp_file": "src/banim-efxutils.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxUtils.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.AnimDisplayDifferentialTest#matchesF1577AffineMatricesAndOamEmission"
+      ]
+    },
+    "GetAnimSpriteRotScaleY": {
+      "decomp_file": "src/banim-efxutils.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxUtils.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.AnimDisplayDifferentialTest#matchesF1577AffineMatricesAndOamEmission"
       ]
     },
     "GetAutoleveledStatIncrease": {
@@ -9337,6 +9577,26 @@
         "fe8.testing.MuEffectsDifferentialTest#MU speed up, hit flash and death fade match the capture f4481 to f4780"
       ]
     },
+    "MainUpdateEkrBattle": {
+      "decomp_file": "src/banim-ekrbattle.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrBattleMainLoop.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrMainLoopDifferentialTest#matchesAttackGfxMainLoopLifecycleAndProcOrder"
+      ]
+    },
+    "MainUpdate_8055C68": {
+      "decomp_file": "src/banim-ekrbattlestarting.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrBattleMainLoop.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrMainLoopDifferentialTest#matchesAttackGfxMainLoopLifecycleAndProcOrder"
+      ]
+    },
     "Make6C_SaveMenuPostChapter": {
       "decomp_file": "src/savemenu.c",
       "system": "save",
@@ -10394,6 +10654,16 @@
         "fe8.testing.MinimapInputDifferentialTest#putViewport pushes corners at xScreen plus cameraX over 4"
       ]
     },
+    "ModDec": {
+      "decomp_file": "src/banim-ekrgauge.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrGauge.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.BattleExpBarGraphicsDifferentialTest#matchesGekrGaugeDecoderAtF1577"
+      ]
+    },
     "ModifyUnitSpecialExp": {
       "decomp_file": "src/bmbattle.c",
       "system": "battle_logic",
@@ -10717,6 +10987,16 @@
         "fe8.testing.TargetSelectionDifferentialTest#the target selection follows the game from the pick to B and to A"
       ]
     },
+    "NewEfxAvoid": {
+      "decomp_file": "src/banim-efxhpbar.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrMissRound.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrMissAndScriptDeamonDifferentialTest#matchesBattleGfxMissAvoidAndScriptDeamon"
+      ]
+    },
     "NewEfxDamageMojiEffect": {
       "decomp_file": "src/banim-efxhit.c",
       "system": "battle_anim",
@@ -10827,6 +11107,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.EkrBattleEndingDifferentialTest#ending start, box setup and wait f1989 to f2028"
+      ]
+    },
+    "NewEkrsubAnimeEmulator": {
+      "decomp_file": "src/banim-efxutils.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrMissRound.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrMissAndScriptDeamonDifferentialTest#matchesBattleGfxMissAvoidAndScriptDeamon"
       ]
     },
     "NewFadeIn": {
@@ -11259,6 +11549,17 @@
       "status": "verified",
       "tests": [
         "fe8.testing.OpSubtitleInitDifferentialTest#scene setup matches BG3 data after sub_80C5218"
+      ]
+    },
+    "OverrideBgm": {
+      "decomp_file": "src/soundwrapper.c",
+      "system": "audio",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/SoundWrapper.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxBattleSoundWireTest#matchesAttackGfxBgmOverrideAndRestore",
+        "fe8.testing.EfxBattleSoundWireTest#matchesBattleGfxBgmOverrideAndRestore"
       ]
     },
     "PageNameCtrl_AnimIn": {
@@ -13227,6 +13528,17 @@
         "fe8.testing.EventChangeMapDifferentialTest#load_map 16 from the prologue opening reproduces the dumped map"
       ]
     },
+    "RestoreBgm": {
+      "decomp_file": "src/soundwrapper.c",
+      "system": "audio",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/SoundWrapper.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxBattleSoundWireTest#matchesAttackGfxBgmOverrideAndRestore",
+        "fe8.testing.EfxBattleSoundWireTest#matchesBattleGfxBgmOverrideAndRestore"
+      ]
+    },
     "ResumeMenu": {
       "decomp_file": "src/uimenu.c",
       "system": "menus",
@@ -13570,12 +13882,13 @@
       "decomp_file": "src/eventscr.c",
       "system": "events",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventScriptBattle.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrMissRound.kt",
       "status": "verified",
       "tests": [
         "fe8.testing.EasyTutorialONeillBattleDifferentialTest#FIGHT with MissedAttack runs Event3F_ScriptBattle BattleUnwindScripted and ScriptBattleDeamon f25176 to f25731",
         "fe8.testing.EasyTutorialScriptedKillDifferentialTest#scripted kill matches the capture f24262 to f24650",
         "fe8.testing.EkrBattleEntryExtrasDifferentialTest#scripted battle entry base kaiten, unit kakudai and script battle deamon f14430 to f14471",
+        "fe8.testing.EkrMissAndScriptDeamonDifferentialTest#matchesBattleGfxMissAvoidAndScriptDeamon",
         "fe8.testing.EventVmDifferentialTest#ScriptBattleDeamon waits for game lock then reloads units"
       ]
     },
@@ -17408,6 +17721,16 @@
         "fe8.testing.EkrBattleStartingDifferentialTest#scripted battle entry daemon and starting proc f14431 to f14467"
       ]
     },
+    "ekrBattleDeamon_Destructor": {
+      "decomp_file": "src/banim-ekrbattle.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrBattleMainLoop.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrMainLoopDifferentialTest#matchesAttackGfxMainLoopLifecycleAndProcOrder"
+      ]
+    },
     "ekrBattleEnding_8056228": {
       "decomp_file": "src/banim-ekrbattleending.c",
       "system": "battle_anim",
@@ -17558,6 +17881,26 @@
         "fe8.testing.EkrBattleExpBarDifferentialTest#exp bar chain f1862 to f1941"
       ]
     },
+    "ekrBattleWaitPreEvent": {
+      "decomp_file": "src/banim-ekrbattle.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrBattleQuote.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrBattleQuoteDifferentialTest#matchesBattleGfxPreBattleQuoteWindowTimeline"
+      ]
+    },
+    "ekrBattle_8050134": {
+      "decomp_file": "src/banim-ekrbattle.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrBattleQuote.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrBattleQuoteDifferentialTest#matchesBattleGfxPreBattleQuoteWindowTimeline"
+      ]
+    },
     "ekrBattle_80503EC": {
       "decomp_file": "src/banim-ekrbattle.c",
       "system": "battle_anim",
@@ -17606,6 +17949,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.EkrBattleExpBarDifferentialTest#exp bar chain f1862 to f1941"
+      ]
+    },
+    "ekrBattle_HandlePreEventMaybe": {
+      "decomp_file": "src/banim-ekrbattle.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrBattleQuote.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrBattleQuoteDifferentialTest#matchesBattleGfxPreBattleQuoteWindowTimeline"
       ]
     },
     "ekrBattle_Init": {
@@ -18225,6 +18578,36 @@
       "status": "verified",
       "tests": [
         "fe8.testing.TrapsDifferentialTest#sub_802EA00 sets faction to RED during refresh and restores it"
+      ]
+    },
+    "sub_8050E40": {
+      "decomp_file": "src/banim-ekrgauge.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrScreenFx.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrPanelsAndEntryPixelsDifferentialTest#verifiesGaugePaletteCopyTablesAndBlackFadeSplit"
+      ]
+    },
+    "sub_8051238": {
+      "decomp_file": "src/banim-ekrgauge.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrScreenFx.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrPanelsAndEntryPixelsDifferentialTest#verifiesGaugePaletteCopyTablesAndBlackFadeSplit"
+      ]
+    },
+    "sub_8051E00": {
+      "decomp_file": "src/banim-ekrdispup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrScreenFx.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrPanelsAndEntryPixelsDifferentialTest#matchesBattleBgOffsetsAndPrioritiesAtF1496"
       ]
     },
     "sub_8055BC4": {

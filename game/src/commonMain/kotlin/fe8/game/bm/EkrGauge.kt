@@ -558,3 +558,29 @@ public class EkrGauge(
         const val OAM2_ICON_RIGHT = 0xE1DE
     }
 }
+
+/**
+ * Decodes signed 16-bit [value] into three decimal glyph indices in [buf] starting at
+ * [offset] (`10` = `-`, `11` = blank).
+ *
+ * Ported from src/banim-ekrgauge.c: ModDec
+ */
+public fun modDec(value: Int, buf: ShortArray, offset: Int = 0) {
+    val s = value.toShort().toInt()
+    if (s == -1) {
+        buf[offset] = 11
+        buf[offset + 1] = 10
+        buf[offset + 2] = 10
+        return
+    }
+    var v = s
+    val d0 = v / 100
+    v -= d0 * 100
+    val d1 = v / 10
+    v -= d1 * 10
+    val d2 = v
+    buf[offset] = d0.toShort()
+    buf[offset + 1] = (if (d0 == -d1) 11 else d1).toShort()
+    buf[offset + 2] = d2.toShort()
+    if (d0 == 0) buf[offset] = 11
+}

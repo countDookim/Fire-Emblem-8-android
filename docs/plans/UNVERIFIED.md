@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 705 across 113 decomp files (missing reason: 0).
+Total entries: 718 across 116 decomp files (missing reason: 0).
 
 ## src/bmunit.c (33)
 
@@ -693,6 +693,17 @@ Total entries: 705 across 113 decomp files (missing reason: 0).
 | `sub_80AB56C` | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveDrawEffects.kt` | the bottom deactivation check unk_04 > 0xB3F is never taken and unk_0a += unk_0d is unobservable because unk_0d stays 0 across PC-cap1; active drawing/clipping, velocity/acceleration updates, horizontal/top deactivation, LCG spawning up to 19 particles, and layer 14 OAM output match PC-cap1 |
 | `sub_80AAF6C` | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveDrawSlots.kt` | early exit only, `unk_46 == 0` is the only case PC-cap1 runs; the rest runs [Hooks.extraOptions] |
 
+## src/banim-efxsound.c (6)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `Loop6C_efxSoundSE` | `game/src/commonMain/kotlin/fe8/game/bm/EfxSound.kt` | wait proc not active on boundary dumps in BA-cap1 |
+| `M4aPlayWithPostionCtrl` | `game/src/commonMain/kotlin/fe8/game/bm/EfxSound.kt` | track panX not in watch |
+| `GetEfxSoundType2FromBaseCon` | `game/src/commonMain/kotlin/fe8/game/bm/EfxSound.kt` | terrain table song lookup not traced |
+| `GetProperAnimSoundLocation` | `game/src/commonMain/kotlin/fe8/game/bm/EfxSound.kt` | per-sprite weight inputs not in watch |
+| `EfxPlaySEwithCmdCtrl` | `game/src/commonMain/kotlin/fe8/game/bm/EfxSound.kt` | individual command dispatches not captured via tracecall in BA-cap1 |
+| `EfxPlayHittedSFX` | `game/src/commonMain/kotlin/fe8/game/bm/EfxSound.kt` | hit SFX dispatch not captured via tracecall in BA-cap1 |
+
 ## src/bmreliance.c (6)
 
 | Function | Kotlin file | Reason |
@@ -931,6 +942,14 @@ Total entries: 705 across 113 decomp files (missing reason: 0).
 | `DrawDifficultySprite_Init` | `game/src/commonMain/kotlin/fe8/game/savemenu/DifficultyMenuSprites.kt` | `ram_trace_newgame` observes only clearing of `unk2a` when seeded from `r00983` slot 1; `flags0`, `flags1`, and `unk2e` are already zero in `r00983` slot 1, and `unk2c` and `unk2e` are overwritten by `InitDifficultySelectScreen` before `r00984` |
 | `SaveDrawSetDifficultSlotPalette` | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveSlotData.kt` | the capture has no `PLAY_FLAG_HARD` slot |
 
+## src/m4a.c (3)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `m4aMPlayPanpotControl` | `gba/audio/src/commonMain/kotlin/gba/audio/M4aCommands.kt` | panX not in watch |
+| `m4aMPlayFadeOutTemporarily` | `gba/audio/src/commonMain/kotlin/gba/audio/M4aCommands.kt` | no player watch |
+| `m4aMPlayFadeIn` | `gba/audio/src/commonMain/kotlin/gba/audio/M4aCommands.kt` | no player watch |
+
 ## src/mapanim_lvup.c (3)
 
 | Function | Kotlin file | Reason |
@@ -946,6 +965,14 @@ Total entries: 705 across 113 decomp files (missing reason: 0).
 | `Proc_SetEndCb` | `engine/core/src/commonMain/kotlin/gbafe/proc/ProcEngine.kt` | the game never calls it |
 | `Proc_ForAll` | `engine/core/src/commonMain/kotlin/gbafe/proc/ProcEngine.kt` | its only callers, sub_8009A84 via GameControl label 3 and ClassReel_OnEnd, were not found running in any of the 41 reference runs; the search was not exhaustive |
 | `Proc_ForEachMarked` | `engine/core/src/commonMain/kotlin/gbafe/proc/ProcEngine.kt` | the game never calls it |
+
+## src/soundwrapper.c (3)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `Sound_SetBGMVolume` | `game/src/commonMain/kotlin/fe8/game/SoundWrapper.kt` | SE track volX not in watch |
+| `MakeBgmOverridePersist` | `game/src/commonMain/kotlin/fe8/game/SoundWrapper.kt` | path not entered in BA-cap1 |
+| `DeleteAll6CWaitMusicRelated` | `game/src/commonMain/kotlin/fe8/game/SoundWrapper.kt` | `gMusicProc3Script` not running in `ram_trace_bgm_proc_cancel` |
 
 ## src/spellassoc.c (3)
 
@@ -977,6 +1004,13 @@ Total entries: 705 across 113 decomp files (missing reason: 0).
 | --- | --- | --- |
 | `DecodeString` | `engine/text/src/commonMain/kotlin/gbafe/text/MsgHuffman.kt` | shares its loop with [decode], which carries the verified port tag |
 | `DrawGlyph` | `engine/text/src/commonMain/kotlin/gbafe/text/TextSystem.kt` | exercised only through the Text_DrawCharacter test |
+
+## src/banim-efxutils.c (2)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `sub_8070D04` | `game/src/commonMain/kotlin/fe8/game/bm/EfxUtils.kt` | BG tilemap not diffed at per-call granularity in BA-cap1 |
+| `sub_8071068` | `game/src/commonMain/kotlin/fe8/game/bm/EfxUtils.kt` | HP bar tile strip built by separate draw path in BA-cap1 |
 
 ## src/bmmenu.c (2)
 
@@ -1230,12 +1264,6 @@ Total entries: 705 across 113 decomp files (missing reason: 0).
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
 | `GetPlayerLeaderPid` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | no test checks it against a trace yet |
-
-## src/soundwrapper.c (1)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `DeleteAll6CWaitMusicRelated` | `game/src/commonMain/kotlin/fe8/game/SoundWrapper.kt` | `gMusicProc3Script` not running in `ram_trace_bgm_proc_cancel` |
 
 ## src/sysutil.c (1)
 

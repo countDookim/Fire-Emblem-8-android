@@ -98,6 +98,58 @@ public class AnimPool {
     public var first: Anim? = null
 
     /**
+     * Ported from src/animedrv.c: AnimClearAll
+     *
+     * Clears `state`, `pPrev`, and `pNext` for every pool slot and resets `sFirstAnim` to null.
+     */
+    public fun clearAll() {
+        for (anim in slots) {
+            anim.state = 0
+            anim.pPrev = null
+            anim.pNext = null
+        }
+        first = null
+    }
+
+    /**
+     * Ported from src/animedrv.c: AnimSort
+     *
+     * Unlinks all enabled anims and re-inserts them in descending `drawLayerPriority` order.
+     */
+    public fun sort() {
+        for (anim in slots) {
+            if (anim.state == 0) continue
+            anim.pPrev = null
+            anim.pNext = null
+        }
+        first = null
+        for (anim in slots) {
+            if (anim.state == 0) continue
+            insert(anim)
+        }
+    }
+
+    /**
+     * Ported from src/animedrv.c: AnimDelete
+     *
+     * Unlinks [anim] from the priority list and zeroes its `state`, `pPrev`, and `pNext`.
+     */
+    public fun delete(anim: Anim) {
+        val prev = anim.pPrev
+        val next = anim.pNext
+        if (prev == null) {
+            first = next
+            next?.pPrev = null
+        } else {
+            prev.pNext = next
+            next?.pPrev = prev
+        }
+        anim.state = 0
+        anim.pPrev = null
+        anim.pNext = null
+    }
+
+    /**
      * Ported from src/animedrv.c: AnimCreate
      *
      * Takes the first free slot (state 0), resets it and links it into the priority list.

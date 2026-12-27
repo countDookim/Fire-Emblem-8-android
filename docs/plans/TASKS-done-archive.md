@@ -4,6 +4,8 @@ Archived from [TASKS.md](../TASKS.md) on 2026-12-23 when consolidating active mi
 
 ## Done
 
+- **Antigravity 2026-12-27 (13:22Z):** BA-i6, BA-i7, BA-i9, BA-i10 (`BattleHitEffectsInventoryTest`, `BattleExpAndPopupInventoryTest`, `BattleRenderPipelineInventoryTest`, `ScriptedBattleAnimInventoryTest` ok, zero `@VerifiesPort` tags): froze `BA-p6a..c`, `BA-p3e`, `BA-p7a..b`, `BA-p9e..h`, and `BA-p10a..b` over `ram_trace_prologue_attack_gfx` and `ram_trace_prologue_battle_gfx` (`assets-944596d`).
+
 - **Antigravity 2026-12-27 (12:51Z):** BA-p3f (`BattleAnimStepGatingDifferentialTest` ok alongside `EfxHpBarDifferentialTest`, `EkrBattleEndingDifferentialTest`, `EfxBattlePanelsDifferentialTest`; zero `@VerifiesPort` tags because `InBattleMainRoutine` itself is `BA-p9e`): verified all 4 `InBattleMainRoutine` 2-frame VBlank overruns (`f1497..1499`, `f1581..1583`, `f1751..1753`, `f1788..1790`) and `ekrBattleEnding_8056288` pause (`f1995..1997`) against `ram_trace_prologue_attack_procgate/calls.txt` (`assets-944596d`).
 
 - **Antigravity 2026-12-27 (12:50Z):** BA-death-inv, BA-death-p2 (`BattleDeathAnimInventoryTest` zero `@VerifiesPort` ok; `EfxDeath.kt`: `NewEfxDead`, `NewEfxDeadPika`, `EfxDeadPikaMain`, `NewEfxDeadAlpha`, `EfxDeadAlphaMain` `Ported`, `sub_8052FEC`, `sub_8053080` `Partially ported` — dragon arms unexercised; `EfxDeadDissolveDifferentialTest` ok, 7/7 break-checks against `ram_trace_prologue_kill_anim` `assets-944596d`).

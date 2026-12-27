@@ -8,7 +8,7 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 2107,
+    "verified": 2109,
     "implemented_unverified": 1
   },
   "functions": {
@@ -1863,6 +1863,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.RescueAndDropActionDifferentialTest#rescueSelectAndUnitRescueMatchCapturedState"
+      ]
+    },
+    "CanUnitSeize": {
+      "decomp_file": "src/bmdifficulty.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/SeizeAction.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.SeizeActionDifferentialTest#seizeUsabilityAndExecutionMatchChapter1GateCapture"
       ]
     },
     "CanUnitUseHealItem": {
@@ -17895,10 +17905,21 @@
       "decomp_file": "src/bmmenu.c",
       "system": "menus",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/SeizeAction.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.SeizeActionDifferentialTest#seizeUsabilityAndExecutionMatchChapter1GateCapture",
         "fe8.testing.UnitActionMenuDifferentialTest#unit menu build at f4181 evaluates usability D callbacks to NOTSHOWN"
+      ]
+    },
+    "UnitActionMenu_Seize": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/SeizeAction.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.SeizeActionDifferentialTest#seizeUsabilityAndExecutionMatchChapter1GateCapture"
       ]
     },
     "UnitAddItem": {

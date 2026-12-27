@@ -51,8 +51,11 @@ public class EfxQuake(
         /** `EkrDispUP_SetPositionSync(x, y)`. */
         public fun setDispUpPosition(x: Int, y: Int)
 
-        /** Vector table lookup for quake `kind` (s16 pairs terminated by `INT16_MAX`). */
+        /** `NewEfxQuake` vector table lookup for `kind` (s16 pairs terminated by `INT16_MAX`). */
         public fun quakeVec(kind: Int): ShortArray
+
+        /** `NewEfxHitQuake` vector lookup for `kind` (s16 pairs terminated by `INT16_MAX`). */
+        public fun hitQuakeVec(kind: Int): ShortArray
 
         /** `gAnims[side * 2]` (front anim for left/right). */
         public fun frontAnim(side: Int): Anim?
@@ -88,7 +91,7 @@ public class EfxQuake(
     public fun newEfxQuake(kind: Int): ProcEfxQuake? {
         if (env.farAttackExist == 1) return null
         quakeExist = 1
-        val quakeUi = if (kind == 5 || kind == 6 || kind == 7) 1 else 0
+        val quakeUi = if (kind == 5 || kind == 6) 1 else 0
         return ProcEfxQuake(
             vec = env.quakeVec(kind),
             quakeUi = quakeUi,
@@ -134,7 +137,7 @@ public class EfxQuake(
         if (hitQuakeExist != 0) return null
         hitQuakeExist = 1
         return ProcEfxQuake(
-            vec = env.quakeVec(kind),
+            vec = env.hitQuakeVec(kind),
             quakeUi = 1,
             animL = anim1,
             animR = anim2,

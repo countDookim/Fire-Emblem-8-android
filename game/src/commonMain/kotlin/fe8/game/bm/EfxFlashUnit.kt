@@ -59,7 +59,7 @@ public class EfxFlashUnit(
 
     /**
      * Partially ported from src/banim-efxflashunit.c: EfxFlashUnitMain
-     * (unexercised: `EfxBgFlashingForDragon` arm).
+     * (unexercised: `timer < terminator` delay arm and `EfxBgFlashingForDragon` arm).
      *
      * Returns `true` when `timer >= terminator2` (`Proc_Break`).
      */
@@ -82,7 +82,8 @@ public class EfxFlashUnit(
     }
 
     /**
-     * Ported from src/banim-efxflashunit.c: NewEfxFlashHPBar
+     * Partially ported from src/banim-efxflashunit.c: NewEfxFlashHPBar
+     * (unexercised: `duration != 0` arm).
      *
      * Sets `brokeImmediately = true` when `duration == 0` (matching C's immediate `Proc_Break`).
      */

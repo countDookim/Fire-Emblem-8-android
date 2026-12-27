@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-27 13:55Z (Antigravity: **M6-G `BA-p6b` complete & verified locally on `master`, unpushed**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-27 14:10Z (Antigravity: **M6-G `BA-p6b` Neon Reviewer fixes applied & verified locally on `master`, unpushed**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference
@@ -32,15 +32,14 @@ Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/RO
 ## Local repo & active milestone state
 
 - **Unpushed commits on `master` (ahead of `origin/master` `cb67faf2` — do NOT push without Neon review):**
-  - `BA-p6b` (`d29b21fd` + Dokka/tracking commit): `EfxQuake.kt` & `EfxFlashUnit.kt` (`NewEfxFlashUnit`, `NewEfxFlashHPBar` `Ported`; `NewEfxQuake`, `efxQuake_Loop`, `NewEfxHitQuake`, `efxHitQuake_Loop`, `EfxFlashUnitMain`, `EfxFlashUnitRestorePal` `Partially ported` — dragon/far/arena arms unexercised); `EfxQuakeAndFlashDifferentialTest` passed directly against `gEfxQuakeVecs2` (`0x0DA570`) and `ram_trace_prologue_attack_gfx` `quake2`/`displayio` (`assets-944596d`) with **8/8** break-checks. Unblocked `BA-p6c` (`todo`).
-  - Full verification suite green: `:testing:serialTest --rerun-tasks`, `:game:dokkaGenerate -Pfe8.docs=true`, `:testing:test jvmTest`, `check_no_game_text_in_source.py`, `standins.py`, `unverified.py`, `progress.py --write` (`24.8%`, `1924 / 7732` functions in scope), `sync_agent_instructions.py --check`, `tools/tests` (58 OK).
+  - `BA-p6b` (`d29b21fd`, `04f194a7`, plus Neon fix commit): Fixed all 4 Neon findings (`NewEfxQuake` `quakeUi` `5||6`, split `quakeVec`/`hitQuakeVec`, capture-backed assertions across `ram_trace_prologue_battle_gfx` `f14732..f14740`, `ram_trace_prologue_attack_gfx` `f1578..f1596`, and `f1576..f1587` `pal.watch.bin`/`procs.watch.bin`, honest `Partially ported` KDocs on `EfxFlashUnitMain`/`NewEfxFlashHPBar`, cleaned duplicate bullet in `HANDOFF.md` and stray `docs/TASKS.md` diff); **8/8** break-checks passed. Unblocked `BA-p6c` (`todo`).
+  - Full verification suite green: `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true`, `:testing:test jvmTest`, `check_no_game_text_in_source.py`, `standins.py`, `unverified.py`, `progress.py --write` (`24.8%`, `1923 / 7732` functions in scope), `sync_agent_instructions.py --check`, `tools/tests` (58 OK).
 - **Exact next step:** Hand off `origin/master..master` to **Neon Reviewer (`neon-review M6-G`)** or continue `M6-G` with `BA-p6c`, `BA-p6a`, `BA-p3e`, `BA-p7a`, `BA-p9e`, `BA-p9f`, `BA-p9h`, `BA-p10a`.
 - **Preserved WIP branches:**
   - `Fire-Emblem-8-rom` `wip/ep-29cap` (`1744784`): Superseded by `87a99d3` (`assets-87a99d3`) and `00b63ca` (`assets-00b63ca`) on `master`.
   - `Fire-Emblem-8-rom` `wip/ep-23cap-crit` (`b498862`): Superseded by `102f447` (`assets-102f447`) on `master`.
   - `wip/m6f-neon-fixes` (`a13bc58d`): Superseded by the verified Neon fix commit on `master`; kept intact until Reviewer/owner cleans it up.
   - `wip/is-5d` (`91fcb414`): Superseded by committed `IS-5d` (`16f5aa5f`) on `master`; kept intact until Reviewer/owner cleans it up.
-- **Exact next step:** Either run **Neon Reviewer (`neon-review M6-G`)** to review and push the unpushed `M6-G` batch, or continue `M6-G` with the newly unblocked inventories (`BA-i6`, `BA-i7`, `BA-i9`, `BA-i10`) and remaining captures (`BA-level-cap`, `BA-cap2`, `BA-cap4`, and a defeat-talk kill capture for `BA-death-p1`).
 
 ## Recent milestone progress
 

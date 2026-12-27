@@ -918,23 +918,24 @@ public class BmBattle(
         UnitTable.getUnitItemSlot(bytes, offset, itemIndex)
 
     /**
-     * Transcribed from src/bmitem.c: IsItemCoveringRange
-     * (not verified: captured calls have one return value)
+     * Ported from src/bmitem.c: IsItemCoveringRange
      *
-     * Whether [range] is within the item's minimum and maximum range. Out-of-range results are
-     * transcribed but not verified by the captured calls.
+     * Whether [range] is within the item's minimum and maximum range. Verified across both
+     * in-range (`18` calls) and out-of-range (`4` calls) returns in
+     * `ram_trace_battle_item_helpers_positive`.
      */
     public fun isItemCoveringRange(item: Int, range: Int): Boolean =
         items.getItemMinRange(item) <= range && range <= items.getItemMaxRange(item)
 
     /**
-     * Transcribed from src/bmitem.c: IsItemEffectiveAgainst
-     * (not verified: captured calls have one return value)
+     * Partially ported from src/bmitem.c: IsItemEffectiveAgainst
+     * (unexercised: `IA_NEGATE_FLYING` negation and non-flier effectiveness lists)
      *
      * Whether [item] is effective against the unit at [offset] of
      * [bytes]: its class is in the item's effectiveness list (`pEffectiveness`, class ids ending
      * in 0). For the flier lists the match only counts when no item the unit carries has
-     * `IA_NEGATE_FLYING`. Class matches and flying negation are transcribed but not verified.
+     * `IA_NEGATE_FLYING`. Null-class, non-effective, and flier-effective (`0=6`, `1=4`) branches
+     * are verified in `ram_trace_battle_item_helpers_positive`.
      */
     public fun isItemEffectiveAgainst(item: Int, bytes: ByteArray, offset: Int): Boolean {
         val cls = u32(bytes, offset + OFF_CLASS)

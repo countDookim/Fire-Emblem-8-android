@@ -130,4 +130,7 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     "ram_trace_ch1_item_use",
     "ram_trace_ch1_trade",
     "ram_trace_ch1_visit",
+    // C14-rescue-cap / C14-green-cap: chapter1.sav & chapter2.sav runs.
+    "ram_trace_ch1_rescue_drop",
+    "ram_trace_ch2_green_phase",
 )

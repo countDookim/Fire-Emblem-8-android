@@ -341,6 +341,7 @@ public class UnitItemMenu(
         public const val MENU_ACT_ENDFACE: Int = 0x20
 
         public const val IA_WEAPON: Int = 0x00000001
+        public const val IA_STAFF: Int = 0x00000004
         public const val IA_UNSELLABLE: Int = 0x00000010
         public const val ITYPE_STAFF: Int = 0x04
         public const val ITYPE_DANCE: Int = 0x0B

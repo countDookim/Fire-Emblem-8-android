@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-27 12:59Z (Antigravity: **M6-G captures (`BA-cap1`, `BA-cap3`, `BA-death-cap`), `BA-death-inv`/`BA-death-p2`, and `BA-p3f` complete & verified locally on `master`, unpushed**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-27 13:15Z (Antigravity: **M6-G Neon Reviewer fixes applied & verified locally on `master`, unpushed**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference
@@ -31,12 +31,13 @@ Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/RO
 
 ## Local repo & active milestone state
 
-- **Unpushed commits on `master` (ahead of `origin/master` — do NOT push without Neon review):**
-  - `M6-G` batch (`1656a355`, `e42926aa`, `924e4123`, plus tracking/Dokka commit):
-    - `BA-cap1`, `BA-cap3`, `BA-death-cap` captured & published in `Fire-Emblem-8-rom` `944596d` / `assets-944596d` (all 7 assets, `dist/reference.tar.xz` `68M`, 122 runs total; registered in `M4aRuns.kt` & synced to `.assets/`).
-    - `BA-death-inv` (`BattleDeathAnimInventoryTest`, zero `@VerifiesPort` tags) & `BA-death-p2` (`EfxDeath.kt`, 7/7 break-checks passed on `EfxDeadDissolveDifferentialTest`; `sub_8052FEC`/`sub_8053080` marked `Partially ported` for unexercised dragon arms).
-    - `BA-p3f` (`BattleAnimStepGatingDifferentialTest` ok alongside `EfxHpBarDifferentialTest`, `EkrBattleEndingDifferentialTest`, `EfxBattlePanelsDifferentialTest`; attributes all 4 `InBattleMainRoutine` 2-frame overruns and `ekrBattleEnding_8056288` pause `f1995..1997`).
-  - Full verification suite green: `:testing:test jvmTest`, untargeted `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true` (after documenting `EfxDeath.ProcEfxDead.anim1`/`anim2`), `check_no_game_text_in_source.py`, `standins.py`, `unverified.py`, `progress.py`, `sync_agent_instructions.py`, `tools/tests` (58 OK).
+- **Unpushed commits on `master` (rebased onto `origin/master` `1e0e885c` — do NOT push without Neon review):**
+  - All 4 Neon Reviewer findings fixed & verified:
+    1. Rebased onto `origin/master` (`1e0e885c`) and regenerated `README.md` + `docs/port_map.json` cleanly via `tools/progress.py --write` **after** `:testing:test jvmTest` (`24.8%`, `1920 / 7732` functions in scope).
+    2. Extracted `BattleAnimStepGating` helper reading `ram_trace_prologue_attack_procgate/calls.txt` (`BA-cap3`) and replaced hardcoded `UNADVANCED`/`NO_RUN`/`NO_RUN_STEPS` sets in `EfxHpBarDifferentialTest`, `EkrBattleEndingDifferentialTest`, and `EfxBattlePanelsDifferentialTest`.
+    3. Updated `EfxDeadDissolveDifferentialTest` to compare Kotlin `BLDCNT`/`BLDALPHA` progression directly against `displayio.watch.bin` (`f2000..f2064`), assert `anim2` (`state`, `drawLayerPriority`, `oamBase`), and assert `playDeadSfx(xPosition) == anim1.xPosition`; **10/10** break-checks passed (including `anim2` and `xPosition` mutations).
+    4. Wrapped the 3 lines > 100 columns in `EfxDeath.kt` and `BattleAnimStepGatingDifferentialTest.kt`.
+  - Full verification suite green: `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true`, `:testing:test jvmTest`, `check_no_game_text_in_source.py`, `standins.py`, `unverified.py`, `progress.py --write`, `sync_agent_instructions.py --check`, `tools/tests` (58 OK).
 - **Preserved WIP branches:**
   - `Fire-Emblem-8-rom` `wip/ep-29cap` (`1744784`): Superseded by `87a99d3` (`assets-87a99d3`) and `00b63ca` (`assets-00b63ca`) on `master`.
   - `Fire-Emblem-8-rom` `wip/ep-23cap-crit` (`b498862`): Superseded by `102f447` (`assets-102f447`) on `master`.

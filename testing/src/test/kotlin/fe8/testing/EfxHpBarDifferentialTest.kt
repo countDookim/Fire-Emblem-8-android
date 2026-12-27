@@ -24,10 +24,11 @@ import org.junit.jupiter.api.Test
  * `timer`, `cur`, `diff`, `this`, `next`, `timer2`, `finished`, the gauge, `gEfxHpLutOff`,
  * `gEkrHitNow` and the bar count are compared with the dump.
  *
- * The proc did not advance on f1582 and f1789 (BA-i4, BA-cap3: unexplained), so the run is
- * skipped at those two steps and the dump is only asserted equal to the step before. Stand-in:
- * `GetRoundFlagByAnim` reads `gAnimRoundData` here (flags `0xFF00` of the entry, as
- * `GetBattleAnimRoundTypeFlags`), the death arm is not reached.
+ * Steps where `InBattleMainRoutine` overran VBlank (derived from `BA-cap3`
+ * `ram_trace_prologue_attack_procgate/calls.txt` via [BattleAnimStepGating.mainOverrunFrames]) are
+ * skipped and the dump is asserted equal to the step before. `GetRoundFlagByAnim` reads
+ * `gAnimRoundData` here (flags `0xFF00` of the entry, as `GetBattleAnimRoundTypeFlags`), and the
+ * death arm is not reached.
  */
 class EfxHpBarDifferentialTest {
     private val ref = ReferenceData.fromEnvironment()
@@ -151,6 +152,6 @@ class EfxHpBarDifferentialTest {
         const val SPELL_ANIM_EXISTS = 0x0201772C
         const val BG_SEMAPHORE = 0x0201774C
         const val HIT_NOW = 0x02017780
-        val UNADVANCED = setOf(1582, 1789)
+        val UNADVANCED = BattleAnimStepGating.mainOverrunFrames()
     }
 }

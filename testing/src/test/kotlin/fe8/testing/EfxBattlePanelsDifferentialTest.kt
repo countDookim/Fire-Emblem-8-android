@@ -31,8 +31,9 @@ import org.junit.jupiter.api.Timeout
  * (`f1504..1986`, BA-p9d).
  *
  * Both procs start on `PROC_TREE_3` at `f1505` with zeroed counters and run once per step across
- * `f1506..1984`, skipping the three documented whole-screen no-run steps (`f1582`, `f1752`,
- * `f1789`), before ending at `f1985` via `EndProcEfxWeaponIcon` (which triggers `sub_8054F78`
+ * `f1506..1984`, skipping the `InBattleMainRoutine` VBlank overrun steps recorded by `BA-cap3`
+ * via [BattleAnimStepGating.mainOverrunFrames], before ending at `f1985` via
+ * `EndProcEfxWeaponIcon` (which triggers `sub_8054F78`
  * and clears `gpProcEfxWeaponIcon`) and `EndEfxHPBarColorChange` (which leaves
  * `gpProcEfxHpBarColorChange` stale).
  */
@@ -638,6 +639,6 @@ class EfxBattlePanelsDifferentialTest {
         const val EFFECTIVENESS = 0x0203E1D8
         const val S_MODIFIED_PALETTE = 0x0300000E
 
-        val NO_RUN_STEPS = setOf(1582, 1752, 1789)
+        val NO_RUN_STEPS = BattleAnimStepGating.mainOverrunFrames()
     }
 }

@@ -8,7 +8,7 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 1915,
+    "verified": 1920,
     "implemented_unverified": 1
   },
   "functions": {
@@ -3616,6 +3616,26 @@
         "fe8.testing.UnitActionMenuDifferentialTest#unit menu without a target lists Item and Wait and Wait sets the action"
       ]
     },
+    "EfxDeadAlphaMain": {
+      "decomp_file": "src/banim-efxdeath.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxDeath.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxDeadDissolveDifferentialTest#matchesDeadBlinkAndAlphaFadeAgainstCapture"
+      ]
+    },
+    "EfxDeadPikaMain": {
+      "decomp_file": "src/banim-efxdeath.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxDeath.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxDeadDissolveDifferentialTest#matchesDeadBlinkAndAlphaFadeAgainstCapture"
+      ]
+    },
     "EfxPalWhiteInOut": {
       "decomp_file": "src/banim-efxutils.c",
       "system": "battle_anim",
@@ -5433,7 +5453,7 @@
       "decomp_file": "src/eventscr.c",
       "system": "events",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventScriptBattle.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt",
       "status": "verified",
       "tests": [
         "fe8.testing.BattleScriptedDifferentialTest#scripted battle hits and stats match the dumped structs",
@@ -6718,7 +6738,7 @@
       "decomp_file": "src/bmbattle.c",
       "system": "battle_logic",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt",
       "status": "verified",
       "tests": [
         "fe8.testing.LevelUpDifferentialTest#the growth rolls from the state before them give the dumped gains and RNG state",
@@ -10655,6 +10675,36 @@
         "fe8.testing.ForecastTutorialMaskDifferentialTest#NewBattleForecast adds the A bit to the ignore mask only while FORECAST is queued",
         "fe8.testing.ForecastTutorialMaskDifferentialTest#production wiring starts the forecast tutorial event",
         "fe8.testing.TargetSelectionDifferentialTest#the target selection follows the game from the pick to B and to A"
+      ]
+    },
+    "NewEfxDead": {
+      "decomp_file": "src/banim-efxdeath.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxDeath.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxDeadDissolveDifferentialTest#matchesDeadBlinkAndAlphaFadeAgainstCapture"
+      ]
+    },
+    "NewEfxDeadAlpha": {
+      "decomp_file": "src/banim-efxdeath.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxDeath.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxDeadDissolveDifferentialTest#matchesDeadBlinkAndAlphaFadeAgainstCapture"
+      ]
+    },
+    "NewEfxDeadPika": {
+      "decomp_file": "src/banim-efxdeath.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxDeath.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxDeadDissolveDifferentialTest#matchesDeadBlinkAndAlphaFadeAgainstCapture"
       ]
     },
     "NewEfxHpBarColorChange": {

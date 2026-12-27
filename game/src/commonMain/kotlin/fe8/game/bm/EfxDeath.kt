@@ -13,7 +13,9 @@ import gbafe.core.math.Interpolate
 public class EfxDeath(
     private val hooks: Hooks,
 ) {
-    /** External state and hardware hooks touched by `efxDead`, `efxDeadPika`, and `efxDeadAlpha`. */
+    /**
+     * External state and hardware hooks touched by `efxDead`, `efxDeadPika`, and `efxDeadAlpha`.
+     */
     public interface Hooks {
         /** `gEkrHpBarCount` increment/decrement delta. */
         public fun addHpBarCount(delta: Int)
@@ -194,7 +196,13 @@ public class EfxDeath(
             hooks.setDefaultColorEffects()
             return true
         }
-        val eva = Interpolate.interpolate(Interpolate.LINEAR, ALPHA_MAX, 0, proc.timer, ALPHA_DURATION)
+        val eva = Interpolate.interpolate(
+            Interpolate.LINEAR,
+            ALPHA_MAX,
+            0,
+            proc.timer,
+            ALPHA_DURATION,
+        )
         hooks.setBlendConfig(0, eva, ALPHA_MAX, 0)
         return false
     }

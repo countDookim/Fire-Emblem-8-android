@@ -16,8 +16,9 @@ import org.junit.jupiter.api.Timeout
  * (`ekrBattleEnding_80560F0` to `ekrBattleEnding_8056288`, `gBanimBG == 0` arms) against
  * `ram_trace_prologue_attack` f1989 -> f2009 (BA-p8a). Dump N is the state after step N: the
  * callback (mapped through the nm file), script cursor and timer are compared per step, `x1..y2`
- * from f1993. The `ekrBattleEnding_8056288` timer does not advance in f1995..1997 (BA-i8:
- * unattributable without a proc-run trace), so those steps are not run. The procs the hooks
+ * from f1993. The `ekrBattleEnding_8056288` pause steps are read directly from `BA-cap3`
+ * (`ram_trace_prologue_attack_procgate/calls.txt`) via [BattleAnimStepGating.endingPauseFrames].
+ * The procs the hooks
  * start and end are in the dumps only; the test checks the hook counts at the steps where the
  * dumps show them appear (f1993) and go (f2009), and `gEkrWindowAppearExist`.
  */
@@ -311,7 +312,7 @@ class EkrBattleEndingDifferentialTest {
         const val RUN = "ram_trace_prologue_attack"
         const val START = 1989
         const val END = 2028
-        val NO_RUN = setOf(1995, 1996, 1997)
+        val NO_RUN = BattleAnimStepGating.endingPauseFrames()
         const val EWRAM = 0x02000000
         const val WINDOW_APPEAR_EXIST = 0x0201FACC
         const val BANIM_BG = 0x0203E0FE

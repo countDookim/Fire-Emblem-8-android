@@ -47,6 +47,7 @@ class EfxDeadDissolveDifferentialTest {
         var bldCnt = 0
         var bldAlpha = 0
         var sfxPlayed = 0
+        var sfxXPosition = -1
         var pikaProc: EfxDeath.ProcEfxDead? = null
         var alphaProc: EfxDeath.ProcEfxDead? = null
         var defaultEffectsRestored = false
@@ -99,6 +100,7 @@ class EfxDeadDissolveDifferentialTest {
 
                 override fun playDeadSfx(xPosition: Int) {
                     sfxPlayed++
+                    sfxXPosition = xPosition
                 }
 
                 override fun onStartDeadPika(anim1: Anim, anim2: Anim) {
@@ -122,20 +124,34 @@ class EfxDeadDissolveDifferentialTest {
         assertEquals(0x32, dead.terminator)
         assertTrue(pikaProc != null)
 
-        // Verify exact ProcScr_efxDeadPika blink count (6 cycles * 7 frames = 42 ticks).
+        // Verify exact ProcScr_efxDeadPika blink count for BOTH anim1 and anim2.
         val pika = pikaProc!!
         var pikaTicks = 0
-        var hiddenTicks = 0
-        var visibleTicks = 0
+        var hiddenTicks1 = 0
+        var visibleTicks1 = 0
+        var hiddenTicks2 = 0
+        var visibleTicks2 = 0
         while (true) {
             val done = fx.deadPikaMain(pika)
             pikaTicks++
-            if ((anim1.state and 0x2) != 0) hiddenTicks++ else visibleTicks++
+            if ((anim1.state and 0x2) != 0) hiddenTicks1++ else visibleTicks1++
+            if ((anim2.state and 0x2) != 0) hiddenTicks2++ else visibleTicks2++
             if (done) break
         }
         assertEquals(42, pikaTicks)
-        assertEquals(36, hiddenTicks)
-        assertEquals(6, visibleTicks)
+        assertEquals(36, hiddenTicks1)
+        assertEquals(6, visibleTicks1)
+        assertEquals(36, hiddenTicks2)
+        assertEquals(6, visibleTicks2)
+
+        // Extract captured BLDCNT/BLDALPHA progression from displayio.watch.bin (f2000..f2063).
+        val capturedBldCnt = io.getShort((2000 - 1) * 0x60 + 0x50).toInt() and 0xFFFF
+        val capturedAlphaSeq = mutableListOf<Int>()
+        for (f in 2000..2063) {
+            val v = io.getShort((f - 1) * 0x60 + 0x52).toInt() and 0xFFFF
+            if (capturedAlphaSeq.lastOrNull() != v) capturedAlphaSeq.add(v)
+        }
+        val capturedRestoreAlpha = io.getShort((2064 - 1) * 0x60 + 0x52).toInt() and 0xFFFF
 
         // sub_8053080 runs 0x32 (50) frames, starting efxDeadAlpha at timer == 0x1E (30).
         var deadTicks = 0
@@ -146,10 +162,12 @@ class EfxDeadDissolveDifferentialTest {
                 assertFalse(done)
                 assertTrue(alphaProc != null)
                 assertEquals(1, sfxPlayed)
+                assertEquals(anim1.xPosition, sfxXPosition)
                 assertTrue(sorted)
                 assertEquals(0xA, anim1.drawLayerPriority)
-                assertEquals(0x2C00, bldCnt)
-                assertEquals(0x1010, bldAlpha)
+                assertEquals(0xA, anim2.drawLayerPriority)
+                assertEquals(capturedBldCnt, bldCnt)
+                assertEquals(capturedAlphaSeq.first(), bldAlpha)
             }
             if (done) break
         }
@@ -157,38 +175,28 @@ class EfxDeadDissolveDifferentialTest {
         assertEquals(0, hpBarCount)
         assertEquals(0, deadExist)
 
-        // Verify ProcScr_efxDeadAlpha matches captured BLDCNT/BLDALPHA at every sample point.
+        // Compare distinct BLDALPHA sequence produced by deadAlphaMain directly against capture.
         val alpha = alphaProc!!
-        val expectedAlpha = mapOf(
-            1 to 0x1010,
-            4 to 0x100F,
-            15 to 0x100C,
-            30 to 0x1008,
-            45 to 0x1004,
-            60 to 0x1000,
-        )
+        val producedAlphaSeq = mutableListOf<Int>()
         for (tick in 1..61) {
             val done = fx.deadAlphaMain(alpha)
             if (tick <= 60) {
                 assertFalse(done)
                 assertEquals(0x400, anim1.oamBase and 0x400)
-                expectedAlpha[tick]?.let { exp ->
-                    assertEquals(exp, bldAlpha, "tick $tick BLDALPHA mismatch")
-                }
+                assertEquals(0x400, anim2.oamBase and 0x400)
+                if (producedAlphaSeq.lastOrNull() != bldAlpha) producedAlphaSeq.add(bldAlpha)
             } else {
                 assertTrue(done)
                 assertEquals(0x2, anim1.state and 0x2)
+                assertEquals(0x2, anim2.state and 0x2)
                 assertEquals(0, anim1.oamBase and 0x400)
+                assertEquals(0, anim2.oamBase and 0x400)
                 assertTrue(defaultEffectsRestored)
             }
         }
+        assertEquals(capturedAlphaSeq, producedAlphaSeq)
+        assertEquals(0x0010, capturedRestoreAlpha)
 
-        // Cross-check the exact captured hardware BLDCNT/BLDALPHA at f2000, f2031, f2063.
-        assertEquals(0x2C00, io.getShort((2000 - 1) * 0x60 + 0x50).toInt() and 0xFFFF)
-        assertEquals(0x1010, io.getShort((2000 - 1) * 0x60 + 0x52).toInt() and 0xFFFF)
-        assertEquals(0x1008, io.getShort((2031 - 1) * 0x60 + 0x52).toInt() and 0xFFFF)
-        assertEquals(0x1000, io.getShort((2063 - 1) * 0x60 + 0x52).toInt() and 0xFFFF)
-        assertEquals(0x0010, io.getShort((2064 - 1) * 0x60 + 0x52).toInt() and 0xFFFF)
         // Confirm ProcScr_efxDead ends at f2019 in the capture (52 frames from f1968).
         var lastDeadFrame = -1
         for (f in 1968..2025) {

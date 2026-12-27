@@ -8,7 +8,7 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 1925,
+    "verified": 1930,
     "implemented_unverified": 1
   },
   "functions": {
@@ -10717,6 +10717,16 @@
         "fe8.testing.TargetSelectionDifferentialTest#the target selection follows the game from the pick to B and to A"
       ]
     },
+    "NewEfxDamageMojiEffect": {
+      "decomp_file": "src/banim-efxhit.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxHitEffects.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxHitNormalAndMojiDifferentialTest#matchesHitEffectsNormalBgAndDamageMojiAgainstBaCap1"
+      ]
+    },
     "NewEfxDead": {
       "decomp_file": "src/banim-efxdeath.c",
       "system": "battle_anim",
@@ -14416,6 +14426,16 @@
         "fe8.testing.BattleMapStartDifferentialTest#resume case starts the same procs as the game"
       ]
     },
+    "StartBattleAnimHitEffectsDefault": {
+      "decomp_file": "src/banim-ekrutils.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxHitEffects.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxHitNormalAndMojiDifferentialTest#matchesHitEffectsNormalBgAndDamageMojiAgainstBaCap1"
+      ]
+    },
     "StartBattleMap": {
       "decomp_file": "src/bmio.c",
       "system": "battle_map",
@@ -17345,6 +17365,36 @@
         "fe8.testing.BmxFadeDifferentialTest#the fade after Soldier 1 dies as the capture f2018 to f2034",
         "fe8.testing.BmxFadeDifferentialTest#the fade after Soldier 2 dies as the capture f2723 to f2739",
         "fe8.testing.BmxFadeDifferentialTest#the fade after the boss moves as the capture f3832 to f3848"
+      ]
+    },
+    "efxDamageMojiEffectMain": {
+      "decomp_file": "src/banim-efxhit.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxHitEffects.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxHitNormalAndMojiDifferentialTest#matchesHitEffectsNormalBgAndDamageMojiAgainstBaCap1"
+      ]
+    },
+    "efxNormalEffectBGMain": {
+      "decomp_file": "src/banim-efxhit.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxHitEffects.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxHitNormalAndMojiDifferentialTest#matchesHitEffectsNormalBgAndDamageMojiAgainstBaCap1"
+      ]
+    },
+    "efxNormalEffectMain": {
+      "decomp_file": "src/banim-efxhit.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxHitEffects.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxHitNormalAndMojiDifferentialTest#matchesHitEffectsNormalBgAndDamageMojiAgainstBaCap1"
       ]
     },
     "ekrBaStart_InitScreen": {

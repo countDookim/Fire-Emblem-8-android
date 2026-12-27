@@ -48,6 +48,22 @@ public class UnitItemMenu(
             { _, _, _, _ -> }
         public var copyBg1RectTo: (srcOffset: Int, dst: ShortArray, w: Int, h: Int) -> Unit =
             { _, _, _, _ -> }
+        public var copyToBg0Rect: (src: ShortArray, dstOffset: Int, w: Int, h: Int) -> Unit =
+            { _, _, _, _ -> }
+        public var copyToBg1Rect: (src: ShortArray, dstOffset: Int, w: Int, h: Int) -> Unit =
+            { _, _, _, _ -> }
+        public var enableBg0Bg1Sync: () -> Unit = {}
+        public var clearBg0Bg1: () -> Unit = {}
+        public var fillBg0Zero: () -> Unit = {}
+        public var endAllMenus: () -> Unit = {}
+        public var canUnitUseWeapon: (unitId: Int, item: Int) -> Boolean = { _, _ -> false }
+        public var getItemCantUseMsgid: (unitId: Int, item: Int) -> Int = { _, _ -> 0 }
+        public var menuFrozenHelpBox: (menuId: Int, msgId: Int) -> Unit = { _, _ -> }
+        public var doItemUse: (unitId: Int, item: Int) -> Unit = { _, _ -> }
+        public var playSfx: (songId: Int) -> Unit = {}
+        public var reopenItemSelectMenu: (menuId: Int) -> Int = { Menu.MENU_ENABLED }
+        public var afterDiscardItem: (menuId: Int) -> Unit = {}
+        public var unitRemoveItem: (unitId: Int, slot: Int) -> Unit = { _, _ -> }
     }
 
     /** Replaceable hooks for UI/proc/render operations. */
@@ -176,19 +192,162 @@ public class UnitItemMenu(
         hooks.setTextFontDefault()
     }
 
+    /**
+     * Ported from src/bmmenu.c: ItemSubMenu_IsUseAvailable
+     *
+     * Hides `Use` for non-usable/staff/dance items and unusable weapons; otherwise enables iff
+     * `CanUnitUseItem`.
+     */
+    public fun itemSubMenuIsUseAvailable(): Int {
+        val unitId = active.unitId
+        val item = readUnitItem(unitId, active.action.itemSlotIndex)
+        if (items.getItemUseEffect(item) == 0) return Menu.MENU_NOTSHOWN
+        val type = items.getItemType(item)
+        if (type == ITYPE_STAFF || type == ITYPE_DANCE) return Menu.MENU_NOTSHOWN
+        if ((items.getItemAttributes(item) and IA_WEAPON) != 0 &&
+            !hooks.canUnitUseWeapon(unitId, item)
+        ) {
+            return Menu.MENU_NOTSHOWN
+        }
+        return if (hooks.canUnitUseItem(unitId, item)) Menu.MENU_ENABLED else Menu.MENU_DISABLED
+    }
+
+    /**
+     * Ported from src/bmmenu.c: ItemSubMenu_IsEquipAvailable
+     *
+     * Shown only for weapons (`IA_WEAPON`); enabled iff `CanUnitUseWeapon`.
+     */
+    public fun itemSubMenuIsEquipAvailable(): Int {
+        val unitId = active.unitId
+        val item = readUnitItem(unitId, active.action.itemSlotIndex)
+        if ((items.getItemAttributes(item) and IA_WEAPON) == 0) return Menu.MENU_NOTSHOWN
+        return if (hooks.canUnitUseWeapon(unitId, item)) Menu.MENU_ENABLED else Menu.MENU_DISABLED
+    }
+
+    /**
+     * Ported from src/bmmenu.c: ItemSubMenu_IsDiscardAvailable
+     *
+     * Disabled for `IA_UNSELLABLE` items, otherwise enabled.
+     */
+    public fun itemSubMenuIsDiscardAvailable(): Int {
+        val item = readUnitItem(active.unitId, active.action.itemSlotIndex)
+        return if ((items.getItemAttributes(item) and IA_UNSELLABLE) != 0) {
+            Menu.MENU_DISABLED
+        } else {
+            Menu.MENU_ENABLED
+        }
+    }
+
+    /**
+     * Ported from src/bmmenu.c: ItemSubMenu_UseItem
+     *
+     * Shows a frozen help box on disabled rows; otherwise clears BG0/BG1, invokes `DoItemUse`,
+     * plays `SONG_SE_SYS_WINDOW_SELECT1`, resets font, closes menus, and returns `0x21`.
+     */
+    public fun itemSubMenuUseItem(menuId: Int, availability: Int): Int {
+        val unitId = active.unitId
+        val item = readUnitItem(unitId, active.action.itemSlotIndex)
+        if (availability == Menu.MENU_DISABLED) {
+            hooks.menuFrozenHelpBox(menuId, hooks.getItemCantUseMsgid(unitId, item))
+            return MENU_ACT_SND6B
+        }
+        hooks.clearBg0Bg1()
+        hooks.doItemUse(unitId, item)
+        hooks.playSfx(SONG_SE_SYS_WINDOW_SELECT1)
+        subMenuFontActive = false
+        hooks.setTextFontDefault()
+        hooks.resetTextFont()
+        hooks.endAllMenus()
+        return MENU_ACT_SKIPCURSOR or MENU_ACT_ENDFACE
+    }
+
+    /**
+     * Ported from src/bmmenu.c: ItemSubMenu_EquipItem
+     *
+     * Shows msg `0x84D` on disabled rows; otherwise moves the selected slot to index 0 via
+     * `EquipUnitItemSlot` and reopens `gItemSelectMenuDef`.
+     */
+    public fun itemSubMenuEquipItem(menuId: Int, availability: Int): Int {
+        if (availability == Menu.MENU_DISABLED) {
+            hooks.menuFrozenHelpBox(menuId, MSG_CANT_EQUIP)
+            return MENU_ACT_SND6B
+        }
+        items.equipUnitItemSlot(units.bytes, units.unitOffset(active.unitId), active.action.itemSlotIndex)
+        return hooks.reopenItemSelectMenu(menuId)
+    }
+
+    /**
+     * Ported from src/bmmenu.c: ItemSubMenu_DiscardItem
+     *
+     * Shows msg `0x84F` on disabled rows; otherwise opens the Yes/No confirmation submenu at
+     * `(xTile + 3, yTile - 1, w = 5, h = 0)`.
+     */
+    public fun itemSubMenuDiscardItem(
+        menuId: Int,
+        availability: Int,
+        xTile: Int,
+        yTile: Int,
+    ): Int {
+        if (availability == Menu.MENU_DISABLED) {
+            hooks.menuFrozenHelpBox(menuId, MSG_CANT_DISCARD)
+            return MENU_ACT_SND6B
+        }
+        hooks.startMenuAt(G_ITEM_DISCARD_CONFIRM_MENU_DEF, xTile + 3, yTile - 1, 5, 0, menuId)
+        return MENU_ACT_SND6A
+    }
+
+    /**
+     * Ported from src/bmmenu.c: MenuCommand_SelectYes
+     *
+     * Removes the selected item, clears BG0 when removing a non-zero slot, and delegates to
+     * `sub_80235A8` via [Hooks.afterDiscardItem].
+     */
+    public fun menuCommandSelectYes(menuId: Int): Int {
+        val slot = active.action.itemSlotIndex
+        hooks.unitRemoveItem(active.unitId, slot)
+        if (slot != 0) {
+            hooks.fillBg0Zero()
+        }
+        hooks.afterDiscardItem(menuId)
+        return MENU_ACT_SKIPCURSOR
+    }
+
+    /**
+     * Ported from src/bmmenu.c: MenuCommand_SelectNo
+     *
+     * Restores the default font and the `9x19` BG0/BG1 snapshot saved by [sub80234AC].
+     */
+    public fun menuCommandSelectNo(): Int {
+        subMenuFontActive = false
+        hooks.setTextFontDefault()
+        hooks.copyToBg0Rect(scratchA, SCRATCH_BG_OFFSET, SCRATCH_W, SCRATCH_H)
+        hooks.copyToBg1Rect(scratchB, SCRATCH_BG_OFFSET, SCRATCH_W, SCRATCH_H)
+        hooks.enableBg0Bg1Sync()
+        return MENU_ACT_SKIPCURSOR or MENU_ACT_END or MENU_ACT_SND6B
+    }
+
     private fun readUnitItem(unitId: Int, slot: Int): Int = units.item(unitId, slot)
 
     public companion object {
         public const val G_ITEM_SELECT_MENU_DEF: Int = 0x0859D184
         public const val G_ITEM_SUB_MENU_DEF: Int = 0x0859D118
+        public const val G_ITEM_DISCARD_CONFIRM_MENU_DEF: Int = 0x0859D13C
 
         public const val MENU_ACT_SKIPCURSOR: Int = 0x01
         public const val MENU_ACT_END: Int = 0x02
         public const val MENU_ACT_SND6A: Int = 0x04
+        public const val MENU_ACT_SND6B: Int = 0x08
         public const val MENU_ACT_CLEAR: Int = 0x10
+        public const val MENU_ACT_ENDFACE: Int = 0x20
 
         public const val IA_WEAPON: Int = 0x00000001
+        public const val IA_UNSELLABLE: Int = 0x00000010
+        public const val ITYPE_STAFF: Int = 0x04
         public const val ITYPE_DANCE: Int = 0x0B
+
+        public const val SONG_SE_SYS_WINDOW_SELECT1: Int = 0x6A
+        public const val MSG_CANT_EQUIP: Int = 0x84D
+        public const val MSG_CANT_DISCARD: Int = 0x84F
 
         public const val FACE_X: Int = 0xB0
         public const val FACE_Y: Int = 0x0C

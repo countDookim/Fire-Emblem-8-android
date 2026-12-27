@@ -95,7 +95,7 @@ class UnitItemMenuDifferentialTest {
         }
         menu.hooks.setTextFontDefault = { events += "fontDefault" }
 
-        // Franz slots: 0=Iron Lance (0x2B14), 1=Iron Sword (0x2E01), 2=Vulnerary (0x036C), 4=empty.
+        // Franz slots: 0=ITEM_LANCE_IRON (0x2B14), 1=ITEM_SWORD_IRON (0x2E01), 2=ITEM_VULNERARY (0x036C), 4=empty.
         assertEquals(Menu.MENU_DISABLED, menu.itemSelectMenuUsability(0))
         assertTrue(events.contains("wavail:0"))
         assertEquals(Menu.MENU_ENABLED, menu.itemSelectMenuUsability(2))

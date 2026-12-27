@@ -8,7 +8,7 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 2087,
+    "verified": 2104,
     "implemented_unverified": 1
   },
   "functions": {
@@ -64,6 +64,26 @@
       "tests": [
         "fe8.testing.CombatActionDifferentialTest#the combat action follows the game from A on the target to the end of its proc",
         "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame"
+      ]
+    },
+    "ActionDrop": {
+      "decomp_file": "src/bmmind.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.RescueAndDropActionDifferentialTest#actionRescueAndActionDropMatchCapturedEndState"
+      ]
+    },
+    "ActionRescue": {
+      "decomp_file": "src/bmmind.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.RescueAndDropActionDifferentialTest#actionRescueAndActionDropMatchCapturedEndState"
       ]
     },
     "ActionVisitAndSeize": {
@@ -801,7 +821,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BmPhase.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.AttackTargetListDifferentialTest#weapon target list matches the game"
+        "fe8.testing.AttackTargetListDifferentialTest#weapon target list matches the game",
+        "fe8.testing.GreenPhaseDifferentialTest#greenPhaseCycleAlliesAndBannerMatchCapture"
       ]
     },
     "ArenaCommandUsability": {
@@ -1039,6 +1060,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.MapAnimationsTest#animated map tiles match the first phase reference"
+      ]
+    },
+    "BackToUnitMenu_RestartMenu": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.RescueAndDropActionDifferentialTest#rescueSelectAndUnitRescueMatchCapturedState"
       ]
     },
     "BackgroundSlide_Init": {
@@ -1595,6 +1626,7 @@
         "fe8.testing.BMapMainDifferentialTest#ch6 phase start scrolls the camera before the player phase",
         "fe8.testing.BMapMainDifferentialTest#first phase runs from the end of the beginning event to the player phase",
         "fe8.testing.EasyTutorialTurn2EventDifferentialTest#faction and turn flip f21460 and f21478 and hold every other frame",
+        "fe8.testing.GreenPhaseDifferentialTest#greenPhaseCycleAlliesAndBannerMatchCapture",
         "fe8.testing.PhaseStartEndDifferentialTest#the three phase switches and the turn number match gPlaySt"
       ]
     },
@@ -1669,7 +1701,8 @@
       "status": "verified",
       "tests": [
         "fe8.testing.CpOrderDifferentialTest#the first frame of the enemy phase builds the unit list and starts CpDecide",
-        "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls"
+        "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls",
+        "fe8.testing.GreenPhaseDifferentialTest#greenPhaseCycleAlliesAndBannerMatchCapture"
       ]
     },
     "BurstDisplay_Init": {
@@ -1820,6 +1853,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.PlayerPhaseMoveSelectDifferentialTest#move to the right in select_move matches the game f1259 to f1296"
+      ]
+    },
+    "CanUnitRescue": {
+      "decomp_file": "src/bmunit.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.RescueAndDropActionDifferentialTest#rescueSelectAndUnitRescueMatchCapturedState"
       ]
     },
     "CanUnitUseHealItem": {
@@ -3157,6 +3200,16 @@
         "fe8.testing.ChapterStatusEntryDifferentialTest#faction counts and enemy boss match call_ChapterStatus_Init_1 and _2"
       ]
     },
+    "CountGreenUnits": {
+      "decomp_file": "src/bmunit.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/GreenPhase.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.GreenPhaseDifferentialTest#greenPhaseCycleAlliesAndBannerMatchCapture"
+      ]
+    },
     "CountProcs": {
       "decomp_file": "src/proc.c",
       "system": "core",
@@ -3932,6 +3985,36 @@
       "status": "verified",
       "tests": [
         "fe8.testing.WorldMapRmBorderLcdTest#border and pulse registers, palette 0x19 and sprites match the lcd watches every step"
+      ]
+    },
+    "DropEffect": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.RescueAndDropActionDifferentialTest#actionRescueAndActionDropMatchCapturedEndState"
+      ]
+    },
+    "DropSelection_OnConstruction": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.RescueAndDropActionDifferentialTest#actionRescueAndActionDropMatchCapturedEndState"
+      ]
+    },
+    "DropSelection_OnSelect": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.RescueAndDropActionDifferentialTest#actionRescueAndActionDropMatchCapturedEndState"
       ]
     },
     "DropUsability": {
@@ -6273,6 +6356,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.OptionsInputDifferentialTest#genericOptionChangeHandler steps textSpeed 1-2-1-2-3 with LR SFX"
+      ]
+    },
+    "GenericSelection_BackToUM": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.RescueAndDropActionDifferentialTest#rescueSelectAndUnitRescueMatchCapturedState"
       ]
     },
     "GetAISLayerId": {
@@ -10298,6 +10391,16 @@
         "fe8.testing.MapAnimStartDifferentialTest#the map animation start reproduces gManimSt, the MOVEUNIT procs and the animation proc"
       ]
     },
+    "MakeDropTargetList": {
+      "decomp_file": "src/bmtarget.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.RescueAndDropActionDifferentialTest#actionRescueAndActionDropMatchCapturedEndState"
+      ]
+    },
     "MakeNewItem": {
       "decomp_file": "src/bmitem.c",
       "system": "battle_logic",
@@ -12688,10 +12791,11 @@
       "decomp_file": "src/phasechangefx.c",
       "system": "presentation",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/PhaseIntro.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/GreenPhase.kt",
       "status": "verified",
       "tests": [
         "fe8.testing.EasyTutorialEnemyPhase2DifferentialTest#direct subsystem port matches Enemy Phase 2 through Turn 3 transition",
+        "fe8.testing.GreenPhaseDifferentialTest#greenPhaseCycleAlliesAndBannerMatchCapture",
         "fe8.testing.PhaseIntroDifferentialTest#ch6 player phase banner matches every frame"
       ]
     },
@@ -14267,6 +14371,46 @@
         "fe8.testing.BmxFadeDifferentialTest#the fade after Soldier 1 dies as the capture f2018 to f2034",
         "fe8.testing.BmxFadeDifferentialTest#the fade after Soldier 2 dies as the capture f2723 to f2739",
         "fe8.testing.BmxFadeDifferentialTest#the fade after the boss moves as the capture f3832 to f3848"
+      ]
+    },
+    "RescueEffect": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.RescueAndDropActionDifferentialTest#rescueSelectAndUnitRescueMatchCapturedState"
+      ]
+    },
+    "RescueSelection_OnChange": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.RescueAndDropActionDifferentialTest#rescueSelectAndUnitRescueMatchCapturedState"
+      ]
+    },
+    "RescueSelection_OnConstruction": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.RescueAndDropActionDifferentialTest#rescueSelectAndUnitRescueMatchCapturedState"
+      ]
+    },
+    "RescueSelection_OnSelect": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.RescueAndDropActionDifferentialTest#rescueSelectAndUnitRescueMatchCapturedState"
       ]
     },
     "RescueUsability": {
@@ -17615,6 +17759,16 @@
         "fe8.testing.MenuTargetListsDifferentialTest#menu lists at f4181 are empty with the ring of the four tiles marked"
       ]
     },
+    "TryAddToDropTargetList": {
+      "decomp_file": "src/bmtarget.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.RescueAndDropActionDifferentialTest#actionRescueAndActionDropMatchCapturedEndState"
+      ]
+    },
     "TryAddTrapsToTargetList": {
       "decomp_file": "src/bmtarget.c",
       "system": "battle_map",
@@ -17761,6 +17915,16 @@
         "fe8.testing.PlayerPhaseSelectDifferentialTest#select Eirika with enemies in reach matches the game in attack at f1260"
       ]
     },
+    "UnitDrop": {
+      "decomp_file": "src/bmunit.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.RescueAndDropActionDifferentialTest#actionRescueAndActionDropMatchCapturedEndState"
+      ]
+    },
     "UnitGainSupportExp": {
       "decomp_file": "src/bmreliance.c",
       "system": "battle_logic",
@@ -17899,6 +18063,16 @@
         "fe8.testing.UnitDisplayDifferentialTest#select_move unit window draws Eirika and settles",
         "fe8.testing.UnitStatusDisplayDifferentialTest#Burst window draws Eirika",
         "fe8.testing.UnitStatusDisplayDifferentialTest#Burst window passes the clock boundaries"
+      ]
+    },
+    "UnitRescue": {
+      "decomp_file": "src/bmunit.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.RescueAndDropActionDifferentialTest#rescueSelectAndUnitRescueMatchCapturedState"
       ]
     },
     "UnitSlide_FadeInLoop": {

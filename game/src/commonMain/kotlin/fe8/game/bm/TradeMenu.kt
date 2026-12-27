@@ -21,6 +21,8 @@ public class TradeMenu(
     public var highlightColumn: Int = POS_INVALID
     public var highlightRow: Int = 0
     public var extraCell: Boolean = false
+    public var extraColumn: Int = 0
+    public var extraRow: Int = 0
 
     /** Hooks to external UI/proc/target subsystems outside `TradeMenu`. */
     public class Hooks {
@@ -62,6 +64,13 @@ public class TradeMenu(
         ) -> Unit = { _, _, _, _, _, _ -> }
         public var enableBg0Sync: () -> Unit = {}
         public var playSfx: (songId: Int) -> Unit = {}
+        public var unitRemoveInvalidItems: (unitId: Int) -> Unit = {}
+        public var displayUiHand: (x: Int, y: Int) -> Unit = { _, _ -> }
+        public var displayFrozenUiHand: (x: Int, y: Int) -> Unit = { _, _ -> }
+        public var procGoto: (label: Int) -> Unit = {}
+        public var procBreak: () -> Unit = {}
+        public var startHelpBox: (x: Int, y: Int, item: Int) -> Unit = { _, _, _ -> }
+        public var endHelpBox: () -> Unit = {}
     }
 
     /** Replaceable hooks for subsystems outside this file. */
@@ -315,6 +324,158 @@ public class TradeMenu(
         }
     }
 
+    /**
+     * Ported from src/bmtrade.c: TradeMenu_ApplyItemSwap
+     *
+     * Swaps the hovered and selected item slots, sets `hasTraded = true` and
+     * `gActionData.unitActionType = UNIT_ACTION_TRADED (0x1B)`, compacts both inventories via
+     * `UnitRemoveInvalidItems`, and refreshes item text.
+     */
+    public fun tradeMenuApplyItemSwap() {
+        val unitA = unitIds[hoverColumn]
+        val unitB = unitIds[selectedColumn]
+        val offA = units.unitOffset(unitA) + UnitLoader.OFF_ITEMS + hoverRow * 2
+        val offB = units.unitOffset(unitB) + UnitLoader.OFF_ITEMS + selectedRow * 2
+        val b = units.bytes
+        val loA = b[offA]
+        val hiA = b[offA + 1]
+        b[offA] = b[offB]
+        b[offA + 1] = b[offB + 1]
+        b[offB] = loA
+        b[offB + 1] = hiA
+        hasTraded = true
+        active.action.unitActionType = UNIT_ACTION_TRADED
+        hooks.unitRemoveInvalidItems(unitIds[POS_L])
+        hooks.unitRemoveInvalidItems(unitIds[POS_R])
+        compactUnitItems(unitIds[POS_L])
+        compactUnitItems(unitIds[POS_R])
+        tradeMenuRefreshItemText()
+    }
+
+    /**
+     * Ported from src/bmtrade.c: TradeMenu_OnInitUnselected
+     */
+    public fun tradeMenuOnInitUnselected() {
+        tradeMenuRefreshSelectableCells()
+        extraCell = false
+    }
+
+    /**
+     * Ported from src/bmtrade.c: TradeMenu_OnLoopUnselected
+     */
+    public fun tradeMenuOnLoopUnselected(newKeys: Int, repeatedKeys: Int) {
+        tradeMenuUpdateSelection(repeatedKeys)
+        hooks.displayUiHand(tileX(hoverColumn) * 8, tileY(hoverRow) * 8)
+        when {
+            (newKeys and KEY_A) != 0 -> {
+                hooks.procGoto(L_TRADEMENU_SELECTED)
+                hooks.playSfx(SONG_SYS_SELECT)
+            }
+            (newKeys and KEY_B) != 0 -> {
+                hooks.procGoto(L_TRADEMENU_END)
+                hooks.playSfx(SONG_SYS_CANCEL)
+            }
+            (newKeys and KEY_R) != 0 -> {
+                tradeMenuHelpBoxOnInit()
+            }
+        }
+    }
+
+    /**
+     * Ported from src/bmtrade.c: TradeMenu_OnInitSelected
+     */
+    public fun tradeMenuOnInitSelected() {
+        selectedColumn = hoverColumn
+        selectedRow = hoverRow
+        hoverColumn = hoverColumn xor 1
+        val lastRow = tradeMenuGetAdjustedRow(hoverColumn, UNIT_ITEM_COUNT - 1)
+        if (lastRow != UNIT_ITEM_COUNT - 1) {
+            hoverRow = lastRow + 1
+            hasItem[hoverColumn][hoverRow] = true
+            extraCell = true
+            extraColumn = hoverColumn
+            extraRow = hoverRow
+        } else if (hoverRow > lastRow) {
+            hoverRow = lastRow
+        }
+    }
+
+    /**
+     * Ported from src/bmtrade.c: TradeMenu_OnLoopSelected
+     */
+    public fun tradeMenuOnLoopSelected(newKeys: Int, repeatedKeys: Int) {
+        tradeMenuUpdateSelection(repeatedKeys)
+        hooks.displayUiHand(tileX(hoverColumn) * 8, tileY(hoverRow) * 8)
+        hooks.displayFrozenUiHand(tileX(selectedColumn) * 8, tileY(selectedRow) * 8)
+        when {
+            (newKeys and KEY_A) != 0 -> {
+                tradeMenuApplyItemSwap()
+                hooks.playSfx(SONG_SYS_SELECT)
+                hooks.procBreak()
+            }
+            (newKeys and KEY_B) != 0 -> {
+                hooks.playSfx(SONG_SYS_CANCEL)
+                hooks.procBreak()
+            }
+            (newKeys and KEY_R) != 0 -> {
+                tradeMenuHelpBoxOnInit()
+            }
+        }
+    }
+
+    /**
+     * Ported from src/bmtrade.c: TradeMenu_OnEndSelected
+     */
+    public fun tradeMenuOnEndSelected() {
+        hoverColumn = selectedColumn
+        hoverRow = selectedRow
+        tradeMenuRefreshSelectableCells()
+        if (!hasItem[hoverColumn][0]) {
+            hoverColumn = hoverColumn xor 1
+        }
+        hoverRow = tradeMenuGetAdjustedRow(hoverColumn, hoverRow)
+    }
+
+    /**
+     * Ported from src/bmtrade.c: TradeMenu_ClearDisplay
+     */
+    public fun tradeMenuClearDisplay() {
+        hooks.endFaceById(0)
+        hooks.endFaceById(1)
+    }
+
+    /**
+     * Ported from src/bmtrade.c: TradeMenu_HelpBox_OnInit
+     */
+    public fun tradeMenuHelpBoxOnInit() {
+        val item = units.item(unitIds[hoverColumn], hoverRow)
+        if (item == 0) {
+            hooks.endHelpBox()
+            return
+        }
+        hooks.startHelpBox(tileX(hoverColumn) * 8, tileY(hoverRow) * 8, item)
+    }
+
+    private fun compactUnitItems(unitId: Int) {
+        val base = units.unitOffset(unitId) + UnitLoader.OFF_ITEMS
+        val b = units.bytes
+        var write = 0
+        for (read in 0 until UNIT_ITEM_COUNT) {
+            val lo = b[base + read * 2]
+            val hi = b[base + read * 2 + 1]
+            if (lo.toInt() != 0 || hi.toInt() != 0) {
+                b[base + write * 2] = lo
+                b[base + write * 2 + 1] = hi
+                write++
+            }
+        }
+        while (write < UNIT_ITEM_COUNT) {
+            b[base + write * 2] = 0
+            b[base + write * 2 + 1] = 0
+            write++
+        }
+    }
+
     private fun colBaseX(col: Int): Int = if (col == POS_L) 1 else 15
     private fun tileX(col: Int): Int = if (col == POS_L) 2 else 16
     private fun tileY(row: Int): Int = 9 + row * 2
@@ -327,12 +488,19 @@ public class TradeMenu(
         public const val ITEM_PANEL_WIDTH: Int = 8
         public const val HOVER_WIDTH: Int = 12
 
+        public const val KEY_A: Int = 0x01
+        public const val KEY_B: Int = 0x02
         public const val KEY_RIGHT: Int = 0x10
         public const val KEY_LEFT: Int = 0x20
         public const val KEY_UP: Int = 0x40
         public const val KEY_DOWN: Int = 0x80
+        public const val KEY_R: Int = 0x100
         public const val SONG_CURSOR_UD: Int = 0x66
         public const val SONG_CURSOR_LR: Int = 0x67
+        public const val SONG_SYS_SELECT: Int = 0x6A
+        public const val SONG_SYS_CANCEL: Int = 0x6B
+        public const val L_TRADEMENU_SELECTED: Int = 1
+        public const val L_TRADEMENU_END: Int = 2
 
         public const val UNIT_ACTION_TRADED: Int = 0x1B
         public const val UNIT_ACTION_TRADED_1D: Int = 0x1D

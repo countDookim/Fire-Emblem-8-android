@@ -305,3 +305,4 @@ Row details, including what each task left transcribed: [archive](plans/TASKS-ar
 - `C14-item-inv` (`INV`, `M6-H`): `ConsumableItemInventoryTest` (zero `@VerifiesPort`); froze `C14-item-p1..p3` over `ram_trace_ch1_item_use`.
 - `C14-trade-inv` (`INV`, `M6-H`): `TradeMenuInventoryTest` (zero `@VerifiesPort`); froze `C14-trade-p1..p3` over `ram_trace_ch1_trade`.
 - `C14-visit-inv` (`INV`, `M6-H`): `VisitInventoryTest` (zero `@VerifiesPort`); froze `C14-visit-p1` over `ram_trace_ch1_visit`.
+- `C14-item-p1` (`PORT`, `M6-H`): `UnitItemMenu.kt` (`ItemCommandEffect`, `ItemSelectMenu_TextDraw`, `ItemSelectMenu_Usability`, `ItemSelectMenu_Effect`, `Menu_SwitchIn`, `Menu_SwitchOut_DoNothing`, `sub_80234AC`, `ItemSubMenuEnd`); `UnitItemMenuDifferentialTest` (8/8 break-checks against `ram_trace_ch1_item_use`).

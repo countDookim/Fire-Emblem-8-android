@@ -72,13 +72,13 @@ class ConsumableItemInventoryTest {
         assertEquals(145 to 299, readProcRange(procs, 0x089A3688))
         assertEquals(191 to 254, readProcRange(procs, 0x089A3BA4))
 
-        // Franz start: 15/20 HP, [Iron Lance 0x2B14, Iron Sword 0x2E01, Vulnerary 0x036C, 0x036C].
+        // Franz start: 15/20 HP, [ITEM_LANCE_IRON 0x2B14, ITEM_SWORD_IRON 0x2E01, ITEM_VULNERARY 0x036C, 0x036C].
         assertEquals(15, franz.get(0x13).toInt() and 0xFF)
         assertEquals(0x2B14, franz.getShort(0x1E).toInt() and 0xFFFF)
         assertEquals(0x2E01, franz.getShort(0x20).toInt() and 0xFFFF)
         assertEquals(0x036C, franz.getShort(0x22).toInt() and 0xFFFF)
 
-        // Franz end: 20/20 HP, [Iron Sword 0x2E01, Iron Lance 0x2B14, Vulnerary 0x026C, 0x036C].
+        // Franz end: 20/20 HP, [ITEM_SWORD_IRON 0x2E01, ITEM_LANCE_IRON 0x2B14, ITEM_VULNERARY 0x026C, 0x036C].
         val endBase = (franz.capacity() / 0x48 - 1) * 0x48
         assertEquals(20, franz.get(endBase + 0x13).toInt() and 0xFF)
         assertEquals(0x2E01, franz.getShort(endBase + 0x1E).toInt() and 0xFFFF)

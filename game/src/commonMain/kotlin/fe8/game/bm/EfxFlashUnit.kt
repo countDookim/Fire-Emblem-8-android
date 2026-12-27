@@ -4,7 +4,8 @@ import gbafe.anim.Anim
 
 /**
  * Unit and HP-bar hit flash procs (`src/banim-efxflashunit.c`): `NewEfxFlashUnit`,
- * `EfxFlashUnitMain`, `EfxFlashUnitRestorePal`, and `NewEfxFlashHPBar`.
+ * `EfxFlashUnitMain`, `EfxFlashUnitRestorePal`, `NewEfxFlashHPBar`, `EfxFlashHPBarDelay`,
+ * `EfxFlashHPBarMain1`, and `EfxFlashHPBarRestorePal`.
  */
 public class EfxFlashUnit(
     private val env: Env,
@@ -22,6 +23,18 @@ public class EfxFlashUnit(
 
         /** `EnablePaletteSync()`. */
         public fun enablePaletteSync()
+
+        /** `gEkrGaugeHp[pos]` (HP value shown on the gauge for left/right). */
+        public fun gaugeHp(pos: Int): Int = 0
+
+        /** `gBanimFactionPal[pos]`. */
+        public fun factionPal(pos: Int): Int = 0
+
+        /** Copy `gPalEfxHpBarGreen` (or `Purple` if [purple]) to `PAL_OBJ(OBPAL_EFXHPBAR_L/R)`. */
+        public fun copyFlashHpBarPalette(pos: Int, purple: Boolean) {}
+
+        /** Restore `gUnknown_08802B04[factionPal]` (or `Purple`) to `PAL_OBJ(OBPAL_EFXHPBAR)`. */
+        public fun restoreHpBarPalette(pos: Int, purple: Boolean, factionPal: Int) {}
     }
 
     /** `struct ProcEfxFlashing` fields used by `efxFlashUnit` and `efxFlashHPBar`. */
@@ -97,5 +110,49 @@ public class EfxFlashUnit(
         terminator2 = duration2 and 0xFFFF,
     ).apply {
         if (terminator == 0) brokeImmediately = true
+    }
+
+    /**
+     * Transcribed from src/banim-efxflashunit.c: EfxFlashHPBarDelay
+     * (not verified: `terminator == 0` skips this delay step in `BA-cap1`).
+     */
+    public fun flashHpBarDelay(proc: ProcEfxFlashing): Boolean {
+        proc.timer = (proc.timer + 1).toShort().toInt()
+        return proc.timer >= proc.terminator
+    }
+
+    /**
+     * Partially ported from src/banim-efxflashunit.c: EfxFlashHPBarMain1
+     * (unexercised: `gEkrGaugeHp[pos] > 80` purple arm).
+     *
+     * Copies `gPalEfxHpBarGreen` (or purple) to the unit's HP-bar OBJ palette and breaks once
+     * `++timer >= terminator2`.
+     */
+    public fun flashHpBarMain1(proc: ProcEfxFlashing): Boolean {
+        val pos = env.animPosition(proc.anim)
+        val purple = env.gaugeHp(pos) > HP_BAR_PURPLE_THRESHOLD
+        env.copyFlashHpBarPalette(pos, purple)
+        env.enablePaletteSync()
+        proc.timer = (proc.timer + 1).toShort().toInt()
+        return proc.timer >= proc.terminator2
+    }
+
+    /**
+     * Partially ported from src/banim-efxflashunit.c: EfxFlashHPBarRestorePal
+     * (unexercised: `gEkrGaugeHp[pos] > 80` purple arm).
+     *
+     * Restores the faction HP-bar OBJ palette (note C writes purple to `OBPAL_EFXHPBAR_R` for both
+     * sides when HP > 80).
+     */
+    public fun flashHpBarRestorePal(proc: ProcEfxFlashing): Boolean {
+        val pos = env.animPosition(proc.anim)
+        val purple = env.gaugeHp(pos) > HP_BAR_PURPLE_THRESHOLD
+        env.restoreHpBarPalette(pos, purple, env.factionPal(pos))
+        env.enablePaletteSync()
+        return true
+    }
+
+    private companion object {
+        const val HP_BAR_PURPLE_THRESHOLD: Int = 80
     }
 }

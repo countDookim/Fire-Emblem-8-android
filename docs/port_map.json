@@ -8,8 +8,8 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 1911,
-    "implemented_unverified": 5
+    "verified": 1915,
+    "implemented_unverified": 1
   },
   "functions": {
     "APProc_Create": {
@@ -5805,8 +5805,10 @@
       "system": "audio",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/SoundWrapper.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EventMusicDifferentialTest#map music call preserves the song already playing in the capture"
+      ]
     },
     "GetCurrentMapMusicIndex": {
       "decomp_file": "src/bm.c",
@@ -9381,16 +9383,20 @@
       "system": "map_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/mapanim/MapLevelUpLabelColor.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapLevelUpLabelColorDifferentialTest#color proc and palette follow the original every step"
+      ]
     },
     "ManimLevelUpLabelColor_Loop": {
       "decomp_file": "src/mapanim_lvup.c",
       "system": "map_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/mapanim/MapLevelUpLabelColor.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapLevelUpLabelColorDifferentialTest#color proc and palette follow the original every step"
+      ]
     },
     "ManimLevelUpStatGainLabel_Finish": {
       "decomp_file": "src/mapanim_lvupfx.c",
@@ -18906,8 +18912,10 @@
       "system": "presentation",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opanim/OpSubtitleSound.kt",
-      "status": "implemented",
-      "tests": []
+      "status": "verified",
+      "tests": [
+        "fe8.testing.OpSubtitleSoundDifferentialTest#subtitle end fades the original players at the traced step"
+      ]
     },
     "sub_80C540C": {
       "decomp_file": "src/opsubtitle.c",

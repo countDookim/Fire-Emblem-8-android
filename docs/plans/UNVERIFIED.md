@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 730 across 122 decomp files (missing reason: 0).
+Total entries: 732 across 123 decomp files (missing reason: 0).
 
 ## src/bmunit.c (33)
 
@@ -1090,6 +1090,13 @@ Total entries: 730 across 122 decomp files (missing reason: 0).
 | --- | --- | --- |
 | `ResetBkselPalette` | `game/src/commonMain/kotlin/fe8/game/bm/BattleForecast.kt` | no `gProcScr_BKSEL` forecast proc exists when the boss turn event ends at `f3722` of `ram_trace_prologue_clear` or anywhere in `PC-cap1` `f10297..25580` |
 | `ChangeUnitSpritePalette` | `game/src/commonMain/kotlin/fe8/game/bm/UnitSprites.kt` | `mapSpritePalIdOverride` is 0 throughout `ram_trace_prologue_clear` and `PC-cap1` `f10298..25423`, and the standard map sprite palettes it writes are already in `gPaletteBuffer` banks 27..31 at `f3720..3722` and `PC-cap1` `f25420..25426` and at every non-battle dump in `f10297..25580` |
+
+## src/fogmap.c (2)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `UpdateMapViewWithFog` | `game/src/commonMain/kotlin/fe8/game/bm/FogMap.kt` | full tilemap renderer delegated to hook |
+| `FastUpdateMapViewWithFog` | `game/src/commonMain/kotlin/fe8/game/bm/FogMap.kt` | incremental tilemap refresh delegated to hook |
 
 ## src/icon.c (2)
 

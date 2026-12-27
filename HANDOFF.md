@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-27 22:37Z (Antigravity: **M6-H checkpoint — 23 tasks completed & verified on `master`, unpushed**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-27 22:46Z (Antigravity: **M6-H checkpoint — 26 tasks completed & verified on `master`, unpushed**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference
@@ -32,7 +32,7 @@ Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/RO
 ## Local repo & active milestone state
 
 - **Unpushed commits on `master` (ahead of `origin/master` `fb995421` — do NOT push without Neon review):**
-  - Completed & verified **23 `M6-H` tasks** (`fb995421..2f04dc4d` + tracking refresh):
+  - Completed & verified **26 `M6-H` tasks** (`fb995421..666d1ef7` + tracking refresh):
     - `C14-ma` (`df64ab55`): `MapBattleCoverageInventoryTest` (zero `@VerifiesPort`).
     - `C14-scout1` & `C14-scout2` (`63503461`): `Chapter1ScoutInventoryTest` & `Chapter2ScoutInventoryTest` (zero `@VerifiesPort`).
     - `C14-item-cap`, `C14-trade-cap`, `C14-visit-cap` (`b552fe54`, ROM `2a7435e` / `assets-2a7435e`, 7 assets, 127 runs): `ram_trace_ch1_item_use` (`1565f`), `ram_trace_ch1_trade` (`1391f`), `ram_trace_ch1_visit` (`1482f`).
@@ -44,8 +44,9 @@ Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/RO
     - `C14-rescue-inv`, `C14-green-inv` (`ac86d674`): `RescueAndDropInventoryTest`, `GreenPhaseInventoryTest`.
     - `C14-rescue-p1..p2` (`3f85cc2b`): `RescueActions.kt` (16/16 break-checks).
     - `C14-green-p1` (`2f04dc4d`): `GreenPhase.kt` (5/5 break-checks).
-  - Full verification suite green: `:testing:test jvmTest`, untargeted `:testing:serialTest --rerun-tasks`, `:game:dokkaGenerateModuleHtml -Pfe8.docs=true` (zero warnings), `check_no_game_text_in_source.py` (25,132 fragments), `standins.py --check`, `unverified.py --check`, `progress.py --write` (**27.2%**, `2104 / 7732` functions in scope), `sync_agent_instructions.py --check`, `tools/tests` (58 OK).
-- **Exact next step:** Continue `M6-H` with remaining Chapter 1/2/6 `CAP` chains (`C14-transfer-cap`, `C14-deathdrop-cap`, `C14-seize-cap`, `C14-recruit-cap`, `C14-heal-cap`, `C14-shop-cap`, `C14-reinforce-cap`, `C14-fog-cap`), then wire `C14-w`. Note `C14-scout3`/`C14-scout4`/`C14-key-cap`/`C14-steal-cap` need `chapter3.sav` / `chapter4.sav` fixtures.
+    - `C14-fog-cap`, `C14-fog-inv`, `C14-fog-p1` (`666d1ef7`): `FogOfWarInventoryTest` + `FogMap.kt` (4/4 break-checks; `UpdateMapViewWithFog`/`FastUpdateMapViewWithFog` transcribed).
+  - Full verification suite green: `:testing:test jvmTest`, untargeted `:testing:serialTest --rerun-tasks`, `:game:dokkaGenerateModuleHtml -Pfe8.docs=true` (zero warnings), `check_no_game_text_in_source.py` (25,132 fragments), `standins.py --check`, `unverified.py --check`, `progress.py --write` (**27.2%**, `2107 / 7732` functions in scope), `sync_agent_instructions.py --check`, `tools/tests` (58 OK).
+- **Exact next step:** Continue `M6-H` with remaining Chapter 1/2 `CAP` chains (`C14-transfer-cap`, `C14-deathdrop-cap`, `C14-seize-cap`, `C14-recruit-cap`, `C14-heal-cap`, `C14-shop-cap`, `C14-reinforce-cap`), then wire `C14-w`. Note `C14-scout3`/`C14-scout4`/`C14-key-cap`/`C14-steal-cap` need `chapter3.sav`/`chapter4.sav` fixtures, and `C14-fog-p2` needs a hidden-enemy bump capture.
 - **Preserved WIP branches:**
   - `Fire-Emblem-8-rom` `wip/ep-29cap` (`1744784`): Superseded by `87a99d3` (`assets-87a99d3`) and `00b63ca` (`assets-00b63ca`) on `master`.
   - `Fire-Emblem-8-rom` `wip/ep-23cap-crit` (`b498862`): Superseded by `102f447` (`assets-102f447`) on `master`.

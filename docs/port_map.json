@@ -8,7 +8,7 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 2104,
+    "verified": 2107,
     "implemented_unverified": 1
   },
   "functions": {
@@ -1873,6 +1873,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.ConsumableItemUseDifferentialTest#usabilityAndDispatchMatchFranzVulneraryWindow"
+      ]
+    },
+    "CanUnitUseTorchItem": {
+      "decomp_file": "src/bmitemuse.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/FogMap.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.FogVisionDifferentialTest#fogVisionAndTorchHelpersMatchChapter6FogState"
       ]
     },
     "CanUnitUseWeaponNow": {
@@ -7890,6 +7900,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.BattleGenerateRealDifferentialTest#real battle reproduces the dumped battle units, hits and RNG state"
+      ]
+    },
+    "GetUnitFogViewRange": {
+      "decomp_file": "src/bmunit.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/FogMap.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.FogVisionDifferentialTest#fogVisionAndTorchHelpersMatchChapter6FogState"
       ]
     },
     "GetUnitFromCharId": {
@@ -14235,6 +14255,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.BmMapDifferentialTest#pools match the game after InitChapterMap"
+      ]
+    },
+    "RefreshTorchlightsOnBmMap": {
+      "decomp_file": "src/bmmap.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/FogMap.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.FogVisionDifferentialTest#fogVisionAndTorchHelpersMatchChapter6FogState"
       ]
     },
     "RefreshUnitSprites": {

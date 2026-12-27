@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-27 15:37Z (Antigravity: **M6-G 7 `BA-cap1` tasks verified locally on `master`, unpushed**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-27 16:17Z (Antigravity: **M6-G `BA-cap1` batch Neon Reviewer fixes applied & 40/40 break-checks passed locally on `master`, unpushed**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference
@@ -33,7 +33,8 @@ Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/RO
 
 - **Unpushed commits on `master` (ahead of `origin/master` `76ecb025` — do NOT push without Neon review):**
   - Completed & verified 7 `BA-cap1` tasks (`BA-p3e`, `BA-p7a`, `BA-p9e`, `BA-p9f`, `BA-p9h`, `BA-p10a`, `BA-p10b`): `EfxSound.kt` + `SoundWrapper.kt` + `M4aCommands.kt` (`EfxBattleSoundWireTest`), `EfxUtils.kt` + `EkrGauge.kt` (`BattleExpBarGraphicsDifferentialTest`), `EkrBattleMainLoop.kt` (`EkrMainLoopDifferentialTest`), `AnimPool.kt` + `AnimRenderer.kt` (`AnimDisplayDifferentialTest`, unblocking `BA-p9g`), `EkrScreenFx.kt` (`EkrPanelsAndEntryPixelsDifferentialTest`), `EkrBattleQuote.kt` (`EkrBattleQuoteDifferentialTest`), `EkrMissRound.kt` (`EkrMissAndScriptDeamonDifferentialTest`).
-  - Full verification suite green: `:testing:test jvmTest`, `:testing:serialTest --rerun-tasks`, `:game:dokkaGenerate -Pfe8.docs=true`, `check_no_game_text_in_source.py`, `standins.py`, `unverified.py`, `progress.py --write` (`25.4%`, `1968 / 7732` functions in scope, `battle_anim`: `119 / 1495`), `sync_agent_instructions.py --check`, `tools/tests` (58 OK).
+  - Neon Reviewer fixes applied on top of `4103fd03`: `MainUpdateEkrBattle` (`tree:4`, `debugUnk2 = 0`, `debugTimer++`, real `f2028` assertion), `EkrsubAnimeEmulatorMain` exact `ANINS_*` bitfields tested on real ROM `AnimScr_Miss`, `EfxPrepareScreenFx`/`sub_8050E40`/`sub_8051238`/`EfxSplitColor`/`EfxDecodeSplitedPalette` marked `Transcribed` untagged and `EfxPalBlackInOut` diffed against `pal.watch.bin` (`f1463 -> f1480`, `ref = 4`), `EkrModifyBarfx` diffed against `f01940` `gEkrBarfxBuf`, `banimUpdateSpriteRotScaleInto` (`0 B/frame` buffer) + `anims.watch.bin` priority checks, `EfxPlaySE` marked `Partially ported`; **40/40 break-checks passed**.
+  - Full verification suite green: `:testing:test jvmTest`, `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true`, `check_no_game_text_in_source.py`, `standins.py`, `unverified.py`, `progress.py --write` (`25.3%`, `1963 / 7732` functions in scope, `battle_anim`: `114 / 1495`), `sync_agent_instructions.py --check`, `tools/tests` (58 OK).
 - **Exact next step:** Hand off `origin/master..master` to **Neon Reviewer (`neon-review M6-G`)**, or continue with newly unblocked `BA-p9g` and the 3 `CAP` runs (`BA-level-cap`, `BA-cap2`, `BA-cap4`).
 - **Preserved WIP branches:**
   - `Fire-Emblem-8-rom` `wip/ep-29cap` (`1744784`): Superseded by `87a99d3` (`assets-87a99d3`) and `00b63ca` (`assets-00b63ca`) on `master`.

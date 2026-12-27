@@ -132,8 +132,8 @@ public class EkrScreenFx(
     /**
      * Loads HUD text palettes, name/weapon frame graphics, and unit HUD text.
      *
-     * Partially ported from src/banim-ekrdispup.c: EfxPrepareScreenFx (unexercised: invalid
-     * side empty-string arms)
+     * Transcribed from src/banim-ekrdispup.c: EfxPrepareScreenFx (not verified: delegates HUD
+     * bitmap/text draws to Env; no per-tile text diff in BA-cap1)
      */
     public fun efxPrepareScreenFx() {
         env.loadHudTextAndGfx()
@@ -145,7 +145,8 @@ public class EkrScreenFx(
          * Copies 11 16-color palette rows indexed by [src] (`0xFF` -> `0xF`) from [paletteTable]
          * into [dst], and clears row `0xC`.
          *
-         * Ported from src/banim-ekrgauge.c: sub_8050E40
+         * Transcribed from src/banim-ekrgauge.c: sub_8050E40 (not verified: palette copy
+         * inputs not traced directly in BA-cap1)
          */
         public fun sub8050E40(
             src: ShortArray,
@@ -169,7 +170,8 @@ public class EkrScreenFx(
          * Selects the `gUnknown_085B955C..085B95D4` HP-gauge OAM table address from sign [a]
          * and variant [b] (`0`, `1`, or `>= 2`).
          *
-         * Ported from src/banim-ekrgauge.c: sub_8051238
+         * Transcribed from src/banim-ekrgauge.c: sub_8051238 (not verified: table pointer
+         * selection not directly diffed in BA-cap1)
          */
         public fun sub8051238(a: Int, b: Int): Int = if (a > 0) {
             when (b) {

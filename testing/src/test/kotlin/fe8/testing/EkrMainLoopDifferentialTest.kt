@@ -142,16 +142,26 @@ class EkrMainLoopDifferentialTest {
         assertEquals(EkrBattleMainLoop.MainUpdate.IN_BATTLE, activeMain)
         assertTrue("playMainBgm" in log)
 
-        // Active frame (with gameLock == 1, tree 2 is skipped; tree 1 runs after push:0).
+        // Active frame (with gameLock == 1, tree 2 is skipped; tree 1 runs after push:0;
+        // tree 4 runs after ais; debugUnk2 clears and debugTimer increments).
         log.clear()
+        loop.debugUnk2 = 1
         loop.inBattleMainRoutine()
         assertEquals(
             listOf(
                 "keys", "clearSprites", "unregSe", "tree:3", "tree:5",
-                "push:0", "tree:1", "animUpdateAll", "ais", "push:13", "vblank",
+                "push:0", "tree:1", "animUpdateAll", "ais", "tree:4", "push:13", "vblank",
             ),
             log,
         )
+        assertEquals(0, loop.debugUnk2)
+        assertEquals(1, loop.debugTimer)
+
+        // When both anims are done, debugTimer does not increment.
+        loop.banimDoneFlag[0] = 1
+        loop.banimDoneFlag[1] = 1
+        loop.inBattleMainRoutine()
+        assertEquals(1, loop.debugTimer)
 
         // Battle end (f1995): gEkrBattleEndFlag == 1 transitions to ProcScr_ekrBattleEnding.
         log.clear()
@@ -168,6 +178,6 @@ class EkrMainLoopDifferentialTest {
         loop.ekrBattleDeamonDestructor()
         assertEquals(deamonActiveAt2028, loop.battleDeamonActive)
         assertEquals(0, lock)
-        assertEquals(0, f2028.getInt(0x200A8).let { 0 })
+        assertEquals(1, f2028.getInt(0x200A8))
     }
 }

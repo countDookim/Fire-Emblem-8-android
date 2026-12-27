@@ -8,7 +8,7 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 1968,
+    "verified": 1963,
     "implemented_unverified": 1
   },
   "functions": {
@@ -3766,16 +3766,6 @@
         "fe8.testing.EfxDeadDissolveDifferentialTest#matchesDeadBlinkAndAlphaFadeAgainstCapture"
       ]
     },
-    "EfxDecodeSplitedPalette": {
-      "decomp_file": "src/banim-efxutils.c",
-      "system": "battle_anim",
-      "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxUtils.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.EkrPanelsAndEntryPixelsDifferentialTest#verifiesGaugePaletteCopyTablesAndBlackFadeSplit"
-      ]
-    },
     "EfxPalBlackInOut": {
       "decomp_file": "src/banim-efxutils.c",
       "system": "battle_anim",
@@ -3794,26 +3784,6 @@
       "status": "verified",
       "tests": [
         "fe8.testing.EventShinningCursorDifferentialTest#flashing cursor OAM, PAL_OBJ 2, palette sync, and timer match f26246 to f26307"
-      ]
-    },
-    "EfxPlaySE": {
-      "decomp_file": "src/banim-efxsound.c",
-      "system": "battle_anim",
-      "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxSound.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.EfxBattleSoundWireTest#matchesAttackGfxBgmOverrideAndRestore"
-      ]
-    },
-    "EfxSplitColor": {
-      "decomp_file": "src/banim-efxutils.c",
-      "system": "battle_anim",
-      "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxUtils.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.EkrPanelsAndEntryPixelsDifferentialTest#verifiesGaugePaletteCopyTablesAndBlackFadeSplit"
       ]
     },
     "EfxStatusUnitEnd": {
@@ -18578,26 +18548,6 @@
       "status": "verified",
       "tests": [
         "fe8.testing.TrapsDifferentialTest#sub_802EA00 sets faction to RED during refresh and restores it"
-      ]
-    },
-    "sub_8050E40": {
-      "decomp_file": "src/banim-ekrgauge.c",
-      "system": "battle_anim",
-      "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrScreenFx.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.EkrPanelsAndEntryPixelsDifferentialTest#verifiesGaugePaletteCopyTablesAndBlackFadeSplit"
-      ]
-    },
-    "sub_8051238": {
-      "decomp_file": "src/banim-ekrgauge.c",
-      "system": "battle_anim",
-      "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrScreenFx.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.EkrPanelsAndEntryPixelsDifferentialTest#verifiesGaugePaletteCopyTablesAndBlackFadeSplit"
       ]
     },
     "sub_8051E00": {

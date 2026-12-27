@@ -43,8 +43,19 @@ class AnimDisplayDifferentialTest {
     @Test
     @VerifiesPort("AnimClearAll", "AnimSort", "AnimDelete")
     fun managesPoolOrderClearAndDelete() {
+        val ewram = ByteBuffer.wrap(Files.readAllBytes(atkDir.resolve("f01577.ewram.bin")))
+            .order(ByteOrder.LITTLE_ENDIAN)
+        val animsWatch = ByteBuffer.wrap(Files.readAllBytes(atkDir.resolve("anims.watch.bin")))
+            .order(ByteOrder.LITTLE_ENDIAN)
+        val liveSlotCount = (0 until 4).count { i ->
+            animsWatch.getInt((1577 - 1) * 16 + i * 4) != 0
+        }
+        assertEquals(4, liveSlotCount)
+        val capPrio = ewram.getShort(0x28F78 + 0x0E).toInt() and 0xFFFF
+        assertEquals(1, capPrio)
+
         val pool = AnimPool()
-        val low = pool.create(0x08001000, 10)!!
+        val low = pool.create(0x08001000, capPrio)!!
         val high = pool.create(0x08002000, 30)!!
         val mid = pool.create(0x08003000, 20)!!
 

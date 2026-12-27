@@ -166,30 +166,27 @@ public object EkrMissRound {
     ): Boolean {
         if (proc.timer == 0) {
             val inst = proc.animScr[proc.scrCur]
-            val insType = (inst ushr 24) and 0xFF
-            when (insType) {
-                0x80 -> { // ANIM_INS_TYPE_STOP
-                    when (proc.type) {
-                        0 -> return true
-                        1 -> {
-                            proc.timer = 1
-                            proc.scrCur = 0
-                        }
-                        2 -> {
-                            proc.timer = 1
-                            proc.scrCur -= 1
-                        }
+            val isNotForceSprite = (inst and ANFMT_NOT_FORCESPRITE) != 0
+            val insType = (inst ushr 24) and 0x3F
+            if (isNotForceSprite && insType == ANIM_INS_TYPE_STOP) {
+                when (proc.type) {
+                    0 -> return true
+                    1 -> {
+                        proc.timer = 1
+                        proc.scrCur = 0
+                    }
+                    2 -> {
+                        proc.timer = 1
+                        proc.scrCur -= 1
                     }
                 }
-                0x85 -> { // ANIM_INS_TYPE_WAIT
-                    proc.timer = inst and 0xFFFF
-                    proc.scrCur += 1
-                }
-                else -> {
-                    proc.sprite = inst and 0x0FFFFFFF
-                    proc.timer = (inst ushr 28) and 0xF
-                    proc.scrCur += 1
-                }
+            } else if (isNotForceSprite && insType == ANIM_INS_TYPE_WAIT) {
+                proc.timer = inst and 0xFFFF
+                proc.scrCur += 1
+            } else {
+                proc.sprite = inst and FORCE_SPRITE_ADDR_MASK
+                proc.timer = ((inst ushr 26) and 0x1C) + (inst and 3)
+                proc.scrCur += 1
             }
         }
         proc.timer -= 1
@@ -204,6 +201,18 @@ public object EkrMissRound {
         }
         return false
     }
+
+    /** `ANFMT_NOT_FORCESPRITE` (`include/anime.h`). */
+    public const val ANFMT_NOT_FORCESPRITE: Int = 0x80000000.toInt()
+
+    /** `ANIM_INS_TYPE_STOP` (`include/anime.h`). */
+    public const val ANIM_INS_TYPE_STOP: Int = 0
+
+    /** `ANIM_INS_TYPE_WAIT` (`include/anime.h`). */
+    public const val ANIM_INS_TYPE_WAIT: Int = 4
+
+    /** Mask for `ANINS_FORCESPRITE_GET_ADDRESS` (`~0xF0000003`). */
+    public const val FORCE_SPRITE_ADDR_MASK: Int = 0xF0000003.toInt().inv()
 
     /** External hooks for [scriptBattleDeamon]. */
     public interface ScriptBattleEnv {

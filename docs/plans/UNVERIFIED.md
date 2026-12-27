@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 718 across 116 decomp files (missing reason: 0).
+Total entries: 723 across 118 decomp files (missing reason: 0).
 
 ## src/bmunit.c (33)
 
@@ -789,6 +789,15 @@ Total entries: 718 across 116 decomp files (missing reason: 0).
 | `EndGmPalFade` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapPaletteFade.kt` | no @VerifiesPort test names it |
 | `StartGmPalFade_` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapPaletteFade.kt` | no @VerifiesPort test names it |
 
+## src/banim-efxutils.c (4)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `sub_8070D04` | `game/src/commonMain/kotlin/fe8/game/bm/EfxUtils.kt` | BG tilemap not diffed at per-call granularity in BA-cap1 |
+| `sub_8071068` | `game/src/commonMain/kotlin/fe8/game/bm/EfxUtils.kt` | HP bar tile strip built by separate draw path in BA-cap1 |
+| `EfxSplitColor` | `game/src/commonMain/kotlin/fe8/game/bm/EfxUtils.kt` | intermediate split buffers not directly diffed in BA-cap1 |
+| `EfxDecodeSplitedPalette` | `game/src/commonMain/kotlin/fe8/game/bm/EfxUtils.kt` | intermediate split buffers not directly diffed in BA-cap1 |
+
 ## src/bmidoten.c (4)
 
 | Function | Kotlin file | Reason |
@@ -1005,12 +1014,12 @@ Total entries: 718 across 116 decomp files (missing reason: 0).
 | `DecodeString` | `engine/text/src/commonMain/kotlin/gbafe/text/MsgHuffman.kt` | shares its loop with [decode], which carries the verified port tag |
 | `DrawGlyph` | `engine/text/src/commonMain/kotlin/gbafe/text/TextSystem.kt` | exercised only through the Text_DrawCharacter test |
 
-## src/banim-efxutils.c (2)
+## src/banim-ekrgauge.c (2)
 
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
-| `sub_8070D04` | `game/src/commonMain/kotlin/fe8/game/bm/EfxUtils.kt` | BG tilemap not diffed at per-call granularity in BA-cap1 |
-| `sub_8071068` | `game/src/commonMain/kotlin/fe8/game/bm/EfxUtils.kt` | HP bar tile strip built by separate draw path in BA-cap1 |
+| `sub_8050E40` | `game/src/commonMain/kotlin/fe8/game/bm/EkrScreenFx.kt` | palette copy inputs not traced directly in BA-cap1 |
+| `sub_8051238` | `game/src/commonMain/kotlin/fe8/game/bm/EkrScreenFx.kt` | table pointer selection not directly diffed in BA-cap1 |
 
 ## src/bmmenu.c (2)
 
@@ -1168,6 +1177,12 @@ Total entries: 718 across 116 decomp files (missing reason: 0).
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
 | `IsBattleDeamonActive` | `game/src/commonMain/kotlin/fe8/game/bm/BattleDeamonFlag.kt` | gBattleDeamonActive is 0 in every captured window; the true branch needs M6-G battle animations |
+
+## src/banim-ekrdispup.c (1)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `EfxPrepareScreenFx` | `game/src/commonMain/kotlin/fe8/game/bm/EkrScreenFx.kt` | delegates HUD bitmap/text draws to Env; no per-tile text diff in BA-cap1 |
 
 ## src/banim-ekrdragon-utils.c (1)
 

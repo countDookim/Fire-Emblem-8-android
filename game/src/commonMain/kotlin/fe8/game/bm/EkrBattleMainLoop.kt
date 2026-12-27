@@ -116,6 +116,9 @@ public class EkrBattleMainLoop(
     public var initPosReal: Int = 0
         private set
 
+    /** `gBanimDoneFlag[2]`. */
+    public val banimDoneFlag: IntArray = IntArray(2)
+
     /** `gEkrBattleEndFlag`. */
     public var battleEndFlag: Int = 0
 
@@ -245,6 +248,9 @@ public class EkrBattleMainLoop(
         env.runProcTree(1)
         env.animUpdateAll()
         env.execBattleAisCommands()
+        env.runProcTree(4)
+        debugUnk2 = 0
+        if (banimDoneFlag[0] + banimDoneFlag[1] != 2) debugTimer += 1
         env.pushSpriteLayerObjects(0x0D)
     }
 

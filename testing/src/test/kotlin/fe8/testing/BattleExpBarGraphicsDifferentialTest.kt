@@ -100,22 +100,13 @@ class BattleExpBarGraphicsDifferentialTest {
             assertEquals(ew1577.getShort(0x22CA8 + (18 * 32 + col) * 2), bg0[18 * 32 + col])
         }
 
-        // EkrModifyBarfx: check empty (0), mid (34), and full (99) bar tile sequences (13 tiles).
+        // EkrModifyBarfx: diff directly against captured f01940.ewram.bin gEkrBarfxBuf (0x19490)
+        // for the active gain of gBanimExpPrevious[1] + gBanimExpGain[1].
+        val expPrevR = ew1940.getShort(0x3E1C4 + 2).toInt()
+        val expGainR = ew1940.getShort(0x3E1C8 + 2).toInt()
         val bar = ShortArray(13)
-        EfxUtils.ekrModifyBarfx(bar, 0, 0)
-        assertArrayEquals(
-            shortArrayOf(0, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 17),
-            bar,
-        )
-        EfxUtils.ekrModifyBarfx(bar, 0, 34)
-        assertArrayEquals(
-            shortArrayOf(6, 16, 16, 16, 12, 7, 7, 7, 7, 7, 7, 7, 17),
-            bar,
-        )
-        EfxUtils.ekrModifyBarfx(bar, 0, 99)
-        assertArrayEquals(
-            shortArrayOf(6, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 23),
-            bar,
-        )
+        EfxUtils.ekrModifyBarfx(bar, 0, expPrevR + expGainR)
+        val capturedBarfx = readU16s(ew1940, 0x19490, 13)
+        assertArrayEquals(capturedBarfx, bar)
     }
 }

@@ -46,29 +46,43 @@ public object EfxUtils {
 
     /**
      * Rewrites `src` `AnimSpriteData` into 4 affine-flipped matrix headers followed by
-     * rot/scale-adjusted object entries (`x`, `y` are 8.8 fixed-point scale factors).
+     * rot/scale-adjusted object entries (`x`, `y` are 8.8 fixed-point scale factors) into the
+     * caller-provided flat [out] buffer (`5` ints per entry: `header, word1, word2, word3, word4`),
+     * matching C's static `gUnknown_0201FADC` buffer with `0 B/frame` allocations.
+     *
+     * Returns the number of entries written.
      *
      * Ported from src/banim-efxutils.c: BanimUpdateSpriteRotScale
      */
-    public fun banimUpdateSpriteRotScale(
+    public fun banimUpdateSpriteRotScaleInto(
         src: List<gbafe.anim.AnimRenderer.SpriteEntry>,
         xScale: Int,
         yScale: Int,
-    ): List<gbafe.anim.AnimRenderer.SpriteEntry> {
+        out: IntArray,
+    ): Int {
         val sx = xScale.toShort().toInt()
         val sy = yScale.toShort().toInt()
-        val pa = (0x10000 / sx).toShort()
-        val pd = (0x10000 / sy).toShort()
-        val out = ArrayList<gbafe.anim.AnimRenderer.SpriteEntry>(src.size + 4)
+        val pa = (0x10000 / sx).toShort().toInt()
+        val pd = (0x10000 / sy).toShort().toInt()
         val affHdr = 0xFFFF0004.toInt()
-        out += gbafe.anim.AnimRenderer.SpriteEntry(affHdr, pa, 0, 0, pd)
-        out += gbafe.anim.AnimRenderer.SpriteEntry(affHdr, (-pa).toShort(), 0, 0, pd)
-        out += gbafe.anim.AnimRenderer.SpriteEntry(affHdr, pa, 0, 0, (-pd).toShort())
-        out += gbafe.anim.AnimRenderer.SpriteEntry(affHdr, (-pa).toShort(), 0, 0, (-pd).toShort())
+        var idx = 0
+        fun write(h: Int, w1: Int, w2: Int, w3: Int, w4: Int) {
+            val base = idx * 5
+            out[base] = h
+            out[base + 1] = w1
+            out[base + 2] = w2
+            out[base + 3] = w3
+            out[base + 4] = w4
+            idx += 1
+        }
+        write(affHdr, pa, 0, 0, pd)
+        write(affHdr, -pa, 0, 0, pd)
+        write(affHdr, pa, 0, 0, -pd)
+        write(affHdr, -pa, 0, 0, -pd)
 
         for (scr in src) {
             if (scr.header == 1) {
-                out += scr
+                write(1, scr.word1.toInt(), scr.word2.toInt(), scr.word3.toInt(), 0)
                 break
             }
             val h = scr.header
@@ -84,14 +98,33 @@ public object EfxUtils {
             val oy = scr.word3.toInt()
             val newY = oy - (hy - (hy shl 8) / sy) - (oy - (oy shl 8) / sy)
 
-            out += gbafe.anim.AnimRenderer.SpriteEntry(
-                header = newHeader,
-                word1 = scr.word1,
-                word2 = newX.toShort(),
-                word3 = newY.toShort(),
+            write(newHeader, scr.word1.toInt(), newX, newY, 0)
+        }
+        return idx
+    }
+
+    /**
+     * Convenience allocating wrapper around [banimUpdateSpriteRotScaleInto] for tests/setup.
+     *
+     * Ported from src/banim-efxutils.c: BanimUpdateSpriteRotScale
+     */
+    public fun banimUpdateSpriteRotScale(
+        src: List<gbafe.anim.AnimRenderer.SpriteEntry>,
+        xScale: Int,
+        yScale: Int,
+    ): List<gbafe.anim.AnimRenderer.SpriteEntry> {
+        val buf = IntArray((src.size + 4) * 5)
+        val count = banimUpdateSpriteRotScaleInto(src, xScale, yScale, buf)
+        return List(count) { i ->
+            val b = i * 5
+            gbafe.anim.AnimRenderer.SpriteEntry(
+                header = buf[b],
+                word1 = buf[b + 1].toShort(),
+                word2 = buf[b + 2].toShort(),
+                word3 = buf[b + 3].toShort(),
+                word4 = buf[b + 4].toShort(),
             )
         }
-        return out
     }
 
     /**
@@ -298,7 +331,8 @@ public object EfxUtils {
     /**
      * Splits [length] BGR555 colors into separate R, G, B byte triplets in [dst].
      *
-     * Ported from src/banim-efxutils.c: EfxSplitColor
+     * Transcribed from src/banim-efxutils.c: EfxSplitColor (not verified: intermediate split
+     * buffers not directly diffed in BA-cap1)
      */
     public fun efxSplitColor(pal: ShortArray, palOffset: Int, dst: ByteArray, length: Int) {
         var d = 0
@@ -315,7 +349,8 @@ public object EfxUtils {
      * and fixed-point step deltas [src3] at blend position [ref] (snapping to [src2] when
      * `ref == unk`).
      *
-     * Ported from src/banim-efxutils.c: EfxDecodeSplitedPalette
+     * Transcribed from src/banim-efxutils.c: EfxDecodeSplitedPalette (not verified: intermediate
+     * split buffers not directly diffed in BA-cap1)
      */
     public fun efxDecodeSplitedPalette(
         dst: ShortArray,

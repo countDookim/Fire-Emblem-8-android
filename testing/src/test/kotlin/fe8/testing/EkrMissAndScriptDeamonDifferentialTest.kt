@@ -106,11 +106,14 @@ class EkrMissAndScriptDeamonDifferentialTest {
         }
         assertTrue(broke)
 
-        // NewEkrsubAnimeEmulator / EkrsubAnimeEmulatorMain: single-sprite -> STOP (type 0).
-        val scr = intArrayOf(
-            (2 shl 28) or 0x00123456, // delay 2, sprite ptr
-            0x80000000.toInt(), // ANIM_INS_TYPE_STOP
-        )
+        // NewEkrsubAnimeEmulator / EkrsubAnimeEmulatorMain: real ROM AnimScr_Miss (0x085C8218).
+        val rom = ByteBuffer.wrap(
+            Files.readAllBytes(batDir.parent.parent.parent.resolve("baserom.gba")),
+        ).order(ByteOrder.LITTLE_ENDIAN)
+        val scr = IntArray(24) { i -> rom.getInt(0x5C8218 + i * 4) }
+        val expectedSprite0 = scr[0] and EkrMissRound.FORCE_SPRITE_ADDR_MASK
+        val expectedDelay0 = ((scr[0] ushr 26) and 0x1C) + (scr[0] and 3)
+        assertTrue(expectedSprite0 == 0x085C7D6C && expectedDelay0 == 1)
         val emu = EkrMissRound.newEkrsubAnimeEmulator(
             x = 0x50,
             y = 0x40,
@@ -119,15 +122,39 @@ class EkrMissAndScriptDeamonDifferentialTest {
             oam2Base = 0x2100,
             oamBase = 0,
         )
-        var drawn = 0
-        assertFalse(EkrMissRound.ekrsubAnimeEmulatorMain(emu) { _, x, y, _, _ ->
+        val drawnSprites = mutableListOf<Int>()
+        assertFalse(EkrMissRound.ekrsubAnimeEmulatorMain(emu) { sprite, x, y, _, _ ->
             assertEquals(0x50, x)
             assertEquals(0x40, y)
-            drawn++
+            drawnSprites += sprite
         })
-        assertFalse(EkrMissRound.ekrsubAnimeEmulatorMain(emu) { _, _, _, _, _ -> drawn++ })
-        assertTrue(EkrMissRound.ekrsubAnimeEmulatorMain(emu))
-        assertEquals(2, drawn)
+        assertEquals(listOf(expectedSprite0), drawnSprites)
+        // Verify WAIT (0x84000013) decodes delay 19 and STOP (0x80000000) breaks cleanly.
+        val waitEmu = EkrMissRound.newEkrsubAnimeEmulator(
+            x = 0x50,
+            y = 0x40,
+            animScr = intArrayOf(scr[20], scr[23]),
+            type = 0,
+            oam2Base = 0x2100,
+            oamBase = 0,
+        )
+        assertFalse(EkrMissRound.ekrsubAnimeEmulatorMain(waitEmu))
+        assertEquals(18, waitEmu.timer)
+        val stopIdx = scr.indexOfFirst {
+            (it and EkrMissRound.ANFMT_NOT_FORCESPRITE) != 0 &&
+                ((it ushr 24) and 0x3F) == EkrMissRound.ANIM_INS_TYPE_STOP
+        }
+        assertEquals(23, stopIdx)
+        val stopEmu = EkrMissRound.newEkrsubAnimeEmulator(
+            x = 0x50,
+            y = 0x40,
+            animScr = intArrayOf(scr[0], scr[stopIdx]),
+            type = 0,
+            oam2Base = 0x2100,
+            oamBase = 0,
+        )
+        assertFalse(EkrMissRound.ekrsubAnimeEmulatorMain(stopEmu))
+        assertTrue(EkrMissRound.ekrsubAnimeEmulatorMain(stopEmu))
 
         // ScriptBattleDeamon active while battle locked (f15035), gone after unlock (f15085).
         assertTrue(hasProc(procs, 15035, scriptDeamonAddr))

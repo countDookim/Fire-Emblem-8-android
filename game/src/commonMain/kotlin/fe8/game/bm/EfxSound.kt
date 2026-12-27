@@ -173,7 +173,8 @@ public class EfxSound(
      * Plays [songId] at [volume] immediately if no battle SE is currently active, otherwise
      * queues a `ProcScr_efxSoundSE` wait proc.
      *
-     * Ported from src/banim-efxsound.c: EfxPlaySE
+     * Partially ported from src/banim-efxsound.c: EfxPlaySE (unexercised: BM_FLAG_5 and queued
+     * ProcScr_efxSoundSE arms)
      */
     public fun efxPlaySe(songId: Int, volume: Int) {
         if (env.isBmFlag5Set) return

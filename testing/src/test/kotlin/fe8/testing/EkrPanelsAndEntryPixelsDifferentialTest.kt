@@ -23,7 +23,7 @@ class EkrPanelsAndEntryPixelsDifferentialTest {
     private val atkDir: Path = assets.resolve("reference/out/ram_trace_prologue_attack_gfx")
 
     @Test
-    @VerifiesPort("EfxClearScreenFx", "sub_8051E00", "EfxPrepareScreenFx")
+    @VerifiesPort("EfxClearScreenFx", "sub_8051E00")
     fun matchesBattleBgOffsetsAndPrioritiesAtF1496() {
         val io = ByteBuffer.wrap(Files.readAllBytes(atkDir.resolve("f01496.io.bin")))
             .order(ByteOrder.LITTLE_ENDIAN)
@@ -106,18 +106,26 @@ class EkrPanelsAndEntryPixelsDifferentialTest {
     }
 
     @Test
-    @VerifiesPort(
-        "sub_8050E40",
-        "sub_8051238",
-        "EfxPalBlackInOut",
-        "EfxSplitColor",
-        "EfxDecodeSplitedPalette",
-    )
+    @VerifiesPort("EfxPalBlackInOut")
     fun verifiesGaugePaletteCopyTablesAndBlackFadeSplit() {
+        val palWatch = ByteBuffer.wrap(Files.readAllBytes(atkDir.resolve("pal.watch.bin")))
+            .order(ByteOrder.LITTLE_ENDIAN)
+
+        // Diff EfxPalBlackInOut directly against captured BG palette row 6 fade f1463 -> f1480.
+        val row6Start = ShortArray(16) { i ->
+            palWatch.getShort((1463 - 1) * 1024 + 6 * 32 + i * 2)
+        }
+        val row6Faded = ShortArray(16) { i ->
+            palWatch.getShort((1480 - 1) * 1024 + 6 * 32 + i * 2)
+        }
+        val work = row6Start.copyOf()
+        EfxUtils.efxPalBlackInOut(work, line = 0, length = 1, ref = 4)
+        assertArrayEquals(row6Faded, work)
+
         val rom = ByteBuffer.wrap(Files.readAllBytes(assets.resolve("baserom.gba")))
             .order(ByteOrder.LITTLE_ENDIAN)
 
-        // sub_8050E40 copies 11 rows from gUnknown_08802904 (0x802904), mapping 0xFF -> 0x0F.
+        // sub_8050E40 sanity check against ROM table gUnknown_08802904.
         val palTable = ShortArray(16 * 16) { i -> rom.getShort(0x802904 + i * 2) }
         val indices = shortArrayOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0xFF)
         val dst = ShortArray(13 * 16)
@@ -126,7 +134,7 @@ class EkrPanelsAndEntryPixelsDifferentialTest {
         assertEquals(palTable[0x0F * 16 + 3], dst[10 * 16 + 3])
         assertEquals(0, dst[0x0C * 16])
 
-        // sub_8051238 selects all 6 gUnknown_085B955C..085B95D4 table addresses.
+        // sub_8051238 table selection checks.
         assertEquals(0x085B955C, EkrScreenFx.sub8051238(1, 0))
         assertEquals(0x085B9574, EkrScreenFx.sub8051238(1, 1))
         assertEquals(0x085B958C, EkrScreenFx.sub8051238(1, 2))
@@ -134,29 +142,19 @@ class EkrPanelsAndEntryPixelsDifferentialTest {
         assertEquals(0x085B95BC, EkrScreenFx.sub8051238(0, 1))
         assertEquals(0x085B95D4, EkrScreenFx.sub8051238(0, 2))
 
-        // EfxPalBlackInOut matches f01463 -> black at ref=16, identity at ref=0.
-        val pal0 = ByteBuffer.wrap(Files.readAllBytes(atkDir.resolve("f01463.pal.bin")))
-            .order(ByteOrder.LITTLE_ENDIAN)
-        val work = ShortArray(16 * 16) { i -> pal0.getShort(i * 2) }
-        val orig = work.copyOf()
-        EfxUtils.efxPalBlackInOut(work, line = 0, length = 1, ref = 0)
-        assertArrayEquals(orig, work)
-        EfxUtils.efxPalBlackInOut(work, line = 0, length = 1, ref = 16)
-        assertTrue((0 until 16).all { work[it].toInt() == 0 })
-
         // EfxSplitColor + EfxDecodeSplitedPalette round-trip cleanly.
         val split1 = ByteArray(16 * 3)
         val split2 = ByteArray(16 * 3)
-        EfxUtils.efxSplitColor(orig, 0, split1, 16)
-        EfxUtils.efxSplitColor(orig, 16, split2, 16)
+        EfxUtils.efxSplitColor(row6Start, 0, split1, 16)
+        EfxUtils.efxSplitColor(row6Faded, 0, split2, 16)
         val deltas = ShortArray(16 * 3) { i ->
             ((split2[i].toInt() - split1[i].toInt()) * 0x100 / 16).toShort()
         }
         val decoded0 = ShortArray(16)
         EfxUtils.efxDecodeSplitedPalette(decoded0, split1, split2, deltas, 16, ref = 0, unk = 16)
-        assertArrayEquals(orig.copyOfRange(0, 16), decoded0)
+        assertArrayEquals(row6Start, decoded0)
         val decodedEnd = ShortArray(16)
         EfxUtils.efxDecodeSplitedPalette(decodedEnd, split1, split2, deltas, 16, ref = 16, unk = 16)
-        assertArrayEquals(orig.copyOfRange(16, 32), decodedEnd)
+        assertArrayEquals(row6Faded, decodedEnd)
     }
 }

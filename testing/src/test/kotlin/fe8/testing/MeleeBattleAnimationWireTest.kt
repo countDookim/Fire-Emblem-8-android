@@ -29,14 +29,14 @@ class MeleeBattleAnimationWireTest {
         override val debugMode: Int = 0
         override val gameLock: Int = 0
         var startedCount = 0
-        var endedCount = 0
+        var endingStartedCount = 0
         var vblankCount = 0
 
         override fun banimInitPosReal(): Int = 1
         override fun startBattleDeamonProc() { startedCount++ }
-        override fun endBattleDeamonProc() { endedCount++ }
+        override fun endBattleDeamonProc() {}
         override fun startEkrBattleStarting() {}
-        override fun startEkrBattleEnding() {}
+        override fun startEkrBattleEnding() { endingStartedCount++ }
         override fun startEkrBattleProc() {}
         override fun endEkrBattleProc() {}
         override fun animClearAll() {}
@@ -110,7 +110,7 @@ class MeleeBattleAnimationWireTest {
         assertEquals(1, env.vblankCount)
         dispatcher.endBattle()
         assertEquals(MeleeBattleAnimationDispatcher.Mode.IDLE, dispatcher.mode)
-        assertEquals(1, env.endedCount)
+        assertEquals(1, env.endingStartedCount)
     }
 
     @Test

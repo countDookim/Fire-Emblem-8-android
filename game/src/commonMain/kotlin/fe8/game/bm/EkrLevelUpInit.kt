@@ -217,7 +217,7 @@ public object EkrLevelUpInit {
 
     /**
      * Partially ported from src/banim-ekrlvup.c: EkrLvup_InitScreen
-     * (unexercised: `FARFAR`, arena, Draco Zombie, and Demon King arms).
+     * (unexercised: `FARFAR`, arena, `EKRDRGON_TYPE_DRACO_ZOMBIE`, and `EKRDRGON_TYPE_DEMON_KING`).
      *
      * Clears BG1/BG2 tilemaps, starts terrain FX, moves both units to layer 3, configures BG
      * priorities/offsets/screen sizes, starts scroll + HBlank procs, and resets windows/blend.

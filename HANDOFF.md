@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-27 12:06Z (Antigravity: **M6-D2 Neon review fixes applied & verified locally on `master`, unpushed**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-27 12:59Z (Antigravity: **M6-G captures (`BA-cap1`, `BA-cap3`, `BA-death-cap`), `BA-death-inv`/`BA-death-p2`, and `BA-p3f` complete & verified locally on `master`, unpushed**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference
@@ -32,15 +32,17 @@ Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/RO
 ## Local repo & active milestone state
 
 - **Unpushed commits on `master` (ahead of `origin/master` — do NOT push without Neon review):**
-  - 6 Neon Reviewer findings fixed & verified (`df05ff77`, `7e20c60f`).
-  - 29 `M6-D2` tasks completed & verified locally on `master` (NOT pushed): `EP-35cap`..`EP-23d` (24 prior), plus this session's `EP-29cap` (`9f6c6ed4` / `assets-87a99d3`), `EP-29a` (`6c1b39ae`, 2/2 break-checks), `EP1b-poison-cap` & `EP1b-poison` (`assets-00b63ca`, 4/4 break-checks; `RenderMapForFogFadeIfUnitDied` kept `Transcribed`), `EP12-staff-pos` positive Mend heal branch (2/2 break-checks, caught `Unit.aiFlags` `+0x0A`, asserts `safestAdjacentPos` `(x, y)` args against `calls.txt`), and partial `EP12-score-p1/p2` (7/7 break-checks; `AiGetFriendZoneCombatPositionScoreComponent` marked `Partially ported`). Total: **13/13** break-checks passed.
-  - Full verification suite green (re-run after Neon fixes): `:testing:test jvmTest`, untargeted `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true`, `check_no_game_text_in_source.py`, `standins.py`, `unverified.py`, `progress.py`, `sync_agent_instructions.py`, `tools/tests` (58 OK).
+  - `M6-G` batch (`1656a355`, `e42926aa`, `924e4123`, plus tracking/Dokka commit):
+    - `BA-cap1`, `BA-cap3`, `BA-death-cap` captured & published in `Fire-Emblem-8-rom` `944596d` / `assets-944596d` (all 7 assets, `dist/reference.tar.xz` `68M`, 122 runs total; registered in `M4aRuns.kt` & synced to `.assets/`).
+    - `BA-death-inv` (`BattleDeathAnimInventoryTest`, zero `@VerifiesPort` tags) & `BA-death-p2` (`EfxDeath.kt`, 7/7 break-checks passed on `EfxDeadDissolveDifferentialTest`; `sub_8052FEC`/`sub_8053080` marked `Partially ported` for unexercised dragon arms).
+    - `BA-p3f` (`BattleAnimStepGatingDifferentialTest` ok alongside `EfxHpBarDifferentialTest`, `EkrBattleEndingDifferentialTest`, `EfxBattlePanelsDifferentialTest`; attributes all 4 `InBattleMainRoutine` 2-frame overruns and `ekrBattleEnding_8056288` pause `f1995..1997`).
+  - Full verification suite green: `:testing:test jvmTest`, untargeted `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true` (after documenting `EfxDeath.ProcEfxDead.anim1`/`anim2`), `check_no_game_text_in_source.py`, `standins.py`, `unverified.py`, `progress.py`, `sync_agent_instructions.py`, `tools/tests` (58 OK).
 - **Preserved WIP branches:**
   - `Fire-Emblem-8-rom` `wip/ep-29cap` (`1744784`): Superseded by `87a99d3` (`assets-87a99d3`) and `00b63ca` (`assets-00b63ca`) on `master`.
   - `Fire-Emblem-8-rom` `wip/ep-23cap-crit` (`b498862`): Superseded by `102f447` (`assets-102f447`) on `master`.
   - `wip/m6f-neon-fixes` (`a13bc58d`): Superseded by the verified Neon fix commit on `master`; kept intact until Reviewer/owner cleans it up.
   - `wip/is-5d` (`91fcb414`): Superseded by committed `IS-5d` (`16f5aa5f`) on `master`; kept intact until Reviewer/owner cleans it up.
-- **Exact next step:** Run **Neon Reviewer (`neon-review M6-D2`)** to review and push `master` (note: `origin/master` also has 1 CI progress commit `6fbd5b26`). Remaining `M6-D2` rows require late-game `.sav` fixtures or specialized combat captures (`EP1b-egg-cap`, `EP-23cap-wall`, `EP-36cap`, `EP12-ballista-cap` `ch 8/11/13/18/31/50/54`, `EP12-escape-cap`, `EP12-berserk-cap`, `EP12-rogue-cap`, `EP12-antitoxin-cap`, `EP12-seal-cap`, `EP12-steal-cap`, `EP12-script-cap`, `EP10c-cap`, `EP-24cap`, `EP12-heal-cap`, `EP12-staff-p2`, remaining 0-return components of `EP12-score-p1/p2`, and closing gate `EP-d2-w`).
+- **Exact next step:** Either run **Neon Reviewer (`neon-review M6-G`)** to review and push the unpushed `M6-G` batch, or continue `M6-G` with the newly unblocked inventories (`BA-i6`, `BA-i7`, `BA-i9`, `BA-i10`) and remaining captures (`BA-level-cap`, `BA-cap2`, `BA-cap4`, and a defeat-talk kill capture for `BA-death-p1`).
 
 ## Recent milestone progress
 

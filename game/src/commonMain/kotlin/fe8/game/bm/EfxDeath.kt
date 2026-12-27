@@ -57,7 +57,9 @@ public class EfxDeath(
 
     /** `struct ProcEfxDead` fields used by `efxDead`, `efxDeadPika`, and `efxDeadAlpha`. */
     public class ProcEfxDead(
+        /** `anim1` (+0x5C): front anim of the defeated unit. */
         public val anim1: Anim,
+        /** `anim2` (+0x60): back anim of the defeated unit. */
         public val anim2: Anim,
     ) {
         /** `timer` (+0x2C, s16). */

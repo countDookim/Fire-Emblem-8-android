@@ -1,0 +1,175 @@
+package fe8.game.bm
+
+/**
+ * Dual-column Trade menu (`src/bmmenu.c`, `src/bmtrade.c`, `C14-trade-p1`).
+ */
+public class TradeMenu(
+    private val units: UnitTable,
+    private val active: ActiveUnit,
+    private val bmSt: BmSt = BmSt(),
+) {
+    /** Active trade menu state (`struct TradeMenuProc`). */
+    public val unitIds: IntArray = IntArray(2)
+    public val hasItem: Array<BooleanArray> = Array(2) { BooleanArray(UNIT_ITEM_COUNT) }
+    public var hasTraded: Boolean = false
+    public var hoverColumn: Int = POS_L
+    public var hoverRow: Int = 0
+    public var selectedColumn: Int = POS_L
+    public var selectedRow: Int = 0
+    public var tradeTutorialState: Int = 0
+    public var forcedInitialHover: Int = 0
+
+    /** Hooks to external UI/proc/target subsystems outside `TradeMenu`. */
+    public class Hooks {
+        public var clearBg0Bg1: () -> Unit = {}
+        public var makeTradeTargetList: (unitId: Int) -> Unit = {}
+        public var newTargetSelection: (selectInfoAddr: Int) -> Unit = {}
+        public var startSubtitleHelp: (textId: Int) -> Unit = {}
+        public var changeActiveUnitFacing: (tx: Int, ty: Int) -> Unit = { _, _ -> }
+        public var drawUnitInfoWindow: (unitId: Int) -> Unit = {}
+        public var closeItemSubMenu: () -> Unit = {}
+        public var endFaceById: (slot: Int) -> Unit = {}
+        public var startTradeMenuProc: (procScrAddr: Int) -> Int = { 0 }
+        public var checkTradeTutorial: () -> Boolean = { false }
+        public var drawUiFrame2: (x: Int, y: Int, w: Int, h: Int, style: Int) -> Unit =
+            { _, _, _, _, _ -> }
+        public var resetTextFont: () -> Unit = {}
+        public var resetIconGraphics: () -> Unit = {}
+        public var loadIconPalettes: (palId: Int) -> Unit = {}
+        public var startFace: (slot: Int, fid: Int, x: Int, y: Int, disp: Int) -> Unit =
+            { _, _, _, _, _ -> }
+        public var getUnitPortraitId: (unitId: Int) -> Int = { 0 }
+        public var initItemText: () -> Unit = {}
+        public var refreshItemText: () -> Unit = {}
+        public var enableBg0Bg1Sync: () -> Unit = {}
+        public var getUnitItemCount: (unitId: Int) -> Int = { 0 }
+    }
+
+    /** Replaceable hooks for subsystems outside this file. */
+    public val hooks: Hooks = Hooks()
+
+    /**
+     * Ported from src/bmmenu.c: TradeCommandEffect
+     *
+     * Clears BG0/BG1, builds `MakeTradeTargetList(gActiveUnit)`, starts target selection
+     * `gSelectInfo_Trade (0x0859D2F8)`, and returns `0x07`.
+     */
+    public fun tradeCommandEffect(): Int {
+        hooks.clearBg0Bg1()
+        hooks.makeTradeTargetList(active.unitId)
+        hooks.newTargetSelection(G_SELECT_INFO_TRADE)
+        return UnitItemMenu.MENU_ACT_SKIPCURSOR or
+            UnitItemMenu.MENU_ACT_END or
+            UnitItemMenu.MENU_ACT_SND6A
+    }
+
+    /**
+     * Ported from src/bmmenu.c: TradeTargetSelection_OnInit
+     *
+     * Starts the trade subtitle help prompt (`0x874`).
+     */
+    public fun tradeTargetSelectionOnInit() {
+        hooks.startSubtitleHelp(MSG_TRADE_SUBTITLE_HELP)
+    }
+
+    /**
+     * Ported from src/bmmenu.c: TradeSelection_OnChange
+     *
+     * Faces the active unit toward target ([targetX], [targetY]) and updates the info window.
+     */
+    public fun tradeSelectionOnChange(targetUnitId: Int, targetX: Int, targetY: Int): Int {
+        hooks.changeActiveUnitFacing(targetX, targetY)
+        hooks.drawUnitInfoWindow(targetUnitId)
+        return 0
+    }
+
+    /**
+     * Ported from src/bmmenu.c: TradeSelection_OnSelect
+     *
+     * Sets `gActionData.unitActionType = UNIT_ACTION_TRADED_1D (0x1D)`, starts the trade menu
+     * between the active unit and [targetUnitId], and returns `0x17`.
+     */
+    public fun tradeSelectionOnSelect(targetUnitId: Int): Int {
+        active.action.unitActionType = UNIT_ACTION_TRADED_1D
+        startTradeMenu(active.unitId, targetUnitId)
+        return UnitItemMenu.MENU_ACT_SKIPCURSOR or
+            UnitItemMenu.MENU_ACT_END or
+            UnitItemMenu.MENU_ACT_SND6A or
+            UnitItemMenu.MENU_ACT_CLEAR
+    }
+
+    /**
+     * Ported from src/bmmenu.c: ItemSubMenu_TradeItem
+     *
+     * Saves the hovered item slot to `gBmSt.unk3F`, closes the item submenu/face, and delegates
+     * to [tradeCommandEffect].
+     */
+    public fun itemSubMenuTradeItem(): Int {
+        bmSt.unk3F = active.action.itemSlotIndex
+        hooks.closeItemSubMenu()
+        hooks.endFaceById(0)
+        tradeCommandEffect()
+        return 1
+    }
+
+    /**
+     * Partially ported from src/bmtrade.c: StartTradeMenu
+     * (unexercised: Easy-mode trade tutorial lock path gated by `checkTradeTutorial`).
+     */
+    public fun startTradeMenu(lUnitId: Int, rUnitId: Int): Int {
+        val procId = hooks.startTradeMenuProc(PROC_SCR_TRADE_MENU)
+        unitIds[POS_L] = lUnitId
+        unitIds[POS_R] = rUnitId
+        hasTraded = false
+        hoverColumn = if (hooks.getUnitItemCount(lUnitId) == 0) POS_R else POS_L
+        hoverRow = 0
+        tradeTutorialState = if (hooks.checkTradeTutorial()) 1 else 0
+        return procId
+    }
+
+    /**
+     * Ported from src/bmtrade.c: TradeMenu_InitUnitNameDisplay
+     *
+     * Starts both unit portraits at their trade-menu screen coordinates.
+     */
+    public fun tradeMenuInitUnitNameDisplay() {
+        hooks.startFace(0, hooks.getUnitPortraitId(unitIds[POS_L]), L_FACE_X, FACE_Y, L_FACE_DISP)
+        hooks.startFace(1, hooks.getUnitPortraitId(unitIds[POS_R]), R_FACE_X, FACE_Y, R_FACE_DISP)
+    }
+
+    /**
+     * Ported from src/bmtrade.c: TradeMenu_InitItemDisplay
+     *
+     * Draws both 14x12 item panel frames, resets font/icons, loads icon palette 4, initializes
+     * item texts, refreshes rows, and syncs BG0/BG1.
+     */
+    public fun tradeMenuInitItemDisplay() {
+        hooks.drawUiFrame2(1, 8, 14, 12, 0)
+        hooks.drawUiFrame2(15, 8, 14, 12, 0)
+        hooks.resetTextFont()
+        hooks.resetIconGraphics()
+        hooks.loadIconPalettes(4)
+        hooks.initItemText()
+        hooks.refreshItemText()
+        hooks.enableBg0Bg1Sync()
+    }
+
+    public companion object {
+        public const val POS_L: Int = 0
+        public const val POS_R: Int = 1
+        public const val UNIT_ITEM_COUNT: Int = 5
+
+        public const val UNIT_ACTION_TRADED: Int = 0x1B
+        public const val UNIT_ACTION_TRADED_1D: Int = 0x1D
+
+        public const val G_SELECT_INFO_TRADE: Int = 0x0859D2F8
+        public const val PROC_SCR_TRADE_MENU: Int = 0x0859BB1C
+        public const val MSG_TRADE_SUBTITLE_HELP: Int = 0x874
+
+        public const val L_FACE_X: Int = 48
+        public const val R_FACE_X: Int = 192
+        public const val FACE_Y: Int = 16
+        public const val L_FACE_DISP: Int = 0x02
+        public const val R_FACE_DISP: Int = 0x03
+    }
+}

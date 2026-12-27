@@ -784,8 +784,8 @@ public class OptionsScreen(
 
         private const val PLAY_ANIMCONF_ON = 0
         private const val PLAY_ANIMCONF_OFF = 1
-        private const val PLAY_ANIMCONF_ON_UNIQUE_BG = 2
-        private const val PLAY_ANIMCONF_SOLO_ANIM = 3
+        private const val PLAY_ANIMCONF_SOLO_ANIM = 2
+        private const val PLAY_ANIMCONF_ON_UNIQUE_BG = 3
 
         private const val B_BUTTON = 0x0002
         private const val DPAD_RIGHT = 0x0010

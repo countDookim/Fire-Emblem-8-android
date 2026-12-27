@@ -189,11 +189,16 @@ public class MapAnimApi(
         public var eventEngineExists: () -> Boolean = { false }
 
         /**
-         * Stand-in until M6-G for `BeginAnimsOnBattleAnimations` / `sub_8055BC4` (banim-ekrbattle):
-         * whether the battle is shown with battle animations ([BanimPrepare.sub8055BC4] exists in
-         * fe8.game.bm, left unwired until M6-G). Always false here: the map animation runs.
+         * `BeginAnimsOnBattleAnimations` / `sub_8055BC4` (banim-ekrbattle): whether the battle
+         * uses full-screen melee battle animations via [MeleeBattleAnimationDispatcher].
          */
         public var battleAnimationsOn: () -> Boolean = { false }
+
+        /**
+         * Starts the wired [MeleeBattleAnimationDispatcher] for a full-screen battle when
+         * [battleAnimationsOn] is true.
+         */
+        public var startFullScreenBattleAnim: () -> Unit = {}
 
         /**
          * Sprite animation (`ap.c`) fields the MOVEUNIT start sets on a `MuProc.sprite_anim`:
@@ -480,7 +485,9 @@ public class MapAnimApi(
             it.enablePaletteSync()
         }
         hooks.renderBmMap()
-        check(!hooks.battleAnimationsOn()) { "BeginAnimsOnBattleAnimations is not written" }
+        if (hooks.battleAnimationsOn()) {
+            hooks.startFullScreenBattleAnim()
+        }
         mu.endAllMus()
         hooks.renderBmMap()
         beginBattleMapAnims()

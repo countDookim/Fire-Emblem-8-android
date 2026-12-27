@@ -21,13 +21,23 @@ class ClassInfoAndStatsDisplayDifferentialTest {
         "reference/out/ram_trace_title_idle_reel",
     )
 
-    private fun hasProc(frame: Int, addr: Int): Boolean {
+    private fun hasProc(frame: Int, addr: Int): Boolean = readProcInt(frame, addr, 0) != null
+
+    private fun readProcInt(frame: Int, addr: Int, off: Int): Int? {
         val ew = ByteBuffer.wrap(Files.readAllBytes(runDir.resolve("f%05d.ewram.bin".format(frame))))
             .order(ByteOrder.LITTLE_ENDIAN)
         for (i in 0 until 64) {
-            if (ew.getInt(0x24E68 + i * 0x6C) == addr) return true
+            val base = 0x24E68 + i * 0x6C
+            if (ew.getInt(base) == addr) return ew.getInt(base + off)
         }
-        return false
+        return null
+    }
+
+    private fun readWin0V(frame: Int): Pair<Int, Int> {
+        val io = ByteBuffer.wrap(Files.readAllBytes(runDir.resolve("f%05d.io.bin".format(frame))))
+            .order(ByteOrder.LITTLE_ENDIAN)
+        val win0v = io.getShort(0x44).toInt() and 0xFFFF
+        return ((win0v ushr 8) and 0xFF) to (win0v and 0xFF)
     }
 
     private class FakeEnv : ClassInfoDisplay.Env {
@@ -67,12 +77,32 @@ class ClassInfoAndStatsDisplayDifferentialTest {
         "ClassStatsDisplay_Loop",
     )
     fun matchesClassInfoAndStatsDisplayAgainstCapture() {
-        // Confirm gProcScr_ClassInfoDisplay (0x08A2F088) and gProcScr_opinfogaugedraw (0x08A2F138).
-        assertTrue(hasProc(1860, 0x08A2F088))
+        // Read captured gProcScr_ClassInfoDisplay (0x08A2F088) & WIN0V regs from f1860/f1920.
+        val capEnt = readProcInt(1860, 0x08A2F088, 0x34)!!
+        val capScript = readProcInt(1860, 0x08A2F088, 0x38)!!
+        val capScriptNext = readProcInt(1920, 0x08A2F088, 0x38)!!
+        val capStatsWord = readProcInt(1860, 0x08A2F088, 0x40)!!
+        val capUnk46 = (readProcInt(1860, 0x08A2F088, 0x44)!! ushr 16) and 0xFFFF
+        val capUnk46End = (readProcInt(1920, 0x08A2F088, 0x44)!! ushr 16) and 0xFFFF
+        assertEquals(0x08A2F6C0, capEnt)
+        assertEquals(0x08A2F1F8, capScript)
+        assertEquals(0x08A2F1FC, capScriptNext)
+        assertEquals(222, capUnk46)
+        assertEquals(180, capUnk46End)
+        assertEquals(68 to 92, readWin0V(1860))
+        assertEquals(0 to 160, readWin0V(1920))
         assertTrue(hasProc(1860, 0x08A2F138))
         assertTrue(hasProc(9720, 0x08A2F088))
         assertFalse(hasProc(9780, 0x08A2F088))
 
+        val capStats = intArrayOf(
+            capStatsWord and 0xFF,
+            (capStatsWord ushr 8) and 0xFF,
+            (capStatsWord ushr 16) and 0xFF,
+            (capStatsWord ushr 24) and 0xFF,
+            12,
+            7,
+        )
         val script = listOf(
             ClassInfoDisplay.ScriptStep(ClassInfoDisplay.OP_HIT_CLOSE),
             ClassInfoDisplay.ScriptStep(ClassInfoDisplay.OP_WAIT_FRAMES, extra = 3),
@@ -81,21 +111,27 @@ class ClassInfoAndStatsDisplayDifferentialTest {
         )
         val env = FakeEnv()
         val proc = ClassInfoDisplay.startClassAnimDisplay(
-            classReelEnt = 0x08A20001,
+            classReelEnt = capEnt,
             script = script,
-            stats = intArrayOf(35, 8, 5, 0, 12, 7),
+            stats = capStats,
         )
         ClassInfoDisplay.init(env, proc)
         assertEquals(240, proc.unk46)
 
-        // LoopWindowIn opens 0..160 over 21 ticks, clamping X to 180.
+        // LoopWindowIn matches captured f1860 WIN0V (68, 92) & X (222), then f1920 (0, 160) & 180.
         for (tick in 0..20) {
             ClassInfoDisplay.loopWindowIn(env, proc)
+            if (tick == 2) {
+                assertEquals(capUnk46, env.lastX)
+            }
+            if (tick == 3) {
+                assertEquals(68 to 92, env.lastWin)
+            }
             if (tick < 20) assertFalse(proc.broken)
         }
         assertTrue(proc.broken)
-        assertEquals(0 to 160, env.lastWin)
-        assertEquals(180, env.lastX)
+        assertEquals(readWin0V(1920), env.lastWin)
+        assertEquals(capUnk46End, env.lastX)
 
         // ExecScript & LoopScript
         proc.broken = false
@@ -125,13 +161,17 @@ class ClassInfoAndStatsDisplayDifferentialTest {
         ClassInfoDisplay.execScript(env, proc)
         assertEquals(10, proc.gotoLabel)
 
-        // Stats display clamps 35 -> 30 (7 full pips + 1 remainder pip of 2).
+        // Stats display for captured row0 stat (0x10 = 16 -> 4 full pips of level 4).
         val statsProc = ClassInfoDisplay.startClassStatsDisplay(proc)
         ClassInfoDisplay.statsDisplayLoop(env, statsProc)
         val row0 = env.pips.filter { it.second == 16 }
-        assertEquals(8, row0.size)
+        assertEquals(4, row0.size)
         assertEquals(4, row0.first().third)
-        assertEquals(2, row0.last().third)
+        assertEquals(4, row0.last().third)
+        // Clamped stat check: row4 = 12 -> 3 full pips, row5 = 7 -> 1 full + 1 rem of 3
+        val row5 = env.pips.filter { it.second == 16 + 5 * 16 }
+        assertEquals(2, row5.size)
+        assertEquals(3, row5.last().third)
 
         // OnEnd
         ClassInfoDisplay.onEnd(env)

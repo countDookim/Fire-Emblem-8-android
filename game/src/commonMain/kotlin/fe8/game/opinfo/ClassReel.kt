@@ -135,7 +135,8 @@ public object ClassReel {
     }
 
     /**
-     * Ported from src/opinfo.c: ClassReel_ButtonPress_GoToTitle
+     * Transcribed from src/opinfo.c: ClassReel_ButtonPress_GoToTitle
+     * (not verified: `ram_trace_title_idle_reel` exits via `ClassReel_FadeOutBGM`, not button).
      *
      * Ends fades/children, fades BGM at speed `1`, blanks display, sets return action, jumps to `5`.
      */

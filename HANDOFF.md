@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-27 17:43Z (Antigravity: **M6-G 20 unblocked tasks completed, verified & ready for Neon review on `master`, unpushed**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-27 19:43Z (Antigravity: **M6-G Neon review fixes applied (all 6 items), verified & ready for re-review on `master`, unpushed**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference

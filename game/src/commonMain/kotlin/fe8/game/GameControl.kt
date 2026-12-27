@@ -274,10 +274,11 @@ public class GameControl(
     }
 
     /**
-     * Starts the class reel demo via [hooks]. Stand-in until M6-G (class reel, D15-1): the reel
-     * needs battle animations, so without a hook it is skipped as if it had ended at once. The
-     * original reel leaves `nextAction` at `GAME_ACTION_CLASS_REEL`, so [postClassReel] goes to
-     * the op anim next, as after a played-through reel (`ram_trace_title_idle_reel`, f9837).
+     * Starts the class reel demo via [hooks]. Wired in `Fe8Boot` to
+     * [fe8.game.opinfo.ClassReelWire]; returns `false` when no hook is attached (standalone unit
+     * tests). The original reel leaves `nextAction` at `GAME_ACTION_CLASS_REEL`, so [postClassReel]
+     * goes to the op anim next, as after a played-through reel (`ram_trace_title_idle_reel`,
+     * f9837).
      */
     private fun startClassReel(proc: Proc): Boolean {
         val hook = hooks.startClassReel
@@ -421,8 +422,8 @@ public class GameControl(
         /** `WaitForFade` for `PROC_REPEAT`: the default breaks at once. */
         public var waitForFade: ProcFunc? = null,
         /**
-         * `GamceControl_StartClassReel` (`PROC_CALL_2`, class reel, not ported): the default skips
-         * the reel (stand-in until M6-G, D15-1), see [startClassReel].
+         * `GamceControl_StartClassReel` (`PROC_CALL_2`, class reel): wired in `Fe8Boot` to
+         * `ClassReelWire`, see [startClassReel].
          */
         public var startClassReel: ProcBoolFunc? = null,
         /** `sub_8009A84`. Stand-in until M6-E (class reel, extras). */

@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 726 across 120 decomp files (missing reason: 0).
+Total entries: 730 across 122 decomp files (missing reason: 0).
 
 ## src/bmunit.c (33)
 
@@ -1028,6 +1028,13 @@ Total entries: 726 across 120 decomp files (missing reason: 0).
 | `sub_8050E40` | `game/src/commonMain/kotlin/fe8/game/bm/EkrScreenFx.kt` | palette copy inputs not traced directly in BA-cap1 |
 | `sub_8051238` | `game/src/commonMain/kotlin/fe8/game/bm/EkrScreenFx.kt` | table pointer selection not directly diffed in BA-cap1 |
 
+## src/banim-ekrmainmini.c (2)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `EkrTerrainfx_PutTiles` | `game/src/commonMain/kotlin/fe8/game/bm/EkrTerrainFx.kt` | BG2 path `bg_index != -1` is unexercised in `ram_trace_title_idle_reel` |
+| `BanimCopyBgTM` | `game/src/commonMain/kotlin/fe8/game/bm/EkrTerrainFx.kt` | BG2 path `bg_index != -1` is unexercised in `ram_trace_title_idle_reel` |
+
 ## src/bmmenu.c (2)
 
 | Function | Kotlin file | Reason |
@@ -1097,6 +1104,13 @@ Total entries: 726 across 120 decomp files (missing reason: 0).
 | --- | --- | --- |
 | `OpAnimMergeBGProcInit` | `game/src/commonMain/kotlin/fe8/game/opanim/OpAnim.kt` | the timer already starts at 0 and no trace compare depends on this call |
 | `sub_80C8608` | `game/src/commonMain/kotlin/fe8/game/opanim/OpAnim.kt` | the blend registers it sets are rewritten before any traced frame compares them |
+
+## src/opinfo.c (2)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `sub_80B2DF0` | `game/src/commonMain/kotlin/fe8/game/opinfo/ClassNameIntro.kt` | marked unused in `src/opinfo.c` |
+| `ClassReel_ButtonPress_GoToTitle` | `game/src/commonMain/kotlin/fe8/game/opinfo/ClassReel.kt` | `ram_trace_title_idle_reel` exits via `ClassReel_FadeOutBGM`, not button |
 
 ## src/player_interface.c (2)
 
@@ -1197,6 +1211,12 @@ Total entries: 726 across 120 decomp files (missing reason: 0).
 | --- | --- | --- |
 | `InitEkrDragonStatus` | `game/src/commonMain/kotlin/fe8/game/bm/EkrBattleInit.kt` | the captured windows only run the no-op path; the draco zombie and demon king arms that hide the left anim need a dragon capture |
 
+## src/banim-ekrlvup.c (1)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `EkrLvup_DrawUnitName` | `game/src/commonMain/kotlin/fe8/game/bm/EkrLevelUpInit.kt` | promotion-only callback, unexercised in `ram_trace_prologue_levelup_anim` |
+
 ## src/bmcontainer.c (1)
 
 | Function | Kotlin file | Reason |
@@ -1274,12 +1294,6 @@ Total entries: 726 across 120 decomp files (missing reason: 0).
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
 | `ProcScr_SlidingWallBg` | `game/src/commonMain/kotlin/fe8/game/ui/MuralBackground.kt` | script command order is verified via StartMuralBackground and BackgroundSlide_Init/Loop against the procs watch in UnitListSharedHelpersDifferentialTest, and data tables are not in decomp_functions.tsv |
-
-## src/opinfo.c (1)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `sub_80B2DF0` | `game/src/commonMain/kotlin/fe8/game/opinfo/ClassNameIntro.kt` | marked unused in `src/opinfo.c` |
 
 ## src/prep_menuscroll.c (1)
 

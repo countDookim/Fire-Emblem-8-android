@@ -77,10 +77,9 @@ public class CombatAction(
         public var beginBattleAnimations: ProcFunc = ProcFunc {}
 
         /**
-         * `GetBattleAnimPreconfType` (bmbattle.c). Stand-in until M6-G (battle animations on):
-         * always `PLAY_ANIMCONF_OFF`. The port is [BanimSetup.getBattleAnimPreconfType] (EP-14);
-         * it is not wired because a new game's setting is ON and the battle animation is not
-         * written.
+         * `GetBattleAnimPreconfType` (bmbattle.c): returns the battle animation preference
+         * (`PLAY_ANIMCONF_*`). Wired by `PlayerPhaseWiring` to `playSt.animationType`; defaults to
+         * `PLAY_ANIMCONF_OFF` for standalone unit tests.
          */
         public var getBattleAnimPreconfType: PreconfType = PreconfType { PLAY_ANIMCONF_OFF }
 

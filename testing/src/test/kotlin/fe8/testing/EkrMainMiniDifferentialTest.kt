@@ -23,13 +23,16 @@ class EkrMainMiniDifferentialTest {
         "reference/out/ram_trace_title_idle_reel",
     )
 
-    private fun hasProc(frame: Int, addr: Int): Boolean {
+    private fun hasProc(frame: Int, addr: Int): Boolean = readProcInt(frame, addr, 0) != null
+
+    private fun readProcInt(frame: Int, addr: Int, off: Int): Int? {
         val ew = ByteBuffer.wrap(Files.readAllBytes(runDir.resolve("f%05d.ewram.bin".format(frame))))
             .order(ByteOrder.LITTLE_ENDIAN)
         for (i in 0 until 64) {
-            if (ew.getInt(0x24E68 + i * 0x6C) == addr) return true
+            val base = 0x24E68 + i * 0x6C
+            if (ew.getInt(base) == addr) return ew.getInt(base + off)
         }
-        return false
+        return null
     }
 
     private class FakeEnv : EkrMainMini.Env {
@@ -64,17 +67,23 @@ class EkrMainMiniDifferentialTest {
         "EndEfxAnimeDrvProc",
     )
     fun matchesClassReelMiniDriverLifecycle() {
-        // Confirm ProcScr_EfxAnimeDrv (0x085B9DAC) & ProcScr_EkrUnitMainMini (0x085B9DC4).
-        assertTrue(hasProc(1560, 0x085B9DAC))
-        assertTrue(hasProc(1860, 0x085B9DC4))
-        assertTrue(hasProc(9720, 0x085B9DC4))
+        // Confirm ProcScr_EfxAnimeDrv (0x085B9DAC) & ProcScr_EkrUnitMainMini (0x085B9DC4)
+        // and read real captured proc fields from f1560/f1860/f9720.
+        assertEquals(0x00430000, readProcInt(1560, 0x085B9DAC, 0x48))
+        assertEquals(0x0000034F, readProcInt(1560, 0x085B9DAC, 0x4C))
+        val cap1860 = readProcInt(1860, 0x085B9DC4, 0x2C)!!
+        val cap9720 = readProcInt(9720, 0x085B9DC4, 0x2C)!!
+        assertEquals(0x00700002, cap1860)
+        assertEquals(0x00880006, cap9720)
         assertFalse(hasProc(9840, 0x085B9DAC))
 
         val env = FakeEnv()
         EkrMainMini.newEfxAnimeDrvProc(env)
         assertEquals(listOf("startDrv", "clearAll"), env.events)
 
-        val desc = EkrMainMini.Desc(bid = 0x18, x = 0x78, y = 0x58, oam2Chr = 0x200, oam2Pal = 7)
+        val capBid = cap1860 and 0xFFFF
+        val capX = (cap1860 ushr 16) and 0xFFFF
+        val desc = EkrMainMini.Desc(bid = capBid, x = capX, y = 0x58, oam2Chr = 0x200, oam2Pal = 7)
         EkrMainMini.newEkrUnitMainMini(env, desc)
         assertTrue(desc.procActive)
         assertEquals(1, desc.valid)
@@ -82,13 +91,14 @@ class EkrMainMiniDifferentialTest {
         assertNotNull(desc.anim2)
         val expectedOam2 = (7 shl 12) or 0x200
         assertEquals(expectedOam2, desc.anim1!!.oam2Base)
-        assertEquals(0x78, desc.anim1!!.xPosition)
+        assertEquals(capX, desc.anim1!!.xPosition)
 
-        // UpdateAnim shifts position/OAM2
-        desc.x = 0x80
+        // UpdateAnim shifts position to captured f9720 X (0x88) and updates OAM2
+        val newX = (cap9720 ushr 16) and 0xFFFF
+        desc.x = newX
         desc.oam2Chr = 0x220
         EkrMainMini.ekrMainMiniUpdateAnim(env, desc)
-        assertEquals(0x80, desc.anim2!!.xPosition)
+        assertEquals(newX, desc.anim2!!.xPosition)
         assertEquals((7 shl 12) or 0x220, desc.anim2!!.oam2Base)
 
         // Loop drains queued commands & registers deferred sheet graphics.

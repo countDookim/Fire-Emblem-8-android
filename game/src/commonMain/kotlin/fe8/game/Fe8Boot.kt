@@ -107,6 +107,10 @@ import fe8.game.event.EventHandler
 import fe8.game.event.EventScrCore
 import fe8.game.event.EventScriptBattle
 import fe8.game.event.EventScriptBattleHost
+import fe8.game.opinfo.ClassInfoDisplay
+import fe8.game.opinfo.ClassNameIntro
+import fe8.game.opinfo.ClassReel
+import fe8.game.opinfo.ClassReelWire
 import fe8.game.event.EventUnitState
 import fe8.game.event.EventUnitStateHooks
 import fe8.game.event.EventState
@@ -287,9 +291,67 @@ public class Fe8Boot(
     private lateinit var opAnimRef: OpAnim
     private lateinit var titleRef: TitleScreen
 
+    /** Title-screen idle Class Reel controller wired into [control]. */
+    public val classReelWire: ClassReelWire by lazy {
+        val reelEnv = object : ClassReel.Env {
+            override fun heldKeys(): Int = keys.heldKeys
+            override fun classReelEntryPtr(classSet: Int, index: Int): Int = 0
+            override fun findClassReelProc(): ClassReel.ProcState? = classReelWire.activeReel
+            override fun setupBackgrounds() {}
+            override fun newEfxAnimeDrvProc() {}
+            override fun endEfxAnimeDrvProc() {}
+            override fun resetClassReelSpell() {}
+            override fun disableAllDisplay() {}
+            override fun resetBgPositions() {}
+            override fun endFadeProcs() {}
+            override fun endAllChildren(proc: ClassReel.ProcState) {}
+            override fun fadeOutBgm(speed: Int) {}
+            override fun setNextGameActionId(actionId: Int) {
+                (engine.find(control.script)?.state as? GameControl.State)?.nextAction = actionId
+            }
+            override fun startClassNameIntro(proc: ClassReel.ProcState, entPtr: Int) {}
+            override fun startClassAnimDisplay(proc: ClassReel.ProcState, entPtr: Int) {}
+            override fun cleanupReelResources() {}
+        }
+        val introEnv = object : ClassNameIntro.Env {
+            override fun initIntroGraphics(proc: ClassNameIntro.ProcState) {}
+            override fun startIconAndFlare(proc: ClassNameIntro.ProcState) {}
+            override fun startLetter(proc: ClassNameIntro.ProcState, index: Int) {}
+            override fun breakLetter(proc: ClassNameIntro.ProcState, index: Int) {}
+            override fun gotoIconFadeOut(proc: ClassNameIntro.ProcState) {}
+            override fun enableOnlyBg1() {}
+            override fun endAllChildren(proc: ClassNameIntro.ProcState) {}
+            override fun setClassReelMode(mode: Int) {
+                ClassReel.setClassReelMode(reelEnv, mode)
+            }
+        }
+        val infoEnv = object : ClassInfoDisplay.Env {
+            override fun initShowcaseResources(proc: ClassInfoDisplay.DisplayProcState) {}
+            override fun setWin0Box(top: Int, bottom: Int) {}
+            override fun setAnimAndTerrainPos(x: Int) {}
+            override fun updateMiniAnimRound(roundType: Int) {}
+            override fun endMiniAnimBlock() {}
+            override fun isMiniAnimBlocking(): Boolean = false
+            override fun teardownShowcaseResources() {}
+            override fun setClassReelMode(mode: Int) {
+                ClassReel.setClassReelMode(reelEnv, mode)
+            }
+            override fun putGaugePip(x: Int, y: Int, pipLevel: Int) {}
+        }
+        ClassReelWire(reelEnv, introEnv, infoEnv)
+    }
+
     /** The game control proc's owner. */
     public val control: GameControl =
-        GameControl(engine, keys, { ui.script }, { opAnimRef.script }, { titleRef }, m4a)
+        GameControl(engine, keys, { ui.script }, { opAnimRef.script }, { titleRef }, m4a).also {
+            it.hooks.startClassReel = gbafe.proc.ProcBoolFunc { _ ->
+                if (!classReelWire.isActive) {
+                    classReelWire.startFromTitleIdle(0)
+                }
+                classReelWire.stepFrame()
+                classReelWire.isActive
+            }
+        }
 
     /** The cartridge save RAM of this boot (empty until a save is written). */
     public val sram: CartSram = CartSram().also { s -> saveStorage?.let { s.loadFrom(it) } }

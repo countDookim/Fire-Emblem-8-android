@@ -268,7 +268,7 @@ public object EkrLevelUpInit {
         env.enablePaletteSync()
         proc.timer = EKR_LVUP_UI_BASE
 
-        val isRight = proc.aisMain != null
+        val isRight = proc.aisMain?.let { env.animPosition(it) != 0 } ?: true
         val snapshot = env.levelUpUnitStats(isRight)
         env.startUnitFace(snapshot.portraitId, 0xBC, EKR_LVUP_UI_BASE, 0x1042, 0xA0)
         ekrLvupInitStatusText(env, proc)
@@ -327,7 +327,8 @@ public object EkrLevelUpInit {
     }
 
     /**
-     * Ported from src/banim-ekrlvup.c: EkrLvup_DrawUnitName
+     * Transcribed from src/banim-ekrlvup.c: EkrLvup_DrawUnitName
+     * (not verified: promotion-only callback, unexercised in `ram_trace_prologue_levelup_anim`).
      *
      * Draws the leveling unit's class name text at BG2 tile `(2, 7)`.
      */

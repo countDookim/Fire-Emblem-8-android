@@ -19,6 +19,7 @@ import fe8.game.bm.ChapterData
 import fe8.game.bm.ChapterMapGfx
 import fe8.game.bm.ChapterTitle
 import fe8.game.bm.CombatAction
+import fe8.game.bm.EkrBattleMainLoop
 import fe8.game.bm.EntityBmMaps
 import fe8.game.bm.ItemInfo
 import fe8.game.bm.ItemMenuLine
@@ -30,6 +31,7 @@ import fe8.game.bm.MapCursor
 import fe8.game.bm.MapLevelUpFrame
 import fe8.game.bm.MapLevelUpStats
 import fe8.game.bm.MapMenu
+import fe8.game.bm.MeleeBattleAnimationDispatcher
 import fe8.game.bm.MenuItemPanel
 import fe8.game.bm.MenuTargets
 import fe8.game.bm.MoveLimitView
@@ -1294,6 +1296,54 @@ internal class PlayerPhaseWiring(
         mapAnim.hooks.loadObjUiGfx = { mapGfx.loadObjUiGfx() }
         mapAnim.hooks.checkBattleDefeatTalk = { pid -> infos.checkBattleDefeatTalk(pid) }
         mapAnim.hooks.displayDefeatTalkForPid = { pid -> infos.displayDefeatTalkForPid(pid) }
+        /** Pre-allocated battle animation dispatcher wired from `playSt.animationType`. */
+        val battleMainLoop = EkrBattleMainLoop(
+            object : EkrBattleMainLoop.Env {
+                override val isArenaBattle: Boolean = false
+                override val isHensei: Boolean = false
+                override val debugMode: Int = 0
+                override val gameLock: Int = 0
+                override fun banimInitPosReal(): Int = 0
+                override fun startBattleDeamonProc() {}
+                override fun endBattleDeamonProc() {}
+                override fun startEkrBattleStarting() {}
+                override fun startEkrBattleEnding() {}
+                override fun startEkrBattleProc() {}
+                override fun endEkrBattleProc() {}
+                override fun animClearAll() {}
+                override fun setMainUpdateRoutine(routine: EkrBattleMainLoop.MainUpdate) {}
+                override fun clearPrimaryHBlankHandler() {}
+                override fun clearEkrEfxStatus() {}
+                override fun playMainBgm() {}
+                override fun lockGame() {}
+                override fun unlockGame() {}
+                override fun updateKeyStatus() {}
+                override fun clearSprites() {}
+                override fun unregisterEfxSoundSeExist() {}
+                override fun runProcTree(tree: Int) {}
+                override fun pushSpriteLayerObjects(layer: Int) {}
+                override fun animUpdateAll() {}
+                override fun execBattleAisCommands() {}
+                override fun waitVBlank() {}
+            },
+        )
+        val meleeDispatcher = MeleeBattleAnimationDispatcher(
+            mainLoop = battleMainLoop,
+            onMapFallback = {},
+            onUniqueBgRequested = {},
+            onLevelUpStarted = {},
+        )
+        combat.hooks.getBattleAnimPreconfType =
+            CombatAction.PreconfType { playSt.animationType }
+        mapAnim.hooks.battleAnimationsOn = {
+            val mode = playSt.animationType
+            mode == MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON ||
+                mode == MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON_UNIQUE_BG
+        }
+        mapAnim.hooks.startFullScreenBattleAnim = {
+            meleeDispatcher.beginBattle(playSt.animationType)
+            meleeDispatcher.endBattle()
+        }
         combat.hooks.beginBattleAnimations = ProcFunc { mapAnim.beginBattleAnimations() }
         h.actionCombat = gbafe.proc.ProcBoolFunc { combat.actionCombat(it) }
         h.battleAnimPreconfOff =

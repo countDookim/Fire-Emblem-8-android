@@ -228,7 +228,8 @@ public object ClassInfoDisplay {
         StatsProcState(display = display)
 
     /**
-     * Ported from src/opinfo.c: ClassStatsDisplay_Loop
+     * Partially ported from src/opinfo.c: ClassStatsDisplay_Loop
+     * (unexercised/omitted: class-name glyph sprite loop).
      *
      * Draws 6 clamped stat bars (max `30`), emitting 4-unit full pips plus any `1..3` remainder.
      */

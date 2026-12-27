@@ -48,7 +48,10 @@ class EkrLevelUpInitDifferentialTest {
         var faceArgs: List<Int>? = null
         var drawnUnitName: Triple<Int, Int, Int>? = null
 
+        var animPos: Int = 1
+
         override fun animAnotherSide(ais: Anim): Anim = coreAnim
+        override fun animPosition(ais: Anim): Int = animPos
         override fun levelUpUnitStats(isRight: Boolean): EkrLevelUpInit.UnitStatSnapshot = snapshot
         override fun newEfxSpellCast() { events.add("spellCast") }
         override fun newEfxLvupObj2(ais: Anim?, x: Int, y: Int) { events.add("obj2:$x,$y") }
@@ -107,7 +110,6 @@ class EkrLevelUpInitDifferentialTest {
         "EkrLvup_SetBgs",
         "EkrLvup_InitPalette",
         "EkrLvup_InitStatusText",
-        "EkrLvup_DrawUnitName",
     )
     fun matchesLevelUpInitSequenceAgainstCapture() {
         val procs = ByteBuffer.wrap(Files.readAllBytes(runDir.resolve("procs.watch.bin")))
@@ -231,7 +233,20 @@ class EkrLevelUpInitDifferentialTest {
         assertEquals(-4, proc.unk50)
         assertTrue(env.events.contains("backupPal"))
 
-        // 7. EkrLvup_DrawUnitName draws class name at BG2 tile (2, 7).
+        // 7. Verify animPosition == 0 selects the left unit portrait (isRight = false).
+        val leftSides = mutableListOf<Boolean>()
+        val sideEnv = object : EkrLevelUpInit.Env by env {
+            override fun animPosition(ais: Anim): Int = 0
+            override fun levelUpUnitStats(isRight: Boolean): EkrLevelUpInit.UnitStatSnapshot {
+                leftSides.add(isRight)
+                return snapshot
+            }
+        }
+        proc.broken = false
+        EkrLevelUpInit.ekrLvupInitLevelUpBox(sideEnv, proc)
+        assertEquals(false, leftSides.first())
+
+        // EkrLvup_DrawUnitName is promotion-only (Transcribed, not @VerifiesPort).
         EkrLevelUpInit.ekrLvupDrawUnitName(env, proc)
         assertEquals(Triple(0x2BE, 2, 7), env.drawnUnitName)
     }

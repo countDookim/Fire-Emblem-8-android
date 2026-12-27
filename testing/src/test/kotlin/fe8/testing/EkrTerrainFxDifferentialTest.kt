@@ -50,6 +50,21 @@ class EkrTerrainFxDifferentialTest {
         }
     }
 
+    private fun readMiniDesc(frame: Int): ByteBuffer {
+        val ew = ByteBuffer.wrap(Files.readAllBytes(runDir.resolve("f%05d.ewram.bin".format(frame))))
+            .order(ByteOrder.LITTLE_ENDIAN)
+        return ew
+    }
+
+    private fun readProcInt(frame: Int, addr: Int, off: Int): Int? {
+        val ew = readMiniDesc(frame)
+        for (i in 0 until 64) {
+            val base = 0x24E68 + i * 0x6C
+            if (ew.getInt(base) == addr) return ew.getInt(base + off)
+        }
+        return null
+    }
+
     @Test
     @VerifiesPort(
         "EkrMainMini_C01_Blocking",
@@ -58,13 +73,15 @@ class EkrTerrainFxDifferentialTest {
         "EkrMainMini_EndBlock",
         "NewEkrTerrainfx",
         "EndEkrTerrainfx",
-        "EkrTerrainfx_PutTiles",
-        "BanimCopyBgTM",
     )
     fun matchesBlockingRoundLoopAndTerrainFx() {
-        // Confirm Class Reel runs ekrsubAnimeEmulator alongside EkrUnitMainMini.
+        // Confirm Class Reel runs ekrsubAnimeEmulator alongside EkrUnitMainMini and
+        // sprite-backed terrain (bg_index == -1 -> terrain procs active).
         assertTrue(hasProc(1860, 0x08758A30)) // ProcScr_ekrsubAnimeEmulator
         assertTrue(hasProc(1860, 0x085B9DC4)) // ProcScr_EkrUnitMainMini
+        assertEquals(0x00700002, readProcInt(1860, 0x085B9DC4, 0x2C))
+        assertEquals(0x00880006, readProcInt(9720, 0x085B9DC4, 0x2C))
+        assertFalse(hasProc(9780, 0x085B9DC4))
 
         val env = FakeEnv()
         val a1 = Anim().apply { state2 = 0; pScrCurrent = 0x100 }
@@ -101,7 +118,7 @@ class EkrTerrainFxDifferentialTest {
         assertEquals(1, env.endedProcs)
         assertFalse(tDesc.proc1Active || tDesc.proc2Active)
 
-        // 4. PutTiles & BanimCopyBgTM
+        // 4. PutTiles & BanimCopyBgTM (Transcribed; BG2 path unexercised in Class Reel).
         EkrTerrainFx.putTiles(env, tDesc)
         assertEquals(listOf(Triple(33, 15, 5), Triple(48, 15, 5)), env.copied)
 

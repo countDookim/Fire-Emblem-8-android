@@ -10,7 +10,7 @@ one, else `-`) and the comment sentence. The plan reference is a row id or miles
 same comment; `unassigned` means the comment names none. Regenerate with
 `python3 tools/standins.py --write`; CI runs `--check`. Do not edit by hand.
 
-Total entries: 236 across 55 Kotlin files.
+Total entries: 231 across 55 Kotlin files.
 
 | Plan reference | Entries |
 | --- | --- |
@@ -19,7 +19,6 @@ Total entries: 236 across 55 Kotlin files.
 | M6-D | 12 |
 | M6-E | 34 |
 | M6-F | 5 |
-| M6-G | 5 |
 | M6-H | 44 |
 | M6-I | 26 |
 | M6-J | 10 |
@@ -135,16 +134,6 @@ Total entries: 236 across 55 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `playerPhaseMainIdle` | Partially ported from src/playerphase.c: PlayerPhase_MainIdle (verified: cursor movement, A button select, L unit cycling at f1275/f1300, and R stat screen entry at f1325/f2085 in `ram_trace_prolog... |
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `startButton` | Stand-in until M6-F for the START button branch of `PlayerPhase_MainIdle` (the minimap, `Proc_Goto(proc, 9)`); runs when START is new and SELECT is not held, and A did not select (A not new, or the... |
 | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapMain.kt` | `loadLegacyUiFrameGraphics` | `LoadLegacyUiFrameGraphics`: stand-in until M6-F (shared with `ChapterMapGfx`). |
-
-## M6-G (5)
-
-| Kotlin file | Declaration | Stand-in |
-| --- | --- | --- |
-| `game/src/commonMain/kotlin/fe8/game/GameControl.kt` | `startClassReel` | Stand-in until M6-G (class reel, D15-1): the reel needs battle animations, so without a hook it is skipped as if it had ended at once. |
-| `game/src/commonMain/kotlin/fe8/game/GameControl.kt` | `startClassReel` | `GamceControl_StartClassReel` (`PROC_CALL_2`, class reel, not ported): the default skips the reel (stand-in until M6-G, D15-1), see [startClassReel]. |
-| `game/src/commonMain/kotlin/fe8/game/bm/CombatAction.kt` | `getBattleAnimPreconfType` | Stand-in until M6-G (battle animations on): always `PLAY_ANIMCONF_OFF`. |
-| `game/src/commonMain/kotlin/fe8/game/bm/MapAnimApi.kt` | `battleAnimationsOn` | Stand-in until M6-G for `BeginAnimsOnBattleAnimations` / `sub_8055BC4` (banim-ekrbattle): whether the battle is shown with battle animations ([BanimPrepare.sub8055BC4] exists in fe8.game.bm, left u... |
-| `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `battleAnimPreconfOff` | `GetBattleAnimPreconfType() == PLAY_ANIMCONF_OFF`; stand-in until M6-G, false. |
 
 ## M6-H (44)
 

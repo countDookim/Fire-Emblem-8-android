@@ -79,6 +79,29 @@ class MeleeBattleAnimationWireTest {
         assertFalse(dispatcher.maybeStartLevelUp(87, 80))
         dispatcher.endBattle()
 
+        // PLAY_ANIMCONF_SOLO_ANIM falls back when soloEnabled is false, full-screen when true.
+        dispatcher.beginBattle(
+            MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_SOLO_ANIM,
+            soloEnabled = false,
+        )
+        assertEquals(MeleeBattleAnimationDispatcher.Mode.MAP_FALLBACK, dispatcher.mode)
+        assertEquals(2, mapFallbackCalls)
+        dispatcher.endBattle()
+
+        dispatcher.beginBattle(
+            MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_SOLO_ANIM,
+            banimBg = 3,
+            soloEnabled = true,
+            soloUniqueBg = true,
+        )
+        assertEquals(MeleeBattleAnimationDispatcher.Mode.FULL_SCREEN, dispatcher.mode)
+        assertTrue(dispatcher.usingUniqueBg)
+        assertEquals(listOf(2), uniqueBgs)
+        uniqueBgs.clear()
+        dispatcher.endBattle()
+        env.startedCount = 0
+        env.endingStartedCount = 0
+
         // PLAY_ANIMCONF_ON_UNIQUE_BG reads gBanimBG=3 from BA-cap4 capture and passes index 2.
         val bgPath = "reference/out/ram_trace_banim_left_exp_and_bg/banimbg.watch.bin"
         val bgWatch = ByteBuffer.wrap(Files.readAllBytes(assetsDir.resolve(bgPath)))

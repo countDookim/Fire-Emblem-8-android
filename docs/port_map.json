@@ -8,7 +8,7 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 2046,
+    "verified": 2041,
     "implemented_unverified": 1
   },
   "functions": {
@@ -1050,16 +1050,6 @@
       "tests": [
         "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Attack-only unit menu runs f22448 through A at f22530 to the weapon list at f22560",
         "fe8.testing.WeaponSelectMenuDifferentialTest#choosing a weapon equips it and clears the list"
-      ]
-    },
-    "BanimCopyBgTM": {
-      "decomp_file": "src/banim-ekrmainmini.c",
-      "system": "battle_anim",
-      "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrTerrainFx.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.EkrTerrainFxDifferentialTest#matchesBlockingRoundLoopAndTerrainFx"
       ]
     },
     "BanimUpdateSpriteRotScale": {
@@ -2551,16 +2541,6 @@
         "fe8.testing.ClassNameIntroDifferentialTest#matchesClassNameIntroAndDisplayFont"
       ]
     },
-    "ClassReel_ButtonPress_GoToTitle": {
-      "decomp_file": "src/opinfo.c",
-      "system": "presentation",
-      "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassReel.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.ClassReelLifecycleDifferentialTest#matchesClassReelLifecycleAgainstCapture"
-      ]
-    },
     "ClassReel_FadeOutBGM": {
       "decomp_file": "src/opinfo.c",
       "system": "presentation",
@@ -2589,16 +2569,6 @@
       "status": "verified",
       "tests": [
         "fe8.testing.ClassReelLifecycleDifferentialTest#matchesClassReelLifecycleAgainstCapture"
-      ]
-    },
-    "ClassStatsDisplay_Loop": {
-      "decomp_file": "src/opinfo.c",
-      "system": "presentation",
-      "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassInfoDisplay.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.ClassInfoAndStatsDisplayDifferentialTest#matchesClassInfoAndStatsDisplayAgainstCapture"
       ]
     },
     "ClearActiveEventRegistry": {
@@ -4226,16 +4196,6 @@
         "fe8.testing.EkrLevelUpMainDifferentialTest#matchesLevelUpMainLoopAndStatIncrementsAgainstCapture"
       ]
     },
-    "EkrLvup_DrawUnitName": {
-      "decomp_file": "src/banim-ekrlvup.c",
-      "system": "battle_anim",
-      "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrLevelUpInit.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.EkrLevelUpInitDifferentialTest#matchesLevelUpInitSequenceAgainstCapture"
-      ]
-    },
     "EkrLvup_DrawUpdatedStatus": {
       "decomp_file": "src/banim-ekrlvup.c",
       "system": "battle_anim",
@@ -4414,16 +4374,6 @@
       "status": "verified",
       "tests": [
         "fe8.testing.BattleExpBarGraphicsDifferentialTest#matchesBg1ExpBarTilemapAndBg0PanelFill"
-      ]
-    },
-    "EkrTerrainfx_PutTiles": {
-      "decomp_file": "src/banim-ekrmainmini.c",
-      "system": "battle_anim",
-      "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrTerrainFx.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.EkrTerrainFxDifferentialTest#matchesBlockingRoundLoopAndTerrainFx"
       ]
     },
     "EkrsubAnimeEmulatorMain": {

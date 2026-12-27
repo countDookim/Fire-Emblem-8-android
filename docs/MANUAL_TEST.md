@@ -73,6 +73,8 @@ Install the next CI APK built after commit `f86b6953` (Wait until `Latest APK` a
   - Open `gMapMenuDef` and select the Guide slot (green when any unlocked `gGuideTable` entry has its `readFlag` clear, normal white once all unlocked entries are read).
   - Verify `SELECT` toggles between Topic and Chapter sort modes (updating flag `0xB3`).
   - Press `A` to enter the entry list, `A` to open detail view (marking `readFlag` set and locking the scrollbar), `A`/`RIGHT`/`LEFT`/`UP`/`DOWN` to scroll details, and `B` to back out through state `2 -> 1 -> 0` and restore the map cleanly.
+- **BA-w (Melee battle animation preference dispatch):** Open `Options` during Player Phase idle, toggle battle animations (`PLAY_ANIMCONF_ON`, `PLAY_ANIMCONF_OFF`, `PLAY_ANIMCONF_SOLO_ANIM`, `PLAY_ANIMCONF_ON_UNIQUE_BG`), and initiate combat on Prologue Turn 1. Verify `PLAY_ANIMCONF_OFF` skips full-screen dispatch and uses map animations, while `ON` / `ON_UNIQUE_BG` dispatch through `MeleeBattleAnimationDispatcher` without hanging or regressing combat outcomes.
+- **BA-reel-w (Title-screen idle Class Reel lifecycle):** Leave the title screen idle past its timeout and verify `GameControl` invokes the wired `ClassReelWire` hook cleanly without crashing, then press `A`/`B`/`START` to return to the title screen cleanly.
 - **IS-9 (Map `START` / `MinimapScreen`):**
   - During Player Phase idle, press `START` to open `MinimapScreen` (`ProcScr_Minimap`) with the rotating WIN0 HBlank open animation, BG0 unit dots, BG1 terrain tiles, and flashing viewport corners.
   - On larger chapters (Ch6), use directional keys to scroll `gBmSt.camera` in 8px steps (clamped to `cameraMax`); hold `L`/`R` for transparency blend; press `B` or `START` to trigger close animation, clearing HBlank and restoring map/cursor.
@@ -85,8 +87,7 @@ _(none)_
 
 Retest these only when a change to them is announced.
 
-- **Combat:** no battle animations (M6-G); no NO DAMAGE text (EP-24b), crit flash or screen shake (EP-23b),
-  weapon-broke or item-drop popups (M6-G, M6-H). Crit damage and misses themselves work.
+- **Combat:** full-screen melee battle animation preference dispatch is wired (`BA-w`), while visual battle-scene rendering polish continues in later work; no NO DAMAGE text (EP-24b), crit flash or screen shake (EP-23b), weapon-broke or item-drop popups (M6-H). Crit damage and misses themselves work.
   **D-24 (`MapAnimInfoBox` `TODO()` fixes, `4db61d20` / `0.1.892+`):** the 1-segment minimum HP bar (`curHp = 1`
   at `maxHp >= 45`) and `>= 100` HP overflow glyph fixes are verified in `MapAnimInfoBoxEdgeTest` (JVM) and
   not reachable on-device in vanilla Prologue or Chapter 1; reference-capture / device verification remains
@@ -100,7 +101,7 @@ Retest these only when a change to them is announced.
 - **Map events and rules:** no staff range, traps, dialogue during the enemy phase, or records
   (M6-C, M6-E, M6-H; Easy Prologue tutorial events are wired for `PC-10` / `PC-easy-w`). The enemy and green phase banners are missing (D12-2).
 - **Opening and title:**
-  - Idling on the title replays the opening instead of the class showcase (BA-reel-inv, after M6-G).
+  - Title-screen idle Class Reel hook is wired (`BA-reel-w`); full visual showcase rendering continues in later work.
   - The chapter intro's closing sound-effect fade is missing.
   - World-map node icons are missing.
   - Difficulty selection opens on New Game: `D-26` (save-menu graphics reload), `D-27` (Hard startup into Prologue), `PC-9` (Easy/Normal/Hard persistence, `B` cancel, `Start` confirm, and suspend-overwrite prompt), `PC-10y` (Easy tutorial popup rendering), `PC-10` (Easy tutorial Prologue end-to-end), and `PC-easy-w` (Easy + Normal coexistence into Chapter 1) now have fixes/verification pending confirmation above; Hard enemy autoleveling (`PORT-hard1`) remains open.

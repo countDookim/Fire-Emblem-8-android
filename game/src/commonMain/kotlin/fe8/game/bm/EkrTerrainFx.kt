@@ -151,7 +151,8 @@ public object EkrTerrainFx {
     }
 
     /**
-     * Ported from src/banim-ekrmainmini.c: EkrTerrainfx_PutTiles
+     * Transcribed from src/banim-ekrmainmini.c: EkrTerrainfx_PutTiles
+     * (not verified: BG2 path `bg_index != -1` is unexercised in `ram_trace_title_idle_reel`).
      *
      * Copies the left and right battle-platform tilemaps for `desc.distance`.
      */
@@ -166,7 +167,8 @@ public object EkrTerrainFx {
     }
 
     /**
-     * Ported from src/banim-ekrmainmini.c: BanimCopyBgTM
+     * Transcribed from src/banim-ekrmainmini.c: BanimCopyBgTM
+     * (not verified: BG2 path `bg_index != -1` is unexercised in `ram_trace_title_idle_reel`).
      *
      * Copies one side's platform tilemap using the exact distance/position offset table.
      */

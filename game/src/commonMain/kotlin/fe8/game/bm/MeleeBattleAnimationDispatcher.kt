@@ -34,15 +34,39 @@ public class MeleeBattleAnimationDispatcher(
     public var usingUniqueBg: Boolean = false
         private set
 
-    /** Dispatches a battle using [preconfType] (`PLAY_ANIMCONF_*`) and [banimBg] (`gBanimBG`). */
-    public fun beginBattle(preconfType: Int, banimBg: Int = 0) {
+    /** Dispatches a battle via [preconfType] (`PLAY_ANIMCONF_*`), [banimBg], and [soloEnabled]. */
+    public fun beginBattle(
+        preconfType: Int,
+        banimBg: Int = 0,
+        soloEnabled: Boolean = false,
+        soloUniqueBg: Boolean = false,
+    ) {
         when (preconfType) {
-            PLAY_ANIMCONF_ON, PLAY_ANIMCONF_ON_UNIQUE_BG -> {
+            PLAY_ANIMCONF_ON -> {
                 mode = Mode.FULL_SCREEN
-                usingUniqueBg = (preconfType == PLAY_ANIMCONF_ON_UNIQUE_BG && banimBg != 0)
+                usingUniqueBg = false
+                mainLoop.beginAnimsOnBattleAnimations()
+            }
+            PLAY_ANIMCONF_ON_UNIQUE_BG -> {
+                mode = Mode.FULL_SCREEN
+                usingUniqueBg = (banimBg != 0)
                 mainLoop.beginAnimsOnBattleAnimations()
                 if (usingUniqueBg) {
                     onUniqueBgRequested(banimBg - 1)
+                }
+            }
+            PLAY_ANIMCONF_SOLO_ANIM -> {
+                if (soloEnabled) {
+                    mode = Mode.FULL_SCREEN
+                    usingUniqueBg = (soloUniqueBg && banimBg != 0)
+                    mainLoop.beginAnimsOnBattleAnimations()
+                    if (usingUniqueBg) {
+                        onUniqueBgRequested(banimBg - 1)
+                    }
+                } else {
+                    mode = Mode.MAP_FALLBACK
+                    usingUniqueBg = false
+                    onMapFallback()
                 }
             }
             else -> {

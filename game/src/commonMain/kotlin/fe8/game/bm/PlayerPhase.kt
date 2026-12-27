@@ -418,7 +418,7 @@ public class PlayerPhase(
         /** `ExecTrap(proc, unit, 0)` for unit id [unit]; stand-in until M6-H, true (go on). */
         public var execTrap: (proc: Proc, unit: Int) -> Boolean = { _, _ -> true }
 
-        /** `GetBattleAnimPreconfType() == PLAY_ANIMCONF_OFF`; stand-in until M6-G, false. */
+        /** `GetBattleAnimPreconfType() == PLAY_ANIMCONF_OFF`; wired by `PlayerPhaseWiring`. */
         public var battleAnimPreconfOff: () -> Boolean = { false }
 
         /** `PidStatsAddSquaresMoved(charId, amount)`; wired in `Fe8Boot` to `PidStats` (transcribed). */

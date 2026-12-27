@@ -21,13 +21,16 @@ class ClassNameIntroDifferentialTest {
         "reference/out/ram_trace_title_idle_reel",
     )
 
-    private fun hasProc(frame: Int, addr: Int): Boolean {
+    private fun hasProc(frame: Int, addr: Int): Boolean = readProcInt(frame, addr, 0) != null
+
+    private fun readProcInt(frame: Int, addr: Int, off: Int): Int? {
         val ew = ByteBuffer.wrap(Files.readAllBytes(runDir.resolve("f%05d.ewram.bin".format(frame))))
             .order(ByteOrder.LITTLE_ENDIAN)
         for (i in 0 until 64) {
-            if (ew.getInt(0x24E68 + i * 0x6C) == addr) return true
+            val base = 0x24E68 + i * 0x6C
+            if (ew.getInt(base) == addr) return ew.getInt(base + off)
         }
-        return false
+        return null
     }
 
     private class FakeEnv : ClassNameIntro.Env {
@@ -61,8 +64,13 @@ class ClassNameIntroDifferentialTest {
         "GetClassDisplayFontInfo",
     )
     fun matchesClassNameIntroAndDisplayFont() {
-        // Confirm gProcScr_opinfoenter (0x08A2EF50) window in ram_trace_title_idle_reel.
-        assertTrue(hasProc(1560, 0x08A2EF50))
+        // Confirm gProcScr_opinfoenter (0x08A2EF50) window and captured fields in EWRAM.
+        val capEnt = readProcInt(1560, 0x08A2EF50, 0x40)!!
+        val cap1620 = readProcInt(1620, 0x08A2EF50, 0x2C)!!
+        val capLen = (cap1620 ushr 16) and 0xFFFF
+        assertEquals(0x08A2F6C0, capEnt)
+        assertEquals(4, capLen) // captured letter count on f1620 (slots 4..7)
+        assertEquals(0x0058, cap1620 and 0xFFFF)
         assertTrue(hasProc(9240, 0x08A2EF50))
         assertFalse(hasProc(9300, 0x08A2EF50))
 
@@ -75,10 +83,10 @@ class ClassNameIntroDifferentialTest {
         assertEquals(-1, ClassNameIntro.getClassDisplayFontInfo(' '))
 
         val env = FakeEnv()
-        val proc = ClassNameIntro.startClassNameIntro(0x08A20001, classId = 0x01)
-        assertEquals(0x08A20001, proc.classReelEnt)
-        assertEquals(0x01, proc.classId)
-        proc.classNameLength = 6
+        val proc = ClassNameIntro.startClassNameIntro(capEnt, classId = 0x02)
+        assertEquals(capEnt, proc.classReelEnt)
+        assertEquals(0x02, proc.classId)
+        proc.classNameLength = capLen
         ClassNameIntro.classIntroInit(env, proc)
         assertEquals(listOf("initGfx"), env.events)
 
@@ -89,7 +97,7 @@ class ClassNameIntroDifferentialTest {
         }
         assertTrue(proc.broken)
         assertTrue(proc.iconStarted)
-        assertEquals(listOf(1, 2, 3, 4, 5), env.startedLetters)
+        assertEquals(listOf(1, 2, 3), env.startedLetters)
 
         // LoopOut runs 0..80
         proc.broken = false
@@ -99,7 +107,7 @@ class ClassNameIntroDifferentialTest {
         }
         assertTrue(proc.broken)
         assertTrue(proc.iconGotoEnd)
-        assertEquals(listOf(0, 1, 2, 3, 4, 5), env.brokenLetters)
+        assertEquals(listOf(0, 1, 2, 3), env.brokenLetters)
 
         // DisableAllExceptBg1 & OnEnd
         ClassNameIntro.disableAllExceptBg1(env)

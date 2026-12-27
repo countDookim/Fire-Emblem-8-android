@@ -118,4 +118,9 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     "ram_trace_ai_staff_positive",
     "ram_trace_ai_score_combat_p1",
     "ram_trace_ai_score_combat_p2",
+    // BA-cap1 / BA-cap3 / BA-death-cap: melee battle animation gfx/psg, procgate, and kill runs.
+    "ram_trace_prologue_attack_gfx",
+    "ram_trace_prologue_battle_gfx",
+    "ram_trace_prologue_attack_procgate",
+    "ram_trace_prologue_kill_anim",
 )

@@ -324,3 +324,6 @@ Row details, including what each task left transcribed: [archive](plans/TASKS-ar
 - `C14-seize-cap` (`CAP`, `M6-H`): `Fire-Emblem-8-rom` `14ce287` (`assets-14ce287`, 7 assets, 130 runs); `ram_trace_ch1_seize` (`2324f`, `CHARACTER_EIRIKA` seizes gate `(2,2)`).
 - `C14-seize-inv` (`INV`, `M6-H`): `SeizeInventoryTest` (zero `@VerifiesPort`); froze `C14-seize-p1` over `ram_trace_ch1_seize`.
 - `C14-seize-p1` (`PORT`, `M6-H`): `SeizeAction.kt` (`CanUnitSeize`, `UnitActionMenu_CanSeize`, `UnitActionMenu_Seize`); `SeizeActionDifferentialTest` (3/3 break-checks against `ram_trace_ch1_seize`).
+- `C14-shop-cap` (`CAP`, `M6-H`): `Fire-Emblem-8-rom` `8fe1951` (`assets-8fe1951`, 7 assets, 131 runs); `ram_trace_ch2_map_shop` (`1695f`, Ch2 Armory `(5,7)` buy `0x1E02`, `5000->4520G`).
+- `C14-shop-inv` (`INV`, `M6-H`): `MapShopInventoryTest` (zero `@VerifiesPort`); inventoried `ram_trace_ch2_map_shop`.
+- `C14-shop-p1` (`PORT`, `M6-H`): `MapShop.kt` (`ArmoryCommandEffect`, `StartShopScreen`, `Shop_Init`, `GetItemPurchasePrice`, `GetItemSellPrice`, `IsItemSellable`, `HandleShopBuyAction`, `Shop_OnExit`); `MapShopDifferentialTest` (8/8 break-checks against `ram_trace_ch2_map_shop`).

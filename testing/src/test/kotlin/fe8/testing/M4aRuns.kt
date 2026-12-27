@@ -135,4 +135,6 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     "ram_trace_ch2_green_phase",
     // C14-seize-cap: chapter1.sav Turn 4 gate seize run.
     "ram_trace_ch1_seize",
+    // C14-shop-cap: chapter2.sav Turn 1 Armory buy/exit run.
+    "ram_trace_ch2_map_shop",
 )

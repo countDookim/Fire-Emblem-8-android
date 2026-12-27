@@ -8,7 +8,7 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 2109,
+    "verified": 2116,
     "implemented_unverified": 1
   },
   "functions": {
@@ -833,6 +833,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.UnitActionMenuDifferentialTest#unit menu build at f4181 evaluates usability A callbacks to NOTSHOWN"
+      ]
+    },
+    "ArmoryCommandEffect": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/MapShop.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapShopDifferentialTest#chapter2ArmoryPricesBuyAndExitMatchCapture"
       ]
     },
     "ArmoryCommandUsability": {
@@ -7222,6 +7232,16 @@
         "fe8.testing.PopupProcDifferentialTest#parsePopupInstAndGetLen reproduces the traced width icon and sound"
       ]
     },
+    "GetItemPurchasePrice": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/MapShop.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapShopDifferentialTest#chapter2ArmoryPricesBuyAndExitMatchCapture"
+      ]
+    },
     "GetItemReachBits": {
       "decomp_file": "src/bmitem.c",
       "system": "battle_logic",
@@ -7230,6 +7250,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.AttackRangeDifferentialTest#select attack range matches the game"
+      ]
+    },
+    "GetItemSellPrice": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/MapShop.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapShopDifferentialTest#chapter2ArmoryPricesBuyAndExitMatchCapture"
       ]
     },
     "GetItemType": {
@@ -9093,6 +9123,16 @@
         "fe8.testing.PlayerPhaseActionDifferentialTest#wait after the unit menu matches the game f1355 to f1364"
       ]
     },
+    "HandleShopBuyAction": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/MapShop.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapShopDifferentialTest#chapter2ArmoryPricesBuyAndExitMatchCapture"
+      ]
+    },
     "HandleWMFaceFade": {
       "decomp_file": "src/worldmap_face.c",
       "system": "worldmap",
@@ -9807,6 +9847,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.BattleItemHelpersPositiveDifferentialTest#item range and effectiveness match both branches in capture"
+      ]
+    },
+    "IsItemSellable": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/MapShop.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapShopDifferentialTest#chapter2ArmoryPricesBuyAndExitMatchCapture"
       ]
     },
     "IsSaveValid": {
@@ -15576,6 +15626,16 @@
         "fe8.testing.EventShinningCursorDifferentialTest#flashing cursor OAM, PAL_OBJ 2, palette sync, and timer match f26246 to f26307"
       ]
     },
+    "Shop_OnExit": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/MapShop.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapShopDifferentialTest#chapter2ArmoryPricesBuyAndExitMatchCapture"
+      ]
+    },
     "ShouldCallBattleQuote": {
       "decomp_file": "src/eventinfo.c",
       "system": "events",
@@ -16528,6 +16588,16 @@
       "tests": [
         "fe8.testing.MenuDifferentialTest#unit menu closes on B (cancel) like the game",
         "fe8.testing.MenuDifferentialTest#unit menu opens, moves to Wait and closes on A like the game"
+      ]
+    },
+    "StartShopScreen": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/MapShop.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.MapShopDifferentialTest#chapter2ArmoryPricesBuyAndExitMatchCapture"
       ]
     },
     "StartSlowFadeToBlack": {

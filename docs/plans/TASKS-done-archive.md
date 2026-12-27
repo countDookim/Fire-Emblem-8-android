@@ -4,6 +4,8 @@ Archived from [TASKS.md](../TASKS.md) on 2026-12-23 when consolidating active mi
 
 ## Done
 
+- **Antigravity 2026-12-27 (11:22Z):** EP-29cap (`Fire-Emblem-8-rom` `87a99d3` / `assets-87a99d3`, registered in `M4aRuns.kt`, `:testing:test --tests "*M4a*"` ok): `ram_trace_battle_item_helpers_positive` (`chapter2.sav` Turn 1->2, 90 `calls.txt`, `IsItemCoveringRange` `0=4/1=18`, `IsItemEffectiveAgainst` `0=6/1=4`, `GetUnitItemSlot` `-1=3`, `IsUnitEffectiveAgainst` `0=10`; all 7 release assets published & synced to `.assets/`).
+
 - **Antigravity 2026-12-24 (09:24Z):** EP-23d (`MapSpellAssocFx.kt`: `NewMapAnimEffectAnimator`, `MapAnimCallSpellAssocVulenrary`, `MapAnim_AnimateSubjectIdle`, `MapAnim_SubjectResetAnim` `Ported`; `MapAnimRangedSpellDifferentialTest` ok, 4/4 break-checks against `ram_trace_mapanim_ranged_spell` `assets-ca0e4fc`; `MapAnim_BeginRoundSpecificAnims` and `MapAnim_WaitForHPToEndChangingMaybe` already ported/verified in `MapAnimApi.kt`).
 
 - **Antigravity 2026-12-24 (09:23Z):** EP12-staff-p1 (`CpStaff.kt`: `GetAiStaffFuncIndex`, `AiTryDoStaff`, `AiStaffHealMendRecover` `Partially ported` — no-valid-target branch; `AiStaffDifferentialTest` ok across 2+24+2 calls, 3/3 break-checks against `ram_trace_ai_staff` `assets-ca0e4fc`).

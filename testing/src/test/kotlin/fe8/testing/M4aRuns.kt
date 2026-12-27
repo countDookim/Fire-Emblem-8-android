@@ -111,4 +111,6 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     // EP-23cap-spell / EP12-staff-cap: chapter1.sav & chapter6.sav prefixes.
     "ram_trace_mapanim_ranged_spell",
     "ram_trace_ai_staff",
+    // EP-29cap: chapter2.sav Turn 1->2 prefix covering positive IsItemCoveringRange/IsItemEffectiveAgainst.
+    "ram_trace_battle_item_helpers_positive",
 )

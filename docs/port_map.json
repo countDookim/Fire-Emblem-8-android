@@ -8,7 +8,7 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 1920,
+    "verified": 1922,
     "implemented_unverified": 1
   },
   "functions": {
@@ -2196,6 +2196,16 @@
         "fe8.testing.ProcEngineDifferentialTest#intro proc runs frame by frame like the game"
       ]
     },
+    "CheckEkrPopupEnded": {
+      "decomp_file": "src/banim-ekrpopup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrPopup.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrPopupDifferentialTest#matchesNoPopupCompletionAndCleanupAgainstBaCap1"
+      ]
+    },
     "CheckForWaitEvents": {
       "decomp_file": "src/eventinfo.c",
       "system": "events",
@@ -3012,6 +3022,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.Fe8BootSoundTest#boot sound state matches the traces"
+      ]
+    },
+    "DeleteAnimsOnPopup": {
+      "decomp_file": "src/banim-ekrpopup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrPopup.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrPopupDifferentialTest#matchesNoPopupCompletionAndCleanupAgainstBaCap1"
       ]
     },
     "Destruct6CBMXFADE": {

@@ -125,7 +125,9 @@ public class CpStaff(
 
     /**
      * Partially ported from src/cp_staff.c: AiStaffHealMendRecover (unexercised: positive
-     * target-selection and `AiSetDecision` branch)
+     * target-selection and `AiSetDecision` branch; map-prep calls `sub_803C490`,
+     * `GenerateMagicSealMap(-1)`, and `MarkMovementMapEdges()` at `src/cp_staff.c:175-179` are
+     * omitted and expected to be prepared by the caller)
      *
      * Searches reachable map tiles for the lowest HP-percentage eligible ally and sets an
      * `AI_ACTION_STAFF` decision when one is found. Verified against `ram_trace_ai_staff` (2

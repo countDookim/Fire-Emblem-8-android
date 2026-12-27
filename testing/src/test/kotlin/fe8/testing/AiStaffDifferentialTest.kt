@@ -28,6 +28,25 @@ class AiStaffDifferentialTest {
     private fun u32(b: ByteArray, off: Int): Int =
         u16(b, off) or (u16(b, off + 2) shl 16)
 
+    private fun u8At(ew: ByteArray, iw: ByteArray, addr: Int): Int = when {
+        addr in 0x02000000 until 0x02040000 -> ew[addr - 0x02000000].toInt() and 0xFF
+        addr in 0x03000000 until 0x03008000 -> iw[addr - 0x03000000].toInt() and 0xFF
+        else -> error("Address out of EWRAM/IWRAM: 0x${addr.toString(16)}")
+    }
+
+    private fun u32At(ew: ByteArray, iw: ByteArray, addr: Int): Int = when {
+        addr in 0x02000000 until 0x02040000 -> u32(ew, addr - 0x02000000)
+        addr in 0x03000000 until 0x03008000 -> u32(iw, addr - 0x03000000)
+        else -> error("Address out of EWRAM/IWRAM: 0x${addr.toString(16)}")
+    }
+
+    private fun unitEwramOffset(uid: Int): Int = when (uid) {
+        in 0x01 until 0x40 -> UNIT_ARRAY_BLUE + (uid - 1) * UNIT_SIZE
+        in 0x41 until 0x80 -> UNIT_ARRAY_GREEN + (uid - 0x41) * UNIT_SIZE
+        in 0x81 until 0xC0 -> UNIT_ARRAY_RED + (uid - 0x81) * UNIT_SIZE
+        else -> -1
+    }
+
     @Test
     @VerifiesPort("GetAiStaffFuncIndex", "AiTryDoStaff", "AiStaffHealMendRecover")
     fun aiStaffEvalMatchesCh6Turn1Capture() {
@@ -51,6 +70,8 @@ class AiStaffDifferentialTest {
         var staffDecisionSet = false
         var currentUnitOff = 0
         var currentEw = ByteArray(0)
+        var currentIw = ByteArray(0)
+        var checkedAllyFlags = 0
 
         val cpStaff = CpStaff()
         cpStaff.hooks.apply {
@@ -65,8 +86,22 @@ class AiStaffDifferentialTest {
             isBerserked = { (currentEw[AI_STATE + 0x78].toInt() and 0x04) != 0 }
             mapWidth = { u16(currentEw, BM_MAP_SIZE) }
             mapHeight = { u16(currentEw, BM_MAP_SIZE + 2) }
-            movementAt = { _, _ -> 0xFF }
-            unitIdAt = { _, _ -> 0 }
+            activeUnitId = { currentEw[ACTIVE_UNIT_ID].toInt() and 0xFF }
+            movementAt = { x, y ->
+                val mapPtr = u32(currentEw, BM_MAP_MOVEMENT)
+                val rowPtr = u32At(currentEw, currentIw, mapPtr + y * 4)
+                u8At(currentEw, currentIw, rowPtr + x)
+            }
+            unitIdAt = { x, y ->
+                val mapPtr = u32(currentEw, BM_MAP_UNIT)
+                val rowPtr = u32At(currentEw, currentIw, mapPtr + y * 4)
+                u8At(currentEw, currentIw, rowPtr + x)
+            }
+            hasHealTargetFlag = { uid ->
+                checkedAllyFlags++
+                val off = unitEwramOffset(uid)
+                off >= 0 && (currentEw[off + 0x3C].toInt() and 0x01) != 0
+            }
             safestAdjacentPos = { _, _ ->
                 healCalls++
                 -1
@@ -98,6 +133,7 @@ class AiStaffDifferentialTest {
             val ewOut = File(dir, "call_AiTryDoStaff_${k}_exit.ewram.bin").readBytes()
             val exit = checkNotNull(calls["call_AiTryDoStaff_${k}_exit"])
             currentEw = ewIn
+            currentIw = iwIn
             val activePtr = u32(iwIn, ACTIVE_UNIT_IWRAM)
             currentUnitOff = activePtr - 0x02000000
             staffDecisionSet = false
@@ -112,13 +148,22 @@ class AiStaffDifferentialTest {
         }
         assertEquals(2, staffHealRuns, "2 enemy units hold a healing staff (Red[8], Red[15])")
 
-        // Verify both AiStaffHealMendRecover calls leave gAiDecision untouched.
+        // Verify both AiStaffHealMendRecover calls traverse the captured movement/unit maps and
+        // check all non-self reachable allies before leaving gAiDecision untouched.
+        val expectedCheckedAllies = intArrayOf(10, 3)
         for (k in 1..2) {
-            val ewIn = File(dir, "call_AiStaffHealMendRecover_${k}_entry.ewram.bin").readBytes()
             val ewOut = File(dir, "call_AiStaffHealMendRecover_${k}_exit.ewram.bin").readBytes()
-            currentEw = ewIn
+            val iwOut = File(dir, "call_AiStaffHealMendRecover_${k}_exit.iwram.bin").readBytes()
+            currentEw = ewOut
+            currentIw = iwOut
             staffDecisionSet = false
+            checkedAllyFlags = 0
             cpStaff.aiStaffHealMendRecover(0)
+            assertEquals(
+                expectedCheckedAllies[k - 1],
+                checkedAllyFlags,
+                "AiStaffHealMendRecover #$k non-self reachable allies checked",
+            )
             assertFalse(staffDecisionSet, "AiStaffHealMendRecover #$k sets no decision")
             assertEquals(
                 ewOut[AI_DECISION + 0x0A] != 0.toByte(),
@@ -129,7 +174,14 @@ class AiStaffDifferentialTest {
     }
 
     private companion object {
+        const val ACTIVE_UNIT_ID = 0x02BE44 // gActiveUnitId (0x0202BE44)
+        const val UNIT_ARRAY_BLUE = 0x02BE4C // gUnitArrayBlue (0x0202BE4C)
+        const val UNIT_ARRAY_RED = 0x02CFBC // gUnitArrayRed (0x0202CFBC)
+        const val UNIT_ARRAY_GREEN = 0x02DDCC // gUnitArrayGreen (0x0202DDCC)
+        const val UNIT_SIZE = 0x48 // sizeof(struct Unit)
         const val BM_MAP_SIZE = 0x02E4D4 // gBmMapSize (0x0202E4D4)
+        const val BM_MAP_UNIT = 0x02E4D8 // gBmMapUnit (0x0202E4D8)
+        const val BM_MAP_MOVEMENT = 0x02E4E0 // gBmMapMovement (0x0202E4E0)
         const val ACTIVE_UNIT_IWRAM = 0x4E50 // gActiveUnit (0x03004E50)
         const val AI_STATE = 0x03AA04 // gAiState
         const val AI_DECISION = 0x03AA94 // gAiDecision

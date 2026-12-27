@@ -114,38 +114,66 @@ public class MapSpellAssocFx(
     }
 
     /**
+     * Actor subset of `struct MapAnimState` (`gManimSt` at `0x0203E1F0`, actor stride `0x14`).
+     *
+     * Holds the actor unit/MU pointers and `subjectActorId`/`targetActorId` indices referenced by
+     * the spell-association callbacks.
+     */
+    public class ManimActors(size: Int = ACTOR_COUNT) {
+        /** `actor[i].unit` (`+0x00`): GBA pointer to the actor's `struct Unit`. */
+        public val units: IntArray = IntArray(size)
+
+        /** `actor[i].mu` (`+0x08`): GBA pointer to the actor's `struct MuProc`. */
+        public val mus: IntArray = IntArray(size)
+
+        /** `subjectActorId` (`+0x58`). */
+        public var subjectActorId: Int = 0
+
+        /** `targetActorId` (`+0x59`). */
+        public var targetActorId: Int = 0
+    }
+
+    /**
      * Ported from src/mapanim_spellassoc.c: MapAnimCallSpellAssocVulenrary
      *
-     * Starts the Vulnerary heal map effect animator on [targetUnit]. Verified against
-     * `ram_trace_mapanim_ranged_spell` f1829.
+     * Starts the Vulnerary heal map effect animator on `manim.actor[targetActorId].unit`.
+     * Verified against `ram_trace_mapanim_ranged_spell` f1829.
      */
-    public fun mapAnimCallSpellAssocVulenrary(targetUnit: Int): Proc =
-        newMapAnimEffectAnimator(targetUnit, VULNERARY_IMG, VULNERARY_PAL, VULNERARY_SONG)
+    public fun mapAnimCallSpellAssocVulenrary(manim: ManimActors): Proc =
+        newMapAnimEffectAnimator(
+            manim.units[manim.targetActorId],
+            VULNERARY_IMG,
+            VULNERARY_PAL,
+            VULNERARY_SONG,
+        )
 
     /**
      * Ported from src/mapanim_spellassoc.c: MapAnim_AnimateSubjectIdle
      *
-     * Starts the subject's idle action animation via [startActionAnim]. Verified against
-     * `ram_trace_mapanim_ranged_spell` f1799.
+     * Starts the subject's idle action animation on `manim.actor[subjectActorId].mu` via
+     * [startActionAnim]. Verified against `ram_trace_mapanim_ranged_spell` f1799.
      */
-    public fun mapAnimAnimateSubjectIdle(subjectMu: Int, startActionAnim: (Int) -> Unit) {
-        startActionAnim(subjectMu)
+    public fun mapAnimAnimateSubjectIdle(manim: ManimActors, startActionAnim: (Int) -> Unit) {
+        startActionAnim(manim.mus[manim.subjectActorId])
     }
 
     /**
      * Ported from src/mapanim_spellassoc.c: MapAnim_SubjectResetAnim
      *
-     * Resets the subject's facing toward the defender via [delayedFaceDefender]. Verified against
-     * `ram_trace_mapanim_ranged_spell` f1900.
+     * Resets the subject's facing toward the defender on `manim.actor[subjectActorId].mu` via
+     * [delayedFaceDefender]. Verified against `ram_trace_mapanim_ranged_spell` f1900.
      */
-    public fun mapAnimSubjectResetAnim(subjectMu: Int, delayedFaceDefender: (Int) -> Unit) {
-        delayedFaceDefender(subjectMu)
+    public fun mapAnimSubjectResetAnim(manim: ManimActors, delayedFaceDefender: (Int) -> Unit) {
+        delayedFaceDefender(manim.mus[manim.subjectActorId])
     }
 
-    /** Proc-tree constant for `ProcScr_MapAnimBgShaker`. */
+    /** Proc-tree and spell-association constants. */
     public companion object {
         /** `PROC_TREE_3`. */
         public const val TREE_SHAKER: Int = 3
+
+        /** Number of actor slots in `struct MapAnimState`. */
+        public const val ACTOR_COUNT: Int = 4
 
         /** `gUnknown_089AF950`: Vulnerary effect graphics ROM address. */
         public const val VULNERARY_IMG: Int = 0x089AF950

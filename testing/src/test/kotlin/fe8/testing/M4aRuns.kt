@@ -126,4 +126,8 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     // BA-level-cap / BA-cap4: melee level-up (animations ON) and unique BG enemy-initiated melee.
     "ram_trace_prologue_levelup_anim",
     "ram_trace_banim_left_exp_and_bg",
+    // C14-item-cap / C14-trade-cap / C14-visit-cap: chapter1.sav Turn 3 runs.
+    "ram_trace_ch1_item_use",
+    "ram_trace_ch1_trade",
+    "ram_trace_ch1_visit",
 )

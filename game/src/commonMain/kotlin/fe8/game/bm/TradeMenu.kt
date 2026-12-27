@@ -10,7 +10,7 @@ public class TradeMenu(
 ) {
     /** Active trade menu state (`struct TradeMenuProc`). */
     public val unitIds: IntArray = IntArray(2)
-    public val hasItem: Array<BooleanArray> = Array(2) { BooleanArray(UNIT_ITEM_COUNT) }
+    public val hasItem: Array<BooleanArray> = Array(2) { BooleanArray(UNIT_ITEM_COUNT + 1) }
     public var hasTraded: Boolean = false
     public var hoverColumn: Int = POS_L
     public var hoverRow: Int = 0
@@ -18,6 +18,9 @@ public class TradeMenu(
     public var selectedRow: Int = 0
     public var tradeTutorialState: Int = 0
     public var forcedInitialHover: Int = 0
+    public var highlightColumn: Int = POS_INVALID
+    public var highlightRow: Int = 0
+    public var extraCell: Boolean = false
 
     /** Hooks to external UI/proc/target subsystems outside `TradeMenu`. */
     public class Hooks {
@@ -43,6 +46,22 @@ public class TradeMenu(
         public var refreshItemText: () -> Unit = {}
         public var enableBg0Bg1Sync: () -> Unit = {}
         public var getUnitItemCount: (unitId: Int) -> Int = { 0 }
+        public var clearUiItemHover: (x: Int, y: Int, w: Int) -> Unit = { _, _, _ -> }
+        public var drawUiItemHover: (x: Int, y: Int, w: Int) -> Unit = { _, _, _ -> }
+        public var initTextDb: (col: Int, row: Int, width: Int) -> Unit = { _, _, _ -> }
+        public var clearBg0Rows: (y: Int, rows: Int) -> Unit = { _, _ -> }
+        public var clearText: (col: Int, row: Int) -> Unit = { _, _ -> }
+        public var isItemDisplayUsable: (unitId: Int, item: Int) -> Boolean = { _, _ -> true }
+        public var drawItemMenuLine: (
+            col: Int,
+            row: Int,
+            item: Int,
+            usable: Boolean,
+            xTile: Int,
+            yTile: Int,
+        ) -> Unit = { _, _, _, _, _, _ -> }
+        public var enableBg0Sync: () -> Unit = {}
+        public var playSfx: (songId: Int) -> Unit = {}
     }
 
     /** Replaceable hooks for subsystems outside this file. */
@@ -154,10 +173,166 @@ public class TradeMenu(
         hooks.enableBg0Bg1Sync()
     }
 
+    /**
+     * Ported from src/bmtrade.c: TradeMenu_HighlightUpdater_OnInit
+     */
+    public fun tradeMenuHighlightUpdaterOnInit() {
+        highlightColumn = POS_INVALID
+    }
+
+    /**
+     * Ported from src/bmtrade.c: TradeMenu_HighlightUpdater_OnLoop
+     *
+     * Clears the previous hover bar (if valid) and draws the new one when the cursor moves.
+     */
+    public fun tradeMenuHighlightUpdaterOnLoop() {
+        if (highlightColumn == hoverColumn && highlightRow == hoverRow) return
+        if (highlightColumn != POS_INVALID) {
+            hooks.clearUiItemHover(tileX(highlightColumn), tileY(highlightRow), HOVER_WIDTH)
+        }
+        hooks.drawUiItemHover(tileX(hoverColumn), tileY(hoverRow), HOVER_WIDTH)
+        highlightColumn = hoverColumn
+        highlightRow = hoverRow
+    }
+
+    /**
+     * Ported from src/bmtrade.c: TradeMenu_GetAdjustedRow
+     *
+     * Walks upward from [row] in column [col] until an occupied cell is found (or returns -1).
+     */
+    public fun tradeMenuGetAdjustedRow(col: Int, row: Int): Int {
+        var r = row
+        while (r >= 0 && !hasItem[col][r]) {
+            r--
+        }
+        return r
+    }
+
+    /**
+     * Ported from src/bmtrade.c: TradeMenu_InitItemText
+     */
+    public fun tradeMenuInitItemText() {
+        for (col in 0 until 2) {
+            for (row in 0 until UNIT_ITEM_COUNT) {
+                hooks.initTextDb(col, row, ITEM_PANEL_WIDTH)
+            }
+        }
+    }
+
+    /**
+     * Ported from src/bmtrade.c: TradeMenu_RefreshItemText
+     */
+    public fun tradeMenuRefreshItemText() {
+        hooks.clearBg0Rows(9, 11)
+        for (col in 0 until 2) {
+            val uid = unitIds[col]
+            for (row in 0 until UNIT_ITEM_COUNT) {
+                val item = units.item(uid, row)
+                hooks.clearText(col, row)
+                if (item != 0) {
+                    hooks.drawItemMenuLine(
+                        col,
+                        row,
+                        item,
+                        hooks.isItemDisplayUsable(uid, item),
+                        colBaseX(col) + 1,
+                        8 + row * 2 + 1,
+                    )
+                }
+            }
+        }
+        hooks.enableBg0Sync()
+    }
+
+    /**
+     * Ported from src/bmtrade.c: TradeMenu_RefreshSelectableCells
+     */
+    public fun tradeMenuRefreshSelectableCells() {
+        for (col in 0 until 2) {
+            val uid = unitIds[col]
+            for (row in 0 until UNIT_ITEM_COUNT) {
+                hasItem[col][row] = units.item(uid, row) != 0
+            }
+        }
+        hasItem[POS_L][UNIT_ITEM_COUNT] = false
+        hasItem[POS_R][UNIT_ITEM_COUNT] = false
+    }
+
+    /**
+     * Ported from src/bmtrade.c: TradeMenu_UpdateSelection
+     *
+     * Handles DPAD left/right/up/down navigation across the two 5-row columns.
+     */
+    public fun tradeMenuUpdateSelection(repeatedKeys: Int): Boolean {
+        var changed = false
+        if ((repeatedKeys and KEY_LEFT) != 0 && hoverColumn == POS_R) {
+            val adj = tradeMenuGetAdjustedRow(POS_L, hoverRow)
+            if (adj >= 0) {
+                hoverColumn = POS_L
+                hoverRow = adj
+                changed = true
+                hooks.playSfx(SONG_CURSOR_LR)
+            }
+        }
+        if ((repeatedKeys and KEY_RIGHT) != 0 && hoverColumn == POS_L) {
+            val adj = tradeMenuGetAdjustedRow(POS_R, hoverRow)
+            if (adj >= 0) {
+                hoverColumn = POS_R
+                hoverRow = adj
+                changed = true
+                hooks.playSfx(SONG_CURSOR_LR)
+            }
+        }
+        if ((repeatedKeys and KEY_UP) != 0) {
+            if (hoverRow > 0) {
+                hoverRow--
+                changed = true
+                hooks.playSfx(SONG_CURSOR_UD)
+            }
+        }
+        if ((repeatedKeys and KEY_DOWN) != 0) {
+            if (hoverRow + 1 < UNIT_ITEM_COUNT && hasItem[hoverColumn][hoverRow + 1]) {
+                hoverRow++
+                changed = true
+                hooks.playSfx(SONG_CURSOR_UD)
+            }
+        }
+        return changed
+    }
+
+    /**
+     * Ported from src/bmtrade.c: TradeMenu_LoadForcedInitialHover
+     *
+     * Reads `gBmSt.unk3F` into `hoverRow` (when non-zero / valid) and resets `unk3F`.
+     */
+    public fun tradeMenuLoadForcedInitialHover() {
+        val forced = bmSt.unk3F
+        if (forced != 0) {
+            hoverColumn = POS_L
+            hoverRow = forced
+            forcedInitialHover = forced
+            bmSt.unk3F = 0
+        }
+    }
+
+    private fun colBaseX(col: Int): Int = if (col == POS_L) 1 else 15
+    private fun tileX(col: Int): Int = if (col == POS_L) 2 else 16
+    private fun tileY(row: Int): Int = 9 + row * 2
+
     public companion object {
         public const val POS_L: Int = 0
         public const val POS_R: Int = 1
+        public const val POS_INVALID: Int = 0xFF
         public const val UNIT_ITEM_COUNT: Int = 5
+        public const val ITEM_PANEL_WIDTH: Int = 8
+        public const val HOVER_WIDTH: Int = 12
+
+        public const val KEY_RIGHT: Int = 0x10
+        public const val KEY_LEFT: Int = 0x20
+        public const val KEY_UP: Int = 0x40
+        public const val KEY_DOWN: Int = 0x80
+        public const val SONG_CURSOR_UD: Int = 0x66
+        public const val SONG_CURSOR_LR: Int = 0x67
 
         public const val UNIT_ACTION_TRADED: Int = 0x1B
         public const val UNIT_ACTION_TRADED_1D: Int = 0x1D

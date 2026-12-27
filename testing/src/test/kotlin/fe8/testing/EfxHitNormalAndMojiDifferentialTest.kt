@@ -175,7 +175,7 @@ class EfxHitNormalAndMojiDifferentialTest {
                         proc.timer = 0
                         proc.frame++
                     }
-                    return value
+                    return -5 // wait-frame sentinel (C EfxAdvanceFrameLut returns < 0, != -1)
                 }
             },
         )
@@ -215,13 +215,19 @@ class EfxHitNormalAndMojiDifferentialTest {
         val bgProc = fx.newEfxNormalEffectBg(animL)
         assertEquals(1, fx.bgSemaphore)
         assertEquals(1, normalBgGfxInit)
-        var bgDone = false
-        for (tick in 1..17) {
-            bgDone = fx.efxNormalEffectBgMain(bgProc)
-            if (tick < 17) assertFalse(bgDone)
+        for (f in 1582..1599) {
+            if (f in overruns) continue
+            val done = fx.efxNormalEffectBgMain(bgProc)
+            assertEquals(f == 1599, done, "NormalEffectBG end mismatch at f$f")
+            assertEquals(
+                readProcTimer(atkProcs, f, 0x085D8DDC),
+                bgProc.timer,
+                "NormalEffectBG timer mismatch at f$f",
+            )
         }
-        assertTrue(bgDone)
-        assertEquals(16, bgMapsWritten)
+        assertTrue(hasProc(atkProcs, 1599, 0x085D8DDC))
+        assertFalse(hasProc(atkProcs, 1600, 0x085D8DDC))
+        assertEquals(10, bgMapsWritten)
         assertEquals(0, fx.bgSemaphore)
         assertEquals(1, bg1Cleared)
         assertEquals(1, defaultColorRestored)

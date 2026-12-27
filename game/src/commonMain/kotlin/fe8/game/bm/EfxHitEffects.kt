@@ -250,7 +250,7 @@ public class EfxHitEffects(
         const val DEFAULT_CRIT_QUAKE: Int = 4
         const val FLASH_HP_DURATION: Int = 5
         const val FLASH_UNIT_DURATION: Int = 8
-        const val ANIM_ROUND_PIERCE: Int = 1 shl 11
+        const val ANIM_ROUND_PIERCE: Int = 0x0200
         const val NORMAL_FLASH_TICK: Int = 1
         const val NORMAL_FLASH_DURATION: Int = 4
         const val NORMAL_BG_TICK: Int = 4

@@ -8,7 +8,7 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 1923,
+    "verified": 1925,
     "implemented_unverified": 1
   },
   "functions": {
@@ -3666,6 +3666,16 @@
         "fe8.testing.EventShinningCursorDifferentialTest#flashing cursor OAM, PAL_OBJ 2, palette sync, and timer match f26246 to f26307"
       ]
     },
+    "EfxStatusUnitEnd": {
+      "decomp_file": "src/banim-efxstatusunit.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxStatusUnit.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxStatusUnitDifferentialTest#matchesHpBarFlashAndStatusUnitLifecycleAgainstBaCap1"
+      ]
+    },
     "EkrDispUP_SetPositionSync": {
       "decomp_file": "src/banim-ekrdispup.c",
       "system": "battle_anim",
@@ -3825,6 +3835,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.EfxBattlePanelsDifferentialTest#hp bar color change lifecycle, EfxHPBarColorChangeMain, and EfxAdvanceFrameLut"
+      ]
+    },
+    "EndEfxStatusUnits": {
+      "decomp_file": "src/banim-efxstatusunit.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxStatusUnit.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxStatusUnitDifferentialTest#matchesHpBarFlashAndStatusUnitLifecycleAgainstBaCap1"
       ]
     },
     "EndEkrDispUP": {

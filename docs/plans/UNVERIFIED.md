@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 703 across 111 decomp files (missing reason: 0).
+Total entries: 705 across 113 decomp files (missing reason: 0).
 
 ## src/bmunit.c (33)
 
@@ -1116,6 +1116,18 @@ Total entries: 703 across 111 decomp files (missing reason: 0).
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
 | `VerifySramFast_Core` | `gba/core/src/commonMain/kotlin/gba/core/sram/SramFast.kt` | in-memory SRAM never mismatches in a reference run, so only a unit test exercises the mismatch result |
+
+## src/banim-efxflashunit.c (1)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `EfxFlashHPBarDelay` | `game/src/commonMain/kotlin/fe8/game/bm/EfxFlashUnit.kt` | `terminator == 0` skips this delay step in `BA-cap1` |
+
+## src/banim-efxstatusunit.c (1)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `EfxStatusUnitFlashing` | `game/src/commonMain/kotlin/fe8/game/bm/EfxStatusUnit.kt` | both combatants have `UNIT_STATUS_NONE` in `BA-cap1` |
 
 ## src/banim-ekrbattle.c (1)
 

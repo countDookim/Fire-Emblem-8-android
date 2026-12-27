@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-27 19:43Z (Antigravity: **M6-G Neon review fixes applied (all 6 items), verified & ready for re-review on `master`, unpushed**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-27 22:16Z (Antigravity: **M6-H progress checkpoint — 16 tasks completed & verified on `master`, unpushed**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference
@@ -31,21 +31,17 @@ Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/RO
 
 ## Local repo & active milestone state
 
-- **Unpushed commits on `master` (ahead of `origin/master` `b3cc2c68` — do NOT push without Neon review):**
-  - Completed & verified **20 `M6-G` tasks** (`b3cc2c68..a7e17acd` + tracking refresh):
-    - `BA-p9g` (`adc9ecf4`, 7/7 break-checks): `EkrChienChr.kt` (`EkrChienChrDifferentialTest`).
-    - `BA-level-cap` & `BA-cap4` (`62cd4114`, ROM `bd51925` / `assets-bd51925`, 7 assets, 123 runs): `ram_trace_prologue_levelup_anim` (`11042f`) & `ram_trace_banim_left_exp_and_bg` (`2664f`, bonus crit procs).
-    - `BA-level-inv` (`864deb95`): `BattleLevelUpAnimInventoryTest`.
-    - `BA-level-p1..p5` (`a812e615`, `58018f05`, `5e6bb936`, `1cf49c0d`, `dc42a4d4`): `EkrLvupFan.kt` (6/6), `EkrLevelUpInit.kt` (8/8), `EkrLevelUpMain.kt` (8/8), `EfxLevelUpScroll.kt` (6/6), `EkrLevelUpFinish.kt` (8/8).
-    - `BA-i4c` (`82aa063c`): `BattleLeftExpAndBgInventoryTest`.
-    - `BA-p8c` (`c5fbee16`, 8/8): `EkrBanimBg.kt` (`EkrUniqueBattleBgDifferentialTest`).
-    - `BA-w` (`943a6255`, `e65eb7a0`): `MeleeBattleAnimationDispatcher.kt` + `OptionsScreen.kt` (`PLAY_ANIMCONF_SOLO_ANIM=2` / `PLAY_ANIMCONF_ON_UNIQUE_BG=3` fix) + `MeleeBattleAnimationWireTest` (`0 B/frame`).
-    - `BA-reel-inv` (`d93ac0ba`): `ClassReelInventoryTest` over existing `ram_trace_title_idle_reel`.
-    - `BA-reel-p1..p6` (`8914d4ee`, `99c08296`, `b2e8a35f`, `5a627b5b`, `94541789`, `5cd4ac6f`): `EkrMainMini.kt` (8/8), `EkrTerrainFx.kt` (8/8), `ClassReel.kt` (8/8), `ClassNameIntro.kt` (7/7), `ClassIntroSprites.kt` (8/8), `ClassInfoDisplay.kt` (8/8).
-    - `BA-reel-w` (`a7e17acd`): `ClassReelWire.kt` + `ClassReelWireTest` (`0 B/frame`).
-  - Only **7 `M6-G` tasks remain**, all blocked on extra `.sav`/capture fixtures not present in `Fire-Emblem-8-rom/reference/fixtures/`: `BA-death-p1` (defeat-talk kill), `BA-cap2`→`BA-i2b`→`BA-p2d..f` (crit/FAR/skill/devil/triangle), `BA-p5d` (`gain[L] != 0`).
-  - Full verification suite green: `:testing:test jvmTest`, untargeted `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true`, `check_no_game_text_in_source.py` (25,132 fragments), `standins.py`, `unverified.py`, `progress.py --write` (**26.4%**, `2046 / 7732` functions in scope, `battle_anim`: `166 / 1495`), `sync_agent_instructions.py --check`, `tools/tests` (58 OK).
-- **Exact next step:** Hand off `origin/master..master` to **Neon Reviewer (`neon-review M6-G`)**, then add the 3 extra fixture captures when available to close the last 7 blocked `M6-G` rows.
+- **Unpushed commits on `master` (ahead of `origin/master` `fb995421` — do NOT push without Neon review):**
+  - Completed & verified **16 `M6-H` tasks** (`fb995421..1e69297d` + KDoc/tracking refresh):
+    - `C14-ma` (`df64ab55`): `MapBattleCoverageInventoryTest` (zero `@VerifiesPort`).
+    - `C14-scout1` & `C14-scout2` (`63503461`): `Chapter1ScoutInventoryTest` & `Chapter2ScoutInventoryTest` (zero `@VerifiesPort`).
+    - `C14-item-cap`, `C14-trade-cap`, `C14-visit-cap` (`b552fe54`, ROM `2a7435e` / `assets-2a7435e`, 7 assets, 127 runs): `ram_trace_ch1_item_use` (`1565f`), `ram_trace_ch1_trade` (`1391f`), `ram_trace_ch1_visit` (`1482f`).
+    - `C14-item-inv`, `C14-trade-inv`, `C14-visit-inv` (`b552fe54`): `ConsumableItemInventoryTest`, `TradeMenuInventoryTest`, `VisitInventoryTest`.
+    - `C14-item-p1..p3` (`def4ccc1`, `59b7e985`, `e0524608`): `UnitItemMenu.kt` (8/8 + 8/8 break-checks), `ItemUse.kt` (8/8 break-checks).
+    - `C14-visit-p1` (`01b6ef02`): `VisitAction.kt` (4/4 break-checks).
+    - `C14-trade-p1..p3` (`5599056a`, `4ca0ebd4`, `1e69297d`): `TradeMenu.kt` (8/8 + 8/8 + 8/8 break-checks).
+  - Full verification suite green: `:testing:test jvmTest`, untargeted `:testing:serialTest --rerun-tasks`, `:game:dokkaGenerateModuleHtml -Pfe8.docs=true` (zero warnings after KDoc pass), `check_no_game_text_in_source.py` (25,132 fragments), `standins.py --check`, `unverified.py --check`, `progress.py --write` (**26.9%**, `2087 / 7732` functions in scope), `sync_agent_instructions.py --check`, `tools/tests` (58 OK).
+- **Exact next step:** Continue `M6-H` with the remaining Chapter 1/2 `CAP` tasks (`C14-rescue-cap`, `C14-transfer-cap`, `C14-seize-cap`, `C14-recruit-cap`, `C14-green-cap`, `C14-heal-cap`, `C14-shop-cap`, `C14-reinforce-cap`) and `C14-fog-cap` (existing `ram_trace_ch6_fog`). Note `C14-scout3`/`C14-scout4`/`C14-key-cap`/`C14-steal-cap` need `chapter3.sav` / `chapter4.sav` fixtures.
 - **Preserved WIP branches:**
   - `Fire-Emblem-8-rom` `wip/ep-29cap` (`1744784`): Superseded by `87a99d3` (`assets-87a99d3`) and `00b63ca` (`assets-00b63ca`) on `master`.
   - `Fire-Emblem-8-rom` `wip/ep-23cap-crit` (`b498862`): Superseded by `102f447` (`assets-102f447`) on `master`.

@@ -8,7 +8,7 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 2041,
+    "verified": 2087,
     "implemented_unverified": 1
   },
   "functions": {
@@ -64,6 +64,16 @@
       "tests": [
         "fe8.testing.CombatActionDifferentialTest#the combat action follows the game from A on the target to the end of its proc",
         "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame"
+      ]
+    },
+    "ActionVisitAndSeize": {
+      "decomp_file": "src/bmmind.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/VisitAction.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.VisitActionDifferentialTest#visitHouseAt10_4MatchesCapturedCallsAndActionType"
       ]
     },
     "AddExtraMenuOption": {
@@ -146,6 +156,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.RngDifferentialTest#boot RNG state matches mGBA"
+      ]
+    },
+    "AfterItemUse_SetTargetStatus": {
+      "decomp_file": "src/bmusemind.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/ItemUse.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ConsumableItemUseDifferentialTest#execVulneraryClampsHpAndMatchesCapturedEndState"
       ]
     },
     "AiAttemptOffensiveAction": {
@@ -1800,6 +1820,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.PlayerPhaseMoveSelectDifferentialTest#move to the right in select_move matches the game f1259 to f1296"
+      ]
+    },
+    "CanUnitUseHealItem": {
+      "decomp_file": "src/bmitemuse.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/ItemUse.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ConsumableItemUseDifferentialTest#usabilityAndDispatchMatchFranzVulneraryWindow"
       ]
     },
     "CanUnitUseWeaponNow": {
@@ -5585,6 +5615,16 @@
         "fe8.testing.EasyTutorialONeillBattleDifferentialTest#FIGHT with MissedAttack runs Event3F_ScriptBattle BattleUnwindScripted and ScriptBattleDeamon f25176 to f25731"
       ]
     },
+    "ExecVulneraryItem": {
+      "decomp_file": "src/bmusemind.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/ItemUse.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ConsumableItemUseDifferentialTest#execVulneraryClampsHpAndMatchesCapturedEndState"
+      ]
+    },
     "ExitCommandUsability": {
       "decomp_file": "src/bmmenu.c",
       "system": "menus",
@@ -6293,6 +6333,17 @@
       "status": "verified",
       "tests": [
         "fe8.testing.UnitLoaderDifferentialTest#autoleveled red units reproduce the dump for the RNG states of the window"
+      ]
+    },
+    "GetAvailableTileEventCommand": {
+      "decomp_file": "src/eventinfo.c",
+      "system": "events",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/VisitAction.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.Ch1UnitMenuEventChecksDifferentialTest#locationEventChecksMatchCapture",
+        "fe8.testing.VisitActionDifferentialTest#visitHouseAt10_4MatchesCapturedCallsAndActionType"
       ]
     },
     "GetBackgroundTileDataOffset": {
@@ -9723,6 +9774,16 @@
         "fe8.testing.WorldMapEventUnitTest#unit and point commands run by the VM match the capture"
       ]
     },
+    "ItemCommandEffect": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitItemMenuDifferentialTest#itemCommandEffectMatchesCapturedReturnValueAndUiSetup"
+      ]
+    },
     "ItemCommandUsability": {
       "decomp_file": "src/bmmenu.c",
       "system": "menus",
@@ -9764,6 +9825,86 @@
         "fe8.testing.WeaponSelectMenuDifferentialTest#cancelling the weapon list restarts the unit menu"
       ]
     },
+    "ItemSelectMenu_Effect": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitItemMenuDifferentialTest#itemSelectMenuDrawUsabilityEffectSwitchAndSubMenuLifecycle"
+      ]
+    },
+    "ItemSelectMenu_TextDraw": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitItemMenuDifferentialTest#itemSelectMenuDrawUsabilityEffectSwitchAndSubMenuLifecycle"
+      ]
+    },
+    "ItemSelectMenu_Usability": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitItemMenuDifferentialTest#itemSelectMenuDrawUsabilityEffectSwitchAndSubMenuLifecycle"
+      ]
+    },
+    "ItemSubMenuEnd": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitItemMenuDifferentialTest#itemSelectMenuDrawUsabilityEffectSwitchAndSubMenuLifecycle"
+      ]
+    },
+    "ItemSubMenu_DiscardItem": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitItemSubMenuDifferentialTest#equipUseAndDiscardMatchCapturedReturnValuesAndItemSlotOrder"
+      ]
+    },
+    "ItemSubMenu_EquipItem": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitItemSubMenuDifferentialTest#equipUseAndDiscardMatchCapturedReturnValuesAndItemSlotOrder"
+      ]
+    },
+    "ItemSubMenu_IsDiscardAvailable": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitItemSubMenuDifferentialTest#availabilityMatchesFranzInventory"
+      ]
+    },
+    "ItemSubMenu_IsEquipAvailable": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitItemSubMenuDifferentialTest#availabilityMatchesFranzInventory"
+      ]
+    },
     "ItemSubMenu_IsTradeAvailable": {
       "decomp_file": "src/bmmenu.c",
       "system": "menus",
@@ -9772,6 +9913,36 @@
       "status": "verified",
       "tests": [
         "fe8.testing.UnitActionMenuDifferentialTest#unit menu build at f4181 evaluates usability B callbacks to NOTSHOWN"
+      ]
+    },
+    "ItemSubMenu_IsUseAvailable": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitItemSubMenuDifferentialTest#availabilityMatchesFranzInventory"
+      ]
+    },
+    "ItemSubMenu_TradeItem": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TradeMenuEntryDifferentialTest#tradeEntryAndDisplaySetupMatchCapturedCalls"
+      ]
+    },
+    "ItemSubMenu_UseItem": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitItemSubMenuDifferentialTest#equipUseAndDiscardMatchCapturedReturnValuesAndItemSlotOrder"
       ]
     },
     "KillUnitOnCombatDeath": {
@@ -10335,6 +10506,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/mapanim/MapSpellAssocFx.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.ConsumableItemUseDifferentialTest#execVulneraryClampsHpAndMatchesCapturedEndState",
         "fe8.testing.MapAnimRangedSpellDifferentialTest#vulnerarySpellAssocMatchesCapture"
       ]
     },
@@ -10896,6 +11068,26 @@
         "fe8.testing.MenuDifferentialTest#unit menu closes on B (cancel) like the game"
       ]
     },
+    "MenuCommand_SelectNo": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitItemSubMenuDifferentialTest#equipUseAndDiscardMatchCapturedReturnValuesAndItemSlotOrder"
+      ]
+    },
+    "MenuCommand_SelectYes": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitItemSubMenuDifferentialTest#equipUseAndDiscardMatchCapturedReturnValuesAndItemSlotOrder"
+      ]
+    },
     "MenuItemPanelProcIdle": {
       "decomp_file": "src/menuitempanel.c",
       "system": "menus",
@@ -10972,6 +11164,26 @@
       "status": "verified",
       "tests": [
         "fe8.testing.MenuDifferentialTest#unit menu opens, moves to Wait and closes on A like the game"
+      ]
+    },
+    "Menu_SwitchIn": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitItemMenuDifferentialTest#itemSelectMenuDrawUsabilityEffectSwitchAndSubMenuLifecycle"
+      ]
+    },
+    "Menu_SwitchOut_DoNothing": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitItemMenuDifferentialTest#itemSelectMenuDrawUsabilityEffectSwitchAndSubMenuLifecycle"
       ]
     },
     "MergeBoxDialogue1": {
@@ -14803,6 +15015,16 @@
         "fe8.testing.TalkRomTest#initTalk reproduces sTalkFont, sTalkText, lines, face refs and the bubble gfx"
       ]
     },
+    "SetItemUseAction": {
+      "decomp_file": "src/bmitemuse.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/ItemUse.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ConsumableItemUseDifferentialTest#usabilityAndDispatchMatchFranzVulneraryWindow"
+      ]
+    },
     "SetKeyStatus_IgnoreMask": {
       "decomp_file": "src/hardware.c",
       "system": "core",
@@ -17120,6 +17342,226 @@
         "fe8.testing.MapExpBarSoundDifferentialTest#SONG_74 starts at f6303 and its stop at f6384 silences the PSG"
       ]
     },
+    "TradeCommandEffect": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TradeMenuEntryDifferentialTest#tradeEntryAndDisplaySetupMatchCapturedCalls"
+      ]
+    },
+    "TradeMenu_ApplyItemSwap": {
+      "decomp_file": "src/bmtrade.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TradeMenuExecutionDifferentialTest#twoSwapsMatchCapturedEndInventoriesForFranzAndGilliam"
+      ]
+    },
+    "TradeMenu_ClearDisplay": {
+      "decomp_file": "src/bmtrade.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TradeMenuExecutionDifferentialTest#twoSwapsMatchCapturedEndInventoriesForFranzAndGilliam"
+      ]
+    },
+    "TradeMenu_GetAdjustedRow": {
+      "decomp_file": "src/bmtrade.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TradeMenuDisplayDifferentialTest#displayAndNavigationMatchFranzGilliamLayout"
+      ]
+    },
+    "TradeMenu_HelpBox_OnInit": {
+      "decomp_file": "src/bmtrade.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TradeMenuExecutionDifferentialTest#twoSwapsMatchCapturedEndInventoriesForFranzAndGilliam"
+      ]
+    },
+    "TradeMenu_HighlightUpdater_OnInit": {
+      "decomp_file": "src/bmtrade.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TradeMenuDisplayDifferentialTest#displayAndNavigationMatchFranzGilliamLayout"
+      ]
+    },
+    "TradeMenu_HighlightUpdater_OnLoop": {
+      "decomp_file": "src/bmtrade.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TradeMenuDisplayDifferentialTest#displayAndNavigationMatchFranzGilliamLayout"
+      ]
+    },
+    "TradeMenu_InitItemDisplay": {
+      "decomp_file": "src/bmtrade.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TradeMenuEntryDifferentialTest#tradeEntryAndDisplaySetupMatchCapturedCalls"
+      ]
+    },
+    "TradeMenu_InitItemText": {
+      "decomp_file": "src/bmtrade.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TradeMenuDisplayDifferentialTest#displayAndNavigationMatchFranzGilliamLayout"
+      ]
+    },
+    "TradeMenu_InitUnitNameDisplay": {
+      "decomp_file": "src/bmtrade.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TradeMenuEntryDifferentialTest#tradeEntryAndDisplaySetupMatchCapturedCalls"
+      ]
+    },
+    "TradeMenu_LoadForcedInitialHover": {
+      "decomp_file": "src/bmtrade.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TradeMenuDisplayDifferentialTest#displayAndNavigationMatchFranzGilliamLayout"
+      ]
+    },
+    "TradeMenu_OnEndSelected": {
+      "decomp_file": "src/bmtrade.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TradeMenuExecutionDifferentialTest#twoSwapsMatchCapturedEndInventoriesForFranzAndGilliam"
+      ]
+    },
+    "TradeMenu_OnInitSelected": {
+      "decomp_file": "src/bmtrade.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TradeMenuExecutionDifferentialTest#twoSwapsMatchCapturedEndInventoriesForFranzAndGilliam"
+      ]
+    },
+    "TradeMenu_OnInitUnselected": {
+      "decomp_file": "src/bmtrade.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TradeMenuExecutionDifferentialTest#twoSwapsMatchCapturedEndInventoriesForFranzAndGilliam"
+      ]
+    },
+    "TradeMenu_OnLoopSelected": {
+      "decomp_file": "src/bmtrade.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TradeMenuExecutionDifferentialTest#twoSwapsMatchCapturedEndInventoriesForFranzAndGilliam"
+      ]
+    },
+    "TradeMenu_OnLoopUnselected": {
+      "decomp_file": "src/bmtrade.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TradeMenuExecutionDifferentialTest#twoSwapsMatchCapturedEndInventoriesForFranzAndGilliam"
+      ]
+    },
+    "TradeMenu_RefreshItemText": {
+      "decomp_file": "src/bmtrade.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TradeMenuDisplayDifferentialTest#displayAndNavigationMatchFranzGilliamLayout"
+      ]
+    },
+    "TradeMenu_RefreshSelectableCells": {
+      "decomp_file": "src/bmtrade.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TradeMenuDisplayDifferentialTest#displayAndNavigationMatchFranzGilliamLayout"
+      ]
+    },
+    "TradeMenu_UpdateSelection": {
+      "decomp_file": "src/bmtrade.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TradeMenuDisplayDifferentialTest#displayAndNavigationMatchFranzGilliamLayout"
+      ]
+    },
+    "TradeSelection_OnChange": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TradeMenuEntryDifferentialTest#tradeEntryAndDisplaySetupMatchCapturedCalls"
+      ]
+    },
+    "TradeSelection_OnSelect": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TradeMenuEntryDifferentialTest#tradeEntryAndDisplaySetupMatchCapturedCalls"
+      ]
+    },
+    "TradeTargetSelection_OnInit": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.TradeMenuEntryDifferentialTest#tradeEntryAndDisplaySetupMatchCapturedCalls"
+      ]
+    },
     "TrapDamageDisplay_Check": {
       "decomp_file": "src/bmusailment.c",
       "system": "battle_logic",
@@ -17788,6 +18230,16 @@
         "fe8.testing.SramOwnerSaveBootTest#chapter 2 save with a valid suspend boots unchanged",
         "fe8.testing.SramOwnerSaveBootTest#chapter 6 save without a suspend boots unchanged and selects 0x7F",
         "fe8.testing.SramSaveBlockReferenceTest#newgame sram has a valid game slot 0 and block info is reproduced"
+      ]
+    },
+    "VisitCommandEffect": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/VisitAction.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.VisitActionDifferentialTest#visitHouseAt10_4MatchesCapturedCallsAndActionType"
       ]
     },
     "VisitCommandUsability": {
@@ -19309,6 +19761,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.WeaponSelectMenuDifferentialTest#cancelling the weapon list restarts the unit menu"
+      ]
+    },
+    "sub_80234AC": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.UnitItemMenuDifferentialTest#itemSelectMenuDrawUsabilityEffectSwitchAndSubMenuLifecycle"
       ]
     },
     "sub_802EA00": {

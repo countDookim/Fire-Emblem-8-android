@@ -10,50 +10,90 @@ public class TradeMenu(
 ) {
     /** Active trade menu state (`struct TradeMenuProc`). */
     public val unitIds: IntArray = IntArray(2)
+    /** `hasItem`. */
     public val hasItem: Array<BooleanArray> = Array(2) { BooleanArray(UNIT_ITEM_COUNT + 1) }
+    /** `hasTraded`. */
     public var hasTraded: Boolean = false
+    /** `hoverColumn`. */
     public var hoverColumn: Int = POS_L
+    /** `hoverRow`. */
     public var hoverRow: Int = 0
+    /** `selectedColumn`. */
     public var selectedColumn: Int = POS_L
+    /** `selectedRow`. */
     public var selectedRow: Int = 0
+    /** `tradeTutorialState`. */
     public var tradeTutorialState: Int = 0
+    /** `forcedInitialHover`. */
     public var forcedInitialHover: Int = 0
+    /** `highlightColumn`. */
     public var highlightColumn: Int = POS_INVALID
+    /** `highlightRow`. */
     public var highlightRow: Int = 0
+    /** `extraCell`. */
     public var extraCell: Boolean = false
+    /** `extraColumn`. */
     public var extraColumn: Int = 0
+    /** `extraRow`. */
     public var extraRow: Int = 0
 
     /** Hooks to external UI/proc/target subsystems outside `TradeMenu`. */
     public class Hooks {
+        /** `clearBg0Bg1`. */
         public var clearBg0Bg1: () -> Unit = {}
+        /** `makeTradeTargetList`. */
         public var makeTradeTargetList: (unitId: Int) -> Unit = {}
+        /** `newTargetSelection`. */
         public var newTargetSelection: (selectInfoAddr: Int) -> Unit = {}
+        /** `startSubtitleHelp`. */
         public var startSubtitleHelp: (textId: Int) -> Unit = {}
+        /** `changeActiveUnitFacing`. */
         public var changeActiveUnitFacing: (tx: Int, ty: Int) -> Unit = { _, _ -> }
+        /** `drawUnitInfoWindow`. */
         public var drawUnitInfoWindow: (unitId: Int) -> Unit = {}
+        /** `closeItemSubMenu`. */
         public var closeItemSubMenu: () -> Unit = {}
+        /** `endFaceById`. */
         public var endFaceById: (slot: Int) -> Unit = {}
+        /** `startTradeMenuProc`. */
         public var startTradeMenuProc: (procScrAddr: Int) -> Int = { 0 }
+        /** `checkTradeTutorial`. */
         public var checkTradeTutorial: () -> Boolean = { false }
+        /** `drawUiFrame2`. */
         public var drawUiFrame2: (x: Int, y: Int, w: Int, h: Int, style: Int) -> Unit =
             { _, _, _, _, _ -> }
+        /** `resetTextFont`. */
         public var resetTextFont: () -> Unit = {}
+        /** `resetIconGraphics`. */
         public var resetIconGraphics: () -> Unit = {}
+        /** `loadIconPalettes`. */
         public var loadIconPalettes: (palId: Int) -> Unit = {}
+        /** `startFace`. */
         public var startFace: (slot: Int, fid: Int, x: Int, y: Int, disp: Int) -> Unit =
             { _, _, _, _, _ -> }
+        /** `getUnitPortraitId`. */
         public var getUnitPortraitId: (unitId: Int) -> Int = { 0 }
+        /** `initItemText`. */
         public var initItemText: () -> Unit = {}
+        /** `refreshItemText`. */
         public var refreshItemText: () -> Unit = {}
+        /** `enableBg0Bg1Sync`. */
         public var enableBg0Bg1Sync: () -> Unit = {}
+        /** `getUnitItemCount`. */
         public var getUnitItemCount: (unitId: Int) -> Int = { 0 }
+        /** `clearUiItemHover`. */
         public var clearUiItemHover: (x: Int, y: Int, w: Int) -> Unit = { _, _, _ -> }
+        /** `drawUiItemHover`. */
         public var drawUiItemHover: (x: Int, y: Int, w: Int) -> Unit = { _, _, _ -> }
+        /** `initTextDb`. */
         public var initTextDb: (col: Int, row: Int, width: Int) -> Unit = { _, _, _ -> }
+        /** `clearBg0Rows`. */
         public var clearBg0Rows: (y: Int, rows: Int) -> Unit = { _, _ -> }
+        /** `clearText`. */
         public var clearText: (col: Int, row: Int) -> Unit = { _, _ -> }
+        /** `isItemDisplayUsable`. */
         public var isItemDisplayUsable: (unitId: Int, item: Int) -> Boolean = { _, _ -> true }
+        /** `drawItemMenuLine`. */
         public var drawItemMenuLine: (
             col: Int,
             row: Int,
@@ -62,14 +102,23 @@ public class TradeMenu(
             xTile: Int,
             yTile: Int,
         ) -> Unit = { _, _, _, _, _, _ -> }
+        /** `enableBg0Sync`. */
         public var enableBg0Sync: () -> Unit = {}
+        /** `playSfx`. */
         public var playSfx: (songId: Int) -> Unit = {}
+        /** `unitRemoveInvalidItems`. */
         public var unitRemoveInvalidItems: (unitId: Int) -> Unit = {}
+        /** `displayUiHand`. */
         public var displayUiHand: (x: Int, y: Int) -> Unit = { _, _ -> }
+        /** `displayFrozenUiHand`. */
         public var displayFrozenUiHand: (x: Int, y: Int) -> Unit = { _, _ -> }
+        /** `procGoto`. */
         public var procGoto: (label: Int) -> Unit = {}
+        /** `procBreak`. */
         public var procBreak: () -> Unit = {}
+        /** `startHelpBox`. */
         public var startHelpBox: (x: Int, y: Int, item: Int) -> Unit = { _, _, _ -> }
+        /** `endHelpBox`. */
         public var endHelpBox: () -> Unit = {}
     }
 
@@ -480,39 +529,69 @@ public class TradeMenu(
     private fun tileX(col: Int): Int = if (col == POS_L) 2 else 16
     private fun tileY(row: Int): Int = 9 + row * 2
 
+    /** Constants for `TradeMenu`. */
     public companion object {
+        /** `POS_L`. */
         public const val POS_L: Int = 0
+        /** `POS_R`. */
         public const val POS_R: Int = 1
+        /** `POS_INVALID`. */
         public const val POS_INVALID: Int = 0xFF
+        /** `UNIT_ITEM_COUNT`. */
         public const val UNIT_ITEM_COUNT: Int = 5
+        /** `ITEM_PANEL_WIDTH`. */
         public const val ITEM_PANEL_WIDTH: Int = 8
+        /** `HOVER_WIDTH`. */
         public const val HOVER_WIDTH: Int = 12
 
+        /** `KEY_A`. */
         public const val KEY_A: Int = 0x01
+        /** `KEY_B`. */
         public const val KEY_B: Int = 0x02
+        /** `KEY_RIGHT`. */
         public const val KEY_RIGHT: Int = 0x10
+        /** `KEY_LEFT`. */
         public const val KEY_LEFT: Int = 0x20
+        /** `KEY_UP`. */
         public const val KEY_UP: Int = 0x40
+        /** `KEY_DOWN`. */
         public const val KEY_DOWN: Int = 0x80
+        /** `KEY_R`. */
         public const val KEY_R: Int = 0x100
+        /** `SONG_CURSOR_UD`. */
         public const val SONG_CURSOR_UD: Int = 0x66
+        /** `SONG_CURSOR_LR`. */
         public const val SONG_CURSOR_LR: Int = 0x67
+        /** `SONG_SYS_SELECT`. */
         public const val SONG_SYS_SELECT: Int = 0x6A
+        /** `SONG_SYS_CANCEL`. */
         public const val SONG_SYS_CANCEL: Int = 0x6B
+        /** `L_TRADEMENU_SELECTED`. */
         public const val L_TRADEMENU_SELECTED: Int = 1
+        /** `L_TRADEMENU_END`. */
         public const val L_TRADEMENU_END: Int = 2
 
+        /** `UNIT_ACTION_TRADED`. */
         public const val UNIT_ACTION_TRADED: Int = 0x1B
+        /** `UNIT_ACTION_TRADED_1D`. */
         public const val UNIT_ACTION_TRADED_1D: Int = 0x1D
 
+        /** `G_SELECT_INFO_TRADE`. */
         public const val G_SELECT_INFO_TRADE: Int = 0x0859D2F8
+        /** `PROC_SCR_TRADE_MENU`. */
         public const val PROC_SCR_TRADE_MENU: Int = 0x0859BB1C
+        /** `MSG_TRADE_SUBTITLE_HELP`. */
         public const val MSG_TRADE_SUBTITLE_HELP: Int = 0x874
 
+        /** `L_FACE_X`. */
         public const val L_FACE_X: Int = 48
+        /** `R_FACE_X`. */
         public const val R_FACE_X: Int = 192
+        /** `FACE_Y`. */
         public const val FACE_Y: Int = 16
+        /** `L_FACE_DISP`. */
         public const val L_FACE_DISP: Int = 0x02
+        /** `R_FACE_DISP`. */
         public const val R_FACE_DISP: Int = 0x03
     }
 }

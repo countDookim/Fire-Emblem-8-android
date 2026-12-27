@@ -11,20 +11,32 @@ public class ItemUse(
 ) {
     /** Battle actor/target fields touched by item effects. */
     public var actorHasItemEffectTarget: Int = 0
+    /** `actorWeaponBefore`. */
     public var actorWeaponBefore: Int = 0
+    /** `targetStatusOut`. */
     public var targetStatusOut: Int = -1
+    /** `lastHpChange`. */
     public var lastHpChange: Int = 0
 
     /** Hooks to external staff/map-anim/battle subsystems outside `ItemUse`. */
     public class Hooks {
+        /** `clearBg0Bg1`. */
         public var clearBg0Bg1: () -> Unit = {}
+        /** `endFaceById`. */
         public var endFaceById: (slot: Int) -> Unit = {}
+        /** `doUseHealStaff`. */
         public var doUseHealStaff: (unitId: Int, ranged: Boolean) -> Unit = { _, _ -> }
+        /** `battleInitItemEffect`. */
         public var battleInitItemEffect: (unitId: Int, slot: Int) -> Unit = { _, _ -> }
+        /** `battleApplyItemEffect`. */
         public var battleApplyItemEffect: () -> Unit = {}
+        /** `beginBattleAnimations`. */
         public var beginBattleAnimations: () -> Unit = {}
+        /** `execStandardHeal`. */
         public var execStandardHeal: () -> Unit = {}
+        /** `setUnitStatus`. */
         public var setUnitStatus: (unitId: Int, status: Int) -> Unit = { _, _ -> }
+        /** `newMapAnimEffectAnimator`. */
         public var newMapAnimEffectAnimator: (
             unitId: Int,
             sheetPtr: Int,
@@ -153,18 +165,30 @@ public class ItemUse(
         )
     }
 
+    /** Constants for `ItemUse`. */
     public companion object {
+        /** `UNIT_ACTION_USE_ITEM`. */
         public const val UNIT_ACTION_USE_ITEM: Int = 0x1A
+        /** `ITEM_STAFF_HEAL`. */
         public const val ITEM_STAFF_HEAL: Int = 0x4B
+        /** `ITEM_STAFF_MEND`. */
         public const val ITEM_STAFF_MEND: Int = 0x4C
+        /** `ITEM_STAFF_RECOVER`. */
         public const val ITEM_STAFF_RECOVER: Int = 0x4D
+        /** `ITEM_STAFF_PHYSIC`. */
         public const val ITEM_STAFF_PHYSIC: Int = 0x4E
+        /** `ITEM_VULNERARY`. */
         public const val ITEM_VULNERARY: Int = 0x6C
+        /** `ITEM_ELIXIR`. */
         public const val ITEM_ELIXIR: Int = 0x6D
+        /** `VULNERARY_HEAL_AMOUNT`. */
         public const val VULNERARY_HEAL_AMOUNT: Int = 10
 
+        /** `VULNERARY_EFFECT_SHEET_PTR`. */
         public const val VULNERARY_EFFECT_SHEET_PTR: Int = 0x089AF950
+        /** `VULNERARY_EFFECT_PAL_PTR`. */
         public const val VULNERARY_EFFECT_PAL_PTR: Int = 0x089AFF78
+        /** `VULNERARY_EFFECT_SFX`. */
         public const val VULNERARY_EFFECT_SFX: Int = 0x89
 
         private const val OFF_MAX_HP: Int = 0x12

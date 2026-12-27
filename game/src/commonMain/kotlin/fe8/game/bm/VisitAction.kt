@@ -12,22 +12,35 @@ public class VisitAction(
 ) {
     /** Hooks to external event/map/UI subsystems outside `VisitAction`. */
     public class Hooks {
+        /** `menuFrozenHelpBox`. */
         public var menuFrozenHelpBox: (menuId: Int, msgId: Int) -> Unit = { _, _ -> }
+        /** `searchAvailableTileEvent`. */
         public var searchAvailableTileEvent: (x: Int, y: Int) -> TileEventMatch? = { _, _ -> null }
+        /** `isSkirmish`. */
         public var isSkirmish: () -> Boolean = { false }
+        /** `setBmMapUnit`. */
         public var setBmMapUnit: (x: Int, y: Int, charId: Int) -> Unit = { _, _, _ -> }
+        /** `clearActiveEventRegistry`. */
         public var clearActiveEventRegistry: () -> Unit = {}
+        /** `startEventFromInfo`. */
         public var startEventFromInfo: (match: TileEventMatch, execType: Int) -> Unit = { _, _ -> }
+        /** `getMapChangeIdAt`. */
         public var getMapChangeIdAt: (x: Int, y: Int) -> Int = { _, _ -> 0 }
+        /** `callTileChangeEvent`. */
         public var callTileChangeEvent: (mapChangeId: Int) -> Unit = {}
     }
 
     /** Result of `SearchAvailableEvent` for a location event. */
     public data class TileEventMatch(
+        /** `commandId`. */
         public val commandId: Int,
+        /** `xPos`. */
         public val xPos: Int,
+        /** `yPos`. */
         public val yPos: Int,
+        /** `givenMoney`. */
         public val givenMoney: Int,
+        /** `scriptPtr`. */
         public val scriptPtr: Int,
     )
 
@@ -102,12 +115,19 @@ public class VisitAction(
         }
     }
 
+    /** Constants for `VisitAction`. */
     public companion object {
+        /** `UNIT_ACTION_VISIT`. */
         public const val UNIT_ACTION_VISIT: Int = 0x10
+        /** `TILE_COMMAND_NONE`. */
         public const val TILE_COMMAND_NONE: Int = 0x00
+        /** `TILE_COMMAND_SEIZE`. */
         public const val TILE_COMMAND_SEIZE: Int = 0x0F
+        /** `TILE_COMMAND_VISIT`. */
         public const val TILE_COMMAND_VISIT: Int = 0x10
+        /** `EV_EXEC_CUTSCENE`. */
         public const val EV_EXEC_CUTSCENE: Int = 0x01
+        /** `MSG_SILENCED_CANT_VISIT`. */
         public const val MSG_SILENCED_CANT_VISIT: Int = 0x84C
 
         private const val OFF_X: Int = 0x10

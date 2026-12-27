@@ -15,6 +15,7 @@ public class UnitItemMenu(
 ) {
     /** Tilemap scratch buffers (`gUiTmScratchA` / `gUiTmScratchB`, 9x19 tiles = 171 entries). */
     public val scratchA: ShortArray = ShortArray(SCRATCH_W * SCRATCH_H)
+    /** `scratchB`. */
     public val scratchB: ShortArray = ShortArray(SCRATCH_W * SCRATCH_H)
 
     /** Whether a submenu font override (`gItemSelectMenuFont`) is currently active. */
@@ -23,46 +24,78 @@ public class UnitItemMenu(
 
     /** Hooks to external UI/proc subsystems outside `UnitItemMenu`. */
     public class Hooks {
+        /** `resetIconGraphics`. */
         public var resetIconGraphics: () -> Unit = {}
+        /** `loadIconPalettes`. */
         public var loadIconPalettes: (palId: Int) -> Unit = {}
+        /** `resetTextFont`. */
         public var resetTextFont: () -> Unit = {}
+        /** `setTextFontDefault`. */
         public var setTextFontDefault: () -> Unit = {}
+        /** `initSubMenuTextFont`. */
         public var initSubMenuTextFont: (vramOffset: Int, tileIndex: Int, palIndex: Int) -> Unit =
             { _, _, _ -> }
+        /** `startOrphanMenu`. */
         public var startOrphanMenu: (menuDefAddr: Int) -> Int = { 0 }
+        /** `startMenuAt`. */
         public var startMenuAt: (menuDefAddr: Int, x: Int, y: Int, w: Int, h: Int, parentId: Int) -> Int =
             { _, _, _, _, _, _ -> 0 }
+        /** `startFace`. */
         public var startFace: (slot: Int, fid: Int, x: Int, y: Int, disp: Int) -> Unit =
             { _, _, _, _, _ -> }
+        /** `setFaceBlinkControlById`. */
         public var setFaceBlinkControlById: (slot: Int, control: Int) -> Unit = { _, _ -> }
+        /** `forceMenuItemPanel`. */
         public var forceMenuItemPanel: (menuId: Int, unitId: Int, x: Int, y: Int) -> Unit =
             { _, _, _, _ -> }
+        /** `updateMenuItemPanel`. */
         public var updateMenuItemPanel: (slot: Int) -> Unit = {}
+        /** `weaponSelectMenuDraw`. */
         public var weaponSelectMenuDraw: (item: Int, xTile: Int, yTile: Int) -> Unit = { _, _, _ -> }
+        /** `weaponSelectMenuIsAvailable`. */
         public var weaponSelectMenuIsAvailable: (number: Int) -> Int = { Menu.MENU_ENABLED }
+        /** `canUnitUseItem`. */
         public var canUnitUseItem: (unitId: Int, item: Int) -> Boolean = { _, _ -> false }
+        /** `drawItemMenuLine`. */
         public var drawItemMenuLine: (item: Int, isUsable: Boolean, xTile: Int, yTile: Int) -> Unit =
             { _, _, _, _ -> }
+        /** `enableBg0Sync`. */
         public var enableBg0Sync: () -> Unit = {}
+        /** `copyBg0RectTo`. */
         public var copyBg0RectTo: (srcOffset: Int, dst: ShortArray, w: Int, h: Int) -> Unit =
             { _, _, _, _ -> }
+        /** `copyBg1RectTo`. */
         public var copyBg1RectTo: (srcOffset: Int, dst: ShortArray, w: Int, h: Int) -> Unit =
             { _, _, _, _ -> }
+        /** `copyToBg0Rect`. */
         public var copyToBg0Rect: (src: ShortArray, dstOffset: Int, w: Int, h: Int) -> Unit =
             { _, _, _, _ -> }
+        /** `copyToBg1Rect`. */
         public var copyToBg1Rect: (src: ShortArray, dstOffset: Int, w: Int, h: Int) -> Unit =
             { _, _, _, _ -> }
+        /** `enableBg0Bg1Sync`. */
         public var enableBg0Bg1Sync: () -> Unit = {}
+        /** `clearBg0Bg1`. */
         public var clearBg0Bg1: () -> Unit = {}
+        /** `fillBg0Zero`. */
         public var fillBg0Zero: () -> Unit = {}
+        /** `endAllMenus`. */
         public var endAllMenus: () -> Unit = {}
+        /** `canUnitUseWeapon`. */
         public var canUnitUseWeapon: (unitId: Int, item: Int) -> Boolean = { _, _ -> false }
+        /** `getItemCantUseMsgid`. */
         public var getItemCantUseMsgid: (unitId: Int, item: Int) -> Int = { _, _ -> 0 }
+        /** `menuFrozenHelpBox`. */
         public var menuFrozenHelpBox: (menuId: Int, msgId: Int) -> Unit = { _, _ -> }
+        /** `doItemUse`. */
         public var doItemUse: (unitId: Int, item: Int) -> Unit = { _, _ -> }
+        /** `playSfx`. */
         public var playSfx: (songId: Int) -> Unit = {}
+        /** `reopenItemSelectMenu`. */
         public var reopenItemSelectMenu: (menuId: Int) -> Int = { Menu.MENU_ENABLED }
+        /** `afterDiscardItem`. */
         public var afterDiscardItem: (menuId: Int) -> Unit = {}
+        /** `unitRemoveItem`. */
         public var unitRemoveItem: (unitId: Int, slot: Int) -> Unit = { _, _ -> }
     }
 
@@ -328,37 +361,64 @@ public class UnitItemMenu(
 
     private fun readUnitItem(unitId: Int, slot: Int): Int = units.item(unitId, slot)
 
+    /** Constants for `UnitItemMenu`. */
     public companion object {
+        /** `G_ITEM_SELECT_MENU_DEF`. */
         public const val G_ITEM_SELECT_MENU_DEF: Int = 0x0859D184
+        /** `G_ITEM_SUB_MENU_DEF`. */
         public const val G_ITEM_SUB_MENU_DEF: Int = 0x0859D118
+        /** `G_ITEM_DISCARD_CONFIRM_MENU_DEF`. */
         public const val G_ITEM_DISCARD_CONFIRM_MENU_DEF: Int = 0x0859D13C
 
+        /** `MENU_ACT_SKIPCURSOR`. */
         public const val MENU_ACT_SKIPCURSOR: Int = 0x01
+        /** `MENU_ACT_END`. */
         public const val MENU_ACT_END: Int = 0x02
+        /** `MENU_ACT_SND6A`. */
         public const val MENU_ACT_SND6A: Int = 0x04
+        /** `MENU_ACT_SND6B`. */
         public const val MENU_ACT_SND6B: Int = 0x08
+        /** `MENU_ACT_CLEAR`. */
         public const val MENU_ACT_CLEAR: Int = 0x10
+        /** `MENU_ACT_ENDFACE`. */
         public const val MENU_ACT_ENDFACE: Int = 0x20
 
+        /** `IA_WEAPON`. */
         public const val IA_WEAPON: Int = 0x00000001
+        /** `IA_STAFF`. */
         public const val IA_STAFF: Int = 0x00000004
+        /** `IA_UNSELLABLE`. */
         public const val IA_UNSELLABLE: Int = 0x00000010
+        /** `ITYPE_STAFF`. */
         public const val ITYPE_STAFF: Int = 0x04
+        /** `ITYPE_DANCE`. */
         public const val ITYPE_DANCE: Int = 0x0B
 
+        /** `SONG_SE_SYS_WINDOW_SELECT1`. */
         public const val SONG_SE_SYS_WINDOW_SELECT1: Int = 0x6A
+        /** `MSG_CANT_EQUIP`. */
         public const val MSG_CANT_EQUIP: Int = 0x84D
+        /** `MSG_CANT_DISCARD`. */
         public const val MSG_CANT_DISCARD: Int = 0x84F
 
+        /** `FACE_X`. */
         public const val FACE_X: Int = 0xB0
+        /** `FACE_Y`. */
         public const val FACE_Y: Int = 0x0C
+        /** `FACE_DISP`. */
         public const val FACE_DISP: Int = 2
+        /** `FACE_BLINK`. */
         public const val FACE_BLINK: Int = 5
+        /** `PANEL_X`. */
         public const val PANEL_X: Int = 0x0F
+        /** `PANEL_Y`. */
         public const val PANEL_Y: Int = 0x0B
 
+        /** `SCRATCH_BG_OFFSET`. */
         public const val SCRATCH_BG_OFFSET: Int = 0x2B
+        /** `SCRATCH_W`. */
         public const val SCRATCH_W: Int = 9
+        /** `SCRATCH_H`. */
         public const val SCRATCH_H: Int = 19
     }
 }

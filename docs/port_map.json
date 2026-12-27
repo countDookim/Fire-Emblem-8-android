@@ -8,7 +8,7 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 1963,
+    "verified": 2046,
     "implemented_unverified": 1
   },
   "functions": {
@@ -1050,6 +1050,16 @@
       "tests": [
         "fe8.testing.EasyTutorialMenuOverrideDifferentialTest#Attack-only unit menu runs f22448 through A at f22530 to the weapon list at f22560",
         "fe8.testing.WeaponSelectMenuDifferentialTest#choosing a weapon equips it and clears the list"
+      ]
+    },
+    "BanimCopyBgTM": {
+      "decomp_file": "src/banim-ekrmainmini.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrTerrainFx.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrTerrainFxDifferentialTest#matchesBlockingRoundLoopAndTerrainFx"
       ]
     },
     "BanimUpdateSpriteRotScale": {
@@ -2256,6 +2266,16 @@
         "fe8.testing.ProcEngineDifferentialTest#intro proc runs frame by frame like the game"
       ]
     },
+    "CheckEkrLvupDone": {
+      "decomp_file": "src/banim-ekrlvup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrLvupFan.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrLvupFanDifferentialTest#matchesLevelUpFanfareAndBattleHandoffAgainstCapture"
+      ]
+    },
     "CheckEkrNamewinAppearUnexist": {
       "decomp_file": "src/banim-ekrbattleintro.c",
       "system": "battle_anim",
@@ -2369,6 +2389,216 @@
       "status": "verified",
       "tests": [
         "fe8.testing.M4aChannelTest#head channel volumes match the reference RAM dumps"
+      ]
+    },
+    "ClassInfoDisplay_ExecScript": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassInfoDisplay.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassInfoAndStatsDisplayDifferentialTest#matchesClassInfoAndStatsDisplayAgainstCapture"
+      ]
+    },
+    "ClassInfoDisplay_Init": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassInfoDisplay.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassInfoAndStatsDisplayDifferentialTest#matchesClassInfoAndStatsDisplayAgainstCapture"
+      ]
+    },
+    "ClassInfoDisplay_LoopScript": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassInfoDisplay.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassInfoAndStatsDisplayDifferentialTest#matchesClassInfoAndStatsDisplayAgainstCapture"
+      ]
+    },
+    "ClassInfoDisplay_LoopWindowIn": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassInfoDisplay.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassInfoAndStatsDisplayDifferentialTest#matchesClassInfoAndStatsDisplayAgainstCapture"
+      ]
+    },
+    "ClassInfoDisplay_OnEnd": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassInfoDisplay.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassInfoAndStatsDisplayDifferentialTest#matchesClassInfoAndStatsDisplayAgainstCapture"
+      ]
+    },
+    "ClassIntroIcon_Init": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassIntroSprites.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassIntroSpritesDifferentialTest#matchesClassIntroLettersAndIconsAgainstCapture"
+      ]
+    },
+    "ClassIntroIcon_LoopFadeIn": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassIntroSprites.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassIntroSpritesDifferentialTest#matchesClassIntroLettersAndIconsAgainstCapture"
+      ]
+    },
+    "ClassIntroLetter_Init": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassIntroSprites.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassIntroSpritesDifferentialTest#matchesClassIntroLettersAndIconsAgainstCapture"
+      ]
+    },
+    "ClassIntroLetter_LoopDisplay": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassIntroSprites.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassIntroSpritesDifferentialTest#matchesClassIntroLettersAndIconsAgainstCapture"
+      ]
+    },
+    "ClassIntroLetter_LoopFadeIn": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassIntroSprites.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassIntroSpritesDifferentialTest#matchesClassIntroLettersAndIconsAgainstCapture"
+      ]
+    },
+    "ClassIntroLetter_LoopFadeOut": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassIntroSprites.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassIntroSpritesDifferentialTest#matchesClassIntroLettersAndIconsAgainstCapture"
+      ]
+    },
+    "ClassIntro_DisableAllExceptBg1": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassNameIntro.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassNameIntroDifferentialTest#matchesClassNameIntroAndDisplayFont"
+      ]
+    },
+    "ClassIntro_Init": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassNameIntro.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassNameIntroDifferentialTest#matchesClassNameIntroAndDisplayFont"
+      ]
+    },
+    "ClassIntro_LoopIn": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassNameIntro.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassNameIntroDifferentialTest#matchesClassNameIntroAndDisplayFont"
+      ]
+    },
+    "ClassIntro_LoopOut": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassNameIntro.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassNameIntroDifferentialTest#matchesClassNameIntroAndDisplayFont"
+      ]
+    },
+    "ClassIntro_OnEnd": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassNameIntro.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassNameIntroDifferentialTest#matchesClassNameIntroAndDisplayFont"
+      ]
+    },
+    "ClassReel_ButtonPress_GoToTitle": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassReel.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassReelLifecycleDifferentialTest#matchesClassReelLifecycleAgainstCapture"
+      ]
+    },
+    "ClassReel_FadeOutBGM": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassReel.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassReelLifecycleDifferentialTest#matchesClassReelLifecycleAgainstCapture"
+      ]
+    },
+    "ClassReel_Init": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassReel.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassReelLifecycleDifferentialTest#matchesClassReelLifecycleAgainstCapture"
+      ]
+    },
+    "ClassReel_OnEnd": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassReel.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassReelLifecycleDifferentialTest#matchesClassReelLifecycleAgainstCapture"
+      ]
+    },
+    "ClassStatsDisplay_Loop": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassInfoDisplay.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassInfoAndStatsDisplayDifferentialTest#matchesClassInfoAndStatsDisplayAgainstCapture"
       ]
     },
     "ClearActiveEventRegistry": {
@@ -3736,6 +3966,16 @@
         "fe8.testing.EkrMissAndScriptDeamonDifferentialTest#matchesBattleGfxMissAvoidAndScriptDeamon"
       ]
     },
+    "EfxChapterMapFadeOUT": {
+      "decomp_file": "src/banim-efxutils.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrBanimBg.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrUniqueBattleBgDifferentialTest#matchesUniqueBattleBgLoadAndFadeOutSequence"
+      ]
+    },
     "EfxClearScreenFx": {
       "decomp_file": "src/banim-ekrdispup.c",
       "system": "battle_anim",
@@ -3786,6 +4026,16 @@
         "fe8.testing.EventShinningCursorDifferentialTest#flashing cursor OAM, PAL_OBJ 2, palette sync, and timer match f26246 to f26307"
       ]
     },
+    "EfxPartsofScrollMain": {
+      "decomp_file": "src/banim-efxlvup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxLevelUpScroll.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxLevelUpScrollDifferentialTest#matchesScrollBuffersAndHBlankLifecycleAgainstCapture"
+      ]
+    },
     "EfxStatusUnitEnd": {
       "decomp_file": "src/banim-efxstatusunit.c",
       "system": "battle_anim",
@@ -3804,6 +4054,36 @@
       "status": "verified",
       "tests": [
         "fe8.testing.BattleExpBarGraphicsDifferentialTest#matchesBg1ExpBarTilemapAndBg0PanelFill"
+      ]
+    },
+    "EfxUpdatePartsofScroll": {
+      "decomp_file": "src/banim-efxlvup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxLevelUpScroll.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxLevelUpScrollDifferentialTest#matchesScrollBuffersAndHBlankLifecycleAgainstCapture"
+      ]
+    },
+    "EfxleveluphbMain": {
+      "decomp_file": "src/banim-efxlvup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxLevelUpScroll.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxLevelUpScrollDifferentialTest#matchesScrollBuffersAndHBlankLifecycleAgainstCapture"
+      ]
+    },
+    "EkrChienCHRMain": {
+      "decomp_file": "src/banim-ekrmain.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrChienChr.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrChienChrDifferentialTest#verifiesEkrChienChrAndUpdateBanimFrameAgainstBaCap1"
       ]
     },
     "EkrDispUP_SetPositionSync": {
@@ -3896,6 +4176,236 @@
         "fe8.testing.EkrGaugeDifferentialTest#ekrGaugeMain and setxy323A across prologue attack f1480 to f2008"
       ]
     },
+    "EkrLvupApfxEndEach": {
+      "decomp_file": "src/banim-efxlvup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrLevelUpFinish.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrLevelUpFinishDifferentialTest#matchesLevelUpApfxAndTeardownAgainstCapture"
+      ]
+    },
+    "EkrLvupApfxMain": {
+      "decomp_file": "src/banim-efxlvup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrLevelUpFinish.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrLevelUpFinishDifferentialTest#matchesLevelUpApfxAndTeardownAgainstCapture"
+      ]
+    },
+    "EkrLvupFanMain": {
+      "decomp_file": "src/banim-ekrlvupfan.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrLvupFan.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrLvupFanDifferentialTest#matchesLevelUpFanfareAndBattleHandoffAgainstCapture"
+      ]
+    },
+    "EkrLvupHBlank": {
+      "decomp_file": "src/banim-efxlvup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxLevelUpScroll.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxLevelUpScrollDifferentialTest#matchesScrollBuffersAndHBlankLifecycleAgainstCapture"
+      ]
+    },
+    "EkrLvup_DrawPreLevelValue": {
+      "decomp_file": "src/banim-ekrlvup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrLevelUpMain.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrLevelUpMainDifferentialTest#matchesLevelUpMainLoopAndStatIncrementsAgainstCapture"
+      ]
+    },
+    "EkrLvup_DrawUnitName": {
+      "decomp_file": "src/banim-ekrlvup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrLevelUpInit.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrLevelUpInitDifferentialTest#matchesLevelUpInitSequenceAgainstCapture"
+      ]
+    },
+    "EkrLvup_DrawUpdatedStatus": {
+      "decomp_file": "src/banim-ekrlvup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrLevelUpMain.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrLevelUpMainDifferentialTest#matchesLevelUpMainLoopAndStatIncrementsAgainstCapture"
+      ]
+    },
+    "EkrLvup_InitLevelUpBox": {
+      "decomp_file": "src/banim-ekrlvup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrLevelUpInit.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrLevelUpInitDifferentialTest#matchesLevelUpInitSequenceAgainstCapture"
+      ]
+    },
+    "EkrLvup_InitPalette": {
+      "decomp_file": "src/banim-ekrlvup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrLevelUpInit.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrLevelUpInitDifferentialTest#matchesLevelUpInitSequenceAgainstCapture"
+      ]
+    },
+    "EkrLvup_MainAnime": {
+      "decomp_file": "src/banim-ekrlvup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrLevelUpMain.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrLevelUpMainDifferentialTest#matchesLevelUpMainLoopAndStatIncrementsAgainstCapture"
+      ]
+    },
+    "EkrLvup_OnEnd": {
+      "decomp_file": "src/banim-ekrlvup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrLevelUpFinish.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrLevelUpFinishDifferentialTest#matchesLevelUpApfxAndTeardownAgainstCapture"
+      ]
+    },
+    "EkrLvup_PrepareApGfx": {
+      "decomp_file": "src/banim-ekrlvup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrLevelUpMain.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrLevelUpMainDifferentialTest#matchesLevelUpMainLoopAndStatIncrementsAgainstCapture"
+      ]
+    },
+    "EkrLvup_PutWindowOffScreen": {
+      "decomp_file": "src/banim-ekrlvup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrLevelUpFinish.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrLevelUpFinishDifferentialTest#matchesLevelUpApfxAndTeardownAgainstCapture"
+      ]
+    },
+    "EkrLvup_PutWindowOnScreen": {
+      "decomp_file": "src/banim-ekrlvup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrLevelUpMain.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrLevelUpMainDifferentialTest#matchesLevelUpMainLoopAndStatIncrementsAgainstCapture"
+      ]
+    },
+    "EkrLvup_SetBgs": {
+      "decomp_file": "src/banim-ekrlvup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrLevelUpInit.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrLevelUpInitDifferentialTest#matchesLevelUpInitSequenceAgainstCapture"
+      ]
+    },
+    "EkrLvup_SetHBlank": {
+      "decomp_file": "src/banim-ekrlvup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrLevelUpMain.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrLevelUpMainDifferentialTest#matchesLevelUpMainLoopAndStatIncrementsAgainstCapture"
+      ]
+    },
+    "EkrMainMini_C01_Blocking": {
+      "decomp_file": "src/banim-ekrmainmini.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrTerrainFx.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrTerrainFxDifferentialTest#matchesBlockingRoundLoopAndTerrainFx"
+      ]
+    },
+    "EkrMainMini_C0D_ExecNextRoundAfterAttack": {
+      "decomp_file": "src/banim-ekrmainmini.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrTerrainFx.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrTerrainFxDifferentialTest#matchesBlockingRoundLoopAndTerrainFx"
+      ]
+    },
+    "EkrMainMini_CheckBlocking": {
+      "decomp_file": "src/banim-ekrmainmini.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrTerrainFx.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrTerrainFxDifferentialTest#matchesBlockingRoundLoopAndTerrainFx"
+      ]
+    },
+    "EkrMainMini_EndBlock": {
+      "decomp_file": "src/banim-ekrmainmini.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrTerrainFx.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrTerrainFxDifferentialTest#matchesBlockingRoundLoopAndTerrainFx"
+      ]
+    },
+    "EkrMainMini_InitAnim": {
+      "decomp_file": "src/banim-ekrmainmini.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrMainMini.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrMainMiniDifferentialTest#matchesClassReelMiniDriverLifecycle"
+      ]
+    },
+    "EkrMainMini_Loop": {
+      "decomp_file": "src/banim-ekrmainmini.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrMainMini.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrMainMiniDifferentialTest#matchesClassReelMiniDriverLifecycle"
+      ]
+    },
+    "EkrMainMini_UpdateAnim": {
+      "decomp_file": "src/banim-ekrmainmini.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrMainMini.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrMainMiniDifferentialTest#matchesClassReelMiniDriverLifecycle"
+      ]
+    },
     "EkrModifyBarfx": {
       "decomp_file": "src/banim-efxutils.c",
       "system": "battle_anim",
@@ -3904,6 +4414,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.BattleExpBarGraphicsDifferentialTest#matchesBg1ExpBarTilemapAndBg0PanelFill"
+      ]
+    },
+    "EkrTerrainfx_PutTiles": {
+      "decomp_file": "src/banim-ekrmainmini.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrTerrainFx.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrTerrainFxDifferentialTest#matchesBlockingRoundLoopAndTerrainFx"
       ]
     },
     "EkrsubAnimeEmulatorMain": {
@@ -3977,6 +4497,16 @@
         "fe8.testing.SaveDrawLifecycleDifferentialTest#exit at f9862 to f9863 ends savedraw, cursor, and HBlank scroll"
       ]
     },
+    "EndEfxAnimeDrvProc": {
+      "decomp_file": "src/banim-ekrmainmini.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrMainMini.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrMainMiniDifferentialTest#matchesClassReelMiniDriverLifecycle"
+      ]
+    },
     "EndEfxHPBarColorChange": {
       "decomp_file": "src/banim-efxflashunit.c",
       "system": "battle_anim",
@@ -4025,6 +4555,36 @@
       "status": "verified",
       "tests": [
         "fe8.testing.EkrGaugeDifferentialTest#gauge setup, window transitions, setup44 and end against prologue attack"
+      ]
+    },
+    "EndEkrLevelUp": {
+      "decomp_file": "src/banim-ekrlvup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrLevelUpFinish.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrLevelUpFinishDifferentialTest#matchesLevelUpApfxAndTeardownAgainstCapture"
+      ]
+    },
+    "EndEkrMainMini": {
+      "decomp_file": "src/banim-ekrmainmini.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrMainMini.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrMainMiniDifferentialTest#matchesClassReelMiniDriverLifecycle"
+      ]
+    },
+    "EndEkrTerrainfx": {
+      "decomp_file": "src/banim-ekrmainmini.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrTerrainFx.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrTerrainFxDifferentialTest#matchesBlockingRoundLoopAndTerrainFx"
       ]
     },
     "EndFace": {
@@ -5725,6 +6285,16 @@
         "fe8.testing.OptionsInputDifferentialTest#genericOptionChangeHandler steps textSpeed 1-2-1-2-3 with LR SFX"
       ]
     },
+    "GetAISLayerId": {
+      "decomp_file": "src/banim-ekrmain.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrChienChr.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrChienChrDifferentialTest#verifiesEkrChienChrAndUpdateBanimFrameAgainstBaCap1"
+      ]
+    },
     "GetAnimAnotherSide": {
       "decomp_file": "src/banim-ekrmain.c",
       "system": "battle_anim",
@@ -6037,6 +6607,26 @@
       "status": "verified",
       "tests": [
         "fe8.testing.UnitLoaderDifferentialTest#loading the throne room units reproduces the dumped unit structs"
+      ]
+    },
+    "GetClassDisplayFontInfo": {
+      "decomp_file": "src/classdisplayfont.c",
+      "system": "text_face",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassNameIntro.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassNameIntroDifferentialTest#matchesClassNameIntroAndDisplayFont"
+      ]
+    },
+    "GetClassReelEntry": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassReel.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassReelLifecycleDifferentialTest#matchesClassReelLifecycleAgainstCapture"
       ]
     },
     "GetClassSMSId": {
@@ -10957,6 +11547,16 @@
         "fe8.testing.TargetSelectionDifferentialTest#the target selection follows the game from the pick to B and to A"
       ]
     },
+    "NewEfxAnimeDrvProc": {
+      "decomp_file": "src/banim-ekrmainmini.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrMainMini.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrMainMiniDifferentialTest#matchesClassReelMiniDriverLifecycle"
+      ]
+    },
     "NewEfxAvoid": {
       "decomp_file": "src/banim-efxhpbar.c",
       "system": "battle_anim",
@@ -11027,6 +11627,16 @@
         "fe8.testing.EfxBattlePanelsDifferentialTest#hp bar color change lifecycle, EfxHPBarColorChangeMain, and EfxAdvanceFrameLut"
       ]
     },
+    "NewEfxPartsofScroll": {
+      "decomp_file": "src/banim-efxlvup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxLevelUpScroll.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxLevelUpScrollDifferentialTest#matchesScrollBuffersAndHBlankLifecycleAgainstCapture"
+      ]
+    },
     "NewEfxWeaponIcon": {
       "decomp_file": "src/banim-efxflashobj.c",
       "system": "battle_anim",
@@ -11035,6 +11645,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.EfxBattlePanelsDifferentialTest#weapon icon lifecycle, sub_8054F10 stepping, and end callback against prologue attack"
+      ]
+    },
+    "NewEfxleveluphb": {
+      "decomp_file": "src/banim-efxlvup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxLevelUpScroll.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxLevelUpScrollDifferentialTest#matchesScrollBuffersAndHBlankLifecycleAgainstCapture"
       ]
     },
     "NewEkrBattleDeamon": {
@@ -11059,6 +11679,16 @@
         "fe8.testing.EkrBattleStartingDifferentialTest#scripted battle entry daemon and starting proc f14431 to f14467"
       ]
     },
+    "NewEkrChienCHR": {
+      "decomp_file": "src/banim-ekrmain.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrChienChr.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrChienChrDifferentialTest#verifiesEkrChienChrAndUpdateBanimFrameAgainstBaCap1"
+      ]
+    },
     "NewEkrDispUP": {
       "decomp_file": "src/banim-ekrdispup.c",
       "system": "battle_anim",
@@ -11067,6 +11697,46 @@
       "status": "verified",
       "tests": [
         "fe8.testing.EkrDispUpDifferentialTest#dispup lifecycle, position slides, sync transitions and end against prologue attack"
+      ]
+    },
+    "NewEkrLvlupFan": {
+      "decomp_file": "src/banim-ekrlvupfan.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrLvupFan.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrLvupFanDifferentialTest#matchesLevelUpFanfareAndBattleHandoffAgainstCapture"
+      ]
+    },
+    "NewEkrLvupApfx": {
+      "decomp_file": "src/banim-efxlvup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrLevelUpFinish.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrLevelUpFinishDifferentialTest#matchesLevelUpApfxAndTeardownAgainstCapture"
+      ]
+    },
+    "NewEkrTerrainfx": {
+      "decomp_file": "src/banim-ekrmainmini.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrTerrainFx.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrTerrainFxDifferentialTest#matchesBlockingRoundLoopAndTerrainFx"
+      ]
+    },
+    "NewEkrUnitMainMini": {
+      "decomp_file": "src/banim-ekrmainmini.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrMainMini.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrMainMiniDifferentialTest#matchesClassReelMiniDriverLifecycle"
       ]
     },
     "NewEkrbattleending": {
@@ -12648,6 +13318,46 @@
         "fe8.testing.StatScreenPage0DifferentialTest#putAppliedBitmap writes sequential tilerefs matching gUiTmScratchC in exit dump"
       ]
     },
+    "PutBanimBG": {
+      "decomp_file": "src/banim-ekrpopup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrBanimBg.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrUniqueBattleBgDifferentialTest#matchesUniqueBattleBgLoadAndFadeOutSequence"
+      ]
+    },
+    "PutBanimBgIMG": {
+      "decomp_file": "src/banim-ekrpopup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrBanimBg.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrUniqueBattleBgDifferentialTest#matchesUniqueBattleBgLoadAndFadeOutSequence"
+      ]
+    },
+    "PutBanimBgPAL": {
+      "decomp_file": "src/banim-ekrpopup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrBanimBg.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrUniqueBattleBgDifferentialTest#matchesUniqueBattleBgLoadAndFadeOutSequence"
+      ]
+    },
+    "PutBanimBgTSA": {
+      "decomp_file": "src/banim-ekrpopup.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrBanimBg.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrUniqueBattleBgDifferentialTest#matchesUniqueBattleBgLoadAndFadeOutSequence"
+      ]
+    },
     "PutBattleForecastItemName": {
       "decomp_file": "src/bksel.c",
       "system": "menus",
@@ -13290,6 +14000,16 @@
       "tests": [
         "fe8.testing.TalkEventDifferentialTest#the boss turn event talk matches the captured procs and talk state per step",
         "fe8.testing.TalkEventDifferentialTest#the soldiers dialogue in the enemy phase matches the captured procs and talk state"
+      ]
+    },
+    "RegisterAISSheetGraphics": {
+      "decomp_file": "src/banim-ekrmain.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrChienChr.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrChienChrDifferentialTest#verifiesEkrChienChrAndUpdateBanimFrameAgainstBaCap1"
       ]
     },
     "RegisterBlankTile": {
@@ -14031,6 +14751,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.BoxDialogueMergeDifferentialTest#box and merge procs run f18230 to f18385 like the capture"
+      ]
+    },
+    "SetClassReelMode": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassReel.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassReelLifecycleDifferentialTest#matchesClassReelLifecycleAgainstCapture"
       ]
     },
     "SetCursorMapPosition": {
@@ -14797,6 +15527,66 @@
       "status": "verified",
       "tests": [
         "fe8.testing.ChapterStatusInputAndExitDifferentialTest#startChapterStatusHelpBox loads gfx and traverses all 7 nodes through B close"
+      ]
+    },
+    "StartClassAnimDisplay": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassInfoDisplay.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassInfoAndStatsDisplayDifferentialTest#matchesClassInfoAndStatsDisplayAgainstCapture"
+      ]
+    },
+    "StartClassNameIntro": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassNameIntro.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassNameIntroDifferentialTest#matchesClassNameIntroAndDisplayFont"
+      ]
+    },
+    "StartClassNameIntroIcon": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassIntroSprites.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassIntroSpritesDifferentialTest#matchesClassIntroLettersAndIconsAgainstCapture"
+      ]
+    },
+    "StartClassNameIntroLetter": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassIntroSprites.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassIntroSpritesDifferentialTest#matchesClassIntroLettersAndIconsAgainstCapture"
+      ]
+    },
+    "StartClassReel": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassReel.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassReelLifecycleDifferentialTest#matchesClassReelLifecycleAgainstCapture"
+      ]
+    },
+    "StartClassStatsDisplay": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassInfoDisplay.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassInfoAndStatsDisplayDifferentialTest#matchesClassInfoAndStatsDisplayAgainstCapture"
       ]
     },
     "StartDrawDifficultyMenuSprites": {
@@ -17680,6 +18470,26 @@
         "fe8.testing.EfxHitNormalAndMojiDifferentialTest#matchesHitEffectsNormalBgAndDamageMojiAgainstBaCap1"
       ]
     },
+    "ekrBaStart_8055FE8": {
+      "decomp_file": "src/banim-ekrbattlestarting.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrBanimBg.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrUniqueBattleBgDifferentialTest#matchesUniqueBattleBgLoadAndFadeOutSequence"
+      ]
+    },
+    "ekrBaStart_8056078": {
+      "decomp_file": "src/banim-ekrbattlestarting.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrBanimBg.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrUniqueBattleBgDifferentialTest#matchesUniqueBattleBgLoadAndFadeOutSequence"
+      ]
+    },
     "ekrBaStart_InitScreen": {
       "decomp_file": "src/banim-ekrbattlestarting.c",
       "system": "battle_anim",
@@ -17778,7 +18588,8 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrBattleRound.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.EkrBattleLvupPopupDifferentialTest#lvup handler to post dragon status f1941 to f1989"
+        "fe8.testing.EkrBattleLvupPopupDifferentialTest#lvup handler to post dragon status f1941 to f1989",
+        "fe8.testing.EkrLvupFanDifferentialTest#matchesLevelUpFanfareAndBattleHandoffAgainstCapture"
       ]
     },
     "ekrBattleMain": {
@@ -17980,6 +18791,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.EkrBattleLvupPopupDifferentialTest#lvup handler to post dragon status f1941 to f1989"
+      ]
+    },
+    "ekrBattle_WaitEkrLvupIdle": {
+      "decomp_file": "src/banim-ekrbattle.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrLvupFan.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EkrLvupFanDifferentialTest#matchesLevelUpFanfareAndBattleHandoffAgainstCapture"
       ]
     },
     "ekrBattle_WaitForPopup": {
@@ -18887,6 +19708,16 @@
       "tests": [
         "fe8.testing.DifficultyMenuDifferentialTest#lifecycle, settled screen, selection input and end match steps 981 to 1089",
         "fe8.testing.DifficultyMenuDifferentialTest#navigation wraps, flags1 block, B cancel and re-entry Easy confirm match ram_trace_difficulty_nav"
+      ]
+    },
+    "sub_80B2904": {
+      "decomp_file": "src/opinfo.c",
+      "system": "presentation",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opinfo/ClassReel.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ClassReelLifecycleDifferentialTest#matchesClassReelLifecycleAgainstCapture"
       ]
     },
     "sub_80B5D3C": {

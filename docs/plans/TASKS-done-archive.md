@@ -321,3 +321,6 @@ Row details, including what each task left transcribed: [archive](plans/TASKS-ar
 - `C14-green-p1` (`PORT`, `M6-H`): `GreenPhase.kt` (`CountGreenUnits`, `AreUnitsAllied`, `BmMain_ChangePhase`, `PhaseIntro_InitGraphics`, `BuildAiUnitList`); `GreenPhaseDifferentialTest` (5/5 break-checks against `ram_trace_ch2_green_phase`).
 - `C14-fog-cap` / `C14-fog-inv` (`INV`, `M6-H`): `FogOfWarInventoryTest` (zero `@VerifiesPort`); verified existing `ram_trace_ch6_fog` (`chapterIndex=7`, `chapterVisionRange=3`, `gBmMapFog != 0`).
 - `C14-fog-p1` (`PORT`, `M6-H`): `FogMap.kt` (`GetUnitFogViewRange`, `RefreshTorchlightsOnBmMap`, `CanUnitUseTorchItem`, `ExecTorchItem`; `UpdateMapViewWithFog`/`FastUpdateMapViewWithFog` transcribed); `FogVisionDifferentialTest` (4/4 break-checks against `ram_trace_ch6_fog`).
+- `C14-seize-cap` (`CAP`, `M6-H`): `Fire-Emblem-8-rom` `14ce287` (`assets-14ce287`, 7 assets, 130 runs); `ram_trace_ch1_seize` (`2324f`, `CHARACTER_EIRIKA` seizes gate `(2,2)`).
+- `C14-seize-inv` (`INV`, `M6-H`): `SeizeInventoryTest` (zero `@VerifiesPort`); froze `C14-seize-p1` over `ram_trace_ch1_seize`.
+- `C14-seize-p1` (`PORT`, `M6-H`): `SeizeAction.kt` (`CanUnitSeize`, `UnitActionMenu_CanSeize`, `UnitActionMenu_Seize`); `SeizeActionDifferentialTest` (3/3 break-checks against `ram_trace_ch1_seize`).

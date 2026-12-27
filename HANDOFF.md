@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-27 11:50Z (Antigravity: **M6-D2 pushed as far as existing fixtures allow — 29 tasks done & verified locally on `master`, unpushed**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-27 12:06Z (Antigravity: **M6-D2 Neon review fixes applied & verified locally on `master`, unpushed**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference
@@ -33,8 +33,8 @@ Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/RO
 
 - **Unpushed commits on `master` (ahead of `origin/master` — do NOT push without Neon review):**
   - 6 Neon Reviewer findings fixed & verified (`df05ff77`, `7e20c60f`).
-  - 29 `M6-D2` tasks completed & verified locally on `master` (NOT pushed): `EP-35cap`..`EP-23d` (24 prior), plus this session's `EP-29cap` (`9f6c6ed4` / `assets-87a99d3`), `EP-29a` (`6c1b39ae`, 2/2 break-checks), `EP1b-poison-cap` & `EP1b-poison` (`assets-00b63ca`, 5/5 break-checks), `EP12-staff-pos` positive Mend heal branch (2/2 break-checks, caught `Unit.aiFlags` `+0x0A`), and partial `EP12-score-p1/p2` (7/7 break-checks).
-  - Full verification suite green (`24.8%`, `1918 / 7732` verified functions): `:testing:test jvmTest`, untargeted `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true`, `check_no_game_text_in_source.py`, `standins.py`, `unverified.py`, `progress.py`, `sync_agent_instructions.py`, `tools/tests` (58 OK).
+  - 29 `M6-D2` tasks completed & verified locally on `master` (NOT pushed): `EP-35cap`..`EP-23d` (24 prior), plus this session's `EP-29cap` (`9f6c6ed4` / `assets-87a99d3`), `EP-29a` (`6c1b39ae`, 2/2 break-checks), `EP1b-poison-cap` & `EP1b-poison` (`assets-00b63ca`, 4/4 break-checks; `RenderMapForFogFadeIfUnitDied` kept `Transcribed`), `EP12-staff-pos` positive Mend heal branch (2/2 break-checks, caught `Unit.aiFlags` `+0x0A`, asserts `safestAdjacentPos` `(x, y)` args against `calls.txt`), and partial `EP12-score-p1/p2` (7/7 break-checks; `AiGetFriendZoneCombatPositionScoreComponent` marked `Partially ported`). Total: **13/13** break-checks passed.
+  - Full verification suite green (re-run after Neon fixes): `:testing:test jvmTest`, untargeted `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true`, `check_no_game_text_in_source.py`, `standins.py`, `unverified.py`, `progress.py`, `sync_agent_instructions.py`, `tools/tests` (58 OK).
 - **Preserved WIP branches:**
   - `Fire-Emblem-8-rom` `wip/ep-29cap` (`1744784`): Superseded by `87a99d3` (`assets-87a99d3`) and `00b63ca` (`assets-00b63ca`) on `master`.
   - `Fire-Emblem-8-rom` `wip/ep-23cap-crit` (`b498862`): Superseded by `102f447` (`assets-102f447`) on `master`.

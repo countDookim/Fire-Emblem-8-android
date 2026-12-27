@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 702 across 110 decomp files (missing reason: 0).
+Total entries: 703 across 111 decomp files (missing reason: 0).
 
 ## src/bmunit.c (33)
 
@@ -1152,6 +1152,12 @@ Total entries: 702 across 110 decomp files (missing reason: 0).
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
 | `GetPickTrapType` | `game/src/commonMain/kotlin/fe8/game/bm/MapTraps.kt` | no capture calls it, and the Prologue pool is empty, so only the "no trap here" result can occur |
+
+## src/bmusailment.c (1)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `RenderMapForFogFadeIfUnitDied` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseAilments.kt` | unit.curHP is still 1 at f19764 when BeginUnitPoisonDamageAnim calls it, so RenderBmMapOnBg2 never executes in ram_trace_phase_poison_decay |
 
 ## src/bonusclaim_helpbox.c (1)
 

@@ -19,15 +19,16 @@ import gbafe.proc.ProcScript
 import gbafe.proc.ProcScripts
 import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 
 /**
  * Differential verification for `EP1b-poison` against `ram_trace_phase_poison_decay`, covering
- * `MakePoisonDamageTargetList`, `RenderMapForFogFadeIfUnitDied`, `BeginUnitPoisonDamageAnim`,
- * `PoisonDamageDisplay_Display`, and `PoisonDamageDisplay_Next` on `chapter6.sav` Turn 10 Green
- * Phase (`GREEN[2]` `0x43` at `(25,12)` takes fatal poison damage `1 -> 0` in fog).
+ * `MakePoisonDamageTargetList`, `BeginUnitPoisonDamageAnim`, `PoisonDamageDisplay_Display`, and
+ * `PoisonDamageDisplay_Next` on `chapter6.sav` Turn 10 Green Phase (`GREEN[2]` `0x43` at `(25,12)`
+ * takes fatal poison damage `1 -> 0` in fog).
  */
 class PoisonPhaseDifferentialTest {
     private val ref = ReferenceData.fromEnvironment()
@@ -42,7 +43,6 @@ class PoisonPhaseDifferentialTest {
     @Test
     @VerifiesPort(
         "MakePoisonDamageTargetList",
-        "RenderMapForFogFadeIfUnitDied",
         "BeginUnitPoisonDamageAnim",
         "PoisonDamageDisplay_Display",
         "PoisonDamageDisplay_Next",
@@ -55,6 +55,7 @@ class PoisonPhaseDifferentialTest {
         val rom = RomView.ofRom(romFile.readBytes())
         val makeIn = makeInFile.readBytes()
         val makeOut = File(dir, "call_MakePoisonDamageTargetList_1_exit.ewram.bin").readBytes()
+        val animOut = File(dir, "call_BeginUnitPoisonDamageAnim_1_exit.ewram.bin").readBytes()
         val nextIn = File(dir, "call_PoisonDamageDisplay_Next_1_entry.ewram.bin").readBytes()
         val nextOut = File(dir, "call_PoisonDamageDisplay_Next_1_exit.ewram.bin").readBytes()
 
@@ -88,7 +89,7 @@ class PoisonPhaseDifferentialTest {
         assertEquals(expUid, targets.targetUid(0), "target uid")
         assertEquals(expExtra, targets.targetExtra(0), "target damage roll")
 
-        // 2. Verify PoisonDamageDisplay_Display -> BeginUnitPoisonDamageAnim -> RenderMapForFogFadeIfUnitDied.
+        // 2. Verify PoisonDamageDisplay_Display -> BeginUnitPoisonDamageAnim (curHP still 1 so RenderBmMapOnBg2 does not run).
         val nextUnits = UnitTable(rom).also { it.loadFrom(nextIn) }
         val ailments = PhaseAilments(
             units = nextUnits,
@@ -97,6 +98,9 @@ class PoisonPhaseDifferentialTest {
         )
         val visionRange = nextIn[G_PLAY_ST + 0x0D].toInt() and 0xFF
         var hiddenUid = -1
+        var initEffectUid = -1
+        var initEffectSlot = -99
+        var hitTerminated = false
         var battleActorHp = nextUnits.currentHp(expUid)
         val initialHp = battleActorHp
         var hpChange = 0
@@ -107,11 +111,16 @@ class PoisonPhaseDifferentialTest {
         var spritesRefreshed = false
 
         ailments.hooks.hideUnitSprite = { hiddenUid = it }
+        ailments.hooks.battleInitItemEffect = { uid, slot ->
+            initEffectUid = uid
+            initEffectSlot = slot
+        }
         ailments.hooks.battleActorHpInitial = { initialHp }
         ailments.hooks.battleActorHp = { battleActorHp }
         ailments.hooks.setBattleActorHp = { battleActorHp = it }
         ailments.hooks.setBattleHitHpChange = { hpChange = it }
         ailments.hooks.orBattleHitInfo = { hitInfo = hitInfo or it }
+        ailments.hooks.battleHitTerminate = { hitTerminated = true }
         ailments.hooks.beginMapAnimForPoisonDmg = { animStarted = true }
         ailments.hooks.chapterVisionRange = { visionRange }
         ailments.hooks.renderBmMapOnBg2 = { fogBg2Rendered = true }
@@ -126,12 +135,16 @@ class PoisonPhaseDifferentialTest {
 
         ailments.poisonDamageDisplayDisplay(proc)
         assertEquals(expUid, hiddenUid, "HideUnitSprite uid")
-        assertEquals(0, battleActorHp, "battle actor clamped HP")
+        assertEquals(expUid, initEffectUid, "BattleInitItemEffect uid")
+        assertEquals(-1, initEffectSlot, "BattleInitItemEffect slot")
+        assertEquals(animOut[G_BATTLE_ACTOR + 0x13].toInt() and 0xFF, battleActorHp, "battle actor clamped HP")
         assertEquals(initialHp, hpChange, "gBattleHitIterator->hpChange")
         assertTrue((hitInfo and PhaseAilments.BATTLE_HIT_INFO_FINISHES) != 0, "FINISHES flag")
+        assertTrue(hitTerminated, "BattleHitTerminate called")
         assertTrue(animStarted, "BeginMapAnimForPoisonDmg called")
+        assertFalse(fogBg2Rendered, "RenderBmMapOnBg2 must not run while curHP is still 1")
 
-        // 3. Verify PoisonDamageDisplay_Next matches exit unit HP, status, index, and fog BG2 render.
+        // 3. Verify PoisonDamageDisplay_Next matches exit unit HP, status, and index.
         ailments.poisonDamageDisplayNext(proc)
         val unitOff = G_UNIT_GREEN + 2 * UNIT_SIZE
         assertEquals(nextOut[unitOff + 0x13].toInt() and 0xFF, nextUnits.currentHp(expUid), "post-tick HP")
@@ -139,15 +152,12 @@ class PoisonPhaseDifferentialTest {
         assertEquals(1, (proc.state as PhaseAilments.State).index, "proc->unk_4C incremented")
         assertTrue(waitChecked, "CheckForWaitEvents called on death")
         assertTrue(spritesRefreshed, "RefreshUnitSprites called on death")
-
-        // Explicit RenderMapForFogFadeIfUnitDied check after HP hits 0 in fog.
-        ailments.renderMapForFogFadeIfUnitDied(expUid)
-        assertTrue(fogBg2Rendered, "RenderBmMapOnBg2 called on fog death")
     }
 
     private companion object {
         const val G_PLAY_ST = 0x02BCF0
         const val G_UNIT_GREEN = 0x02DDCC
+        const val G_BATTLE_ACTOR = 0x03A4EC
         const val G_TARGET_LIST = 0x03DDEC
         const val UNIT_SIZE = 0x48
     }

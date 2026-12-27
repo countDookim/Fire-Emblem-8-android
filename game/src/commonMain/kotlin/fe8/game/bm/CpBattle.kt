@@ -585,7 +585,8 @@ public class CpBattle(
     }
 
     /**
-     * Ported from src/cp_battle.c: AiGetFriendZoneCombatPositionScoreComponent
+     * Partially ported from src/cp_battle.c: AiGetFriendZoneCombatPositionScoreComponent
+     * (unexercised: allied +5 branch; all 4 captured calls have 0 allies within radius 3)
      *
      * Adds 5 for each allied unit and subtracts 5 for each enemy unit within a diamond of radius
      * 3 (offsets in [RANGE3_OFFSET_X] and [RANGE3_OFFSET_Y]) around ([x], [y]). Verified against

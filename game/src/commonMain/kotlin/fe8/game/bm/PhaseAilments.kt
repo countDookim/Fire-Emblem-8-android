@@ -193,10 +193,11 @@ public class PhaseAilments(
     }
 
     /**
-     * Ported from src/bmusailment.c: RenderMapForFogFadeIfUnitDied
+     * Transcribed from src/bmusailment.c: RenderMapForFogFadeIfUnitDied (not verified: unit.curHP
+     * is still 1 at f19764 when BeginUnitPoisonDamageAnim calls it, so RenderBmMapOnBg2 never
+     * executes in ram_trace_phase_poison_decay)
      *
-     * Re-renders the map onto BG2 when [unitId] has 0 HP in a fog-of-war chapter. Verified
-     * against `ram_trace_phase_poison_decay` (`f19764`, `GREEN[2]` `0 HP`, `chapterVisionRange=3`).
+     * Re-renders the map onto BG2 when [unitId] has 0 HP in a fog-of-war chapter.
      */
     public fun renderMapForFogFadeIfUnitDied(unitId: Int) {
         if (units.currentHp(unitId) == 0 && hooks.chapterVisionRange() != 0) {
@@ -205,7 +206,8 @@ public class PhaseAilments(
     }
 
     /**
-     * Ported from src/bmusailment.c: BeginUnitPoisonDamageAnim
+     * Partially ported from src/bmusailment.c: BeginUnitPoisonDamageAnim (unexercised: non-fatal
+     * poison tick where clamped HP > 0)
      *
      * Prepares the item-effect battle preview for poison [damage] on [unitId], clamping actor HP
      * at 0, setting `BATTLE_HIT_INFO_FINISHES` on fatal ticks, starting the poison map animation,

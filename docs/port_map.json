@@ -8,8 +8,8 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 1918,
-    "implemented_unverified": 1
+    "verified": 1911,
+    "implemented_unverified": 5
   },
   "functions": {
     "APProc_Create": {
@@ -280,16 +280,6 @@
       "status": "verified",
       "tests": [
         "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture"
-      ]
-    },
-    "AiGetFriendZoneCombatPositionScoreComponent": {
-      "decomp_file": "src/cp_battle.c",
-      "system": "ai",
-      "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.AiCombatScoreDifferentialTest#position score and low hp components match ch6 combat capture"
       ]
     },
     "AiGetOpponentLowHpScoreComponent": {
@@ -1430,16 +1420,6 @@
       "status": "verified",
       "tests": [
         "fe8.testing.TerrainHealPhaseDifferentialTest#terrainHealTargetAndDisplayMatchCapture"
-      ]
-    },
-    "BeginUnitPoisonDamageAnim": {
-      "decomp_file": "src/bmusailment.c",
-      "system": "battle_logic",
-      "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/PhaseAilments.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.PoisonPhaseDifferentialTest#poison target list, anim setup, fog fade, and fatal tick match capture"
       ]
     },
     "BgAffinAnchoring": {
@@ -5825,10 +5805,8 @@
       "system": "audio",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/SoundWrapper.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.EventMusicDifferentialTest#map music call preserves the song already playing in the capture"
-      ]
+      "status": "implemented",
+      "tests": []
     },
     "GetCurrentMapMusicIndex": {
       "decomp_file": "src/bm.c",
@@ -9403,20 +9381,16 @@
       "system": "map_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/mapanim/MapLevelUpLabelColor.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.MapLevelUpLabelColorDifferentialTest#color proc and palette follow the original every step"
-      ]
+      "status": "implemented",
+      "tests": []
     },
     "ManimLevelUpLabelColor_Loop": {
       "decomp_file": "src/mapanim_lvup.c",
       "system": "map_anim",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/mapanim/MapLevelUpLabelColor.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.MapLevelUpLabelColorDifferentialTest#color proc and palette follow the original every step"
-      ]
+      "status": "implemented",
+      "tests": []
     },
     "ManimLevelUpStatGainLabel_Finish": {
       "decomp_file": "src/mapanim_lvupfx.c",
@@ -13024,16 +12998,6 @@
         "fe8.testing.BmxFadeDifferentialTest#the fade after Soldier 1 dies as the capture f2018 to f2034",
         "fe8.testing.BmxFadeDifferentialTest#the fade after Soldier 2 dies as the capture f2723 to f2739",
         "fe8.testing.BmxFadeDifferentialTest#the fade after the boss moves as the capture f3832 to f3848"
-      ]
-    },
-    "RenderMapForFogFadeIfUnitDied": {
-      "decomp_file": "src/bmusailment.c",
-      "system": "battle_logic",
-      "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/PhaseAilments.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.PoisonPhaseDifferentialTest#poison target list, anim setup, fog fade, and fatal tick match capture"
       ]
     },
     "RescueUsability": {
@@ -18942,10 +18906,8 @@
       "system": "presentation",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/opanim/OpSubtitleSound.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.OpSubtitleSoundDifferentialTest#subtitle end fades the original players at the traced step"
-      ]
+      "status": "implemented",
+      "tests": []
     },
     "sub_80C540C": {
       "decomp_file": "src/opsubtitle.c",

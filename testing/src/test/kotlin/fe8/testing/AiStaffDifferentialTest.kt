@@ -199,6 +199,9 @@ class AiStaffDifferentialTest {
         var decidedY = -1
         var decidedTarget = -1
         var decidedSlot = -1
+        var safestCalls = 0
+        var safestX = -1
+        var safestY = -1
 
         val cpStaff = CpStaff()
         cpStaff.hooks.apply {
@@ -243,6 +246,9 @@ class AiStaffDifferentialTest {
                 if (off >= 0) currentEw[off + 0x12].toInt() and 0xFF else 1
             }
             safestAdjacentPos = { x, y ->
+                safestCalls++
+                safestX = x
+                safestY = y
                 val ewOut = File(dir, "call_AiStaffHealMendRecover_2_exit.ewram.bin").readBytes()
                 val dx = ewOut[AI_DECISION + 0x02].toInt() and 0xFF
                 val dy = ewOut[AI_DECISION + 0x03].toInt() and 0xFF
@@ -255,12 +261,16 @@ class AiStaffDifferentialTest {
         val ewOut = File(dir, "call_AiStaffHealMendRecover_2_exit.ewram.bin").readBytes()
         val iwOut = File(dir, "call_AiStaffHealMendRecover_2_exit.iwram.bin").readBytes()
         val exit = checkNotNull(calls["call_AiTryDoStaff_3_exit"])
+        val adjEntry = checkNotNull(calls["call_GetAiSafestAccessibleAdjacentPosition_1_entry"])
         currentEw = ewOut
         currentIw = iwOut
         currentUnitOff = u32(iwOut, ACTIVE_UNIT_IWRAM) - 0x02000000
 
         val performed = cpStaff.aiTryDoStaff()
         assertEquals(exit[1] != 0, performed, "AiTryDoStaff #3 return (true)")
+        assertEquals(1, safestCalls, "GetAiSafestAccessibleAdjacentPosition call count")
+        assertEquals(adjEntry[1], safestX, "GetAiSafestAccessibleAdjacentPosition x")
+        assertEquals(adjEntry[2], safestY, "GetAiSafestAccessibleAdjacentPosition y")
         assertEquals(ewOut[AI_DECISION + 0x02].toInt() and 0xFF, decidedX, "decision xPos")
         assertEquals(ewOut[AI_DECISION + 0x03].toInt() and 0xFF, decidedY, "decision yPos")
         assertEquals(ewOut[AI_DECISION + 0x06].toInt() and 0xFF, decidedTarget, "decision targetId")

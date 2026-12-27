@@ -84,11 +84,11 @@ public class PhaseTargets(
     }
 
     /**
-     * Transcribed from src/bmtarget.c: MakePoisonDamageTargetList (not verified: no unit in a
-     * capture is poisoned, so the damage roll never runs)
+     * Ported from src/bmtarget.c: MakePoisonDamageTargetList
      *
      * For every valid, available, not rescued unit of [faction] with `UNIT_STATUS_POISON`: adds a
-     * target with `NextRN_N(3) + 1` damage.
+     * target with `NextRN_N(3) + 1` damage. Verified against `ram_trace_phase_poison_decay`
+     * (`f19764`, faction `0x40`, finding `GREEN[2]` `0x43` at `(25, 12)` with `extra = 2`).
      */
     public fun makePoisonDamageTargetList(faction: Int) {
         targets.initTargets(0, 0)

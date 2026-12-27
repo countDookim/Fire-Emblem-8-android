@@ -326,14 +326,14 @@ public class CpBattle(
     }
 
     /**
-     * Transcribed from src/cp_battle.c: AiGetCombatPositionScore (not verified: the capture has
-     * one candidate tile per target, so no captured value shows the score, only that it is not
-     * 0; the three position components are transcribed)
+     * Partially ported from src/cp_battle.c: AiGetCombatPositionScore (unexercised:
+     * in-range and terrain position components only return 0 in the capture)
      *
      * The u32 score (as its 32 bits) of standing on ([x], [y]) against [st]'s target: the
      * position components, minus the movement map value of the tile (signed, the movement cost),
      * minus an eighth of the danger map value (`gBmMapOther`), plus 0x7FFFFFFF (a literal in the
-     * C); the callers compare the sum as unsigned and treat 0 as "no tile".
+     * C); the callers compare the sum as unsigned and treat 0 as "no tile". Verified against
+     * `ram_trace_ai_score_combat_p2` (`0x7FFFFFE2`, `0x7FFFFFDD`).
      */
     public fun aiGetCombatPositionScore(x: Int, y: Int, st: AiCombatSimulationSt): Int {
         var score = aiGetInRangeCombatPositionScoreComponent(x, y, st.targetId)
@@ -425,11 +425,10 @@ public class CpBattle(
     }
 
     /**
-     * Transcribed from src/cp_battle.c: AiGetOpponentLowHpScoreComponent (not verified: its value
-     * shows only through a total that stays below 0, and that total includes the EP-6b
-     * components the test feeds with hand-computed values; a target above 20 HP is not seen)
+     * Ported from src/cp_battle.c: AiGetOpponentLowHpScoreComponent
      *
      * `coeffLowHpOpponent` times (20 minus the target's HP after the battle), not below 0.
+     * Verified against `ram_trace_ai_score_combat_p1` (`2`, `0`, `4`).
      */
     public fun aiGetOpponentLowHpScoreComponent(): Int {
         val b = battleUnits ?: return 0
@@ -492,24 +491,21 @@ public class CpBattle(
     }
 
     /**
-     * Transcribed from src/cp_battle.c: AiGetTurnCombatScoreComponent (not verified: turn
-     * component 1 only shifts negative score totals from -2 to -1 for Soldier 1 and -13 to
-     * -12 for Soldier 2, so omitting or negating it leaves the total below 0 and returns the
-     * backup score 6)
+     * Ported from src/cp_battle.c: AiGetTurnCombatScoreComponent
      *
-     * `chapterTurnNumber` of `gPlaySt` times `coeffTurnNumber`.
+     * `chapterTurnNumber` of `gPlaySt` times `coeffTurnNumber`. Verified against
+     * `ram_trace_ai_score_combat_p1` (`2`).
      */
     public fun aiGetTurnCombatScoreComponent(): Int =
         playSt.chapterTurnNumber * rom.u8(coefficients + COEFF_TURN_NUMBER)
 
     /**
-     * Transcribed from src/cp_battle.c: AiGetDamageTakenScoreComponent (not verified: realistic
-     * off-by-one mutations leave the score total <= 0, returning backup score 6; unarmed target
-     * path -10 is not seen in the capture)
+     * Partially ported from src/cp_battle.c: AiGetDamageTakenScoreComponent (unexercised:
+     * unarmed target `-10` and cap `40`)
      *
      * -10 when the target has no weapon; else the target's attack minus the actor's defense (not
      * below 0) times the target's effective hit rate, divided by 100, times `coeffDamageTaken`,
-     * at most 40.
+     * at most 40. Verified against `ram_trace_ai_score_combat_p1` (`11`, `14`).
      */
     public fun aiGetDamageTakenScoreComponent(): Int {
         val b = battleUnits ?: return 0
@@ -524,12 +520,10 @@ public class CpBattle(
     }
 
     /**
-     * Transcribed from src/cp_battle.c: AiGetDangerScoreComponent (not verified: danger component 2
-     * only shifts the score total to -1 / -12, so off-by-one mutations leave the total <= 0 and
-     * return backup score 6; cap 20 is not reached)
+     * Partially ported from src/cp_battle.c: AiGetDangerScoreComponent (unexercised: cap `20`)
      *
      * An eighth of the danger map value (`gBmMapOther`) at the actor's tile times `coeffDanger`,
-     * at most 20.
+     * at most 20. Verified against `ram_trace_ai_score_combat_p1` (`9`).
      */
     public fun aiGetDangerScoreComponent(): Int {
         val b = battleUnits ?: return 0
@@ -541,11 +535,10 @@ public class CpBattle(
     }
 
     /**
-     * Transcribed from src/cp_battle.c: AiGetLowHpScoreComponent (not verified: low HP component
-     * (12 for Soldier 1, 20 for Soldier 2) only shifts the score total to -1 / -12, so off-by-one
-     * mutations leave the total <= 0 and return backup score 6; actor HP > 20 is not seen)
+     * Partially ported from src/cp_battle.c: AiGetLowHpScoreComponent (unexercised: actor HP > 20)
      *
-     * `coeffLowHpSelf` times (20 minus the actor's HP after the battle), not below 0.
+     * `coeffLowHpSelf` times (20 minus the actor's HP after the battle), not below 0. Verified
+     * against `ram_trace_ai_score_combat_p2` (`20`, `13`).
      */
     public fun aiGetLowHpScoreComponent(): Int {
         val b = battleUnits ?: return 0
@@ -592,12 +585,11 @@ public class CpBattle(
     }
 
     /**
-     * Transcribed from src/cp_battle.c: AiGetFriendZoneCombatPositionScoreComponent (not verified:
-     * only one candidate tile (5, 5) reaches the target, so friend zone position score differences
-     * between tiles are never tested against captured output)
+     * Ported from src/cp_battle.c: AiGetFriendZoneCombatPositionScoreComponent
      *
      * Adds 5 for each allied unit and subtracts 5 for each enemy unit within a diamond of radius
-     * 3 (offsets in [RANGE3_OFFSET_X] and [RANGE3_OFFSET_Y]) around ([x], [y]).
+     * 3 (offsets in [RANGE3_OFFSET_X] and [RANGE3_OFFSET_Y]) around ([x], [y]). Verified against
+     * `ram_trace_ai_score_combat_p2` (`-15`, `-20`).
      */
     public fun aiGetFriendZoneCombatPositionScoreComponent(x: Int, y: Int): Int {
         var score = 0

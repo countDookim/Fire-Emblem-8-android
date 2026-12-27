@@ -100,7 +100,7 @@ class AiStaffDifferentialTest {
             hasHealTargetFlag = { uid ->
                 checkedAllyFlags++
                 val off = unitEwramOffset(uid)
-                off >= 0 && (currentEw[off + 0x3C].toInt() and 0x01) != 0
+                off >= 0 && (currentEw[off + 0x0A].toInt() and 0x01) != 0
             }
             safestAdjacentPos = { _, _ ->
                 healCalls++
@@ -171,6 +171,100 @@ class AiStaffDifferentialTest {
                 "AiStaffHealMendRecover #$k exit actionPerformed",
             )
         }
+    }
+
+    @Test
+    @VerifiesPort("AiTryDoStaff", "AiStaffHealMendRecover")
+    fun aiStaffEvalMatchesCh6PositiveHealCapture() {
+        val romFile = File(assetsDir, "baserom.gba")
+        assumeTrue(romFile.isFile, "Missing $romFile")
+        val dir = File(ref.root, "ram_trace_ai_staff_positive")
+        val callsFile = File(dir, "calls.txt")
+        assumeTrue(callsFile.isFile, "Missing ram_trace_ai_staff_positive/calls.txt")
+
+        val rom = RomView.ofRom(romFile.readBytes())
+        val items = ItemInfo(rom)
+        val calls = callsFile.readLines()
+            .filter { it.isNotBlank() }
+            .associate { line ->
+                val p = line.trim().split(Regex("\\s+"))
+                p[0] to p.drop(2).map { it.toLong(16).toInt() }
+            }
+
+        var currentEw = ByteArray(0)
+        var currentIw = ByteArray(0)
+        var currentUnitOff = 0
+        var decisionSet = false
+        var decidedX = -1
+        var decidedY = -1
+        var decidedTarget = -1
+        var decidedSlot = -1
+
+        val cpStaff = CpStaff()
+        cpStaff.hooks.apply {
+            canUnitUseStaff = { item -> (items.getItemAttributes(item) and CpStaff.IA_STAFF) != 0 }
+            itemAttributes = { item -> items.getItemAttributes(item) }
+            itemRequiredExp = { item -> items.getItemRequiredExp(item) }
+            activeUnitStatus = { currentEw[currentUnitOff + 0x30].toInt() and 0x0F }
+            activeUnitItem = { slot -> u16(currentEw, currentUnitOff + 0x1E + slot * 2) }
+            decisionPerformed = { decisionSet }
+            setStaffDecision = { x, y, targetId, itemIdx ->
+                decisionSet = true
+                decidedX = x
+                decidedY = y
+                decidedTarget = targetId
+                decidedSlot = itemIdx
+            }
+            aiHealThreshold = { currentEw[AI_STATE + 0x7C].toInt() and 0xFF }
+            isBerserked = { (currentEw[AI_STATE + 0x78].toInt() and 0x04) != 0 }
+            mapWidth = { u16(currentEw, BM_MAP_SIZE) }
+            mapHeight = { u16(currentEw, BM_MAP_SIZE + 2) }
+            activeUnitId = { currentEw[ACTIVE_UNIT_ID].toInt() and 0xFF }
+            movementAt = { x, y ->
+                val mapPtr = u32(currentEw, BM_MAP_MOVEMENT)
+                val rowPtr = u32At(currentEw, currentIw, mapPtr + y * 4)
+                u8At(currentEw, currentIw, rowPtr + x)
+            }
+            unitIdAt = { x, y ->
+                val mapPtr = u32(currentEw, BM_MAP_UNIT)
+                val rowPtr = u32At(currentEw, currentIw, mapPtr + y * 4)
+                u8At(currentEw, currentIw, rowPtr + x)
+            }
+            hasHealTargetFlag = { uid ->
+                val off = unitEwramOffset(uid)
+                off >= 0 && (currentEw[off + 0x0A].toInt() and 0x01) != 0
+            }
+            unitCurrentHp = { uid ->
+                val off = unitEwramOffset(uid)
+                if (off >= 0) currentEw[off + 0x13].toInt() and 0xFF else 0
+            }
+            unitMaxHp = { uid ->
+                val off = unitEwramOffset(uid)
+                if (off >= 0) currentEw[off + 0x12].toInt() and 0xFF else 1
+            }
+            safestAdjacentPos = { x, y ->
+                val ewOut = File(dir, "call_AiStaffHealMendRecover_2_exit.ewram.bin").readBytes()
+                val dx = ewOut[AI_DECISION + 0x02].toInt() and 0xFF
+                val dy = ewOut[AI_DECISION + 0x03].toInt() and 0xFF
+                dx or (dy shl 8)
+            }
+        }
+
+        // Call #3 of AiTryDoStaff dispatches AiStaffHealMendRecover #2 and sets AI_ACTION_STAFF.
+        // Use call_AiStaffHealMendRecover_2_exit dumps which carry the prepared gBmMapMovement/Unit.
+        val ewOut = File(dir, "call_AiStaffHealMendRecover_2_exit.ewram.bin").readBytes()
+        val iwOut = File(dir, "call_AiStaffHealMendRecover_2_exit.iwram.bin").readBytes()
+        val exit = checkNotNull(calls["call_AiTryDoStaff_3_exit"])
+        currentEw = ewOut
+        currentIw = iwOut
+        currentUnitOff = u32(iwOut, ACTIVE_UNIT_IWRAM) - 0x02000000
+
+        val performed = cpStaff.aiTryDoStaff()
+        assertEquals(exit[1] != 0, performed, "AiTryDoStaff #3 return (true)")
+        assertEquals(ewOut[AI_DECISION + 0x02].toInt() and 0xFF, decidedX, "decision xPos")
+        assertEquals(ewOut[AI_DECISION + 0x03].toInt() and 0xFF, decidedY, "decision yPos")
+        assertEquals(ewOut[AI_DECISION + 0x06].toInt() and 0xFF, decidedTarget, "decision targetId")
+        assertEquals(ewOut[AI_DECISION + 0x07].toInt() and 0xFF, decidedSlot, "decision itemSlot")
     }
 
     private companion object {

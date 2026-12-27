@@ -113,4 +113,9 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     "ram_trace_ai_staff",
     // EP-29cap: chapter2.sav Turn 1->2 prefix covering positive IsItemCoveringRange/IsItemEffectiveAgainst.
     "ram_trace_battle_item_helpers_positive",
+    // EP1b-poison-cap / EP12-staff-pos / EP12-score-combat: chapter6.sav prefixes.
+    "ram_trace_phase_poison_decay",
+    "ram_trace_ai_staff_positive",
+    "ram_trace_ai_score_combat_p1",
+    "ram_trace_ai_score_combat_p2",
 )

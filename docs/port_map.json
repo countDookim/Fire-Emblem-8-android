@@ -8,7 +8,7 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 1910,
+    "verified": 1918,
     "implemented_unverified": 1
   },
   "functions": {
@@ -282,6 +282,36 @@
         "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture"
       ]
     },
+    "AiGetFriendZoneCombatPositionScoreComponent": {
+      "decomp_file": "src/cp_battle.c",
+      "system": "ai",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.AiCombatScoreDifferentialTest#position score and low hp components match ch6 combat capture"
+      ]
+    },
+    "AiGetOpponentLowHpScoreComponent": {
+      "decomp_file": "src/cp_battle.c",
+      "system": "ai",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.AiCombatScoreDifferentialTest#combat score components match ch6 combat capture"
+      ]
+    },
+    "AiGetTurnCombatScoreComponent": {
+      "decomp_file": "src/cp_battle.c",
+      "system": "ai",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.AiCombatScoreDifferentialTest#combat score components match ch6 combat capture"
+      ]
+    },
     "AiInitDangerMap": {
       "decomp_file": "src/cp_0803E2F4.c",
       "system": "ai",
@@ -469,6 +499,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt",
       "status": "verified",
       "tests": [
+        "fe8.testing.AiStaffDifferentialTest#aiStaffEvalMatchesCh6PositiveHealCapture",
         "fe8.testing.AiStaffDifferentialTest#aiStaffEvalMatchesCh6Turn1Capture",
         "fe8.testing.CpDecideDifferentialTest#the decision loop decides for the three enemies as the capture"
       ]
@@ -1399,6 +1430,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.TerrainHealPhaseDifferentialTest#terrainHealTargetAndDisplayMatchCapture"
+      ]
+    },
+    "BeginUnitPoisonDamageAnim": {
+      "decomp_file": "src/bmusailment.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/PhaseAilments.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PoisonPhaseDifferentialTest#poison target list, anim setup, fog fade, and fatal tick match capture"
       ]
     },
     "BgAffinAnchoring": {
@@ -8794,6 +8835,16 @@
         "fe8.testing.GuideEntryDifferentialTest#isGuideLocked returns true when empty and false when any entry displayFlag is set"
       ]
     },
+    "IsItemCoveringRange": {
+      "decomp_file": "src/bmitem.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.BattleItemHelpersPositiveDifferentialTest#item range and effectiveness match both branches in capture"
+      ]
+    },
     "IsSaveValid": {
       "decomp_file": "src/bmsave.c",
       "system": "save",
@@ -9274,6 +9325,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.UnitLoaderDifferentialTest#loading the prologue allies reproduces units with items"
+      ]
+    },
+    "MakePoisonDamageTargetList": {
+      "decomp_file": "src/bmtarget.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/PhaseTargets.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PoisonPhaseDifferentialTest#poison target list, anim setup, fog fade, and fatal tick match capture"
       ]
     },
     "MakeRescueTargetList": {
@@ -11722,6 +11783,16 @@
         "fe8.testing.PathArrowDrawDifferentialTest#select_move path arrow drawing matches the game"
       ]
     },
+    "PoisonDamageDisplay_Display": {
+      "decomp_file": "src/bmusailment.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/PhaseAilments.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PoisonPhaseDifferentialTest#poison target list, anim setup, fog fade, and fatal tick match capture"
+      ]
+    },
     "PoisonDamageDisplay_Init": {
       "decomp_file": "src/bmusailment.c",
       "system": "battle_logic",
@@ -12953,6 +13024,16 @@
         "fe8.testing.BmxFadeDifferentialTest#the fade after Soldier 1 dies as the capture f2018 to f2034",
         "fe8.testing.BmxFadeDifferentialTest#the fade after Soldier 2 dies as the capture f2723 to f2739",
         "fe8.testing.BmxFadeDifferentialTest#the fade after the boss moves as the capture f3832 to f3848"
+      ]
+    },
+    "RenderMapForFogFadeIfUnitDied": {
+      "decomp_file": "src/bmusailment.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/PhaseAilments.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PoisonPhaseDifferentialTest#poison target list, anim setup, fog fade, and fatal tick match capture"
       ]
     },
     "RescueUsability": {

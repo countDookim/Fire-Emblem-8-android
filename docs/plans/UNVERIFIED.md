@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 712 across 110 decomp files (missing reason: 0).
+Total entries: 702 across 110 decomp files (missing reason: 0).
 
 ## src/bmunit.c (33)
 
@@ -85,14 +85,12 @@ Total entries: 712 across 110 decomp files (missing reason: 0).
 | `InitTalkTextWin` | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | no @VerifiesPort test names it |
 | `TalkOpen_InitBlend` | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | no |
 
-## src/bmitem.c (31)
+## src/bmitem.c (29)
 
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
 | `GetUnitEquippedWeaponSlot` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | see [setBattleUnitWeapon] |
 | `GetUnitItemSlot` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | captured calls have one return value |
-| `IsItemCoveringRange` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | captured calls have one return value |
-| `IsItemEffectiveAgainst` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | captured calls have one return value |
 | `IsUnitEffectiveAgainst` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | captured calls have one return value |
 | `GetItemIndex` | `game/src/commonMain/kotlin/fe8/game/bm/ItemInfo.kt` | a dropped or narrowed mask survives the traced loads |
 | `GetItemRequiredExp` | `game/src/commonMain/kotlin/fe8/game/bm/ItemInfo.kt` | no test checks it against a trace yet |
@@ -520,22 +518,6 @@ Total entries: 712 across 110 decomp files (missing reason: 0).
 | `ChapterIntro_BeginFastFadeToMap` | `game/src/commonMain/kotlin/fe8/game/bm/ChapterIntro.kt` | the `StartBgm` call is not compared |
 | `ChapterIntro_End` | `game/src/commonMain/kotlin/fe8/game/bm/ChapterIntro.kt` | the capture's chapter fades to black, so `RefreshBMapGraphics` (through [Hooks.refreshBMapGraphics]) and [sub80141B0] overwrite the priorities, window enable and BG0 clear before the next dump; the story-map branch is not run |
 
-## src/cp_battle.c (11)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `AiGetCombatPositionScore` | `game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt` | the capture has one candidate tile per target, so no captured value shows the score, only that it is not 0; the three position components are transcribed |
-| `AiGetOpponentLowHpScoreComponent` | `game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt` | its value shows only through a total that stays below 0, and that total includes the EP-6b components the test feeds with hand-computed values; a target above 20 HP is not seen |
-| `AiGetFriendZoneCombatScoreComponent` | `game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt` | no allied unit stands within 3 tiles of the attacker's tile in either captured call, so it is 0 and no captured value shows it |
-| `AiGetTargetClassCombatScoreComponent` | `game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt` | the rank is 9 for every class, one past the bonus list, so the bonus is the padding byte 0 in both captured calls and no captured value shows it; the rank is [CpUtility.aiGetClassRank] |
-| `AiGetTurnCombatScoreComponent` | `game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt` | turn component 1 only shifts negative score totals from -2 to -1 for Soldier 1 and -13 to -12 for Soldier 2, so omitting or negating it leaves the total below 0 and returns the backup score 6 |
-| `AiGetDamageTakenScoreComponent` | `game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt` | realistic off-by-one mutations leave the score total <= 0, returning backup score 6; unarmed target path -10 is not seen in the capture |
-| `AiGetDangerScoreComponent` | `game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt` | danger component 2 only shifts the score total to -1 / -12, so off-by-one mutations leave the total <= 0 and return backup score 6; cap 20 is not reached |
-| `AiGetLowHpScoreComponent` | `game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt` | low HP component (12 for Soldier 1, 20 for Soldier 2) only shifts the score total to -1 / -12, so off-by-one mutations leave the total <= 0 and return backup score 6; actor HP > 20 is not seen |
-| `AiGetInRangeCombatPositionScoreComponent` | `game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt` | target weapon range 1 covers candidate distance 1 so the component returns 0, and only one candidate tile (5, 5) reaches the target |
-| `AiGetTerrainCombatPositionScoreComponent` | `game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt` | only one candidate tile (5, 5) reaches the target, so terrain score differences between tiles are never tested against captured output |
-| `AiGetFriendZoneCombatPositionScoreComponent` | `game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt` | only one candidate tile (5, 5) reaches the target, so friend zone position score differences between tiles are never tested against captured output |
-
 ## src/worldmap_main.c (11)
 
 | Function | Kotlin file | Reason |
@@ -832,6 +814,15 @@ Total entries: 712 across 110 decomp files (missing reason: 0).
 | `AiEquipBestMatch` | `game/src/commonMain/kotlin/fe8/game/bm/CpEquip.kt` | never reached, see [aiEquipBestConsideringDanger] |
 | `AiCheckDangerAt` | `game/src/commonMain/kotlin/fe8/game/bm/CpUtility.kt` | the captures pass threshold 0xFF so no candidate tile is filtered by danger, and no captured decision depends on a threshold comparison |
 
+## src/cp_battle.c (4)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `AiGetFriendZoneCombatScoreComponent` | `game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt` | no allied unit stands within 3 tiles of the attacker's tile in either captured call, so it is 0 and no captured value shows it |
+| `AiGetTargetClassCombatScoreComponent` | `game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt` | the rank is 9 for every class, one past the bonus list, so the bonus is the padding byte 0 in both captured calls and no captured value shows it; the rank is [CpUtility.aiGetClassRank] |
+| `AiGetInRangeCombatPositionScoreComponent` | `game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt` | target weapon range 1 covers candidate distance 1 so the component returns 0, and only one candidate tile (5, 5) reaches the target |
+| `AiGetTerrainCombatPositionScoreComponent` | `game/src/commonMain/kotlin/fe8/game/bm/CpBattle.kt` | only one candidate tile (5, 5) reaches the target, so terrain score differences between tiles are never tested against captured output |
+
 ## src/opsubtitle.c (4)
 
 | Function | Kotlin file | Reason |
@@ -916,14 +907,6 @@ Total entries: 712 across 110 decomp files (missing reason: 0).
 | `WriteWorldMapSkirmishes` | `game/src/commonMain/kotlin/fe8/game/save/BmSaveGmap.kt` | `gGMData.unk_c9` is all zeros in every reference capture, which proves the 3-byte target write when seeded with sentinel, not non-zero skirmish data |
 | `ClearWorldMapStuff` | `game/src/commonMain/kotlin/fe8/game/save/BmSaveLib.kt` | NewGameSaveReferenceTest covers its write but no break-check has been run on it yet |
 
-## src/bmtarget.c (3)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `MakePoisonDamageTargetList` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseTargets.kt` | no unit in a capture is poisoned, so the damage roll never runs |
-| `MakeGorgonEggHatchTargetList` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseTargets.kt` | no Gorgon egg exists in the Prologue |
-| `sub_8026414` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseTargets.kt` | the captured lists are empty, so no target is ever recorded |
-
 ## src/cp_perform.c (3)
 
 | Function | Kotlin file | Reason |
@@ -1001,6 +984,13 @@ Total entries: 712 across 110 decomp files (missing reason: 0).
 | --- | --- | --- |
 | `sub_8022E38` | `game/src/commonMain/kotlin/fe8/game/bm/AttackMapSelect.kt` | the Prologue map fits the screen, so the camera never moves and no mutation changes captured data |
 | `sub_80230F0` | `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | no dancer or bard at f4181 |
+
+## src/bmtarget.c (2)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `MakeGorgonEggHatchTargetList` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseTargets.kt` | no Gorgon egg exists in the Prologue |
+| `sub_8026414` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseTargets.kt` | the captured lists are empty, so no target is ever recorded |
 
 ## src/cgtext.c (2)
 

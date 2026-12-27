@@ -124,14 +124,15 @@ public class CpStaff(
     }
 
     /**
-     * Partially ported from src/cp_staff.c: AiStaffHealMendRecover (unexercised: positive
-     * target-selection and `AiSetDecision` branch; map-prep calls `sub_803C490`,
-     * `GenerateMagicSealMap(-1)`, and `MarkMovementMapEdges()` at `src/cp_staff.c:175-179` are
-     * omitted and expected to be prepared by the caller)
+     * Partially ported from src/cp_staff.c: AiStaffHealMendRecover (unexercised: explicit
+     * `aiHealThreshold != 0` override and berserked ally-enemy filter; map-prep calls
+     * `sub_803C490`, `GenerateMagicSealMap(-1)`, and `MarkMovementMapEdges()` at
+     * `src/cp_staff.c:175-179` are omitted and expected to be prepared by the caller)
      *
      * Searches reachable map tiles for the lowest HP-percentage eligible ally and sets an
-     * `AI_ACTION_STAFF` decision when one is found. Verified against `ram_trace_ai_staff` (2
-     * calls returning without setting a decision when no ally is wounded).
+     * `AI_ACTION_STAFF` decision when one is found. Verified against `ram_trace_ai_staff` (no
+     * wounded ally in range) and `ram_trace_ai_staff_positive` (`f8146..8147`, setting decision
+     * `(3, 11)` targeting `0x8F` with Mend slot `0`).
      */
     public fun aiStaffHealMendRecover(itemIdx: Int, isEnemy: ((Int) -> Boolean)? = null) {
         var lowestHpPerc = 100

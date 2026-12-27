@@ -67,6 +67,27 @@ public class PhaseAilments(
 
         /** `gBattleHitIterator->hpChange` setter. */
         public var setBattleHitHpChange: (hpChange: Int) -> Unit = {}
+
+        /** `gBattleHitIterator->info |= flag` setter. */
+        public var orBattleHitInfo: (flag: Int) -> Unit = {}
+
+        /** `BeginMapAnimForPoisonDmg()`. */
+        public var beginMapAnimForPoisonDmg: () -> Unit = {}
+
+        /** `gPlaySt.chapterVisionRange`. */
+        public var chapterVisionRange: () -> Int = { 0 }
+
+        /** `RenderBmMapOnBg2()`. */
+        public var renderBmMapOnBg2: () -> Unit = {}
+
+        /** `CheckForWaitEvents()`. */
+        public var checkForWaitEvents: () -> Boolean = { false }
+
+        /** `RunWaitEvents()`. */
+        public var runWaitEvents: () -> Unit = {}
+
+        /** `RefreshUnitSprites()`. */
+        public var refreshUnitSprites: () -> Unit = {}
     }
 
     private fun stateOf(proc: Proc): State = proc.state as State
@@ -171,10 +192,86 @@ public class PhaseAilments(
         state.index++
     }
 
-    /** Constants for terrain-heal item effects and unit struct offsets. */
+    /**
+     * Ported from src/bmusailment.c: RenderMapForFogFadeIfUnitDied
+     *
+     * Re-renders the map onto BG2 when [unitId] has 0 HP in a fog-of-war chapter. Verified
+     * against `ram_trace_phase_poison_decay` (`f19764`, `GREEN[2]` `0 HP`, `chapterVisionRange=3`).
+     */
+    public fun renderMapForFogFadeIfUnitDied(unitId: Int) {
+        if (units.currentHp(unitId) == 0 && hooks.chapterVisionRange() != 0) {
+            hooks.renderBmMapOnBg2()
+        }
+    }
+
+    /**
+     * Ported from src/bmusailment.c: BeginUnitPoisonDamageAnim
+     *
+     * Prepares the item-effect battle preview for poison [damage] on [unitId], clamping actor HP
+     * at 0, setting `BATTLE_HIT_INFO_FINISHES` on fatal ticks, starting the poison map animation,
+     * and refreshing fog BG2 if the unit died. Verified against `ram_trace_phase_poison_decay`
+     * (`f19764`, `GREEN[2]` `1 -> 0 HP`, `damage=2`, fatal).
+     */
+    public fun beginUnitPoisonDamageAnim(unitId: Int, damage: Int) {
+        hooks.battleInitItemEffect(unitId, -1)
+        val initial = hooks.battleActorHpInitial()
+        var next = hooks.battleActorHp() - damage
+        if (next < 0) next = 0
+        hooks.setBattleActorHp(next)
+        hooks.setBattleHitHpChange((initial - next).toByte().toInt())
+        if (next == 0) {
+            hooks.orBattleHitInfo(BATTLE_HIT_INFO_FINISHES)
+        }
+        hooks.battleHitTerminate()
+        hooks.beginMapAnimForPoisonDmg()
+        renderMapForFogFadeIfUnitDied(unitId)
+    }
+
+    /**
+     * Ported from src/bmusailment.c: PoisonDamageDisplay_Display
+     *
+     * Hides the current poison target's map sprite and starts [beginUnitPoisonDamageAnim].
+     * Verified against `ram_trace_phase_poison_decay` (`f19764`).
+     */
+    public fun poisonDamageDisplayDisplay(proc: Proc) {
+        val idx = stateOf(proc).index
+        val unitId = targets.targetUid(idx)
+        val extra = targets.targetExtra(idx)
+        hooks.hideUnitSprite(unitId)
+        beginUnitPoisonDamageAnim(unitId, extra)
+    }
+
+    /**
+     * Partially ported from src/bmusailment.c: PoisonDamageDisplay_Next (unexercised: surviving
+     * non-fatal poison tick and non-empty wait events)
+     *
+     * Commits the current target's poison damage via [applyHazardHealing], advances `proc->unk_4C`,
+     * checks wait events and refreshes unit sprites when the subject dies. Verified against
+     * `ram_trace_phase_poison_decay` (`f19960`, `GREEN[2]` `1 -> 0 HP`, `index 0 -> 1`).
+     */
+    public fun poisonDamageDisplayNext(proc: Proc) {
+        val state = stateOf(proc)
+        val idx = state.index
+        val unitId = targets.targetUid(idx)
+        val extra = targets.targetExtra(idx)
+        applyHazardHealing(proc, unitId, -extra, -1)
+        state.index++
+        val subject = hooks.actionSubjectIndex()
+        if (units.currentHp(subject) == 0 && hooks.checkForWaitEvents()) {
+            hooks.runWaitEvents()
+        }
+        if (units.currentHp(subject) < 1) {
+            hooks.refreshUnitSprites()
+        }
+    }
+
+    /** Constants for terrain-heal/poison item effects and unit struct offsets. */
     public companion object {
         /** `ITEM_VULNERARY` (include/constants/items.h). */
         public const val ITEM_VULNERARY: Int = 0x6C
+
+        /** `BATTLE_HIT_INFO_FINISHES` (include/bmbattle.h). */
+        public const val BATTLE_HIT_INFO_FINISHES: Int = 1 shl 1
 
         /** `struct Unit.curHP` offset. */
         private const val OFF_CUR_HP = 0x13

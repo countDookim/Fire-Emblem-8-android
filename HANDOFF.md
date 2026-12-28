@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-28 12:49Z (Antigravity: **M6-H progress push — closed 15 of 20 remaining rows (`28.5%` / `2204 / 7732`, `Implemented but not yet verified: 1`); only 5 rows remain (`C14-key-cap..p2`, `C14-w`), verification green, unpushed, ready for Neon review**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-28 13:04Z (Antigravity: **`M6-H` CLOSED — all 71 rows complete incl. `C14-w` (`28.5%` / `2206 / 7732`, `Implemented but not yet verified: 1`); verification green, unpushed, ready for Neon review**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference
@@ -31,16 +31,18 @@ Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/RO
 
 ## Local repo & active milestone state
 
-- **Unpushed commits on `master` (ahead 12 of `origin/master`, behind 1 CI commit — do NOT push without Neon review):**
-  - Closed **15 more `M6-H` rows** (**`28.5%` / `2204 / 7732`**, `Implemented but not yet verified: 1`):
+- **Unpushed commits on `master` (ahead 15 of `origin/master`, behind 1 CI commit — do NOT push without Neon review):**
+  - Closed **all 20 remaining `M6-H` rows** (**`28.5%` / `2206 / 7732`**, `Implemented but not yet verified: 1`):
     - `C14-wmintro-p2` (`9f974591`): `WorldMapScroll.kt` (`StartGmScroll`), `2/2` break-checks against `ram_trace_ch3_scout`.
     - `C14-shop-p3`, `C14-shop-p4`, `C14-shop-p5`, `C14-shop-p6` (`fa432121`, `ff0d02b4`, `ffdd44c7`): `fe8.game.shop.{ShopDialogue,ShopItemLines,ShopScroll,ShopBuy,ShopSell}`, `28/28` break-checks against `ram_trace_ch2_map_shop_{ui,ui2,buy_ui,buy_init,sell_ui}`.
     - `C14-deathdrop-cap`, `C14-deathdrop-inv`, `C14-deathdrop-p1` (`99fa419d`): natural Ch. 2 capture `ram_trace_carrier_death_drop` + `CarrierDeathDrop.kt`, `6/6` break-checks.
     - `C14-reinforce-p1` (`72cca2f3`): promoted `GenUnitDefinitionFinalPosition` in `UnitLoader.kt`, `1/1` break-check against `ram_trace_ch2_reinforce`.
     - `C14-heal-p2`, `C14-heal-p3` (`72ea20b0`, `343a507d`): `HealStaff.kt` (`TryAddUnitToHealTargetList`, `MakeTargetListForAdjacentHeal`, `ActionStaffDoorChestUseItem` heal arm) + `StaffMenu.kt` (`CanUnitUseStaff`, `GetUnitStaffReachBits`, `HealMapSelect_Init`, `HealMapSelect_SwitchIn`, `SetStaffUseAction`, `StaffSelectOnSelect`, `DoUseHealStaff`), `10/10` break-checks.
     - `C14-steal-cap`, `C14-steal-inv`, `C14-steal-p1`, `C14-steal-p2` (`d96b498f`): natural Ch. 8 capture `ram_trace_ch8_steal` (`StealCommandEffect`, `MakeTargetListForSteal`, `ActionSteal`; Colm stole `0x16A` from `RED[9]`) + `StealMenu.kt` (`7/7` break-checks).
-  - Full verification suite green (`12:29Z` + `12:49Z` re-run after `C14-steal`): `:testing:test jvmTest`, untargeted `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true`, `check_no_game_text_in_source.py` (25,132 fragments), `standins.py --check` (231), `unverified.py --check` (`missing-reason: 0`), `progress.py --write` (**`28.5%` / `2204 / 7732`**, `Implemented but not yet verified: 1`), `sync_agent_instructions.py --check`, `tools/tests` (58 OK).
-  - **Remaining 5 open `M6-H` rows:** `C14-key-cap..p2` (Door/Chest/Pick — `chapter8.sav` has Door `(20,7)`, Chest `(19,4)`, and Colm holding `ITEM_LOCKPICK 0xA6B`; Turn 4 start left `Eirika` `st=0x1` so a fresh capture sequence without skipping Turn 3 mid-frame is needed) and `C14-w` (closing gate).
+    - `C14-key-cap`, `C14-key-inv`, `C14-key-p1`, `C14-key-p2` (`a96f2ddd`): natural Ch. 8 capture `ram_trace_ch8_key` (`DoorCommandEffect`, `ExecKeyItem`, `door(20,7)` `0x1E -> 0x17`) + `DoorAndChestKey.kt` (`2/2` break-checks).
+    - `C14-w` (closing gate): `M6HEarlyChaptersCloseWireTest` (2/2 ok incl. `@Tag("serial")` `0 B/frame` steady alloc), `docs/READABILITY.md` (`DoorAndChestKey`, 18 files), `docs/MANUAL_TEST.md` Ch. 1–4 checklist, `docs/TASKS.md` (`M6-H` -> `0` open).
+  - Full verification suite green (`13:04Z`): `:testing:test jvmTest`, untargeted `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true`, `check_no_game_text_in_source.py`, `standins.py --check`, `unverified.py --check`, `progress.py --write` (**`28.5%` / `2206 / 7732`**, `Implemented but not yet verified: 1`), `sync_agent_instructions.py --check`, `tools/tests` (58 OK).
+  - **Open `M6-H` rows:** **0** (all 71 rows closed).
 - **Exact next step:** Ready for **Neon Reviewer (`neon-review`)** re-review of `origin/master..master` and push to `origin/master`.
 - **Preserved WIP branches:**
   - `Fire-Emblem-8-rom` `wip/ep-29cap` (`1744784`): Superseded by `87a99d3` (`assets-87a99d3`) and `00b63ca` (`assets-00b63ca`) on `master`.

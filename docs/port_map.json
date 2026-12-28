@@ -8,7 +8,7 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 2204,
+    "verified": 2206,
     "implemented_unverified": 1
   },
   "functions": {
@@ -3794,6 +3794,16 @@
         "fe8.testing.BmxFadeDifferentialTest#the fade after the boss moves as the capture f3832 to f3848"
       ]
     },
+    "DoorCommandEffect": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/DoorAndChestKey.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.DoorAndChestKeyDifferentialTest#matchesCapturedCh8DoorCommandAndKeyExecution"
+      ]
+    },
     "DoorCommandUsability": {
       "decomp_file": "src/bmmenu.c",
       "system": "menus",
@@ -5896,6 +5906,16 @@
       "tests": [
         "fe8.testing.BattleScriptedDifferentialTest#scripted battle hits and stats match the dumped structs",
         "fe8.testing.EasyTutorialONeillBattleDifferentialTest#FIGHT with MissedAttack runs Event3F_ScriptBattle BattleUnwindScripted and ScriptBattleDeamon f25176 to f25731"
+      ]
+    },
+    "ExecKeyItem": {
+      "decomp_file": "src/bmusemind.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/DoorAndChestKey.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.DoorAndChestKeyDifferentialTest#matchesCapturedCh8DoorCommandAndKeyExecution"
       ]
     },
     "ExecStandardHeal": {

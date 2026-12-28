@@ -136,4 +136,11 @@ Retest these only when a change to them is announced.
   Eirika's death (D-20) have the normal colours.
 - **App icon:** no home-screen shortcut, default launcher icon, Eirika's portrait in recents.
 - **Game over (PC-8, 0.1.889):** Eirika's death fades to the game over screen and returns to the title/main menu on A (idle timeout PC-cap2c untested).
-- **Chapters 1–2 unit actions & map mechanics (M6-H, pending wiring):** Verify consumable item use (`UnitItemMenu`/`ItemUse`), trade menu transfer/cancel (`TradeMenu`), house/village visit (`VisitAction`), gate seize (`SeizeAction`), rescue/drop/take/give links (`RescueActions`/`TakeGiveActions`), `FACTION_GREEN` phase (`GreenPhase`), recruitment (`TalkRecruit`/`UnitChangeFaction`), `ITEM_STAFF_HEAL` (`HealStaff`), fog vision (`FogMap`), and `SHOP_TYPE_ARMORY` buy/exit (`MapShop`) once `C14-w` wires them into `Fe8Boot`.
+- **Chapters 1–4 early chapter mechanics (`M6-H` / `C14-w`):**
+  - **Item & Trade:** Select a unit, open `Item`, equip a weapon, use a Vulnerary, and verify `Trade` transfers/cancels cleanly.
+  - **Rescue / Drop / Take / Give / DeathDrop:** Rescue an ally, drop on an adjacent tile, transfer via `Take`/`Give`, and confirm a defeated carrier drops its passenger onto an adjacent passable tile.
+  - **Visit, Seize, Recruit, Green Phase:** Visit a house/village, seize the gate, recruit via `Talk`, and verify `FACTION_GREEN` units take their phase cleanly.
+  - **Heal Staff & Shops:** Heal an adjacent wounded ally with `ITEM_STAFF_HEAL`, enter the Armory/Vendor to buy and sell items, and verify gold updates cleanly.
+  - **Keys / Pick & Steal (Ch. 8):** Open a door with `ITEM_DOORKEY`/`ITEM_LOCKPICK` and steal a stealable item (`ITEM_DOORKEY`) from an adjacent enemy with Colm.
+  - **Fog of War (Ch. 6) & Reinforcements (Ch. 2):** Verify reduced vision range, Torch bonus duration, and Turn 2+ reinforcement final positions.
+  - **WM Intros (Ch. 2–4):** Verify world-map scroll transitions play cleanly between chapters.

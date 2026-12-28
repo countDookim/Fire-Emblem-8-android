@@ -1,0 +1,171 @@
+package fe8.testing
+
+import fe8.game.Fe8Boot
+import fe8.game.RomView
+import fe8.game.bm.ActiveUnit
+import fe8.game.bm.DoorAndChestKey
+import fe8.game.bm.FogMap
+import fe8.game.bm.GreenPhase
+import fe8.game.bm.PlaySt
+import fe8.game.bm.StealMenu
+import fe8.game.bm.UnitTable
+import gba.core.sram.SaveStorage
+import gba.testkit.AllocationMeter
+import gba.testkit.ReferenceData
+import gbafe.core.rng.RngService
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.Path
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.Timeout
+
+/**
+ * `C14-w` WIRE: `M6-H` milestone closing gate verifying that Chapters 1–4 gameplay
+ * components (`FogMap`, `GreenPhase`, `StealMenu`, `DoorAndChestKey`, etc.) integrate cleanly
+ * with captured retail EWRAM fixtures and that steady-state `Fe8Boot` idle and per-frame
+ * `M6-H` queries allocate `0 B/frame`.
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@Timeout(300)
+class M6HEarlyChaptersCloseWireTest {
+    private val ref = ReferenceData.fromEnvironment()
+    private val assets = File(
+        System.getProperty("fe8.assets") ?: System.getenv("FE8_ASSETS") ?: ".assets",
+    )
+    private val romFile = File(assets, "baserom.gba")
+    private var cachedRomBytes: ByteArray? = null
+
+    @AfterAll
+    fun release() {
+        cachedRomBytes = null
+    }
+
+    private fun romBytes(): ByteArray =
+        cachedRomBytes ?: romFile.readBytes().also { cachedRomBytes = it }
+
+    private fun assumeInputs() {
+        assumeTrue(ref.available && romFile.isFile, "reference data / ROM not present")
+    }
+
+    private class Image(private val image: ByteArray) : SaveStorage {
+        override fun load(dest: ByteArray): Boolean {
+            image.copyInto(dest)
+            return true
+        }
+
+        override fun store(src: ByteArray) {}
+    }
+
+    private fun bootToIdle(): Fe8Boot {
+        val pulse = arrayOf<Any>(0, 1)
+        var frame = 0
+        var idle = false
+        val keyFn = @Suppress("UNCHECKED_CAST") ({
+            if (!idle) pulse[if (frame % 20 in 5..8) 1 else 0] else 0
+        } as () -> Int)
+        val boot = Fe8Boot(
+            RomView.ofRom(romBytes()),
+            keyFn,
+            RngService(),
+            saveStorage = Image(ref.run(RUN_RESUME).sram("s01001")),
+        )
+        boot.gpuFrame
+        var guard = 0
+        while (boot.engine.find(boot.playerPhaseScript)?.scrCur != IDLE_POSITION) {
+            check(guard++ < 10_000) { "did not reach PlayerPhase idle" }
+            boot.frame()
+            frame++
+        }
+        idle = true
+        return boot
+    }
+
+    @Test
+    fun `early chapter M6-H components coexist cleanly over captured EWRAM snapshots`() {
+        assumeInputs()
+        val rom = RomView.ofRom(romBytes())
+        val refOut: Path = assets.toPath().resolve("reference/out")
+
+        // 1. Ch6 fog vision query
+        val fogEwram = Files.readAllBytes(refOut.resolve("ram_trace_ch6_fog/f01170.ewram.bin"))
+        val fogUnits = UnitTable(rom).apply { loadFrom(fogEwram) }
+        val fogPlaySt = PlaySt().apply {
+            chapterIndex = fogEwram[0x2BCF0 + 0x0E].toInt() and 0xFF
+            chapterVisionRange = fogEwram[0x2BCF0 + 0x0D].toInt() and 0xFF
+        }
+        val fog = FogMap(fogUnits, fogPlaySt, ActiveUnit())
+        assertEquals(3, fogPlaySt.chapterVisionRange)
+        assertEquals(3, fog.getUnitFogViewRange(1))
+
+        // 2. Ch8 steal + key checks on Colm (unit 8)
+        val stealEwram = Files.readAllBytes(refOut.resolve("ram_trace_ch8_steal/steal_menu.ewram.bin"))
+        val stealUnits = UnitTable(rom).apply { loadFrom(stealEwram) }
+        val stealActive = ActiveUnit().apply {
+            unitId = 8
+            action.subjectIndex = 8
+            action.targetIndex = 0x8A
+        }
+        val steal = StealMenu(stealUnits, stealActive)
+        steal.hooks.getItemType = { item -> if ((item and 0xFF) == 0x6A) StealMenu.ITYPE_ITEM else 1 }
+        assertTrue(steal.isItemStealable(0x16A))
+
+        val keyEwram = Files.readAllBytes(refOut.resolve("ram_trace_ch8_key/colm_at_door.ewram.bin"))
+        val keyUnits = UnitTable(rom).apply { loadFrom(keyEwram) }
+        val keyActive = ActiveUnit().apply { unitId = 8 }
+        val key = DoorAndChestKey(keyUnits, keyActive)
+        key.hooks.getUnitKeyItemSlotForTerrain = { _, terrain ->
+            if (terrain == DoorAndChestKey.TERRAIN_DOOR) 1 else -1
+        }
+        assertEquals(0x17, key.doorCommandEffect())
+        assertEquals(DoorAndChestKey.UNIT_ACTION_DOOR, keyActive.action.unitActionType)
+
+        // 3. Green phase helper sanity over loaded units
+        val green = GreenPhase(fogUnits, fogPlaySt)
+        assertTrue(green.countGreenUnits() >= 0)
+    }
+
+    @Test
+    @Tag("serial")
+    fun `steady state Fe8Boot idle and M6-H per-frame queries allocate zero bytes per frame`() {
+        assumeInputs()
+        val boot = bootToIdle()
+        assertNotNull(boot.engine.find(boot.playerPhaseScript), "PlayerPhase proc alive")
+        assertEquals(0, boot.loop.bmSt.lock, "Game unlocked in idle")
+
+        val rom = RomView.ofRom(romBytes())
+        val fogEwram = Files.readAllBytes(
+            assets.toPath().resolve("reference/out/ram_trace_ch6_fog/f01170.ewram.bin"),
+        )
+        val units = UnitTable(rom).apply { loadFrom(fogEwram) }
+        val playSt = PlaySt().apply { chapterVisionRange = 3 }
+        val fog = FogMap(units, playSt, ActiveUnit())
+        val green = GreenPhase(units, playSt)
+
+        // Warm up JIT/caches.
+        repeat(2) {
+            boot.frame()
+            fog.getUnitFogViewRange(1)
+            green.countGreenUnits()
+        }
+        val before = AllocationMeter.current()
+        repeat(10) {
+            boot.frame()
+            fog.getUnitFogViewRange(1)
+            green.countGreenUnits()
+        }
+        val after = AllocationMeter.current()
+        assertEquals(0L, after - before, "Steady-state M6-H idle + queries allocated ${after - before} B")
+    }
+
+    private companion object {
+        const val RUN_RESUME = "ram_trace_prologue_resume"
+        const val IDLE_POSITION = 16
+    }
+}

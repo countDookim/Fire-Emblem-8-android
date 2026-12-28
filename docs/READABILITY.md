@@ -173,5 +173,5 @@ fe8.game.worldmap files that had none (sizes on that date).
 | testing | fe8.testing | 3 | 392 | done 2026-11-09 db51e13; audit done 2026-11-13 ae19ba8 |
 | tools/extract | gbafe.extract | 3 | 262 | done 2026-11-09 81db35b; audit done 2026-11-13 f37a625 |
 | tools/extract | gbafe.extract.fe8 | 1 | 40 | done 2026-11-09 81db35b; audit done 2026-11-13 f37a625 |
-| game | fe8.game.bm (M6-H: UnitItemMenu, ItemUse, VisitAction, TradeMenu, RescueActions, TakeGiveActions, GreenPhase, FogMap, SeizeAction, MapShop, TalkRecruit, HealStaff, GoldBox, MuFogBump, CarrierDeathDrop, StaffMenu, StealMenu) | 17 | — | done 2026-12-28 (M6-H files reviewed with decomp constants & KDocs; Dokka 0 warnings) |
+| game | fe8.game.bm (M6-H: UnitItemMenu, ItemUse, VisitAction, TradeMenu, RescueActions, TakeGiveActions, GreenPhase, FogMap, SeizeAction, MapShop, TalkRecruit, HealStaff, GoldBox, MuFogBump, CarrierDeathDrop, StaffMenu, StealMenu, DoorAndChestKey) | 18 | — | done 2026-12-28 (M6-H files reviewed with decomp constants & KDocs; Dokka 0 warnings) |
 | game | fe8.game.shop (M6-H: ShopDialogue, ShopItemLines, ShopScroll, ShopBuy, ShopSell) | 5 | — | done 2026-12-28 (new M6-H shop package; explicitApi, decomp constants & KDocs; Dokka 0 warnings) |

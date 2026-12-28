@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 740 across 128 decomp files (missing reason: 0).
+Total entries: 746 across 128 decomp files (missing reason: 0).
 
 ## src/bmunit.c (33)
 
@@ -500,6 +500,22 @@ Total entries: 740 across 128 decomp files (missing reason: 0).
 | `StartMidFadeFromBlack` | `engine/render/src/commonMain/kotlin/gbafe/render/ScreenFade.kt` | never called by a traced path |
 | `Copy2dChr` | `game/src/commonMain/kotlin/fe8/game/bm/ChapterMapGfx.kt` | no test checks it against a trace yet |
 
+## src/bmmenu.c (11)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `sub_8022E38` | `game/src/commonMain/kotlin/fe8/game/bm/AttackMapSelect.kt` | the Prologue map fits the screen, so the camera never moves and no mutation changes captured data |
+| `ChestCommandEffect` | `game/src/commonMain/kotlin/fe8/game/bm/DoorAndChestKey.kt` | no chest-open capture yet |
+| `PickCommandEffect` | `game/src/commonMain/kotlin/fe8/game/bm/DoorAndChestKey.kt` | no Rogue Pick capture yet |
+| `PickSelection_OnSelect` | `game/src/commonMain/kotlin/fe8/game/bm/DoorAndChestKey.kt` | no Rogue Pick capture yet |
+| `GenericSelection_BackToUM` | `game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt` | not exercised in `ram_trace_ch1_rescue_drop` |
+| `BackToUnitMenu_RestartMenu` | `game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt` | not exercised in `ram_trace_ch1_rescue_drop` |
+| `ItemSubMenu_TradeItem` | `game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt` | not exercised in `ram_trace_ch1_trade` |
+| `sub_80230F0` | `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | no dancer or bard at f4181 |
+| `ItemSubMenu_DiscardItem` | `game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt` | no item-discard capture yet |
+| `MenuCommand_SelectYes` | `game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt` | no item-discard capture yet |
+| `MenuCommand_SelectNo` | `game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt` | no item-discard capture yet |
+
 ## src/chapterintrofx.c (11)
 
 | Function | Kotlin file | Reason |
@@ -603,19 +619,6 @@ Total entries: 740 across 128 decomp files (missing reason: 0).
 | `GetChapterWinPerc` | `game/src/commonMain/kotlin/fe8/game/save/ChapterRankings.kt` | the percentage is only seen through the combat rank 4, so the `* 100`, the 100 clamp, the `unk_8_1` split and the no-battle 40 survive mutation |
 | `GetChapterExpRank` | `game/src/commonMain/kotlin/fe8/game/save/ChapterRankings.kt` | the previous `unk_8_2` is 0 and only rank 4 occurs, so the difference, the 0xFFFFF clamp and the thresholds survive mutation |
 | `GetOverallRank` | `game/src/commonMain/kotlin/fe8/game/save/ChapterRankings.kt` | only all-4 ranks (sum 550, result 5) occur, so most weights and limits survive mutation |
-
-## src/bmmenu.c (8)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `sub_8022E38` | `game/src/commonMain/kotlin/fe8/game/bm/AttackMapSelect.kt` | the Prologue map fits the screen, so the camera never moves and no mutation changes captured data |
-| `GenericSelection_BackToUM` | `game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt` | not exercised in `ram_trace_ch1_rescue_drop` |
-| `BackToUnitMenu_RestartMenu` | `game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt` | not exercised in `ram_trace_ch1_rescue_drop` |
-| `ItemSubMenu_TradeItem` | `game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt` | not exercised in `ram_trace_ch1_trade` |
-| `sub_80230F0` | `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | no dancer or bard at f4181 |
-| `ItemSubMenu_DiscardItem` | `game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt` | no item-discard capture yet |
-| `MenuCommand_SelectYes` | `game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt` | no item-discard capture yet |
-| `MenuCommand_SelectNo` | `game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt` | no item-discard capture yet |
 
 ## src/bmudisp.c (8)
 
@@ -921,6 +924,14 @@ Total entries: 740 across 128 decomp files (missing reason: 0).
 | `SaveDungeonRecords` | `game/src/commonMain/kotlin/fe8/game/bm/BmDifficulty.kt` | `gDungeonState.dungeon` is all zeros in every reference capture, which proves the 24-byte target write into SRAM / `gGenericBuffer`, not non-zero dungeon records |
 | `CanUnitSeize` | `game/src/commonMain/kotlin/fe8/game/bm/PlaySt.kt` | at f4181 the Seize item is hidden whatever this returns, so the capture does not show its value |
 
+## src/bmitemuse.c (3)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `CanUnitUseChestKeyItem` | `game/src/commonMain/kotlin/fe8/game/bm/DoorAndChestKey.kt` | no chest-key capture yet |
+| `CanUnitUseDoorKeyItem` | `game/src/commonMain/kotlin/fe8/game/bm/DoorAndChestKey.kt` | no tracecall capture yet |
+| `CanUnitUseTorchItem` | `game/src/commonMain/kotlin/fe8/game/bm/FogMap.kt` | no torch-use capture yet |
+
 ## src/bmphase.c (3)
 
 | Function | Kotlin file | Reason |
@@ -1051,6 +1062,13 @@ Total entries: 740 across 128 decomp files (missing reason: 0).
 | --- | --- | --- |
 | `MakeGorgonEggHatchTargetList` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseTargets.kt` | no Gorgon egg exists in the Prologue |
 | `sub_8026414` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseTargets.kt` | the captured lists are empty, so no target is ever recorded |
+
+## src/bmusemind.c (2)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `ActionPick` | `game/src/commonMain/kotlin/fe8/game/bm/DoorAndChestKey.kt` | no Rogue Pick capture yet |
+| `ExecTorchItem` | `game/src/commonMain/kotlin/fe8/game/bm/FogMap.kt` | no torch-use capture yet |
 
 ## src/cgtext.c (2)
 
@@ -1233,12 +1251,6 @@ Total entries: 740 across 128 decomp files (missing reason: 0).
 | --- | --- | --- |
 | `HasConvoyAccess` | `game/src/commonMain/kotlin/fe8/game/bm/BmContainer.kt` | at f4181 the Supply item is hidden whatever this returns, so the capture does not show its value |
 
-## src/bmitemuse.c (1)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `CanUnitUseTorchItem` | `game/src/commonMain/kotlin/fe8/game/bm/FogMap.kt` | no torch-use capture yet |
-
 ## src/bmlib-hblank.c (1)
 
 | Function | Kotlin file | Reason |
@@ -1274,12 +1286,6 @@ Total entries: 740 across 128 decomp files (missing reason: 0).
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
 | `RenderMapForFogFadeIfUnitDied` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseAilments.kt` | unit.curHP is still 1 at f19764 when BeginUnitPoisonDamageAnim calls it, so RenderBmMapOnBg2 never executes in ram_trace_phase_poison_decay |
-
-## src/bmusemind.c (1)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `ExecTorchItem` | `game/src/commonMain/kotlin/fe8/game/bm/FogMap.kt` | no torch-use capture yet |
 
 ## src/bonusclaim_helpbox.c (1)
 

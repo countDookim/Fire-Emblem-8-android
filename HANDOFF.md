@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-28 15:35Z (Antigravity: **`C14-w` Neon fixes applied & rebased onto `origin/master` (`ada12004`)** — `CarrierDeathDrop` wired with live `movementAt`, `RescueActions.unitDrop`, refreshed `mapWidth`/`mapHeight`, and shared `ActiveUnit`; `M6HEarlyChaptersCloseWireTest` now exercises the real `boot.sharedBattle.dropRescueOnDeath` path; finished `C14-w` row removed from `docs/TASKS.md`; `docs/port_map.json` regenerated; full verification suite green; **`28.4%` / `2202 / 7732`**; unpushed, ready for Neon re-review). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-28 17:03Z (Antigravity: **`BA-death-p1` complete + `EfxHpBar_MoveCameraOnEnd` `FAR` arm verified**; **`28.4%` / `2202 / 7732`**, full verification suite green; unpushed, ready for Neon review). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference
@@ -31,20 +31,15 @@ Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/RO
 
 ## Local repo & active milestone state
 
-- **Unpushed commits on `master` (rebased onto `origin/master` `ada12004` — do NOT push without Neon review):**
-  - **`1a0d3366` — `C14-w` (`M6-H` production wiring, `14:22Z`):**
-    - Wired `fogMap`, `greenPhase`, `muFogBump`, `carrierDeathDrop`, `itemUse`, `doorAndChestKey`, and `stealMenu` as lazy `public val` properties on `Fe8Boot` (plus read-only `unitActionMenu` accessor and public `sharedBattle`).
-    - Wired `BmBattle.dropRescueOnDeath` → `dropRescueOnDeathHook` → `carrierDeathDrop.dropRescueOnDeath` (`Fe8Boot`).
-    - Wired `MuHooks.startMuFogBump` / `isFogBumpFxActive` → `muFogBump` (`Fe8Boot.mu`).
-    - Wired `PlayerPhaseWiring` `unitMenu.hooks.{canUnitUseItem,canUnitUseChestKeyItem,doorTargetCount,stealTargetCount}` to `ItemUse`, `DoorAndChestKey`, `bmMap.terrain`, and `StealMenu`.
-    - Removed the 6 genuinely replaced `M6-H` stand-in comments (`STANDINS.md` `231 → 225`, `M6-H: 44 → 38`); the remaining 38 `M6-H` stand-ins are for genuinely unported subsystems (traps, weather, popups, arena, summon, convoy, pick, refresh, map changes, SE fade).
-  - **`0b83a6ce` — `C14-w` Neon fix list (`15:35Z`):**
-    - `Fe8Boot.kt`: unified `sharedActiveUnit` with `bmapMainParts`'s `activeUnit`, added `rescueActions`, wired `carrierDeathDrop.hooks.{movementAt,unitDrop}`, and refreshed `mapWidth`/`mapHeight` (plus temporary `sharedActiveUnit.unitId` fallback when invalid) inside `sharedBattle.dropRescueOnDeathHook`.
-    - `M6HEarlyChaptersCloseWireTest.kt`: replaced mock hook override with real `boot.sharedBattle.dropRescueOnDeath(carrierId)` execution and assertions verifying `US_RESCUING`/`US_RESCUED`/`US_HIDDEN` and rescue links are cleared, restoring unit and map state afterward.
-    - `docs/TASKS.md`: removed archived row `71 | C14-w` from the `M6-H` table.
-  - Full verification suite green (`15:35Z`): `:testing:test jvmTest`, untargeted `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true`, `check_no_game_text_in_source.py`, `standins.py --check`, `unverified.py --check`, `progress.py --write` (**`28.4%` / `2202 / 7732`**, `Implemented but not yet verified: 1`), `sync_agent_instructions.py --check`, `tools/tests` (58 OK).
-  - **Open `M6-H` rows:** **0** (`C14-w` closed; note `M6-H` has 38 remaining stand-ins for unported subsystems).
-- **Exact next step:** Ready for **Neon Reviewer (`neon-review`)** review of `origin/master..master` and fast-forward push to `origin/master`.
+- **Unpushed commits on `master` (ahead of `origin/master` `1cde29a8` — do NOT push without Neon review):**
+  - **`b144111e` — `BA-death-p1` complete & `MoveCameraOnEnd` `FAR` arm (`M6-G`):**
+    - Upgraded `EfxHpBar.kt` with the `next == 0` death arm of `EfxHpBar_DeclineToDeath` (`GetBanimLinkArenaFlag`, `CheckBattleDefeatTalk`, `NewEfxDeadEvent` / `PlayDeathSoundForArena` + `NewEfxDead` + `gBanimValid[side] = false`) verified against `ram_trace_prologue_levelup_anim` (`f1874`, `f9626`).
+    - Upgraded `EfxHpBar_MoveCameraOnEnd` with the `CheckRound2` `FAR`/`CLOSE`/`FARFAR`/`MONOCOMBAT`/`PROMOTION` arm verified against `ram_trace_banim_far_attack` (`f1664..f1668`).
+    - Added `EfxHpBarDeathArmDifferentialTest` (2/2 break-checks passed); archived `BA-death-p1` in `docs/plans/TASKS-done-archive.md` and updated `BA-p2e` in `docs/TASKS.md`.
+    - Removed obsolete stand-in notes from `EfxHpBar.kt` (`STANDINS.md` regenerated).
+  - Full verification suite green (`17:03Z`): `:testing:test jvmTest`, untargeted `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true`, `check_no_game_text_in_source.py`, `standins.py --check`, `unverified.py --check`, `progress.py --write` (**`28.4%` / `2202 / 7732`**, `Implemented but not yet verified: 1`), `sync_agent_instructions.py --check`, `tools/tests` (58 OK).
+  - **Open `M6-G` rows remaining:** `BA-cap2`/`BA-i2b`, `BA-p2d` (non-default `ParseBattleHitToBanimCmd` & `PIERCE`), `BA-p2e` (`NewEfxNoDamage`/`EfxNoDamageMain`), `BA-p2f` (needs late-game skill/devil/triangle fixtures), `BA-p5d` (needs Promotion/Arena `gBanimExpGain[L] != 0`).
+- **Exact next step:** Ready for **Neon Reviewer (`neon-review`)** review of `origin/master..master`, or continue `M6-G` with a 0-damage (`NoDamage`) capture for `BA-p2e`.
 - **Preserved WIP branches:**
   - `Fire-Emblem-8-rom` `wip/ep-29cap` (`1744784`): Superseded by `87a99d3` (`assets-87a99d3`) and `00b63ca` (`assets-00b63ca`) on `master`.
   - `Fire-Emblem-8-rom` `wip/ep-23cap-crit` (`b498862`): Superseded by `102f447` (`assets-102f447`) on `master`.

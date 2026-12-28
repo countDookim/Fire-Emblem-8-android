@@ -25,8 +25,23 @@ public class MapShop(
     /** Hovered stock index (`head_loc`). */
     public var headLoc: Int = 0
 
+    /** Number of items currently held by [shopUnitId]. */
+    public var unitItemCount: Int = 0
+
     /** Hooks to external UI/proc/sound subsystems outside `MapShop`. */
     public class Hooks {
+        /** `GetTalkChoiceResult()` (`1 = TALK_CHOICE_YES`). */
+        public var getTalkChoiceResult: () -> Int = { TALK_CHOICE_YES }
+
+        /** `UnitRemoveItem(unitId, slot)`. */
+        public var unitRemoveItem: (unitId: Int, slot: Int) -> Unit = { _, _ -> }
+
+        /** `ShopInitTexts_OnSell(proc)`. */
+        public var shopInitTextsOnSell: () -> Unit = {}
+
+        /** `Proc_Goto(proc, label)`. */
+        public var procGoto: (label: Int) -> Unit = {}
+
         /** `StartAvailableTileEvent(x, y)`. */
         public var startAvailableTileEvent: (x: Int, y: Int) -> Unit = { _, _ -> }
 
@@ -113,14 +128,12 @@ public class MapShop(
     }
 
     /**
-     * Transcribed from src/bmshop.c: GetItemSellPrice
-     * (not verified: no shop-sell capture yet).
+     * Ported from src/bmshop.c: GetItemSellPrice
      */
     public fun getItemSellPrice(item: Int): Int = hooks.getItemCost(item) / 2
 
     /**
-     * Transcribed from src/bmshop.c: IsItemSellable
-     * (not verified: no shop-sell capture yet).
+     * Ported from src/bmshop.c: IsItemSellable
      */
     public fun isItemSellable(item: Int): Boolean {
         if ((items.getItemAttributes(item) and UnitItemMenu.IA_UNSELLABLE) != 0) return false
@@ -151,6 +164,32 @@ public class MapShop(
         hooks.showMuSprites()
     }
 
+    /**
+     * Ported from src/bmshop.c: Shop_HandleSellConfirmPrompt
+     *
+     * On `TALK_CHOICE_YES`: plays buy/sell SFX `0xB9` (delay 8), sets
+     * `gActionData.unitActionType = UNIT_ACTION_SHOPPED`, adds `GetItemSellPrice`, removes the
+     * item from the unit, refreshes shop counts/sell texts/gold box, and jumps to
+     * `PL_SHOP_SELL_NOITEM` if `unitItemCount == 0`. Otherwise jumps to `PL_SHOP_SELL`.
+     */
+    public fun shopHandleSellConfirmPrompt() {
+        if (hooks.getTalkChoiceResult() == TALK_CHOICE_YES) {
+            hooks.playSeDelayed(SFX_SHOP_BUY, 8)
+            active.action.unitActionType = UNIT_ACTION_SHOPPED
+            val item = units.item(shopUnitId, headLoc)
+            playSt.partyGoldAmount += getItemSellPrice(item)
+            hooks.unitRemoveItem(shopUnitId, headLoc)
+            hooks.updateShopItemCounts()
+            hooks.shopInitTextsOnSell()
+            hooks.displayGoldBoxText()
+            if (unitItemCount == 0) {
+                hooks.procGoto(PL_SHOP_SELL_NOITEM)
+            }
+        } else {
+            hooks.procGoto(PL_SHOP_SELL)
+        }
+    }
+
     private fun unitHasItem(unitId: Int, itemIndex: Int): Boolean {
         for (slot in 0 until 5) {
             if (items.getItemIndex(units.item(unitId, slot)) == itemIndex) {
@@ -167,6 +206,15 @@ public class MapShop(
 
         /** `UNIT_ACTION_SHOPPED`. */
         public const val UNIT_ACTION_SHOPPED: Int = 0x17
+
+        /** `TALK_CHOICE_YES`. */
+        public const val TALK_CHOICE_YES: Int = 1
+
+        /** `PL_SHOP_SELL` proc label. */
+        public const val PL_SHOP_SELL: Int = 4
+
+        /** `PL_SHOP_SELL_NOITEM` proc label. */
+        public const val PL_SHOP_SELL_NOITEM: Int = 7
 
         /** `BM_FLAG_PREPSCREEN`. */
         public const val BM_FLAG_PREPSCREEN: Int = 0x10

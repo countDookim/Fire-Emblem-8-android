@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 745 across 128 decomp files (missing reason: 0).
+Total entries: 743 across 127 decomp files (missing reason: 0).
 
 ## src/bmunit.c (33)
 
@@ -1048,13 +1048,6 @@ Total entries: 745 across 128 decomp files (missing reason: 0).
 | --- | --- | --- |
 | `EkrTerrainfx_PutTiles` | `game/src/commonMain/kotlin/fe8/game/bm/EkrTerrainFx.kt` | BG2 path `bg_index != -1` is unexercised in `ram_trace_title_idle_reel` |
 | `BanimCopyBgTM` | `game/src/commonMain/kotlin/fe8/game/bm/EkrTerrainFx.kt` | BG2 path `bg_index != -1` is unexercised in `ram_trace_title_idle_reel` |
-
-## src/bmshop.c (2)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `GetItemSellPrice` | `game/src/commonMain/kotlin/fe8/game/bm/MapShop.kt` | no shop-sell capture yet |
-| `IsItemSellable` | `game/src/commonMain/kotlin/fe8/game/bm/MapShop.kt` | no shop-sell capture yet |
 
 ## src/bmtarget.c (2)
 

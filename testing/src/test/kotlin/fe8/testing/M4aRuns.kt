@@ -142,4 +142,9 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     "ram_trace_ch2_recruit",
     "ram_trace_ch2_heal_staff",
     "ram_trace_ch2_reinforce",
+    // C14-scout3 / C14-scout4 / C14-shop-sell / C14-fog-p2: Ch3/Ch4 scouts, Armory sell+GoldBox, Ch6 fog bump.
+    "ram_trace_ch3_scout",
+    "ram_trace_ch4_scout",
+    "ram_trace_ch2_map_shop_sell",
+    "ram_trace_ch6_fog_vision_and_bump",
 )

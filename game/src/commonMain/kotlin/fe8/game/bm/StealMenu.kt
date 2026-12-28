@@ -65,12 +65,14 @@ public class StealMenu(
     public val hooks: Hooks = Hooks()
 
     /**
-     * Ported from src/bmitem.c: IsItemStealable
+     * Transcribed from src/bmitem.c: IsItemStealable
+     * (not verified: no tracecall entry in `ram_trace_ch8_steal`)
      */
     public fun isItemStealable(item: Int): Boolean = hooks.getItemType(item) == ITYPE_ITEM
 
     /**
-     * Ported from src/bmtarget.c: AddAsTarget_IfCanStealFrom
+     * Transcribed from src/bmtarget.c: AddAsTarget_IfCanStealFrom
+     * (not verified: no tracecall entry in `ram_trace_ch8_steal`)
      */
     public fun addAsTargetIfCanStealFrom(targetId: Int) {
         if ((targetId and FACTION_MASK) != FACTION_RED) return
@@ -120,7 +122,8 @@ public class StealMenu(
     }
 
     /**
-     * Ported from src/bmmenu.c: StealItemMenuCommand_Usability
+     * Transcribed from src/bmmenu.c: StealItemMenuCommand_Usability
+     * (not verified: no tracecall entry in `ram_trace_ch8_steal`)
      */
     public fun stealItemMenuCommandUsability(slot: Int): Int {
         val item = units.item(active.action.targetIndex, slot)
@@ -129,7 +132,8 @@ public class StealMenu(
     }
 
     /**
-     * Ported from src/bmmenu.c: StealItemMenuCommand_Effect
+     * Transcribed from src/bmmenu.c: StealItemMenuCommand_Effect
+     * (not verified: no tracecall entry in `ram_trace_ch8_steal`)
      */
     public fun stealItemMenuCommandEffect(availability: Int, slot: Int): Int {
         if (availability == MENU_DISABLED) {

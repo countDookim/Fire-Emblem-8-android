@@ -3,8 +3,6 @@ package fe8.game.shop
 /**
  * Shop list cursor movement, page scrolling, BG2 offset smoothing, and arrow visibility
  * (`src/bmshop.c`, `C14-shop-p4`).
- *
- * All functions are marked `Transcribed` until backed by dedicated `tracecall` captures.
  */
 public class ShopScroll {
     /** Mutable `gShopState` subset. */

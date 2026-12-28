@@ -2,8 +2,6 @@ package fe8.game.shop
 
 /**
  * Shop dialogue and entry prompt helpers (`src/bmshop.c`, `C14-shop-p3`).
- *
- * All functions are marked `Transcribed` until backed by dedicated `tracecall` captures.
  */
 public class ShopDialogue {
     /** Active shop proc state subset used by dialogue helpers. */

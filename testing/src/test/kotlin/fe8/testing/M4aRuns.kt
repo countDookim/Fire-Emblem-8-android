@@ -147,4 +147,16 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     "ram_trace_ch4_scout",
     "ram_trace_ch2_map_shop_sell",
     "ram_trace_ch6_fog_vision_and_bump",
+    // BA-p2e / M6-H supplemental captures (far attack, death drop, heal staff p2/p3, shop UI/buy/sell, ch8 key/steal).
+    "ram_trace_banim_far_attack",
+    "ram_trace_carrier_death_drop",
+    "ram_trace_ch2_heal_staff_p2",
+    "ram_trace_ch2_heal_staff_p3",
+    "ram_trace_ch2_map_shop_buy_init",
+    "ram_trace_ch2_map_shop_buy_ui",
+    "ram_trace_ch2_map_shop_sell_ui",
+    "ram_trace_ch2_map_shop_ui",
+    "ram_trace_ch2_map_shop_ui2",
+    "ram_trace_ch8_key",
+    "ram_trace_ch8_steal",
 )

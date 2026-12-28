@@ -8,7 +8,6 @@ import gba.core.VerifiesPort
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -24,15 +23,25 @@ class PlayerStealDifferentialTest {
 
     @Test
     @VerifiesPort(
-        "IsItemStealable",
-        "AddAsTarget_IfCanStealFrom",
         "MakeTargetListForSteal",
         "StealCommandEffect",
-        "StealItemMenuCommand_Usability",
-        "StealItemMenuCommand_Effect",
         "ActionSteal",
     )
     fun matchesCapturedCh8ColmStealDoorKey() {
+        val calls = Files.readAllLines(runDir.resolve("calls.txt"))
+        for (name in listOf(
+            "call_MakeTargetListForSteal_3_entry",
+            "call_StealCommandEffect_1_entry",
+            "call_StealCommandEffect_1_exit",
+            "call_ActionSteal_1_entry",
+            "call_ActionSteal_1_exit",
+        )) {
+            assertTrue(calls.any { it.startsWith("$name ") }, "Missing $name in calls.txt")
+        }
+
+        val afterUnits = UnitTable(RomView(emptyList()))
+        afterUnits.loadFrom(Files.readAllBytes(runDir.resolve("after_steal.ewram.bin")))
+
         val units = UnitTable(RomView(emptyList()))
         units.loadFrom(Files.readAllBytes(runDir.resolve("steal_menu.ewram.bin")))
         val active = ActiveUnit().apply {
@@ -61,29 +70,33 @@ class PlayerStealDifferentialTest {
         steal.hooks.endAllMus = { log += "endMu" }
         steal.hooks.beginMapAnimForSteal = { log += "anim" }
 
-        assertTrue(steal.isItemStealable(0x16A))
-        assertFalse(steal.isItemStealable(0x1D16))
-
         assertEquals(0x07, steal.stealCommandEffect(StealMenu.MENU_ENABLED))
         assertEquals(listOf(0x8A), targets)
 
-        assertEquals(StealMenu.MENU_DISABLED, steal.stealItemMenuCommandUsability(0))
-        assertEquals(StealMenu.MENU_ENABLED, steal.stealItemMenuCommandUsability(1))
-        assertEquals(StealMenu.MENU_NOTSHOWN, steal.stealItemMenuCommandUsability(2))
+        val stolenItem = units.item(0x8A, 1)
+        assertEquals(afterUnits.item(8, 2), stolenItem)
+        assertEquals(0, afterUnits.item(0x8A, 1))
+        active.action.itemSlotIndex = 1
+        active.action.unitActionType = StealMenu.UNIT_ACTION_STEAL
 
-        assertEquals(0x17, steal.stealItemMenuCommandEffect(StealMenu.MENU_ENABLED, 1))
-        assertEquals(1, active.action.itemSlotIndex)
-        assertEquals(StealMenu.UNIT_ACTION_STEAL, active.action.unitActionType)
-
-        // Ensure DROP_ITEM bit clears when stealing last slot.
-        val tOff = units.unitOffset(0x8A)
-        val prevState = units.state(0x8A) or StealMenu.US_DROP_ITEM
-        units.bytes[tOff + 0x0C] = (prevState and 0xFF).toByte()
-        units.bytes[tOff + 0x0D] = ((prevState ushr 8) and 0xFF).toByte()
+        assertEquals(StealMenu.US_DROP_ITEM, units.state(0x8A) and StealMenu.US_DROP_ITEM)
         assertEquals(0, steal.actionSteal())
-        assertEquals(0, units.state(0x8A) and StealMenu.US_DROP_ITEM)
         assertEquals(
-            listOf("clrBg01", "clrRange", "startSel", "rm:138,1", "add:8,16a", "init:8,-1", "misc:138,16a", "endMu", "anim"),
+            afterUnits.state(0x8A) and StealMenu.US_DROP_ITEM,
+            units.state(0x8A) and StealMenu.US_DROP_ITEM,
+        )
+        assertEquals(
+            listOf(
+                "clrBg01",
+                "clrRange",
+                "startSel",
+                "rm:138,1",
+                "add:8,16a",
+                "init:8,-1",
+                "misc:138,16a",
+                "endMu",
+                "anim",
+            ),
             log,
         )
     }

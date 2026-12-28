@@ -4,7 +4,7 @@ Archived from [TASKS.md](../TASKS.md) on 2026-12-23 when consolidating active mi
 
 ## Done
 
-- **Antigravity 2026-12-28 (13:04Z):** C14-w (`M6-H` closing gate — **all 71 `M6-H` rows complete**): `M6HEarlyChaptersCloseWireTest` (2/2 ok incl. `@Tag("serial")` `0 B/frame` steady alloc over `Fe8Boot` idle + `FogMap`/`GreenPhase` queries), `docs/READABILITY.md` (`DoorAndChestKey`, 18 files in `fe8.game.bm (M6-H)`), `docs/MANUAL_TEST.md` Chapters 1–4 device checklist. Full verification suite green (`:testing:test jvmTest`, untargeted `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true`, `check_no_game_text_in_source.py`, `standins.py`, `unverified.py`, `progress.py` `28.5% / 2206 / 7732`, `sync_agent_instructions.py`, `tools/tests` 58 OK).
+- **Antigravity 2026-12-28 (13:04Z):** C14-w (**reopened during Neon review** — `M6-H` classes are ported and tested, but production wiring into `Fe8Boot` / `PlayerPhaseWiring` / `BmBattle` / `Mu` and removal of 44 `M6-H` stand-ins remain open in `docs/TASKS.md`): `M6HEarlyChaptersCloseWireTest` (2/2 ok incl. `@Tag("serial")` `0 B/frame` steady alloc over `Fe8Boot` idle + `FogMap`/`GreenPhase` queries), `docs/READABILITY.md` (`DoorAndChestKey`, 18 files in `fe8.game.bm (M6-H)`).
 
 - **Antigravity 2026-12-28 (12:53Z):** C14-key-cap, C14-key-inv, C14-key-p1, C14-key-p2 (`a96f2ddd`): natural Ch. 8 capture `ram_trace_ch8_key` (`DoorCommandEffect`, `ExecKeyItem`, `door(20,7)` `0x1E -> 0x17`); `DoorAndChestKey.kt` (`2/2` break-checks; unreached `ChestCommandEffect`/`PickCommandEffect`/`PickSelection_OnSelect`/`ActionPick`/`CanUnitUseChestKeyItem`/`CanUnitUseDoorKeyItem` left honestly `Transcribed`) + `DoorAndChestKeyInventoryTest` + `DoorAndChestKeyDifferentialTest`.
 

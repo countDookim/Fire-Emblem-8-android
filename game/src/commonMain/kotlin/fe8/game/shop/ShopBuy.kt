@@ -2,8 +2,6 @@ package fe8.game.shop
 
 /**
  * Shop buy screen dialogue, list initialization, and key loop (`src/bmshop.c`, `C14-shop-p5`).
- *
- * All functions are marked `Transcribed` until backed by dedicated `tracecall` captures.
  */
 public class ShopBuy(
     private val dialogue: ShopDialogue,
@@ -105,10 +103,10 @@ public class ShopBuy(
         proc.dialogueState.buyOrSell = ShopDialogue.SHOP_ST_BUY
         hooks.startBuyInitProc()
         hooks.initSystemTextFont()
-        for (i in 0 until SHOP_TEXT_LINES) {
+        for (i in proc.handIdx until proc.handIdx + SHOP_TEXT_LINES) {
             hooks.putBlankText(i % (SHOP_TEXT_LINES + 1), tilemapIndex(7, (i * 2) and 0x1F))
         }
-        hooks.setBg2Position(0, -BG2_BASE_Y)
+        hooks.setBg2Position(0, proc.handIdx * 0x10 - BG2_BASE_Y)
         hooks.enableBg2Sync()
     }
 

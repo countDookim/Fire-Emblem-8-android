@@ -92,9 +92,11 @@ class ShopBuyDifferentialTest {
         var startedProc = false
         var bg2Synced = false
         var bg2Pos = 0 to 0
+        val blankCalls = mutableListOf<Pair<Int, Int>>()
         buy.hooks.startBuyInitProc = { startedProc = true }
         buy.hooks.enableBg2Sync = { bg2Synced = true }
         buy.hooks.setBg2Position = { x, y -> bg2Pos = x to y }
+        buy.hooks.putBlankText = { slot, dst -> blankCalls += slot to dst }
 
         val proc = ShopBuy.ProcState().apply {
             dialogueState.buyOrSell = ShopDialogue.SHOP_ST_SELL
@@ -106,6 +108,21 @@ class ShopBuyDifferentialTest {
         assertEquals(ShopDialogue.SHOP_ST_BUY, proc.dialogueState.buyOrSell)
         assertEquals(0 to -ShopBuy.BG2_BASE_Y, bg2Pos)
         assertTrue(bg2Synced)
+        assertEquals(
+            (0 until ShopBuy.SHOP_TEXT_LINES).map { it % 6 to (((it * 2) and 0x1F) * 32 + 7) },
+            blankCalls,
+        )
+
+        // Verify non-zero handIdx shifts both blank-text slots/tiles and BG2 Y offset.
+        blankCalls.clear()
+        proc.handIdx = 2
+        buy.shopInitTextsOnBuy(proc)
+        assertEquals(0 to (2 * 0x10 - ShopBuy.BG2_BASE_Y), bg2Pos)
+        assertEquals(
+            (2 until 2 + ShopBuy.SHOP_TEXT_LINES).map { it % 6 to (((it * 2) and 0x1F) * 32 + 7) },
+            blankCalls,
+        )
+        proc.handIdx = 0
 
         bg2Synced = false
         buy.initShopBuyStatus(proc)

@@ -2,8 +2,6 @@ package fe8.game.shop
 
 /**
  * Shop inventory line drawing and count helpers (`src/bmshop.c`, `C14-shop-p3`).
- *
- * All functions are marked `Transcribed` until backed by dedicated `tracecall` captures.
  */
 public class ShopItemLines {
     /** Hooks to item pricing, usability, text, and unit subsystems outside this file. */

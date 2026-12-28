@@ -93,7 +93,7 @@ Retest these only when a change to them is announced.
   not reachable on-device in vanilla Prologue or Chapter 1; reference-capture / device verification remains
   deferred to `EP-21cap`/`EP-21b` and `LG-dragon-*`.
 - **Commands and screens:**
-  - The `Item` unit-menu command (`gItemSelectMenuDef`) still awaits `M6-H` (only beeps).
+  - The `Item` unit-menu command (`gItemSelectMenuDef`) and other `M6-H` early-chapter mechanics (`Trade`, `Rescue`/`Drop`/`Take`/`Give`/`DeathDrop`, `Visit`, `Seize`, `Recruit`, `GreenPhase`, `HealStaff`, `Shop`, `Keys`/`Pick`, `Steal`, `Fog`) have ported/differentially tested classes, while production wiring into `Fe8Boot` / `PlayerPhaseWiring` / `BmBattle` / `Mu` (`C14-w`) is still pending.
   - Map `START` (minimap), `L` unit cycling, `R` stat screen (`IS-1`), `R` help boxes (`IS-2`), map-menu `Suspend` (`IS-4`), map-menu `Unit` (`IS-5`), map-menu `Status` (`IS-6`), map-menu `Options` (`IS-7`), and map-menu `Guide` (`IS-8`) are wired (pending device confirmation above).
 - **Chapter 1 and saves:**
   - Selecting a unit and opening its menu crashes ("EvCheck05_LOCA is not ported yet", EP-35b).
@@ -136,11 +136,3 @@ Retest these only when a change to them is announced.
   Eirika's death (D-20) have the normal colours.
 - **App icon:** no home-screen shortcut, default launcher icon, Eirika's portrait in recents.
 - **Game over (PC-8, 0.1.889):** Eirika's death fades to the game over screen and returns to the title/main menu on A (idle timeout PC-cap2c untested).
-- **Chapters 1–4 early chapter mechanics (`M6-H` / `C14-w`):**
-  - **Item & Trade:** Select a unit, open `Item`, equip a weapon, use a Vulnerary, and verify `Trade` transfers/cancels cleanly.
-  - **Rescue / Drop / Take / Give / DeathDrop:** Rescue an ally, drop on an adjacent tile, transfer via `Take`/`Give`, and confirm a defeated carrier drops its passenger onto an adjacent passable tile.
-  - **Visit, Seize, Recruit, Green Phase:** Visit a house/village, seize the gate, recruit via `Talk`, and verify `FACTION_GREEN` units take their phase cleanly.
-  - **Heal Staff & Shops:** Heal an adjacent wounded ally with `ITEM_STAFF_HEAL`, enter the Armory/Vendor to buy and sell items, and verify gold updates cleanly.
-  - **Keys / Pick & Steal (Ch. 8):** Open a door with `ITEM_DOORKEY`/`ITEM_LOCKPICK` and steal a stealable item (`ITEM_DOORKEY`) from an adjacent enemy with Colm.
-  - **Fog of War (Ch. 6) & Reinforcements (Ch. 2):** Verify reduced vision range, Torch bonus duration, and Turn 2+ reinforcement final positions.
-  - **WM Intros (Ch. 2–4):** Verify world-map scroll transitions play cleanly between chapters.

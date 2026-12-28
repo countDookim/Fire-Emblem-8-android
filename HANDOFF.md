@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-28 17:03Z (Antigravity: **`BA-death-p1` complete + `EfxHpBar_MoveCameraOnEnd` `FAR` arm verified**; **`28.4%` / `2202 / 7732`**, full verification suite green; unpushed, ready for Neon review). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-28 17:23Z (Antigravity: **`BA-death-p1` complete (Neon review fixes applied)**; **`28.4%` / `2202 / 7732`**, full verification suite green; unpushed, ready for Neon review). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference

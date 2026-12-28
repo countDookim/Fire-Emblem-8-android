@@ -73,7 +73,7 @@ public class ShopDialogue {
     }
 
     /**
-     * Transcribed from src/bmshop.c: TalkChoice_OnBuy (not verified: no tracecall capture yet)
+     * Ported from src/bmshop.c: TalkChoice_OnBuy
      */
     public fun talkChoiceOnBuy(state: ShopState) {
         if (state.buyOrSell != SHOP_ST_BUY) {
@@ -82,7 +82,7 @@ public class ShopDialogue {
     }
 
     /**
-     * Transcribed from src/bmshop.c: TalkChoice_OnSell (not verified: no tracecall capture yet)
+     * Ported from src/bmshop.c: TalkChoice_OnSell
      */
     public fun talkChoiceOnSell(state: ShopState) {
         if (state.buyOrSell != SHOP_ST_SELL) {

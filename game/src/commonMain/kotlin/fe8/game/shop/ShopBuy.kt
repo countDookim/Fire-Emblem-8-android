@@ -177,7 +177,7 @@ public class ShopBuy(
     }
 
     /**
-     * Transcribed from src/bmshop.c: Shop_Loop_BuyKeyHandler (not verified: no tracecall capture yet)
+     * Ported from src/bmshop.c: Shop_Loop_BuyKeyHandler
      */
     public fun shopLoopBuyKeyHandler(proc: ProcState) {
         scroll.shopTryMoveHandPage()

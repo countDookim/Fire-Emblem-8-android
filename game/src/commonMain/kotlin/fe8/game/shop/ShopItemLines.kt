@@ -70,7 +70,7 @@ public class ShopItemLines {
     }
 
     /**
-     * Transcribed from src/bmshop.c: DrawShopItemLine (not verified: no tracecall capture yet)
+     * Ported from src/bmshop.c: DrawShopItemLine
      */
     public fun drawShopItemLine(textSlot: Int, item: Int, unitId: Int, dstTile: Int) {
         hooks.drawItemMenuLine(textSlot, item, hooks.isItemDisplayUsable(unitId, item), dstTile)

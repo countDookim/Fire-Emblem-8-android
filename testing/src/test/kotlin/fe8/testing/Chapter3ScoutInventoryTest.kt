@@ -9,13 +9,13 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Inventory test for `C14-scout3`: records Chapter 3 fixture provenance and the ordered list
- * of unported systems first encountered in Chapter 3 using `ram_trace_ch3_scout`
- * (`chapter3.sav` -> World Map -> Borgo Ridge -> Chapter 3 Turn 1 Player Phase).
+ * Inventory test for `C14-scout3`: records `CHAPTER_L_3` fixture provenance and the ordered list
+ * of unported systems first encountered in `CHAPTER_L_3` using `ram_trace_ch3_scout`
+ * (`chapter3.sav` -> WM -> `NODE_BORGO_RIDGE` -> `CHAPTER_L_3` Turn 1).
  * Zero `@VerifiesPort` tags.
  *
- * First-needed `C14-*` systems in Chapter 3 (`ch=0x03`, `17x16`):
- * 1. `C14-wmintro-cap`: World Map intro (`AddGmPath`, `StartGMapRoute`, `AddAndDrawGmPath`,
+ * First-needed `C14-*` systems in `CHAPTER_L_3` (`ch=0x03`, `17x16`):
+ * 1. `C14-wmintro-cap`: WM intro (`AddGmPath`, `StartGMapRoute`, `AddAndDrawGmPath`,
  *    `MapRoute_BeginRouteTransition`, `MapRoute_StartTransition`, `CallChapterWMIntroEvents`,
  *    `StartGmScroll`, `StartGmapAutoMu_Type0` — all 8 captured in `calls.txt`).
  * 2. `C14-key-cap`: RED[8] `id=137` at `(5,9)` drops `ITEM_DOORKEY (0x6A)`,
@@ -58,7 +58,7 @@ class Chapter3ScoutInventoryTest {
         assertEquals(14, ewram.get(red0 + 0x10).toInt() and 0xFF)
         assertEquals(1, ewram.get(red0 + 0x11).toInt() and 0xFF)
 
-        // Verify all 8 World Map intro functions fired in calls.txt.
+        // Verify all 8 WM intro functions fired in calls.txt.
         val callLines = Files.readAllLines(runDir.resolve("calls.txt"))
         val called = callLines.map { it.substringBefore(' ').substringBeforeLast('_').substringBeforeLast('_') }.toSet()
         val expected = setOf(

@@ -132,6 +132,40 @@ public class WorldMapPath(private val gmData: GmData, private val pathData: WmPa
     }
 
     /**
+     * Ported from src/worldmap_path.c: AddGmPath
+     *
+     * Appends [pathId] to `gGMData.openPaths` if space remains (< `OPEN_PATHS_SIZE` = 0x20),
+     * rebuilds [links] via [refreshGmNodeLinks], and returns `false` on success (`true` if full).
+     */
+    public fun addGmPath(pathId: Int, links: GmNodeLinks): Boolean {
+        val len = gmData.openPathsLength
+        return if (len < OPEN_PATHS_SIZE) {
+            gmData.setOpenPath(len, pathId)
+            gmData.openPathsLength = len + 1
+            refreshGmNodeLinks(links)
+            false
+        } else {
+            true
+        }
+    }
+
+    /**
+     * Ported from src/worldmap_draw.c: AddAndDrawGmPath
+     *
+     * Calls [addGmPath] and invokes [beginTransition] with [unk] when the path was added.
+     */
+    public fun addAndDrawGmPath(
+        pathId: Int,
+        unk: Int,
+        links: GmNodeLinks,
+        beginTransition: (Int) -> Unit,
+    ) {
+        if (!addGmPath(pathId, links)) {
+            beginTransition(unk)
+        }
+    }
+
+    /**
      * `GMapNodeLinkNextConnSlot(entry) = value` (src/worldmap_path.c): byte `1 + numConnections`
      * of the table entry at byte offset [entry], i.e. the next free connection slot.
      */
@@ -146,5 +180,8 @@ public class WorldMapPath(private val gmData: GmData, private val pathData: WmPa
 
         /** `GM_NODE_STATE_CLEARED`: bit 1 of a node's state (see [getNextUnclearedNode]). */
         const val CLEARED = 2
+
+        /** `sizeof(gGMData.openPaths.openPaths)`. */
+        const val OPEN_PATHS_SIZE = 0x20
     }
 }

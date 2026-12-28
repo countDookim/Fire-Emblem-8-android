@@ -364,8 +364,7 @@ public class WorldMapRoute(
     }
 
     /**
-     * Transcribed from src/worldmap_path.c: MapRoute_StartTransition (not verified: the
-     * transition never starts in the Prologue capture)
+     * Ported from src/worldmap_path.c: MapRoute_StartTransition
      *
      * First step of the fade-in: clears the transition BG and plays `SONG_310` (a sound effect;
      * the decomp gives the song no name). The `Boolean` result mirrors the decomp's `int` return
@@ -376,6 +375,28 @@ public class WorldMapRoute(
         hardware.enableBgSyncByMask(1 shl s.bgB)
         playSound(SONG_310)
         return false
+    }
+
+    /**
+     * Ported from src/worldmap_path.c: MapRoute_BeginRouteTransition
+     *
+     * When [unk] < 2, marks flags `|= 3` and clears `unk_32` bit 0; otherwise stores transition
+     * duration [unk] into `unk_3c`, resets `unk_3e`, sets `unk_32 |= 1`, and calls [gotoLabel](1).
+     */
+    public fun mapRouteBeginRouteTransition(
+        s: GmRouteProc,
+        unk: Int,
+        gotoLabel: (Int) -> Unit,
+    ) {
+        if (unk < 2) {
+            s.flags = s.flags or 3
+            s.unk32 = s.unk32 and 1.inv()
+        } else {
+            s.unk3c = unk
+            s.unk3e = 0
+            s.unk32 = s.unk32 or 1
+            gotoLabel(1)
+        }
     }
 
     /**

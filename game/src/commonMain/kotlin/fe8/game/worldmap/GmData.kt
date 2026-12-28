@@ -143,11 +143,19 @@ public class GmData(private val iwram: ByteArray, private val rng: RngService) {
         }
 
     /** `gGMData.openPaths.openPathsLength` (`s8`): how many entries of `openPaths` are in use. */
-    public val openPathsLength: Int
+    public var openPathsLength: Int
         get() = iwram[BASE + OPEN_PATHS_LENGTH].toInt()
+        set(value) {
+            iwram[BASE + OPEN_PATHS_LENGTH] = value.toByte()
+        }
 
     /** `gGMData.openPaths.openPaths[index]` (`s8`): an open path id, 0xFF (-1) when unused. */
     public fun openPath(index: Int): Int = iwram[BASE + OPEN_PATHS + index].toInt()
+
+    /** Writes `gGMData.openPaths.openPaths[index]` (`s8`). */
+    public fun setOpenPath(index: Int, pathId: Int) {
+        iwram[BASE + OPEN_PATHS + index] = pathId.toByte()
+    }
 
     /** `gGMData.current_node` (`u8`, offset 0xC8): "entry node id?" (decomp comment). */
     public var currentNode: Int

@@ -8,13 +8,13 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
- * Inventory test for `C14-scout4`: records Chapter 4 fixture provenance and confirms chapter
- * entry state using `ram_trace_ch4_scout` (`chapter4.sav` -> World Map -> Za'ha Woods -> Ch. 4
- * `ch=0x04`, `15x15`, 7 blue units, 15 monster enemies). Zero `@VerifiesPort` tags.
+ * Inventory test for `C14-scout4`: records `CHAPTER_L_4` fixture provenance and confirms chapter
+ * entry state using `ram_trace_ch4_scout` (`chapter4.sav` -> WM -> `NODE_ZAHA_WOODS` ->
+ * `CHAPTER_L_4`, `ch=0x04`, `15x15`, 7 blue units, 15 monster enemies). Zero `@VerifiesPort` tags.
  *
  * Scope confirmation for `C14-w`:
  * - Ch. 1–4 cover items, trade, rescue/drop/take/give, visit, seize, recruit, green phase,
- *   heal staff, shops, reinforcements, door/chest keys, and World Map intros (`C14-wmintro-*`).
+ *   heal staff, shops, reinforcements, door/chest keys, and WM intros (`C14-wmintro-*`).
  * - Fog-of-war (`C14-fog-*`) first occurs in Ch. 6 (`chapter6.sav` slot 1).
  */
 class Chapter4ScoutInventoryTest {

@@ -289,23 +289,44 @@ class M6HEarlyChaptersCloseWireTest {
         assertTrue((boot.units.state(eirikaId) and US_HAS_MOVED) != 0)
         boot.units.setState(eirikaId, savedState)
 
-        // 7. FogMap live refresh on fog chapter (chapterVisionRange != 0) + Fe8Boot.frame().
+        // 7. STAFF_COMMAND_RANGE populates gBmMapRange and fills gBmMapMovement with -1.
+        val menu = checkNotNull(boot.playerMenu)
+        val savedStaffRank = boot.units.bytes[eOff + 0x2C]
+        boot.units.bytes[eOff + 0x2C] = 1 // E-rank staff
+        setUnitItem(boot, eirikaId, 0, 0x1E4B) // Heal staff
+        active.unitId = eirikaId
+        boot.battleBmMap.bmMapFill(boot.battleBmMap.movement, 0)
+        boot.battleBmMap.bmMapFill(boot.battleBmMap.range, 0)
+        menu.callbacks[UnitActionMenu.STAFF_COMMAND_RANGE]!!.invoke(
+            Menu.MenuProc(),
+            Menu.MenuItemProc(),
+            0,
+            0,
+        )
+        assertEquals(0xFF, boot.battleBmMap.movement[uy, ux], "movement map filled with -1 (0xFF)")
+        val rx = if (ux + 1 < boot.battleBmMap.sizeX) ux + 1 else ux - 1
+        assertTrue(boot.battleBmMap.range[uy, rx] > 0, "staff range tile must be populated")
+        boot.units.bytes[eOff + 0x2C] = savedStaffRank
+        setUnitItem(boot, eirikaId, 0, savedItem0)
+
+        // 8. Live BMapMain renderBmMap invokes FogMap on fog chapters (chapterVisionRange != 0).
         val savedVision = boot.control.playSt.chapterVisionRange
         boot.control.playSt.chapterVisionRange = 3
-        boot.fogMap.updateMapViewWithFog(0)
+        boot.battleBmMap.bmMapFill(boot.battleBmMap.fog, 0)
+        boot.bmapMain.hooks.renderBmMap()
         boot.frame()
-        assertTrue(boot.battleBmMap.fog[uy, ux] > 0, "Tile under player unit must be lit")
+        assertTrue(boot.battleBmMap.fog[uy, ux] > 0, "Tile under player unit must be lit via BMapMain")
         boot.control.playSt.chapterVisionRange = savedVision
 
-        // 8. GreenPhase + BMapMain live faction rotation (BLUE -> RED -> GREEN -> BLUE, turn + 1).
+        // 9. Live BMapMain.switchPhases routes through GreenPhase (BLUE -> RED -> GREEN -> BLUE, turn + 1).
         val savedFaction = boot.control.playSt.faction
         val savedTurn = boot.control.playSt.chapterTurnNumber
         boot.control.playSt.faction = BMapMain.FACTION_BLUE
-        boot.greenPhase.switchPhases()
+        boot.bmapMain.switchPhases()
         assertEquals(BMapMain.FACTION_RED, boot.control.playSt.faction)
-        boot.greenPhase.switchPhases()
+        boot.bmapMain.switchPhases()
         assertEquals(BMapMain.FACTION_GREEN, boot.control.playSt.faction)
-        boot.greenPhase.switchPhases()
+        boot.bmapMain.switchPhases()
         assertEquals(BMapMain.FACTION_BLUE, boot.control.playSt.faction)
         assertEquals(savedTurn + 1, boot.control.playSt.chapterTurnNumber)
         boot.control.playSt.faction = savedFaction

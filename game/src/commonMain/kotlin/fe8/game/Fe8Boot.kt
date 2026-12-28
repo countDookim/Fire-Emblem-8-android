@@ -1802,7 +1802,13 @@ public class Fe8Boot(
             it.hooks.startMapSongBgm = { music.startMapSongBgm() }
         }.script
         main.hooks.startMapSongBgm = { music.startMapSongBgm() }
-        main.hooks.renderBmMap = { render.renderBmMap() }
+        main.hooks.renderBmMap = {
+            if (control.playSt.chapterVisionRange != 0) {
+                fogMap.updateMapViewWithFog(0)
+            } else {
+                render.renderBmMap()
+            }
+        }
         main.hooks.startMidFadeFromBlack = { screenFade.startMidFadeFromBlack() }
         main.hooks.waitForFade = { !screenFade.fadeExists() }
         main.hooks.callEvent = { events, execType, _ ->
@@ -1861,6 +1867,12 @@ public class Fe8Boot(
             }
         }
         main.hooks.runPhaseSwitchEvents = { eventInfos.runPhaseSwitchEvents() }
+        main.hooks.onSwitchPhases = {
+            greenPhase.switchPhases()
+            if (control.playSt.faction == BMapMain.FACTION_BLUE) {
+                main.hooks.processTurnSupportExp()
+            }
+        }
         val start = BattleMapStart(
             engine, control.playSt, bm, hw, chapters, map,
             battleMapGfx(chapters), render,

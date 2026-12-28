@@ -848,7 +848,7 @@
       "decomp_file": "src/bmphase.c",
       "system": "battle_map",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/GreenPhase.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BmPhase.kt",
       "status": "verified",
       "tests": [
         "fe8.testing.AttackTargetListDifferentialTest#weapon target list matches the game",
@@ -10997,7 +10997,7 @@
       "decomp_file": "src/mapanim_spellassoc.c",
       "system": "map_anim",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/ItemUse.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/mapanim/MapSpellAssocFx.kt",
       "status": "verified",
       "tests": [
         "fe8.testing.ConsumableItemUseDifferentialTest#execVulneraryClampsHpAndMatchesCapturedEndState",
@@ -15879,7 +15879,7 @@
       "decomp_file": "src/bmunit.c",
       "system": "battle_map",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt",
       "status": "verified",
       "tests": [
         "fe8.testing.UnitBattleHelpersDifferentialTest#SetUnitStatus clears status to 0 on blue units in r04894"

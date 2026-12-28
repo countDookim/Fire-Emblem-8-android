@@ -92,6 +92,12 @@ public class BMapMain(
         public var processTurnSupportExp: () -> Unit = {}
 
         /**
+         * Optional override for [switchPhases] (`M6-H`: wired to `GreenPhase.switchPhases` in
+         * `Fe8Boot`). When null, [switchPhases] uses the built-in rotation.
+         */
+        public var onSwitchPhases: (() -> Unit)? = null
+
+        /**
          * `UpdatePrevDeployStates` (bmunit.c:1401): copies `US_NOT_DEPLOYED` into `US_BIT21` and
          * `US_BIT16` into `US_BIT26` for every unit, saves the unit word structs during the prep
          * screen and calls `ResetAllPlayerUnitState`. `Fe8Boot` sets [UnitDeployState] (PC-6).
@@ -355,6 +361,11 @@ public class BMapMain(
      * [Hooks.processTurnSupportExp].
      */
     public fun switchPhases() {
+        val override = hooks.onSwitchPhases
+        if (override != null) {
+            override()
+            return
+        }
         when (playSt.faction) {
             FACTION_BLUE -> playSt.faction = FACTION_RED
             FACTION_RED -> playSt.faction = FACTION_GREEN

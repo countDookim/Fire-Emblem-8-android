@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-28 17:47Z (Antigravity: **`C14-w2` (`M6-H` live playable integration wiring) complete**; untargeted `:testing:serialTest --rerun-tasks` (`0 B/frame`), `dokkaGenerate`, and all Python checks green; unpushed, ready for Neon review). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-28 18:07Z (Antigravity: **`C14-w2` Neon Review fixes applied**; rebased onto `origin/master` `0c99d1ef`, **`28.4% (2202 / 7732)`** restored, full unfiltered `:testing:test`, `dokkaGenerate`, and all Python checks green; unpushed, ready for Neon re-review). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference
@@ -31,8 +31,15 @@ Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/RO
 
 ## Local repo & active milestone state
 
-- **Unpushed commits on `master` (ahead of `origin/master` `7566df06` — do NOT push without Neon review):**
-  - **`C14-w2` — Real playable `M6-H` integration wiring (`17:47Z`):**
+- **Unpushed commits on `master` (ahead of `origin/master` `0c99d1ef` — do NOT push without Neon review):**
+  - **`C14-w2` Neon Review fixes (`18:07Z`):**
+    1. Rebased onto `origin/master` (`0c99d1ef`), ran full unfiltered `:testing:test`, and re-ran `progress.py --write` — `README.md` restored to **`28.4% (2202 / 7732)`** with zero regression in `docs/port_map.json`.
+    2. Fixed `onStaffRange` (`PlayerPhaseWiring.kt`) to fill `map.movement` with `-1`, fill `map.range` with `0`, call `attackRange.generateUnitStandingReachRange(active.unit, reach)`, and pass `MOVLIMITV_MMAP_BLUE | MOVLIMITV_RMAP_GREEN (5)` to `moveLimitView.displayMoveRangeGraphics(5)`.
+    3. Fixed `menuFrozenHelpBox` (`m6hVisit`, `m6hTalk`, `m6hHealStaff`, `m6hSteal`) to call `helpBox.startHelpBoxExtNoHelpSprite(0, 0, msgId)` instead of `startItemHelpBox`.
+    4. Wired `BMapMain.Hooks.onSwitchPhases` to `greenPhase.switchPhases()` (plus `processTurnSupportExp()` on wrap) and `BMapMain.hooks.renderBmMap` to `fogMap.updateMapViewWithFog(0)` on fog chapters (`chapterVisionRange != 0`).
+    5. Wired `m6hVisit.hooks.clearActiveEventRegistry`, `searchAvailableTileEvent`, and `startEventFromInfo` to `EventInfos`.
+    - Updated `M6HEarlyChaptersCloseWireTest` to verify `STAFF_COMMAND_RANGE` (`movement = 0xFF`, `range > 0`), live `BMapMain.hooks.renderBmMap()` -> `FogMap`, live `BMapMain.switchPhases()` -> `GreenPhase`, and `0 B/frame`.
+  - **`bd7fb68a` — Real playable `M6-H` integration wiring (`C14-w2`, `17:47Z`)**
     - Replaced `registerMenuStandIns` refusal beeps in `UnitActionMenu` / `PlayerPhaseWiring` with live effect callbacks for all 15 ported `M6-H` unit commands (`Item`, `Trade`, `Rescue`, `Drop`, `Take`, `Give`, `Visit`, `Seize`, `Talk`, `Staff` + `StaffRange` + `HideStaffRange`, `Door`, `Chest`, `Steal`, `Armory`, `Vendor`).
     - Added `PlayerPhase.Hooks.applyOtherAction` and dispatched `UNIT_ACTION_USE_ITEM`, `UNIT_ACTION_STAFF`, `UNIT_ACTION_RESCUE`, `UNIT_ACTION_DROP`, `UNIT_ACTION_VISIT`, `UNIT_ACTION_SEIZE`, `UNIT_ACTION_TALK`, `UNIT_ACTION_DOOR`, `UNIT_ACTION_CHEST`, and `UNIT_ACTION_STEAL` live inside `PlayerPhase.applyUnitAction`.
     - Wired `Fe8Boot.fogMap` (with primitive `FogMap.UnitAttrLookup` to eliminate 16 B/frame boxing) and `Fe8Boot.greenPhase` to live map/render/trap/phase hooks.

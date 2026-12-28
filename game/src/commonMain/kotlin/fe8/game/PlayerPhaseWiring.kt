@@ -91,6 +91,7 @@ import fe8.game.minimap.MinimapPalette
 import fe8.game.minimap.MinimapScreen
 import fe8.game.minimap.MinimapState
 import fe8.game.minimap.MinimapTerrain
+import fe8.game.event.EventInfo
 import fe8.game.event.EventInfos
 import fe8.game.mapanim.ApProcs
 import fe8.game.mapanim.MapLevelUpAnnouncement
@@ -1379,14 +1380,36 @@ internal class PlayerPhaseWiring(
         m6hTrade.hooks.changeActiveUnitFacing = m6hRescue.hooks.changeActiveUnitFacing
 
         // Visit & Seize
+        val visitEventInfo = EventInfo()
         m6hVisit.hooks.isSkirmish = { battleMapKind() == 1 }
         m6hVisit.hooks.setBmMapUnit = { x, y, charId ->
             if (x in 0 until map.sizeX && y in 0 until map.sizeY) {
                 map.unit[y, x] = charId
             }
         }
+        m6hVisit.hooks.clearActiveEventRegistry = { infos.clearActiveEventRegistry() }
+        m6hVisit.hooks.searchAvailableTileEvent = { x, y ->
+            visitEventInfo.listScript =
+                rom.u32(infos.hooks.chapterEventGroup(playSt.chapterIndex) + OFF_LOCATION_EVENTS)
+            visitEventInfo.xPos = x
+            visitEventInfo.yPos = y
+            if (infos.searchAvailableEvent(visitEventInfo) != null) {
+                VisitAction.TileEventMatch(
+                    commandId = visitEventInfo.commandId,
+                    xPos = visitEventInfo.xPos,
+                    yPos = visitEventInfo.yPos,
+                    givenMoney = visitEventInfo.givenMoney,
+                    scriptPtr = visitEventInfo.script,
+                )
+            } else {
+                null
+            }
+        }
+        m6hVisit.hooks.startEventFromInfo = { _, execType ->
+            infos.startEventFromInfo(visitEventInfo, execType)
+        }
         m6hVisit.hooks.menuFrozenHelpBox = { _, msgId ->
-            helpBox.startItemHelpBox(0, 0, msgId)
+            helpBox.startHelpBoxExtNoHelpSprite(0, 0, msgId)
         }
 
         // Talk / Recruit
@@ -1404,7 +1427,9 @@ internal class PlayerPhaseWiring(
             }
             free
         }
-        m6hTalk.hooks.menuFrozenHelpBox = { msgId -> helpBox.startItemHelpBox(0, 0, msgId) }
+        m6hTalk.hooks.menuFrozenHelpBox = { msgId ->
+            helpBox.startHelpBoxExtNoHelpSprite(0, 0, msgId)
+        }
         m6hTalk.hooks.changeActiveUnitFacing = m6hRescue.hooks.changeActiveUnitFacing
 
         // Staff / HealStaff
@@ -1426,7 +1451,9 @@ internal class PlayerPhaseWiring(
         m6hHealStaff.hooks.battleApplyItemEffect = {
             unitUpdateUsedItem(active.action.subjectIndex, active.action.itemSlotIndex)
         }
-        m6hHealStaff.hooks.menuFrozenHelpBox = { msgId -> helpBox.startItemHelpBox(0, 0, msgId) }
+        m6hHealStaff.hooks.menuFrozenHelpBox = { msgId ->
+            helpBox.startHelpBoxExtNoHelpSprite(0, 0, msgId)
+        }
         m6hStaffMenu.hooks.getItemAttributes = { item -> items.getItemAttributes(item) }
         m6hStaffMenu.hooks.getItemRequiredExp = { item -> items.getItemRequiredExp(item) }
         m6hStaffMenu.hooks.getItemType = { item -> items.getItemType(item) }
@@ -1469,7 +1496,9 @@ internal class PlayerPhaseWiring(
         m6hSteal.hooks.clearRangeMap = { map.bmMapFill(map.range, 0) }
         m6hSteal.hooks.forEachAdjacentUnit = { x, y, cb -> forEachAdjacentMapUnit(x, y, cb) }
         m6hSteal.hooks.clearBg0Bg1 = clearBg
-        m6hSteal.hooks.menuFrozenHelpBox = { msgId -> helpBox.startItemHelpBox(0, 0, msgId) }
+        m6hSteal.hooks.menuFrozenHelpBox = { msgId ->
+            helpBox.startHelpBoxExtNoHelpSprite(0, 0, msgId)
+        }
         m6hSteal.hooks.getUnitItemCount = { uid ->
             unitLoader.getUnitItemCount(units.unitOffset(uid))
         }
@@ -1524,7 +1553,12 @@ internal class PlayerPhaseWiring(
         }
         unitMenu.hooks.onStaffRange = { _, _ ->
             val reach = m6hStaffMenu.getUnitStaffReachBits(active.unit)
-            if (reach != 0) moveLimitView.displayMoveRangeGraphics(reach)
+            map.bmMapFill(map.movement, -1)
+            map.bmMapFill(map.range, 0)
+            if (reach != 0) {
+                attackRange.generateUnitStandingReachRange(active.unit, reach)
+                moveLimitView.displayMoveRangeGraphics(5) // MOVLIMITV_MMAP_BLUE | MOVLIMITV_RMAP_GREEN
+            }
             0
         }
         unitMenu.hooks.onHideStaffRange = { _, _ ->
@@ -1890,6 +1924,7 @@ internal class PlayerPhaseWiring(
         const val US_HAS_MOVED = 1 shl 6
         const val TERRAIN_FLOOR = 0x0B
         const val TERRAIN_CHEST_EMPTY = 0x20
+        const val OFF_LOCATION_EVENTS = 0x08
         const val MAX_GOLD = 999999
     }
 }

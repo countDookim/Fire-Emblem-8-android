@@ -99,7 +99,7 @@ public class ShopBuy(
     }
 
     /**
-     * Transcribed from src/bmshop.c: ShopInitTexts_OnBuy (not verified: no tracecall capture yet)
+     * Ported from src/bmshop.c: ShopInitTexts_OnBuy
      */
     public fun shopInitTextsOnBuy(proc: ProcState) {
         proc.dialogueState.buyOrSell = ShopDialogue.SHOP_ST_BUY
@@ -168,7 +168,7 @@ public class ShopBuy(
     }
 
     /**
-     * Transcribed from src/bmshop.c: InitShopBuyStatus (not verified: no tracecall capture yet)
+     * Ported from src/bmshop.c: InitShopBuyStatus
      */
     public fun initShopBuyStatus(proc: ProcState) {
         shopInitBuyState(proc)

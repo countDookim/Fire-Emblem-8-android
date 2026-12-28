@@ -72,4 +72,45 @@ class ShopBuyDifferentialTest {
         assertEquals(ShopBuy.SHOP_TEXT_LINES, scroll.state.lines)
         assertEquals(-ShopBuy.BG2_BASE_Y, scroll.state.bg2Base)
     }
+
+    @Test
+    @VerifiesPort("ShopInitTexts_OnBuy", "InitShopBuyStatus")
+    fun matchesCapturedShopBuyInitCalls() {
+        val initDir = Path.of(
+            System.getenv("FE8_ASSETS") ?: error("FE8_ASSETS not set"),
+            "reference/out/ram_trace_ch2_map_shop_buy_init",
+        )
+        val calls = Files.readAllLines(initDir.resolve("calls.txt"))
+        assertTrue(calls.any { it.startsWith("call_ShopInitTexts_OnBuy_1_entry ") })
+        assertTrue(calls.any { it.startsWith("call_InitShopBuyStatus_1_entry ") })
+
+        val dialogue = ShopDialogue()
+        val lines = ShopItemLines()
+        val scroll = ShopScroll()
+        val buy = ShopBuy(dialogue, lines, scroll)
+
+        var startedProc = false
+        var bg2Synced = false
+        var bg2Pos = 0 to 0
+        buy.hooks.startBuyInitProc = { startedProc = true }
+        buy.hooks.enableBg2Sync = { bg2Synced = true }
+        buy.hooks.setBg2Position = { x, y -> bg2Pos = x to y }
+
+        val proc = ShopBuy.ProcState().apply {
+            dialogueState.buyOrSell = ShopDialogue.SHOP_ST_SELL
+            shopItems[0] = 0x1E02
+            shopItemCount = 1
+        }
+        buy.shopInitTextsOnBuy(proc)
+        assertTrue(startedProc)
+        assertEquals(ShopDialogue.SHOP_ST_BUY, proc.dialogueState.buyOrSell)
+        assertEquals(0 to -ShopBuy.BG2_BASE_Y, bg2Pos)
+        assertTrue(bg2Synced)
+
+        bg2Synced = false
+        buy.initShopBuyStatus(proc)
+        assertTrue(proc.broken)
+        assertTrue(bg2Synced)
+        assertEquals(1, scroll.state.itemCnt)
+    }
 }

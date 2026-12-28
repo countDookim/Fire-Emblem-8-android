@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-28 13:04Z (Antigravity: **`M6-H` CLOSED — all 71 rows complete incl. `C14-w` (`28.5%` / `2206 / 7732`, `Implemented but not yet verified: 1`); verification green, unpushed, ready for Neon review**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-28 13:55Z (Antigravity: **Neon fix list applied & verified** — `assets-aa24685` published with 148 runs, `M4aRuns.kt` updated, `ShopInitTexts_OnBuy` `handIdx` fixed + break-checked, `PlayerStealDifferentialTest` updated + 4 uncaptured tags demoted, `C14-w` reopened pending production wiring, stale Shop KDocs removed, `BA-death-p1`/`BA-p2d`/`BA-p2e` updated, rebased onto `origin/master` `3594eb41`; **`28.4%` / `2202 / 7732`**; unpushed, ready for Neon re-review). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference
@@ -31,18 +31,15 @@ Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/RO
 
 ## Local repo & active milestone state
 
-- **Unpushed commits on `master` (ahead 15 of `origin/master`, behind 1 CI commit — do NOT push without Neon review):**
-  - Closed **all 20 remaining `M6-H` rows** (**`28.5%` / `2206 / 7732`**, `Implemented but not yet verified: 1`):
-    - `C14-wmintro-p2` (`9f974591`): `WorldMapScroll.kt` (`StartGmScroll`), `2/2` break-checks against `ram_trace_ch3_scout`.
-    - `C14-shop-p3`, `C14-shop-p4`, `C14-shop-p5`, `C14-shop-p6` (`fa432121`, `ff0d02b4`, `ffdd44c7`): `fe8.game.shop.{ShopDialogue,ShopItemLines,ShopScroll,ShopBuy,ShopSell}`, `28/28` break-checks against `ram_trace_ch2_map_shop_{ui,ui2,buy_ui,buy_init,sell_ui}`.
-    - `C14-deathdrop-cap`, `C14-deathdrop-inv`, `C14-deathdrop-p1` (`99fa419d`): natural Ch. 2 capture `ram_trace_carrier_death_drop` + `CarrierDeathDrop.kt`, `6/6` break-checks.
-    - `C14-reinforce-p1` (`72cca2f3`): promoted `GenUnitDefinitionFinalPosition` in `UnitLoader.kt`, `1/1` break-check against `ram_trace_ch2_reinforce`.
-    - `C14-heal-p2`, `C14-heal-p3` (`72ea20b0`, `343a507d`): `HealStaff.kt` (`TryAddUnitToHealTargetList`, `MakeTargetListForAdjacentHeal`, `ActionStaffDoorChestUseItem` heal arm) + `StaffMenu.kt` (`CanUnitUseStaff`, `GetUnitStaffReachBits`, `HealMapSelect_Init`, `HealMapSelect_SwitchIn`, `SetStaffUseAction`, `StaffSelectOnSelect`, `DoUseHealStaff`), `10/10` break-checks.
-    - `C14-steal-cap`, `C14-steal-inv`, `C14-steal-p1`, `C14-steal-p2` (`d96b498f`): natural Ch. 8 capture `ram_trace_ch8_steal` (`StealCommandEffect`, `MakeTargetListForSteal`, `ActionSteal`; Colm stole `0x16A` from `RED[9]`) + `StealMenu.kt` (`7/7` break-checks).
-    - `C14-key-cap`, `C14-key-inv`, `C14-key-p1`, `C14-key-p2` (`a96f2ddd`): natural Ch. 8 capture `ram_trace_ch8_key` (`DoorCommandEffect`, `ExecKeyItem`, `door(20,7)` `0x1E -> 0x17`) + `DoorAndChestKey.kt` (`2/2` break-checks).
-    - `C14-w` (closing gate): `M6HEarlyChaptersCloseWireTest` (2/2 ok incl. `@Tag("serial")` `0 B/frame` steady alloc), `docs/READABILITY.md` (`DoorAndChestKey`, 18 files), `docs/MANUAL_TEST.md` Ch. 1–4 checklist, `docs/TASKS.md` (`M6-H` -> `0` open).
-  - Full verification suite green (`13:04Z`): `:testing:test jvmTest`, untargeted `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true`, `check_no_game_text_in_source.py`, `standins.py --check`, `unverified.py --check`, `progress.py --write` (**`28.5%` / `2206 / 7732`**, `Implemented but not yet verified: 1`), `sync_agent_instructions.py --check`, `tools/tests` (58 OK).
-  - **Open `M6-H` rows:** **0** (all 71 rows closed).
+- **Unpushed commits on `master` (rebased onto `origin/master` `3594eb41` — do NOT push without Neon review):**
+  - Neon Reviewer fix list addressed (`13:55Z`):
+    1. **ROM release `assets-aa24685` + `M4aRuns.kt`:** Pushed all 11 supplemental capture scripts to `Fire-Emblem-8-rom` (`aa24685`), published [assets-aa24685](https://github.com/countDookim/Fire-Emblem-8-rom/releases/tag/assets-aa24685) with all 7 assets (148 runs; `reference.tar.xz` 182M uploaded as release asset since it exceeds GitHub's 100 MB git push limit), synced `.assets/` (all checksums OK), and registered all 11 runs in `M4aRuns.kt`.
+    2. **`ShopInitTexts_OnBuy` (`ShopBuy.kt`):** Fixed loop to `proc.handIdx until proc.handIdx + SHOP_TEXT_LINES` and BG2 Y offset to `proc.handIdx * 0x10 - BG2_BASE_Y`; added `handIdx = 2` assertions in `ShopBuyDifferentialTest` and verified individual break-check (`expected: (0, -40), was: (0, -72)`).
+    3. **`C14-w` reopened (`docs/TASKS.md`, `docs/MANUAL_TEST.md`, `docs/plans/TASKS-done-archive.md`):** Reopened `C14-w` pending production wiring of `M6-H` systems into `Fe8Boot` / `PlayerPhaseWiring` / `BmBattle` / `Mu` and removal of the 44 `M6-H` stand-ins; reverted premature `M6-H` device-test claims in `docs/MANUAL_TEST.md`.
+    4. **`PlayerStealDifferentialTest` & `StealMenu.kt`:** Removed 4 uncaptured names (`IsItemStealable`, `AddAsTarget_IfCanStealFrom`, `StealItemMenuCommand_Usability`, `StealItemMenuCommand_Effect`) from `@VerifiesPort` and marked them `Transcribed` in `StealMenu.kt`; added `calls.txt` and `after_steal.ewram.bin` assertions in `PlayerStealDifferentialTest`.
+    5. **Hygiene & rebase:** Removed stale `All functions are marked Transcribed...` KDoc lines from `ShopDialogue.kt`, `ShopItemLines.kt`, `ShopScroll.kt`, `ShopBuy.kt`; updated `BA-death-p1`, `BA-p2d`, `BA-p2e` statuses in `docs/TASKS.md`; rebased cleanly onto `origin/master` (`3594eb41`).
+  - Full verification suite green (`13:55Z`): `:testing:test jvmTest`, untargeted `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true`, `check_no_game_text_in_source.py` (25,132 fragments ok), `standins.py --check` (231), `unverified.py --check` (750, `missing-reason: 0`), `progress.py --write` (**`28.4%` / `2202 / 7732`**, `Implemented but not yet verified: 1`), `sync_agent_instructions.py --check`, `tools/tests` (58 OK).
+  - **Open `M6-H` rows:** **1** (`C14-w` reopened for production wiring).
 - **Exact next step:** Ready for **Neon Reviewer (`neon-review`)** re-review of `origin/master..master` and push to `origin/master`.
 - **Preserved WIP branches:**
   - `Fire-Emblem-8-rom` `wip/ep-29cap` (`1744784`): Superseded by `87a99d3` (`assets-87a99d3`) and `00b63ca` (`assets-00b63ca`) on `master`.

@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 746 across 128 decomp files (missing reason: 0).
+Total entries: 750 across 128 decomp files (missing reason: 0).
 
 ## src/bmunit.c (33)
 
@@ -85,7 +85,7 @@ Total entries: 746 across 128 decomp files (missing reason: 0).
 | `InitTalkTextWin` | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | no @VerifiesPort test names it |
 | `TalkOpen_InitBlend` | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | no |
 
-## src/bmitem.c (29)
+## src/bmitem.c (30)
 
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
@@ -111,6 +111,7 @@ Total entries: 746 across 128 decomp files (missing reason: 0).
 | `GetConvoyItemCostSum` | `game/src/commonMain/kotlin/fe8/game/bm/PartyGoldValue.kt` | the convoy is empty at f9443, so the sum is 0 whatever this does |
 | `GetUnitItemCostSum` | `game/src/commonMain/kotlin/fe8/game/bm/PartyGoldValue.kt` | the sum 7910 at f9444 checks the unit walk and the uses factor, but dropping the `US_DEAD`/`US_BIT16` skip or the fifth slot survives mutation: no such unit or item occurs |
 | `GetPartyTotalGoldValue` | `game/src/commonMain/kotlin/fe8/game/bm/PartyGoldValue.kt` | party gold and convoy are 0 at f9443, so the chapter-5 zero and the convoy term are unobserved; the 9999999 cap was mutation-checked only as far as the 7910 total |
+| `IsItemStealable` | `game/src/commonMain/kotlin/fe8/game/bm/StealMenu.kt` | no tracecall entry in `ram_trace_ch8_steal` |
 | `CanUnitUseStaff` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
 | `CanUnitUseStaff` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
 | `GetUnitEquippedWeapon` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
@@ -430,6 +431,24 @@ Total entries: 746 across 128 decomp files (missing reason: 0).
 | `CheckGmScrolling` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | see [scrollManageScript] |
 | `EndGmScroll` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | see [scrollManageScript] |
 
+## src/bmmenu.c (13)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `sub_8022E38` | `game/src/commonMain/kotlin/fe8/game/bm/AttackMapSelect.kt` | the Prologue map fits the screen, so the camera never moves and no mutation changes captured data |
+| `ChestCommandEffect` | `game/src/commonMain/kotlin/fe8/game/bm/DoorAndChestKey.kt` | no chest-open capture yet |
+| `PickCommandEffect` | `game/src/commonMain/kotlin/fe8/game/bm/DoorAndChestKey.kt` | no Rogue Pick capture yet |
+| `PickSelection_OnSelect` | `game/src/commonMain/kotlin/fe8/game/bm/DoorAndChestKey.kt` | no Rogue Pick capture yet |
+| `GenericSelection_BackToUM` | `game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt` | not exercised in `ram_trace_ch1_rescue_drop` |
+| `BackToUnitMenu_RestartMenu` | `game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt` | not exercised in `ram_trace_ch1_rescue_drop` |
+| `StealItemMenuCommand_Usability` | `game/src/commonMain/kotlin/fe8/game/bm/StealMenu.kt` | no tracecall entry in `ram_trace_ch8_steal` |
+| `StealItemMenuCommand_Effect` | `game/src/commonMain/kotlin/fe8/game/bm/StealMenu.kt` | no tracecall entry in `ram_trace_ch8_steal` |
+| `ItemSubMenu_TradeItem` | `game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt` | not exercised in `ram_trace_ch1_trade` |
+| `sub_80230F0` | `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | no dancer or bard at f4181 |
+| `ItemSubMenu_DiscardItem` | `game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt` | no item-discard capture yet |
+| `MenuCommand_SelectYes` | `game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt` | no item-discard capture yet |
+| `MenuCommand_SelectNo` | `game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt` | no item-discard capture yet |
+
 ## src/face.c (13)
 
 | Function | Kotlin file | Reason |
@@ -499,22 +518,6 @@ Total entries: 746 across 128 decomp files (missing reason: 0).
 | `StartMidFadeToBlack` | `engine/render/src/commonMain/kotlin/gbafe/render/ScreenFade.kt` | never called by a traced path |
 | `StartMidFadeFromBlack` | `engine/render/src/commonMain/kotlin/gbafe/render/ScreenFade.kt` | never called by a traced path |
 | `Copy2dChr` | `game/src/commonMain/kotlin/fe8/game/bm/ChapterMapGfx.kt` | no test checks it against a trace yet |
-
-## src/bmmenu.c (11)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `sub_8022E38` | `game/src/commonMain/kotlin/fe8/game/bm/AttackMapSelect.kt` | the Prologue map fits the screen, so the camera never moves and no mutation changes captured data |
-| `ChestCommandEffect` | `game/src/commonMain/kotlin/fe8/game/bm/DoorAndChestKey.kt` | no chest-open capture yet |
-| `PickCommandEffect` | `game/src/commonMain/kotlin/fe8/game/bm/DoorAndChestKey.kt` | no Rogue Pick capture yet |
-| `PickSelection_OnSelect` | `game/src/commonMain/kotlin/fe8/game/bm/DoorAndChestKey.kt` | no Rogue Pick capture yet |
-| `GenericSelection_BackToUM` | `game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt` | not exercised in `ram_trace_ch1_rescue_drop` |
-| `BackToUnitMenu_RestartMenu` | `game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt` | not exercised in `ram_trace_ch1_rescue_drop` |
-| `ItemSubMenu_TradeItem` | `game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt` | not exercised in `ram_trace_ch1_trade` |
-| `sub_80230F0` | `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | no dancer or bard at f4181 |
-| `ItemSubMenu_DiscardItem` | `game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt` | no item-discard capture yet |
-| `MenuCommand_SelectYes` | `game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt` | no item-discard capture yet |
-| `MenuCommand_SelectNo` | `game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt` | no item-discard capture yet |
 
 ## src/chapterintrofx.c (11)
 
@@ -948,6 +951,14 @@ Total entries: 746 across 128 decomp files (missing reason: 0).
 | `WriteWorldMapSkirmishes` | `game/src/commonMain/kotlin/fe8/game/save/BmSaveGmap.kt` | `gGMData.unk_c9` is all zeros in every reference capture, which proves the 3-byte target write when seeded with sentinel, not non-zero skirmish data |
 | `ClearWorldMapStuff` | `game/src/commonMain/kotlin/fe8/game/save/BmSaveLib.kt` | NewGameSaveReferenceTest covers its write but no break-check has been run on it yet |
 
+## src/bmtarget.c (3)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `MakeGorgonEggHatchTargetList` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseTargets.kt` | no Gorgon egg exists in the Prologue |
+| `sub_8026414` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseTargets.kt` | the captured lists are empty, so no target is ever recorded |
+| `AddAsTarget_IfCanStealFrom` | `game/src/commonMain/kotlin/fe8/game/bm/StealMenu.kt` | no tracecall entry in `ram_trace_ch8_steal` |
+
 ## src/cp_perform.c (3)
 
 | Function | Kotlin file | Reason |
@@ -1055,13 +1066,6 @@ Total entries: 746 across 128 decomp files (missing reason: 0).
 | --- | --- | --- |
 | `EkrTerrainfx_PutTiles` | `game/src/commonMain/kotlin/fe8/game/bm/EkrTerrainFx.kt` | BG2 path `bg_index != -1` is unexercised in `ram_trace_title_idle_reel` |
 | `BanimCopyBgTM` | `game/src/commonMain/kotlin/fe8/game/bm/EkrTerrainFx.kt` | BG2 path `bg_index != -1` is unexercised in `ram_trace_title_idle_reel` |
-
-## src/bmtarget.c (2)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `MakeGorgonEggHatchTargetList` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseTargets.kt` | no Gorgon egg exists in the Prologue |
-| `sub_8026414` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseTargets.kt` | the captured lists are empty, so no target is ever recorded |
 
 ## src/bmusemind.c (2)
 

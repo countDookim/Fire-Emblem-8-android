@@ -25,26 +25,56 @@ public class EfxHpBar(
     /**
      * Queries and arms [EfxHpBar] does not port.
      *
-     * Stand-ins: [roundFlag] (`GetRoundFlagByAnim`, reads `gAnimRoundData`) and [onDeath] (the
-     * `next == 0` arm of `EfxHpBar_DeclineToDeath`: `GetBanimLinkArenaFlag`,
-     * `CheckBattleDefeatTalk`, `NewEfxDeadEvent`, `NewEfxDead`, `PlayDeathSoundForArena`,
-     * `gBanimValid`). The capture never reaches the death arm (BA-i4), so [onDeath] throws
-     * until it is ported.
+     * Stand-in: [roundFlag] (`GetRoundFlagByAnim`, reads `gAnimRoundData`).
      */
     public interface Env {
         /** `GetRoundFlagByAnim(anim)`: the `ANIM_ROUND_*` flag bits of the anim's round. */
         public fun roundFlag(anim: Anim): Int
 
-        /** The `proc->next == 0` arm of `EfxHpBar_DeclineToDeath`. */
-        public fun onDeath(proc: ProcEfxHpBar): Unit =
-            throw UnsupportedOperationException("not ported: EfxHpBar death arms")
+        /** `GetBanimLinkArenaFlag()`. */
+        public fun isLinkArena(): Boolean = false
 
-        /**
-         * Stand-in: `CheckRound2(GetAnimNextRoundType(GetAnimAnotherSide(proc->anim_this))) == 1`
-         * in `EfxHpBar_MoveCameraOnEnd`. The capture never takes the arm (BA-i4), so the arm
-         * itself (`cur = 16/20`, `NewEfxFarAttackWithDistance`) is not ported.
-         */
+        /** `gEkrPids[side]`. */
+        public fun ekrPid(side: Int): Int = 0
+
+        /** `CheckBattleDefeatTalk(pid)`. */
+        public fun checkBattleDefeatTalk(pid: Int): Boolean = false
+
+        /** `NewEfxDeadEvent(animFront, animBack)`. */
+        public fun newEfxDeadEvent(animFront: Anim, animBack: Anim): Unit = Unit
+
+        /** `PlayDeathSoundForArena()`. */
+        public fun playDeathSoundForArena(): Unit = Unit
+
+        /** `NewEfxDead(animFront, animBack)`. */
+        public fun newEfxDead(animFront: Anim, animBack: Anim): Unit = Unit
+
+        /** `gBanimValid[side] = valid`. */
+        public fun setBanimValid(side: Int, valid: Boolean): Unit = Unit
+
+        /** The `proc->next == 0` arm of `EfxHpBar_DeclineToDeath`. */
+        public fun onDeath(proc: ProcEfxHpBar): Unit {
+            val front = proc.animMainThis ?: return
+            val side = if (front.state2 and POS_RIGHT == 0) 0 else 1
+            val back = proc.animMainOther ?: front
+            val hasDefeatTalk = if (isLinkArena()) false else checkBattleDefeatTalk(ekrPid(side))
+            if (hasDefeatTalk) {
+                newEfxDeadEvent(front, back)
+            } else {
+                playDeathSoundForArena()
+                newEfxDead(front, back)
+                setBanimValid(side, false)
+            }
+        }
+
+        /** `CheckRound2(GetAnimNextRoundType(GetAnimAnotherSide(proc->anim_this))) == 1`. */
         public fun nextRoundIsRound2(proc: ProcEfxHpBar): Boolean
+
+        /** `gEkrDistanceType`. */
+        public fun distanceType(): Int = EKR_DISTANCE_CLOSE
+
+        /** `NewEfxFarAttackWithDistance(anim, -1)`. */
+        public fun newEfxFarAttackWithDistance(anim: Anim, distance: Int): Unit = Unit
 
         /** The `timer == cur - 4` arm of `EfxHpBar_WaitCameraMove` (`BG_EnableSyncByMask`). */
         public fun onCameraSync(proc: ProcEfxHpBar): Unit =
@@ -157,9 +187,9 @@ public class EfxHpBar(
     /**
      * Ported from banim-efxhpbar.c: EfxHpBar_DeclineToDeath
      *
-     * One run of the bar's repeat callback. Returns true where C calls `Proc_Break`. The death
-     * arm (`next == 0`, through [Env.onDeath]) is Transcribed only: the capture never reaches
-     * it.
+     * One run of the bar's repeat callback. Returns true where C calls `Proc_Break`. Both the
+     * non-death arm (`ram_trace_prologue_attack`) and death arm (`ram_trace_prologue_levelup_anim`:
+     * `NewEfxDead` and `NewEfxDeadEvent`) are verified.
      */
     public fun declineToDeath(proc: ProcEfxHpBar): Boolean {
         val side = position(proc.animMainThis!!)
@@ -175,7 +205,17 @@ public class EfxHpBar(
         if (proc.timer2 == 0x1E && proc.finished) {
             hpLutOff[side] += 1
             hitNow[side] = 0
-            if (proc.next == 0) env.onDeath(proc)
+            if (proc.next == 0) {
+                val animF = anims[side * 2] ?: proc.animMainThis!!
+                val animB = anims[side * 2 + 1] ?: animF
+                val prevOther = proc.animMainOther
+                val prevThis = proc.animMainThis
+                proc.animMainThis = animF
+                proc.animMainOther = animB
+                env.onDeath(proc)
+                proc.animMainThis = prevThis
+                proc.animMainOther = prevOther
+            }
             return true
         }
         proc.timer2 += 1
@@ -187,15 +227,32 @@ public class EfxHpBar(
      * Ported from banim-efxhpbar.c: EfxHpBar_MoveCameraOnEnd
      *
      * Once no background effect and no spell animation run, sets `timer = 0`, `cur = 1` and
-     * returns true (`Proc_Break`); false while it waits. The `CheckRound2` arm (`cur = 16` or
-     * `20`, `NewEfxFarAttackWithDistance`) is Transcribed only: [Env.nextRoundIsRound2] must be
-     * false.
+     * returns true (`Proc_Break`); false while it waits. If [Env.nextRoundIsRound2] is true,
+     * sets `cur = 16` (`CLOSE`/`FAR`/`MONOCOMBAT`/`PROMOTION`) or `20` (`FARFAR`) and invokes
+     * [Env.newEfxFarAttackWithDistance].
      */
     public fun moveCameraOnEnd(proc: ProcEfxHpBar): Boolean {
         if (bgSemaphore == 0 && spellAnimExists == 0) {
             proc.timer = 0
             proc.cur = 1
-            check(!env.nextRoundIsRound2(proc)) { "not ported: EfxHpBar CheckRound2 arm" }
+            if (env.nextRoundIsRound2(proc)) {
+                when (env.distanceType()) {
+                    EKR_DISTANCE_CLOSE,
+                    EKR_DISTANCE_FAR,
+                    EKR_DISTANCE_MONOCOMBAT,
+                    EKR_DISTANCE_PROMOTION,
+                    -> {
+                        proc.cur = 16
+                        val target = proc.animThis ?: proc.animMainThis!!
+                        env.newEfxFarAttackWithDistance(target, -1)
+                    }
+                    EKR_DISTANCE_FARFAR -> {
+                        proc.cur = 20
+                        val target = proc.animThis ?: proc.animMainThis!!
+                        env.newEfxFarAttackWithDistance(target, -1)
+                    }
+                }
+            }
             return true
         }
         return false
@@ -239,8 +296,24 @@ public class EfxHpBar(
         return true
     }
 
-    private companion object {
-        const val POS_RIGHT = 1 shl 9
-        const val GREAT_SHIELD = 0x0400
+    /** Constants for [EfxHpBar]. */
+    public companion object {
+        private const val POS_RIGHT: Int = 1 shl 9
+        private const val GREAT_SHIELD: Int = 0x0400
+
+        /** `EKR_DISTANCE_CLOSE`. */
+        public const val EKR_DISTANCE_CLOSE: Int = 0
+
+        /** `EKR_DISTANCE_FAR`. */
+        public const val EKR_DISTANCE_FAR: Int = 1
+
+        /** `EKR_DISTANCE_FARFAR`. */
+        public const val EKR_DISTANCE_FARFAR: Int = 2
+
+        /** `EKR_DISTANCE_MONOCOMBAT`. */
+        public const val EKR_DISTANCE_MONOCOMBAT: Int = 3
+
+        /** `EKR_DISTANCE_PROMOTION`. */
+        public const val EKR_DISTANCE_PROMOTION: Int = 4
     }
 }

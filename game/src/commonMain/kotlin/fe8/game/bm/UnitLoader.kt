@@ -921,16 +921,14 @@ public class UnitLoader(
     }
 
     /**
-     * Transcribed from src/muctrl.c: GenUnitDefinitionFinalPosition (not verified: LoadUnit_800F704
-     *   immediately overwrites xPos/yPos with def.x/def.y and no Chapter 1 tile is TERRAIN_ROOF,
-     *   so writing (0, 0) survives PC-cap1 W1 and RamTraceNewgameBm)
+     * Partially ported from src/muctrl.c: GenUnitDefinitionFinalPosition
+     * (unexercised: `findNearest == TRUE` and `sumFlag` (`AdjustNewUnitPosition`)).
      *
-     * partial: called with `findNearest == FALSE`. With `redaCount != 0` the position is the last
-     * REDA's x/y (`AdjustNewUnitPosition` with flags 0 does nothing); a `sumFlag` definition
-     * (flags & 2, a random free neighbouring tile) throws [UnsupportedOperationException].
+     * With `redaCount != 0` the position is the last REDA's x/y (`AdjustNewUnitPosition` with
+     * flags 0 does nothing); a `sumFlag` definition throws [UnsupportedOperationException].
      * Otherwise the definition's own x/y; both are written to the unit at [o].
      */
-    internal fun genUnitDefinitionFinalPosition(def: UnitDef, o: Int) {
+    public fun genUnitDefinitionFinalPosition(def: UnitDef, o: Int) {
         val pos = finalPositionOf(def)
         put8(table.bytes, o + OFF_X, pos and 0xFF)
         put8(table.bytes, o + OFF_Y, pos ushr 8)

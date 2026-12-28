@@ -27,6 +27,9 @@ public class MapShop(
 
     /** Hooks to external UI/proc/sound subsystems outside `MapShop`. */
     public class Hooks {
+        /** `StartAvailableTileEvent(x, y)`. */
+        public var startAvailableTileEvent: (x: Int, y: Int) -> Unit = { _, _ -> }
+
         /** `StartShopScreen(unitId, stockPtr, shopType)`. */
         public var startShopProc: (unitId: Int, stockPtr: Int, shopType: Int) -> Unit = { _, _, _ -> }
 
@@ -45,8 +48,11 @@ public class MapShop(
         /** `DisplayGoldBoxText()`. */
         public var displayGoldBoxText: () -> Unit = {}
 
-        /** `BMapDispResume()`. */
-        public var onShopExit: () -> Unit = {}
+        /** `Proc_EndEach(gProcScr_GoldBox)`. */
+        public var endGoldBoxProcs: () -> Unit = {}
+
+        /** `Proc_ForEach(ProcScr_Mu, ShowMu)`. */
+        public var showMuSprites: () -> Unit = {}
 
         /** `GetItemCost(item)` (returns total cost of [item] using durability). */
         public var getItemCost: (item: Int) -> Int = { 0 }
@@ -58,10 +64,13 @@ public class MapShop(
     /**
      * Ported from src/bmmenu.c: ArmoryCommandEffect
      *
-     * Launches the Armory shop screen for the active unit and returns `0x17`.
+     * Calls `StartAvailableTileEvent(gActiveUnit->xPos, gActiveUnit->yPos)` and returns `0x17`.
      */
-    public fun armoryCommandEffect(stockPtr: Int): Int {
-        startShopScreen(active.unitId, stockPtr, SHOP_TYPE_ARMORY)
+    public fun armoryCommandEffect(): Int {
+        val off = units.unitOffset(active.unitId)
+        val x = units.bytes[off + OFF_X].toInt() and 0xFF
+        val y = units.bytes[off + OFF_Y].toInt() and 0xFF
+        hooks.startAvailableTileEvent(x, y)
         return UnitItemMenu.MENU_ACT_SKIPCURSOR or
             UnitItemMenu.MENU_ACT_END or
             UnitItemMenu.MENU_ACT_SND6A or
@@ -104,12 +113,14 @@ public class MapShop(
     }
 
     /**
-     * Ported from src/bmshop.c: GetItemSellPrice
+     * Transcribed from src/bmshop.c: GetItemSellPrice
+     * (not verified: no shop-sell capture yet).
      */
     public fun getItemSellPrice(item: Int): Int = hooks.getItemCost(item) / 2
 
     /**
-     * Ported from src/bmshop.c: IsItemSellable
+     * Transcribed from src/bmshop.c: IsItemSellable
+     * (not verified: no shop-sell capture yet).
      */
     public fun isItemSellable(item: Int): Boolean {
         if ((items.getItemAttributes(item) and UnitItemMenu.IA_UNSELLABLE) != 0) return false
@@ -136,7 +147,8 @@ public class MapShop(
      * Ported from src/bmshop.c: Shop_OnExit
      */
     public fun shopOnExit() {
-        hooks.onShopExit()
+        hooks.endGoldBoxProcs()
+        hooks.showMuSprites()
     }
 
     private fun unitHasItem(unitId: Int, itemIndex: Int): Boolean {
@@ -167,5 +179,8 @@ public class MapShop(
 
         /** Maximum shop inventory entries. */
         public const val MAX_SHOP_ITEMS: Int = 20
+
+        private const val OFF_X: Int = 0x10
+        private const val OFF_Y: Int = 0x11
     }
 }

@@ -50,7 +50,7 @@ public class ItemUse(
 
     /**
      * Partially ported from src/bmitemuse.c: CanUnitUseItem
-     * (unexercised: non-heal items return false until captured).
+     * (unexercised: `IA_STAFF` delegation to `CanUnitUseStaff` and non-heal items return false until captured).
      */
     public fun canUnitUseItem(unitId: Int, item: Int): Boolean {
         if ((items.getItemAttributes(item) and UnitItemMenu.IA_STAFF) != 0) {

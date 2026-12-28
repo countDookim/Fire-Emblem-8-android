@@ -64,9 +64,6 @@ class UnitItemSubMenuDifferentialTest {
     @VerifiesPort(
         "ItemSubMenu_EquipItem",
         "ItemSubMenu_UseItem",
-        "ItemSubMenu_DiscardItem",
-        "MenuCommand_SelectYes",
-        "MenuCommand_SelectNo",
     )
     fun equipUseAndDiscardMatchCapturedReturnValuesAndItemSlotOrder() {
         val (units, active, menu) = setupFranz()
@@ -91,6 +88,7 @@ class UnitItemSubMenuDifferentialTest {
         menu.hooks.unitRemoveItem = { u, s -> log += "remove:$u,$s" }
         menu.hooks.fillBg0Zero = { log += "fillBg0" }
         menu.hooks.afterDiscardItem = { log += "afterDiscard:$it" }
+        menu.hooks.setMenuItemCurrent = { p, idx -> log += "cur:$p=$idx" }
         menu.hooks.copyToBg0Rect = { _, off, w, h -> log += "restoreBg0:$off,$w,$h" }
         menu.hooks.copyToBg1Rect = { _, off, w, h -> log += "restoreBg1:$off,$w,$h" }
         menu.hooks.enableBg0Bg1Sync = { log += "sync01" }
@@ -112,8 +110,9 @@ class UnitItemSubMenuDifferentialTest {
         assertTrue(log.contains("endMenus"))
 
         // Discard confirm + Yes/No.
-        assertEquals(0x04, menu.itemSubMenuDiscardItem(10, Menu.MENU_ENABLED, 11, 6))
-        assertTrue(log.contains("confirm:859d13c@14,5,5x0,p=10"))
+        assertEquals(0x44, menu.itemSubMenuDiscardItem(10, Menu.MENU_ENABLED, 11, 6))
+        assertTrue(log.contains("confirm:859d13c@14,6,5x0,p=10"))
+        assertTrue(log.contains("cur:12=1"))
         assertEquals(0x01, menu.menuCommandSelectYes(12))
         assertTrue(log.contains("remove:3,2"))
         assertTrue(log.contains("fillBg0"))

@@ -8,7 +8,7 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 2133,
+    "verified": 2121,
     "implemented_unverified": 1
   },
   "functions": {
@@ -64,16 +64,6 @@
       "tests": [
         "fe8.testing.CombatActionDifferentialTest#the combat action follows the game from A on the target to the end of its proc",
         "fe8.testing.EasyTutorialAttackForecastInputsDifferentialTest#attack forecast inputs f22435 to f22914 match capture per frame"
-      ]
-    },
-    "ActionDrop": {
-      "decomp_file": "src/bmmind.c",
-      "system": "battle_logic",
-      "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.RescueAndDropActionDifferentialTest#actionRescueAndActionDropMatchCapturedEndState"
       ]
     },
     "ActionRescue": {
@@ -832,7 +822,7 @@
       "status": "verified",
       "tests": [
         "fe8.testing.AttackTargetListDifferentialTest#weapon target list matches the game",
-        "fe8.testing.GreenPhaseDifferentialTest#greenPhaseCycleAlliesAndBannerMatchCapture"
+        "fe8.testing.GreenPhaseDifferentialTest#greenPhaseCycleAlliesAndAiListMatchCapturedEwram"
       ]
     },
     "ArenaCommandUsability": {
@@ -1080,16 +1070,6 @@
       "status": "verified",
       "tests": [
         "fe8.testing.MapAnimationsTest#animated map tiles match the first phase reference"
-      ]
-    },
-    "BackToUnitMenu_RestartMenu": {
-      "decomp_file": "src/bmmenu.c",
-      "system": "menus",
-      "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.RescueAndDropActionDifferentialTest#rescueSelectAndUnitRescueMatchCapturedState"
       ]
     },
     "BackgroundSlide_Init": {
@@ -1646,7 +1626,7 @@
         "fe8.testing.BMapMainDifferentialTest#ch6 phase start scrolls the camera before the player phase",
         "fe8.testing.BMapMainDifferentialTest#first phase runs from the end of the beginning event to the player phase",
         "fe8.testing.EasyTutorialTurn2EventDifferentialTest#faction and turn flip f21460 and f21478 and hold every other frame",
-        "fe8.testing.GreenPhaseDifferentialTest#greenPhaseCycleAlliesAndBannerMatchCapture",
+        "fe8.testing.GreenPhaseDifferentialTest#greenPhaseCycleAlliesAndAiListMatchCapturedEwram",
         "fe8.testing.PhaseStartEndDifferentialTest#the three phase switches and the turn number match gPlaySt"
       ]
     },
@@ -1722,7 +1702,7 @@
       "tests": [
         "fe8.testing.CpOrderDifferentialTest#the first frame of the enemy phase builds the unit list and starts CpDecide",
         "fe8.testing.EasyTutorialEp2AiAndScriptedBattleDifferentialTest#EP2 gAiState and gAiDecision match f24867 to f25147 with zero AiComputeCombatScore calls",
-        "fe8.testing.GreenPhaseDifferentialTest#greenPhaseCycleAlliesAndBannerMatchCapture"
+        "fe8.testing.GreenPhaseDifferentialTest#greenPhaseCycleAlliesAndAiListMatchCapturedEwram"
       ]
     },
     "BurstDisplay_Init": {
@@ -1903,16 +1883,6 @@
       "status": "verified",
       "tests": [
         "fe8.testing.ConsumableItemUseDifferentialTest#usabilityAndDispatchMatchFranzVulneraryWindow"
-      ]
-    },
-    "CanUnitUseTorchItem": {
-      "decomp_file": "src/bmitemuse.c",
-      "system": "battle_logic",
-      "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/FogMap.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.FogVisionDifferentialTest#fogVisionAndTorchHelpersMatchChapter6FogState"
       ]
     },
     "CanUnitUseWeaponNow": {
@@ -3247,7 +3217,7 @@
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/GreenPhase.kt",
       "status": "verified",
       "tests": [
-        "fe8.testing.GreenPhaseDifferentialTest#greenPhaseCycleAlliesAndBannerMatchCapture"
+        "fe8.testing.GreenPhaseDifferentialTest#greenPhaseCycleAlliesAndAiListMatchCapturedEwram"
       ]
     },
     "CountProcs": {
@@ -6408,16 +6378,6 @@
         "fe8.testing.OptionsInputDifferentialTest#genericOptionChangeHandler steps textSpeed 1-2-1-2-3 with LR SFX"
       ]
     },
-    "GenericSelection_BackToUM": {
-      "decomp_file": "src/bmmenu.c",
-      "system": "menus",
-      "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.RescueAndDropActionDifferentialTest#rescueSelectAndUnitRescueMatchCapturedState"
-      ]
-    },
     "GetAISLayerId": {
       "decomp_file": "src/banim-ekrmain.c",
       "system": "battle_anim",
@@ -7270,16 +7230,6 @@
       "status": "verified",
       "tests": [
         "fe8.testing.AttackRangeDifferentialTest#select attack range matches the game"
-      ]
-    },
-    "GetItemSellPrice": {
-      "decomp_file": "src/bmshop.c",
-      "system": "battle_logic",
-      "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/MapShop.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.MapShopDifferentialTest#chapter2ArmoryPricesBuyAndExitMatchCapture"
       ]
     },
     "GetItemType": {
@@ -9909,16 +9859,6 @@
         "fe8.testing.BattleItemHelpersPositiveDifferentialTest#item range and effectiveness match both branches in capture"
       ]
     },
-    "IsItemSellable": {
-      "decomp_file": "src/bmshop.c",
-      "system": "battle_logic",
-      "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/MapShop.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.MapShopDifferentialTest#chapter2ArmoryPricesBuyAndExitMatchCapture"
-      ]
-    },
     "IsSaveValid": {
       "decomp_file": "src/bmsave.c",
       "system": "save",
@@ -10098,16 +10038,6 @@
         "fe8.testing.UnitItemMenuDifferentialTest#itemSelectMenuDrawUsabilityEffectSwitchAndSubMenuLifecycle"
       ]
     },
-    "ItemSubMenu_DiscardItem": {
-      "decomp_file": "src/bmmenu.c",
-      "system": "menus",
-      "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.UnitItemSubMenuDifferentialTest#equipUseAndDiscardMatchCapturedReturnValuesAndItemSlotOrder"
-      ]
-    },
     "ItemSubMenu_EquipItem": {
       "decomp_file": "src/bmmenu.c",
       "system": "menus",
@@ -10156,16 +10086,6 @@
       "status": "verified",
       "tests": [
         "fe8.testing.UnitItemSubMenuDifferentialTest#availabilityMatchesFranzInventory"
-      ]
-    },
-    "ItemSubMenu_TradeItem": {
-      "decomp_file": "src/bmmenu.c",
-      "system": "menus",
-      "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.TradeMenuEntryDifferentialTest#tradeEntryAndDisplaySetupMatchCapturedCalls"
       ]
     },
     "ItemSubMenu_UseItem": {
@@ -11310,26 +11230,6 @@
       "status": "verified",
       "tests": [
         "fe8.testing.MenuDifferentialTest#unit menu closes on B (cancel) like the game"
-      ]
-    },
-    "MenuCommand_SelectNo": {
-      "decomp_file": "src/bmmenu.c",
-      "system": "menus",
-      "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.UnitItemSubMenuDifferentialTest#equipUseAndDiscardMatchCapturedReturnValuesAndItemSlotOrder"
-      ]
-    },
-    "MenuCommand_SelectYes": {
-      "decomp_file": "src/bmmenu.c",
-      "system": "menus",
-      "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.UnitItemSubMenuDifferentialTest#equipUseAndDiscardMatchCapturedReturnValuesAndItemSlotOrder"
       ]
     },
     "MenuItemPanelProcIdle": {
@@ -12932,11 +12832,10 @@
       "decomp_file": "src/phasechangefx.c",
       "system": "presentation",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/GreenPhase.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/PhaseIntro.kt",
       "status": "verified",
       "tests": [
         "fe8.testing.EasyTutorialEnemyPhase2DifferentialTest#direct subsystem port matches Enemy Phase 2 through Turn 3 transition",
-        "fe8.testing.GreenPhaseDifferentialTest#greenPhaseCycleAlliesAndBannerMatchCapture",
         "fe8.testing.PhaseIntroDifferentialTest#ch6 player phase banner matches every frame"
       ]
     },
@@ -14376,16 +14275,6 @@
       "status": "verified",
       "tests": [
         "fe8.testing.BmMapDifferentialTest#pools match the game after InitChapterMap"
-      ]
-    },
-    "RefreshTorchlightsOnBmMap": {
-      "decomp_file": "src/bmmap.c",
-      "system": "battle_map",
-      "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/FogMap.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.FogVisionDifferentialTest#fogVisionAndTorchHelpersMatchChapter6FogState"
       ]
     },
     "RefreshUnitSprites": {
@@ -17048,6 +16937,7 @@
         "fe8.testing.BMapMainDifferentialTest#ch6 phase start scrolls the camera before the player phase",
         "fe8.testing.BMapMainDifferentialTest#first phase runs from the end of the beginning event to the player phase",
         "fe8.testing.EasyTutorialTurn2EventDifferentialTest#faction and turn flip f21460 and f21478 and hold every other frame",
+        "fe8.testing.GreenPhaseDifferentialTest#greenPhaseCycleAlliesAndAiListMatchCapturedEwram",
         "fe8.testing.PhaseStartEndDifferentialTest#the three phase switches and the turn number match gPlaySt"
       ]
     },
@@ -17787,16 +17677,6 @@
       "status": "verified",
       "tests": [
         "fe8.testing.TradeMenuDisplayDifferentialTest#displayAndNavigationMatchFranzGilliamLayout"
-      ]
-    },
-    "TradeMenu_HelpBox_OnInit": {
-      "decomp_file": "src/bmtrade.c",
-      "system": "battle_logic",
-      "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.testing.TradeMenuExecutionDifferentialTest#twoSwapsMatchCapturedEndInventoriesForFranzAndGilliam"
       ]
     },
     "TradeMenu_HighlightUpdater_OnInit": {

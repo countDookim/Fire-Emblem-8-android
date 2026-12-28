@@ -11,7 +11,6 @@ import gba.core.VerifiesPort
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -25,33 +24,45 @@ class MapShopDifferentialTest {
         RomView(listOf(0x08000000 to Files.readAllBytes(assetsRoot.resolve("baserom.gba"))))
     }
 
+    private fun readLeU32(buf: ByteArray, off: Int): Int =
+        (buf[off].toInt() and 0xFF) or
+            ((buf[off + 1].toInt() and 0xFF) shl 8) or
+            ((buf[off + 2].toInt() and 0xFF) shl 16) or
+            ((buf[off + 3].toInt() and 0xFF) shl 24)
+
     @Test
     @VerifiesPort(
         "ArmoryCommandEffect",
         "StartShopScreen",
         "Shop_Init",
         "GetItemPurchasePrice",
-        "GetItemSellPrice",
-        "IsItemSellable",
         "HandleShopBuyAction",
         "Shop_OnExit",
     )
     fun chapter2ArmoryPricesBuyAndExitMatchCapture() {
         val ewram = Files.readAllBytes(runDir.resolve("r01213.ewram.bin"))
+        val buyEntry = Files.readAllBytes(runDir.resolve("call_HandleShopBuyAction_1_entry.ewram.bin"))
+        val buyExit = Files.readAllBytes(runDir.resolve("call_HandleShopBuyAction_1_exit.ewram.bin"))
+        val goldBefore = readLeU32(buyEntry, 0x2BCF0 + 0x08)
+        val goldAfter = readLeU32(buyExit, 0x2BCF0 + 0x08)
+
+        val calls = Files.readAllLines(runDir.resolve("calls.txt"))
+        val capturedPrices = (1..5).associate { i ->
+            val item = calls.first { it.startsWith("call_GetItemPurchasePrice_${i}_entry ") }
+                .split(" ")[4].toInt(16)
+            val price = calls.first { it.startsWith("call_GetItemPurchasePrice_${i}_exit ") }
+                .split(" ")[3].toInt(16)
+            item to price
+        }
+
         val units = UnitTable(rom)
         units.loadFrom(ewram)
         val active = ActiveUnit().apply { unitId = 5 } // Vanessa
-        val playSt = PlaySt().apply { partyGoldAmount = 5000 }
+        val playSt = PlaySt().apply { partyGoldAmount = goldBefore }
         val shop = MapShop(units, active, ItemInfo(rom), playSt, BmSt())
 
-        val capturedPrices = mapOf(
-            0x1E02 to 0x1E0,
-            0x2E01 to 0x1CC,
-            0x1E15 to 0x1C2,
-            0x2D14 to 0x168,
-            0x2D1F to 0x10E,
-        )
         val log = mutableListOf<String>()
+        shop.hooks.startAvailableTileEvent = { x, y -> log += "tileEvent:$x,$y" }
         shop.hooks.startShopProc = { u, ptr, t -> log += "start:$u:${ptr.toString(16)}:$t" }
         shop.hooks.initShopScreenConfig = { log += "cfg" }
         shop.hooks.getItemCost = { capturedPrices[it] ?: 0 }
@@ -59,9 +70,13 @@ class MapShopDifferentialTest {
         shop.hooks.updateShopItemCounts = { log += "counts" }
         shop.hooks.drawShopSoldItems = { log += "sold" }
         shop.hooks.displayGoldBoxText = { log += "gold" }
-        shop.hooks.onShopExit = { log += "exit" }
+        shop.hooks.endGoldBoxProcs = { log += "endGold" }
+        shop.hooks.showMuSprites = { log += "showMu" }
 
-        assertEquals(0x17, shop.armoryCommandEffect(0x089ED7CC))
+        assertEquals(0x17, shop.armoryCommandEffect())
+        assertEquals(1, log.count { it.startsWith("tileEvent:") })
+
+        shop.startShopScreen(5, 0x089ED7CC, MapShop.SHOP_TYPE_ARMORY)
         assertTrue(log.contains("start:5:89ed7cc:0"))
 
         shop.shopInit(capturedPrices.keys.toIntArray())
@@ -71,17 +86,15 @@ class MapShopDifferentialTest {
         for ((item, expectedPrice) in capturedPrices) {
             assertEquals(expectedPrice, shop.getItemPurchasePrice(5, item))
         }
-        assertEquals(240, shop.getItemSellPrice(0x1E02))
-        assertTrue(shop.isItemSellable(0x1E02))
-        assertFalse(shop.isItemSellable(0))
 
         shop.handleShopBuyAction()
-        assertEquals(4520, playSt.partyGoldAmount)
+        assertEquals(goldAfter, playSt.partyGoldAmount)
         assertEquals(MapShop.UNIT_ACTION_SHOPPED, active.action.unitActionType)
         assertTrue(log.contains("sfx:b9:8"))
         assertTrue(log.contains("gold"))
 
         shop.shopOnExit()
-        assertTrue(log.contains("exit"))
+        assertTrue(log.contains("endGold"))
+        assertTrue(log.contains("showMu"))
     }
 }

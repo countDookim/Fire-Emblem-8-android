@@ -116,6 +116,8 @@ public class TradeMenu(
         public var procGoto: (label: Int) -> Unit = {}
         /** `procBreak`. */
         public var procBreak: () -> Unit = {}
+        /** `loadHelpBoxGfx`. */
+        public var loadHelpBoxGfx: (vramPtr: Int, palId: Int) -> Unit = { _, _ -> }
         /** `startHelpBox`. */
         public var startHelpBox: (x: Int, y: Int, item: Int) -> Unit = { _, _, _ -> }
         /** `endHelpBox`. */
@@ -176,7 +178,8 @@ public class TradeMenu(
     }
 
     /**
-     * Ported from src/bmmenu.c: ItemSubMenu_TradeItem
+     * Transcribed from src/bmmenu.c: ItemSubMenu_TradeItem
+     * (not verified: not exercised in `ram_trace_ch1_trade`).
      *
      * Saves the hovered item slot to `gBmSt.unk3F`, closes the item submenu/face, and delegates
      * to [tradeCommandEffect].
@@ -361,16 +364,19 @@ public class TradeMenu(
     /**
      * Ported from src/bmtrade.c: TradeMenu_LoadForcedInitialHover
      *
-     * Reads `gBmSt.unk3F` into `hoverRow` (when non-zero / valid) and resets `unk3F`.
+     * Returns `true` when `gBmSt.unk3F < 0` (no forced hover). Otherwise computes
+     * `hoverColumn = unk3F / UNIT_ITEM_COUNT` and `hoverRow = unk3F % UNIT_ITEM_COUNT`,
+     * refreshes selectable cells, jumps to `L_TRADEMENU_SELECTED`, and returns `false`.
      */
-    public fun tradeMenuLoadForcedInitialHover() {
+    public fun tradeMenuLoadForcedInitialHover(): Boolean {
         val forced = bmSt.unk3F
-        if (forced != 0) {
-            hoverColumn = POS_L
-            hoverRow = forced
-            forcedInitialHover = forced
-            bmSt.unk3F = 0
-        }
+        if (forced < 0) return true
+        hoverColumn = forced / UNIT_ITEM_COUNT
+        hoverRow = forced % UNIT_ITEM_COUNT
+        forcedInitialHover = forced
+        tradeMenuRefreshSelectableCells()
+        hooks.procGoto(L_TRADEMENU_SELECTED)
+        return false
     }
 
     /**
@@ -494,15 +500,24 @@ public class TradeMenu(
     }
 
     /**
-     * Ported from src/bmtrade.c: TradeMenu_HelpBox_OnInit
+     * Transcribed from src/bmtrade.c: TradeMenu_HelpBox_OnInit
+     * (not verified: not exercised in `ram_trace_ch1_trade`).
+     *
+     * Clears `extraCell` in `hasItem` when enabled, loads default help-box graphics, opens the
+     * item help box, and returns [newKeys] with `KEY_B | KEY_R` cleared.
      */
-    public fun tradeMenuHelpBoxOnInit() {
+    public fun tradeMenuHelpBoxOnInit(newKeys: Int = 0): Int {
         val item = units.item(unitIds[hoverColumn], hoverRow)
         if (item == 0) {
             hooks.endHelpBox()
-            return
+            return newKeys
         }
+        if (extraCell) {
+            hasItem[extraColumn][extraRow] = false
+        }
+        hooks.loadHelpBoxGfx(0, -1)
         hooks.startHelpBox(tileX(hoverColumn) * 8, tileY(hoverRow) * 8, item)
+        return newKeys and (KEY_B or KEY_R).inv()
     }
 
     private fun compactUnitItems(unitId: Int) {

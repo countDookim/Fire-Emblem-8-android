@@ -73,6 +73,34 @@ public class RescueActions(
 
         /** `GetBmMapUnitAt(x, y)`. */
         public var getBmMapUnitAt: (x: Int, y: Int) -> Int = { _, _ -> 0 }
+
+        /** `EndTargetSelection(proc)`. */
+        public var endTargetSelection: () -> Unit = {}
+
+        /** `BG_Fill(gBG2TilemapBuffer, 0)`. */
+        public var fillBg2Zero: () -> Unit = {}
+
+        /** `BG_EnableSyncByMask(BG2_SYNC_BIT)`. */
+        public var enableBg2Sync: () -> Unit = {}
+
+        /** `ResetTextFont()`. */
+        public var resetTextFont: () -> Unit = {}
+
+        /** `HideMoveRangeGraphics()`. */
+        public var hideMoveRangeGraphics: () -> Unit = {}
+
+        /** `EnsureCameraOntoPosition(StartSemiCenteredOrphanMenu(...), x, y)`. */
+        public var ensureCameraOntoUnitMenu: (x: Int, y: Int) -> Unit = { _, _ -> }
+
+        /** `GetSomeFacingDirection(xFrom, yFrom, xTo, yTo)`. */
+        public var getSomeFacingDirection: (xFrom: Int, yFrom: Int, xTo: Int, yTo: Int) -> Int =
+            { _, _, _, _ -> 0 }
+
+        /** `SetAutoMuMoveScript([MOVE_CMD_BUMP, MOVE_CMD_HALT])`. */
+        public var setBumpMoveScript: () -> Unit = {}
+
+        /** `Proc_StartBlocking(sProcScr_AfterDropAction, proc)`. */
+        public var startAfterDropAction: (targetId: Int) -> Unit = {}
     }
 
     /** Replaceable hooks for subsystems outside this file. */
@@ -81,17 +109,10 @@ public class RescueActions(
     /**
      * Ported from src/bmunit.c: CanUnitRescue
      *
-     * True iff [actorId] and [targetId] are allied, neither is already rescuing/rescued,
-     * and the actor's Aid is at least the target's Con.
+     * True iff [actorId]'s Aid is at least [targetId]'s Con.
      */
-    public fun canUnitRescue(actorId: Int, targetId: Int): Boolean {
-        if (!hooks.areUnitsAllied(actorId, targetId)) return false
-        val actorState = units.state(actorId)
-        val targetState = units.state(targetId)
-        if ((actorState and (US_RESCUING or US_RESCUED)) != 0) return false
-        if ((targetState and (US_RESCUING or US_RESCUED)) != 0) return false
-        return hooks.getUnitAid(actorId) >= hooks.getUnitCon(targetId)
-    }
+    public fun canUnitRescue(actorId: Int, targetId: Int): Boolean =
+        hooks.getUnitAid(actorId) >= hooks.getUnitCon(targetId)
 
     /**
      * Ported from src/bmunit.c: UnitRescue
@@ -114,7 +135,6 @@ public class RescueActions(
      * Ported from src/bmmenu.c: RescueEffect
      */
     public fun rescueEffect(): Int {
-        hooks.clearBg0Bg1()
         hooks.makeRescueTargetList(active.unitId)
         hooks.newTargetSelection(G_SELECT_INFO_RESCUE)
         return UnitItemMenu.MENU_ACT_SKIPCURSOR or
@@ -151,20 +171,27 @@ public class RescueActions(
     }
 
     /**
-     * Ported from src/bmmenu.c: GenericSelection_BackToUM
+     * Transcribed from src/bmmenu.c: GenericSelection_BackToUM
+     * (not verified: not exercised in `ram_trace_ch1_rescue_drop`).
      */
     public fun genericSelectionBackToUm(): Int {
-        hooks.refreshEntityBmMaps()
-        hooks.refreshUnitSprites()
-        backToUnitMenuRestartMenu()
+        hooks.endTargetSelection()
+        hooks.fillBg2Zero()
+        hooks.enableBg2Sync()
+        hooks.resetTextFont()
+        hooks.hideMoveRangeGraphics()
+        val off = units.unitOffset(active.unitId)
+        val x = units.bytes[off + OFF_X].toInt() and 0xFF
+        val y = units.bytes[off + OFF_Y].toInt() and 0xFF
+        hooks.ensureCameraOntoUnitMenu(x, y)
         return UnitItemMenu.MENU_ACT_SKIPCURSOR or
-            UnitItemMenu.MENU_ACT_END or
             UnitItemMenu.MENU_ACT_SND6B or
             UnitItemMenu.MENU_ACT_CLEAR
     }
 
     /**
-     * Ported from src/bmmenu.c: BackToUnitMenu_RestartMenu
+     * Transcribed from src/bmmenu.c: BackToUnitMenu_RestartMenu
+     * (not verified: not exercised in `ram_trace_ch1_rescue_drop`).
      */
     public fun backToUnitMenuRestartMenu() {
         hooks.startUnitActionMenu()
@@ -197,7 +224,6 @@ public class RescueActions(
      * Ported from src/bmmenu.c: DropEffect
      */
     public fun dropEffect(): Int {
-        hooks.clearBg0Bg1()
         hooks.makeDropTargetList(active.unitId)
         hooks.newTargetSelection(G_SELECT_INFO_DROP)
         return UnitItemMenu.MENU_ACT_SKIPCURSOR or
@@ -218,6 +244,7 @@ public class RescueActions(
      */
     public fun dropSelectionOnSelect(targetX: Int, targetY: Int): Int {
         active.action.unitActionType = UNIT_ACTION_DROP
+        active.action.targetIndex = units.bytes[units.unitOffset(active.unitId) + OFF_RESCUE].toInt() and 0xFF
         active.action.xOther = targetX
         active.action.yOther = targetY
         return UnitItemMenu.MENU_ACT_SKIPCURSOR or
@@ -251,15 +278,24 @@ public class RescueActions(
     public fun actionRescue(): Int {
         val subjectId = active.action.subjectIndex
         val targetId = active.action.targetIndex
+        val sOff = units.unitOffset(subjectId)
+        val tOff = units.unitOffset(targetId)
+        val facing = hooks.getSomeFacingDirection(
+            units.bytes[sOff + OFF_X].toInt() and 0xFF,
+            units.bytes[sOff + OFF_Y].toInt() and 0xFF,
+            units.bytes[tOff + OFF_X].toInt() and 0xFF,
+            units.bytes[tOff + OFF_Y].toInt() and 0xFF,
+        )
         hooks.tryRemoveUnitFromBallista(targetId)
-        hooks.make6CKoido(targetId, 0, 0)
+        hooks.make6CKoido(targetId, facing, 0)
         unitRescue(subjectId, targetId)
         hooks.hideUnitSprite(targetId)
         return 0
     }
 
     /**
-     * Ported from src/bmmind.c: ActionDrop
+     * Partially ported from src/bmmind.c: ActionDrop
+     * (unexercised: hidden-unit bump script and `sProcScr_AfterDropAction` delegated to hooks).
      */
     public fun actionDrop(): Int {
         val subjectId = active.action.subjectIndex
@@ -267,11 +303,20 @@ public class RescueActions(
         val dx = active.action.xOther
         val dy = active.action.yOther
         if (hooks.isHiddenByUnit(dx, dy)) {
+            hooks.setBumpMoveScript()
             return 0
         }
+        val tOff = units.unitOffset(targetId)
+        val facing = hooks.getSomeFacingDirection(
+            dx,
+            dy,
+            units.bytes[tOff + OFF_X].toInt() and 0xFF,
+            units.bytes[tOff + OFF_Y].toInt() and 0xFF,
+        )
         hooks.unitFinalizeMovement(subjectId)
-        hooks.make6CKoido(targetId, 0, 2)
+        hooks.make6CKoido(targetId, facing, 2)
         unitDrop(subjectId, dx, dy)
+        hooks.startAfterDropAction(targetId)
         return 0
     }
 

@@ -7,6 +7,7 @@ package fe8.game.bm
 public class FogMap(
     private val units: UnitTable,
     private val playSt: PlaySt,
+    private val active: ActiveUnit = ActiveUnit(),
 ) {
     /** Hooks to map/trap/battle subsystems outside `FogMap`. */
     public class Hooks {
@@ -35,6 +36,9 @@ public class FogMap(
         /** `BattleApplyItemEffect`. */
         public var battleApplyItemEffect: () -> Unit = {}
 
+        /** `BeginBattleAnimations`. */
+        public var beginBattleAnimations: () -> Unit = {}
+
         /** `ForEachTrap`: invokes [cb] for each active trap `(type, x, y, extra)`. */
         public var forEachTrap: (cb: (type: Int, x: Int, y: Int, extra: Int) -> Unit) -> Unit = {}
     }
@@ -53,12 +57,13 @@ public class FogMap(
             result += 5
         }
         val off = units.unitOffset(unitId)
-        val torch = (units.bytes[off + OFF_STATUS_TORCH].toInt() and 0xF0) ushr 4
+        val torch = units.bytes[off + OFF_STATUS_TORCH].toInt() and 0x0F
         return result + torch
     }
 
     /**
-     * Ported from src/bmmap.c: RefreshTorchlightsOnBmMap
+     * Transcribed from src/bmmap.c: RefreshTorchlightsOnBmMap
+     * (not verified: no torch-use capture yet).
      *
      * Adds `1` in range `extra` around every `TRAP_TORCHLIGHT` trap.
      */
@@ -71,7 +76,8 @@ public class FogMap(
     }
 
     /**
-     * Ported from src/bmitemuse.c: CanUnitUseTorchItem
+     * Transcribed from src/bmitemuse.c: CanUnitUseTorchItem
+     * (not verified: no torch-use capture yet).
      *
      * True iff the chapter has fog (`chapterVisionRange != 0`) and the unit's torch duration
      * is not already maxed (`4`).
@@ -79,22 +85,23 @@ public class FogMap(
     public fun canUnitUseTorchItem(unitId: Int): Boolean {
         if (playSt.chapterVisionRange == 0) return false
         val off = units.unitOffset(unitId)
-        val torch = (units.bytes[off + OFF_STATUS_TORCH].toInt() and 0xF0) ushr 4
+        val torch = units.bytes[off + OFF_STATUS_TORCH].toInt() and 0x0F
         return torch != 4
     }
 
     /**
-     * Partially ported from src/bmusemind.c: ExecTorchItem
-     * (unexercised: popup/map-anim triggers stay behind hooks).
+     * Transcribed from src/bmusemind.c: ExecTorchItem
+     * (not verified: no torch-use capture yet).
      */
     public fun execTorchItem(unitId: Int, slot: Int) {
         hooks.battleInitItemEffect(unitId, slot)
         val off = units.unitOffset(unitId)
-        val statusByte = units.bytes[off + OFF_STATUS_TORCH].toInt() and 0x0F
-        units.bytes[off + OFF_STATUS_TORCH] = (statusByte or (4 shl 4)).toByte()
+        val statusByte = units.bytes[off + OFF_STATUS_TORCH].toInt() and 0xF0
+        units.bytes[off + OFF_STATUS_TORCH] = (statusByte or 4).toByte()
+        active.action.xOther = active.action.xMove
+        active.action.yOther = active.action.yMove
         hooks.battleApplyItemEffect()
-        hooks.refreshEntityBmMaps()
-        hooks.renderBmMapWithFog(1)
+        hooks.beginBattleAnimations()
     }
 
     /**
@@ -122,7 +129,7 @@ public class FogMap(
         /** `TRAP_TORCHLIGHT`. */
         public const val TRAP_TORCHLIGHT: Int = 0x03
 
-        // Unit.torchDuration shares byte 0x31 high nibble with barrierDuration (0x31 low nibble).
+        // Unit.torchDuration shares byte 0x31 low nibble with barrierDuration (0x31 high nibble).
         private const val OFF_STATUS_TORCH: Int = 0x31
     }
 }

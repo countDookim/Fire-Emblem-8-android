@@ -56,6 +56,7 @@ class TradeMenuDisplayDifferentialTest {
         }
         trade.hooks.enableBg0Sync = { log += "bg0sync" }
         trade.hooks.playSfx = { log += "sfx:${it.toString(16)}" }
+        trade.hooks.procGoto = { log += "goto:$it" }
 
         trade.tradeMenuRefreshSelectableCells()
         // Franz has 4 items (0..3), Gilliam has 1 item (0).
@@ -74,9 +75,14 @@ class TradeMenuDisplayDifferentialTest {
         assertTrue(log.contains("line:1,0:2d14@16,9"))
         assertTrue(log.contains("bg0sync"))
 
-        trade.tradeMenuLoadForcedInitialHover()
+        bmSt.unk3F = -1
+        assertTrue(trade.tradeMenuLoadForcedInitialHover())
+        bmSt.unk3F = 2
+        assertFalse(trade.tradeMenuLoadForcedInitialHover())
+        assertEquals(TradeMenu.POS_L, trade.hoverColumn)
         assertEquals(2, trade.hoverRow)
-        assertEquals(0, bmSt.unk3F)
+        assertEquals(2, bmSt.unk3F)
+        assertTrue(log.contains("goto:${TradeMenu.L_TRADEMENU_SELECTED}"))
 
         trade.tradeMenuHighlightUpdaterOnInit()
         assertEquals(TradeMenu.POS_INVALID, trade.highlightColumn)

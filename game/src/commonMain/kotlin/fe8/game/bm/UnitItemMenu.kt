@@ -95,6 +95,8 @@ public class UnitItemMenu(
         public var reopenItemSelectMenu: (menuId: Int) -> Int = { Menu.MENU_ENABLED }
         /** `afterDiscardItem`. */
         public var afterDiscardItem: (menuId: Int) -> Unit = {}
+        /** `setMenuItemCurrent` (`proc->itemCurrent = index`). */
+        public var setMenuItemCurrent: (menuId: Int, index: Int) -> Unit = { _, _ -> }
         /** `unitRemoveItem`. */
         public var unitRemoveItem: (unitId: Int, slot: Int) -> Unit = { _, _ -> }
     }
@@ -310,10 +312,12 @@ public class UnitItemMenu(
     }
 
     /**
-     * Ported from src/bmmenu.c: ItemSubMenu_DiscardItem
+     * Transcribed from src/bmmenu.c: ItemSubMenu_DiscardItem
+     * (not verified: no item-discard capture yet).
      *
      * Shows msg `0x84F` on disabled rows; otherwise opens the Yes/No confirmation submenu at
-     * `(xTile + 3, yTile - 1, w = 5, h = 0)`.
+     * `(xTile + 3, yTile, w = 5, h = 0)`, sets `proc->itemCurrent = 1`, and returns
+     * `MENU_ACT_SND6A | MENU_ACT_DOOM (0x44)`.
      */
     public fun itemSubMenuDiscardItem(
         menuId: Int,
@@ -325,12 +329,21 @@ public class UnitItemMenu(
             hooks.menuFrozenHelpBox(menuId, MSG_CANT_DISCARD)
             return MENU_ACT_SND6B
         }
-        hooks.startMenuAt(G_ITEM_DISCARD_CONFIRM_MENU_DEF, xTile + 3, yTile - 1, 5, 0, menuId)
-        return MENU_ACT_SND6A
+        val confirmProc = hooks.startMenuAt(
+            G_ITEM_DISCARD_CONFIRM_MENU_DEF,
+            xTile + 3,
+            yTile,
+            5,
+            0,
+            menuId,
+        )
+        hooks.setMenuItemCurrent(confirmProc, 1)
+        return MENU_ACT_SND6A or MENU_ACT_DOOM
     }
 
     /**
-     * Ported from src/bmmenu.c: MenuCommand_SelectYes
+     * Transcribed from src/bmmenu.c: MenuCommand_SelectYes
+     * (not verified: no item-discard capture yet).
      *
      * Removes the selected item, clears BG0 when removing a non-zero slot, and delegates to
      * `sub_80235A8` via [Hooks.afterDiscardItem].
@@ -346,7 +359,8 @@ public class UnitItemMenu(
     }
 
     /**
-     * Ported from src/bmmenu.c: MenuCommand_SelectNo
+     * Transcribed from src/bmmenu.c: MenuCommand_SelectNo
+     * (not verified: no item-discard capture yet).
      *
      * Restores the default font and the `9x19` BG0/BG1 snapshot saved by [sub80234AC].
      */
@@ -382,6 +396,8 @@ public class UnitItemMenu(
         public const val MENU_ACT_CLEAR: Int = 0x10
         /** `MENU_ACT_ENDFACE`. */
         public const val MENU_ACT_ENDFACE: Int = 0x20
+        /** `MENU_ACT_DOOM`. */
+        public const val MENU_ACT_DOOM: Int = 0x40
 
         /** `IA_WEAPON`. */
         public const val IA_WEAPON: Int = 0x00000001

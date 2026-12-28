@@ -69,6 +69,9 @@ class VisitActionDifferentialTest {
 
         assertEquals(VisitAction.TILE_COMMAND_VISIT, visit.getAvailableTileEventCommand(10, 4))
         assertEquals(VisitAction.TILE_COMMAND_NONE, visit.getAvailableTileEventCommand(8, 4))
+        visit.hooks.isSkirmish = { true }
+        assertEquals(VisitAction.TILE_COMMAND_NONE, visit.getAvailableTileEventCommand(10, 4))
+        visit.hooks.isSkirmish = { false }
 
         assertEquals(actionRet, visit.actionVisitAndSeize())
         assertEquals(0, actionRet)

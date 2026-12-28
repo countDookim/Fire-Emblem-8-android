@@ -32,7 +32,6 @@ class TradeMenuExecutionDifferentialTest {
         "TradeMenu_OnLoopSelected",
         "TradeMenu_OnEndSelected",
         "TradeMenu_ClearDisplay",
-        "TradeMenu_HelpBox_OnInit",
     )
     fun twoSwapsMatchCapturedEndInventoriesForFranzAndGilliam() {
         val franzAll = Files.readAllBytes(runDir.resolve("franz.watch.bin"))

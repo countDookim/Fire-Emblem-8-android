@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 732 across 123 decomp files (missing reason: 0).
+Total entries: 745 across 128 decomp files (missing reason: 0).
 
 ## src/bmunit.c (33)
 
@@ -606,6 +606,19 @@ Total entries: 732 across 123 decomp files (missing reason: 0).
 | `GetChapterExpRank` | `game/src/commonMain/kotlin/fe8/game/save/ChapterRankings.kt` | the previous `unk_8_2` is 0 and only rank 4 occurs, so the difference, the 0xFFFFF clamp and the thresholds survive mutation |
 | `GetOverallRank` | `game/src/commonMain/kotlin/fe8/game/save/ChapterRankings.kt` | only all-4 ranks (sum 550, result 5) occur, so most weights and limits survive mutation |
 
+## src/bmmenu.c (8)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `sub_8022E38` | `game/src/commonMain/kotlin/fe8/game/bm/AttackMapSelect.kt` | the Prologue map fits the screen, so the camera never moves and no mutation changes captured data |
+| `GenericSelection_BackToUM` | `game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt` | not exercised in `ram_trace_ch1_rescue_drop` |
+| `BackToUnitMenu_RestartMenu` | `game/src/commonMain/kotlin/fe8/game/bm/RescueActions.kt` | not exercised in `ram_trace_ch1_rescue_drop` |
+| `ItemSubMenu_TradeItem` | `game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt` | not exercised in `ram_trace_ch1_trade` |
+| `sub_80230F0` | `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | no dancer or bard at f4181 |
+| `ItemSubMenu_DiscardItem` | `game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt` | no item-discard capture yet |
+| `MenuCommand_SelectYes` | `game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt` | no item-discard capture yet |
+| `MenuCommand_SelectNo` | `game/src/commonMain/kotlin/fe8/game/bm/UnitItemMenu.kt` | no item-discard capture yet |
+
 ## src/bmudisp.c (8)
 
 | Function | Kotlin file | Reason |
@@ -759,6 +772,16 @@ Total entries: 732 across 123 decomp files (missing reason: 0).
 | `ProcScr_PopupUpdateIcon` | `game/src/commonMain/kotlin/fe8/game/ui/PopupScript.kt` | no @VerifiesPort test names it |
 | `ProcScr_Popup` | `game/src/commonMain/kotlin/fe8/game/ui/PopupScript.kt` | no @VerifiesPort test names it |
 
+## src/bmmap.c (5)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `BmMapFillEdges` | `game/src/commonMain/kotlin/fe8/game/bm/BmMap.kt` | no test checks it against a trace yet |
+| `UnpackChapterMapGraphics` | `game/src/commonMain/kotlin/fe8/game/bm/ChapterMapGfx.kt` | both traced chapters have obj2Id 0, so the second tileset branch never runs |
+| `RefreshTorchlightsOnBmMap` | `game/src/commonMain/kotlin/fe8/game/bm/EntityBmMaps.kt` | the Prologue has no trap, so the pool is empty in every capture |
+| `RefreshMinesOnBmMap` | `game/src/commonMain/kotlin/fe8/game/bm/EntityBmMaps.kt` | the Prologue has no trap |
+| `RefreshTorchlightsOnBmMap` | `game/src/commonMain/kotlin/fe8/game/bm/FogMap.kt` | no torch-use capture yet |
+
 ## src/rng.c (5)
 
 | Function | Kotlin file | Reason |
@@ -806,15 +829,6 @@ Total entries: 732 across 123 decomp files (missing reason: 0).
 | `GenerateBestMovementScript` | `game/src/commonMain/kotlin/fe8/game/bm/BestMovementScript.kt` | the enemy phase walk calls it (`CpPerform_BeginUnitMovement`) and its script is compared there, but no `@VerifiesPort` test names it; the player's path arrow does not call it in the captures, it only re-routes when the cursor leaves the path; `PlayerPhaseMoveDifferentialTest` runs it on the dumped working map and compares with the script the game built from the path |
 | `GenerateMovementMapOnWorkingMap` | `game/src/commonMain/kotlin/fe8/game/bm/MovementMap.kt` | only `ResetPathArrow` and the path arrow's re-route call it, and the capture runs neither |
 | `UnitApplyWorkingMovementScript` | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | the trap and hidden-unit branches, no capture walks onto one |
-
-## src/bmmap.c (4)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `BmMapFillEdges` | `game/src/commonMain/kotlin/fe8/game/bm/BmMap.kt` | no test checks it against a trace yet |
-| `UnpackChapterMapGraphics` | `game/src/commonMain/kotlin/fe8/game/bm/ChapterMapGfx.kt` | both traced chapters have obj2Id 0, so the second tileset branch never runs |
-| `RefreshTorchlightsOnBmMap` | `game/src/commonMain/kotlin/fe8/game/bm/EntityBmMaps.kt` | the Prologue has no trap, so the pool is empty in every capture |
-| `RefreshMinesOnBmMap` | `game/src/commonMain/kotlin/fe8/game/bm/EntityBmMaps.kt` | the Prologue has no trap |
 
 ## src/bmpatharrowdisp.c (4)
 
@@ -1035,12 +1049,12 @@ Total entries: 732 across 123 decomp files (missing reason: 0).
 | `EkrTerrainfx_PutTiles` | `game/src/commonMain/kotlin/fe8/game/bm/EkrTerrainFx.kt` | BG2 path `bg_index != -1` is unexercised in `ram_trace_title_idle_reel` |
 | `BanimCopyBgTM` | `game/src/commonMain/kotlin/fe8/game/bm/EkrTerrainFx.kt` | BG2 path `bg_index != -1` is unexercised in `ram_trace_title_idle_reel` |
 
-## src/bmmenu.c (2)
+## src/bmshop.c (2)
 
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
-| `sub_8022E38` | `game/src/commonMain/kotlin/fe8/game/bm/AttackMapSelect.kt` | the Prologue map fits the screen, so the camera never moves and no mutation changes captured data |
-| `sub_80230F0` | `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | no dancer or bard at f4181 |
+| `GetItemSellPrice` | `game/src/commonMain/kotlin/fe8/game/bm/MapShop.kt` | no shop-sell capture yet |
+| `IsItemSellable` | `game/src/commonMain/kotlin/fe8/game/bm/MapShop.kt` | no shop-sell capture yet |
 
 ## src/bmtarget.c (2)
 
@@ -1230,6 +1244,12 @@ Total entries: 732 across 123 decomp files (missing reason: 0).
 | --- | --- | --- |
 | `HasConvoyAccess` | `game/src/commonMain/kotlin/fe8/game/bm/BmContainer.kt` | at f4181 the Supply item is hidden whatever this returns, so the capture does not show its value |
 
+## src/bmitemuse.c (1)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `CanUnitUseTorchItem` | `game/src/commonMain/kotlin/fe8/game/bm/FogMap.kt` | no torch-use capture yet |
+
 ## src/bmlib-hblank.c (1)
 
 | Function | Kotlin file | Reason |
@@ -1242,6 +1262,12 @@ Total entries: 732 across 123 decomp files (missing reason: 0).
 | --- | --- | --- |
 | `DropRescueOnDeath` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no capture has a dying rescuer and the stand-in body is empty, so no mutation changes captured data |
 
+## src/bmtrade.c (1)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `TradeMenu_HelpBox_OnInit` | `game/src/commonMain/kotlin/fe8/game/bm/TradeMenu.kt` | not exercised in `ram_trace_ch1_trade` |
+
 ## src/bmtrap.c (1)
 
 | Function | Kotlin file | Reason |
@@ -1253,6 +1279,12 @@ Total entries: 732 across 123 decomp files (missing reason: 0).
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
 | `RenderMapForFogFadeIfUnitDied` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseAilments.kt` | unit.curHP is still 1 at f19764 when BeginUnitPoisonDamageAnim calls it, so RenderBmMapOnBg2 never executes in ram_trace_phase_poison_decay |
+
+## src/bmusemind.c (1)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `ExecTorchItem` | `game/src/commonMain/kotlin/fe8/game/bm/FogMap.kt` | no torch-use capture yet |
 
 ## src/bonusclaim_helpbox.c (1)
 
@@ -1301,6 +1333,12 @@ Total entries: 732 across 123 decomp files (missing reason: 0).
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
 | `ProcScr_SlidingWallBg` | `game/src/commonMain/kotlin/fe8/game/ui/MuralBackground.kt` | script command order is verified via StartMuralBackground and BackgroundSlide_Init/Loop against the procs watch in UnitListSharedHelpersDifferentialTest, and data tables are not in decomp_functions.tsv |
+
+## src/phasechangefx.c (1)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `PhaseIntro_InitGraphics` | `game/src/commonMain/kotlin/fe8/game/bm/GreenPhase.kt` | returns banner index only; graphics decompression and palette setup not ported |
 
 ## src/prep_menuscroll.c (1)
 

@@ -45,8 +45,6 @@ class RescueAndDropActionDifferentialTest {
         "RescueSelection_OnConstruction",
         "RescueSelection_OnChange",
         "RescueSelection_OnSelect",
-        "GenericSelection_BackToUM",
-        "BackToUnitMenu_RestartMenu",
     )
     fun rescueSelectAndUnitRescueMatchCapturedState() {
         val (units, active, rescue) = setup()
@@ -54,18 +52,19 @@ class RescueAndDropActionDifferentialTest {
         val rescueRet = calls.first { it.startsWith("call_RescueEffect_1_exit ") }
             .split(" ")[3].toInt(16)
         val log = mutableListOf<String>()
-        rescue.hooks.areUnitsAllied = { _, _ -> true }
         rescue.hooks.getUnitAid = { 16 }
         rescue.hooks.getUnitCon = { 14 }
-        rescue.hooks.clearBg0Bg1 = { log += "clearBg" }
         rescue.hooks.makeRescueTargetList = { log += "rtargets:$it" }
         rescue.hooks.newTargetSelection = { log += "sel:${it.toString(16)}" }
         rescue.hooks.startSubtitleHelp = { log += "sub:${it.toString(16)}" }
         rescue.hooks.changeActiveUnitFacing = { x, y -> log += "face:$x,$y" }
         rescue.hooks.drawUnitInfoWindow = { log += "info:$it" }
-        rescue.hooks.refreshEntityBmMaps = { log += "rmaps" }
-        rescue.hooks.refreshUnitSprites = { log += "rsprites" }
-        rescue.hooks.startUnitActionMenu = { log += "um" }
+        rescue.hooks.endTargetSelection = { log += "endSel" }
+        rescue.hooks.fillBg2Zero = { log += "fillBg2" }
+        rescue.hooks.enableBg2Sync = { log += "syncBg2" }
+        rescue.hooks.resetTextFont = { log += "resetFont" }
+        rescue.hooks.hideMoveRangeGraphics = { log += "hideRange" }
+        rescue.hooks.ensureCameraOntoUnitMenu = { x, y -> log += "cam:$x,$y" }
 
         assertTrue(rescue.canUnitRescue(3, 4))
         assertEquals(rescueRet, rescue.rescueEffect())
@@ -74,13 +73,16 @@ class RescueAndDropActionDifferentialTest {
         assertEquals(0, rescue.rescueSelectionOnChange(4, 7, 2))
         assertEquals(0x17, rescue.rescueSelectionOnSelect(4))
         assertEquals(RescueActions.UNIT_ACTION_RESCUE, active.action.unitActionType)
-        assertEquals(0x1B, rescue.genericSelectionBackToUm())
-        assertTrue(log.contains("um"))
+        assertEquals(0x19, rescue.genericSelectionBackToUm())
+        assertTrue(log.contains("endSel"))
+        assertTrue(log.contains("hideRange"))
         assertTrue(log.contains("rtargets:3"))
         assertTrue(log.contains("sub:875"))
         assertTrue(log.contains("info:4"))
 
         rescue.unitRescue(3, 4)
+        // CanUnitRescue checks Aid >= Con only; verify negative case with insufficient Aid.
+        rescue.hooks.getUnitAid = { 10 }
         assertFalse(rescue.canUnitRescue(3, 4))
         assertEquals(4, units.bytes[units.unitOffset(3) + 0x1B].toInt() and 0xFF)
         assertEquals(3, units.bytes[units.unitOffset(4) + 0x1B].toInt() and 0xFF)
@@ -118,19 +120,24 @@ class RescueAndDropActionDifferentialTest {
         rescue.hooks.newTargetSelection = { log += "sel:${it.toString(16)}" }
         rescue.hooks.startSubtitleHelp = { log += "sub:${it.toString(16)}" }
         rescue.hooks.tryRemoveUnitFromBallista = { log += "ballista:$it" }
-        rescue.hooks.make6CKoido = { t, _, m -> log += "koido:$t,$m" }
+        rescue.hooks.getSomeFacingDirection = { _, _, _, _ -> 3 }
+        rescue.hooks.make6CKoido = { t, f, m -> log += "koido:$t,$f,$m" }
         rescue.hooks.hideUnitSprite = { log += "hide:$it" }
         rescue.hooks.unitFinalizeMovement = { log += "fin:$it" }
+        rescue.hooks.startAfterDropAction = { log += "afterDrop:$it" }
 
         assertEquals(0, rescue.actionRescue())
         assertTrue(log.contains("hide:4"))
+        assertTrue(log.contains("koido:4,3,0"))
         assertEquals(dropRet, rescue.dropEffect())
         assertEquals(0x17, dropRet)
         assertEquals(4, dropped.size)
         rescue.dropSelectionOnConstruction()
         assertTrue(log.contains("sub:876"))
+        active.action.targetIndex = 0
         assertEquals(0x17, rescue.dropSelectionOnSelect(7, 2))
         assertEquals(RescueActions.UNIT_ACTION_DROP, active.action.unitActionType)
+        assertEquals(4, active.action.targetIndex)
 
         assertEquals(0, rescue.actionDrop())
         assertEquals(0, units.bytes[units.unitOffset(3) + 0x1B].toInt() and 0xFF)
@@ -145,6 +152,7 @@ class RescueAndDropActionDifferentialTest {
         )
         assertTrue((units.state(4) and RescueActions.US_UNSELECTABLE) != 0)
         assertTrue(log.contains("fin:3"))
-        assertTrue(log.contains("koido:4,2"))
+        assertTrue(log.contains("koido:4,3,2"))
+        assertTrue(log.contains("afterDrop:4"))
     }
 }

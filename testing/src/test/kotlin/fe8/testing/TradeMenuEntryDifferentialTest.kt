@@ -29,7 +29,6 @@ class TradeMenuEntryDifferentialTest {
         "TradeTargetSelection_OnInit",
         "TradeSelection_OnChange",
         "TradeSelection_OnSelect",
-        "ItemSubMenu_TradeItem",
         "StartTradeMenu",
         "TradeMenu_InitUnitNameDisplay",
         "TradeMenu_InitItemDisplay",

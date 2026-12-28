@@ -82,10 +82,14 @@ public class VisitAction(
     /**
      * Ported from src/eventinfo.c: GetAvailableTileEventCommand
      *
-     * Returns the matching tile event's `commandId`, or `TILE_COMMAND_NONE (0)` if none.
+     * Returns the matching tile event's `commandId` when not in a skirmish, or
+     * `TILE_COMMAND_NONE (0)` otherwise.
      */
-    public fun getAvailableTileEventCommand(x: Int, y: Int): Int =
-        hooks.searchAvailableTileEvent(x, y)?.commandId ?: TILE_COMMAND_NONE
+    public fun getAvailableTileEventCommand(x: Int, y: Int): Int {
+        val info = hooks.searchAvailableTileEvent(x, y) ?: return TILE_COMMAND_NONE
+        if (hooks.isSkirmish()) return TILE_COMMAND_NONE
+        return info.commandId
+    }
 
     /**
      * Partially ported from src/eventinfo.c: StartAvailableTileEvent

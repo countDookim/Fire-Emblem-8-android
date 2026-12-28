@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-28 11:03Z (Antigravity: **M6-H batch complete — Ch3/4/7/8 saves + `assets-5b59a28`, `C14-scout3`/`C14-scout4`/`C14-shop-p2`/`C14-fog-p2`/partial `C14-shop-p6`, 14/14 break-checks, unpushed, ready for Neon review**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-28 11:24Z (Antigravity: **M6-H Neon fix list complete — `WorldMapPath.kt` restored, `MuFogBump.setApTileBase` fixed & break-checked, progress restored to `27.6%` (`2140 / 7732`), full verification green, unpushed, ready for Neon review**). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference
@@ -31,17 +31,20 @@ Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/RO
 
 ## Local repo & active milestone state
 
-- **Unpushed commits on `master` (ahead of `origin/master` `f2f3a7ff` — do NOT push without Neon review):**
-  - Completed & verified **5 new `M6-H` tasks** (**+14 verified functions**, `14/14` individual break-checks):
+- **Unpushed commits on `master` (ahead of `origin/master` `246e9484` / CI `f2f3a7ff` — do NOT push without Neon review):**
+  - Completed & verified **8 `M6-H` tasks** (**+19 verified functions**, `19/19` individual break-checks + `setApTileBase` break-check):
     - `Fire-Emblem-8-rom` `5b59a28` (`assets-5b59a28`, 7 assets, 138 runs, `reference.tar.xz` 93 MB): added retail `.sav` fixtures (`chapter3.sav`, `chapter4.sav`, `chapter7.sav`, `chapter8.sav`) and 4 new captures (`ram_trace_ch3_scout`, `ram_trace_ch4_scout`, `ram_trace_ch2_map_shop_sell`, `ram_trace_ch6_fog_vision_and_bump`).
     - `C14-scout3` (`Chapter3ScoutInventoryTest`, zero `@VerifiesPort`): Ch. 3 `ch=0x03`, `17x16`, key droppers + 8/8 WM intro tracecalls.
     - `C14-scout4` (`Chapter4ScoutInventoryTest`, zero `@VerifiesPort`): Ch. 4 `ch=0x04`, `15x15`, 7 blue / 15 red.
     - `C14-shop-p2` (`GoldBox.kt`, `GoldBoxDifferentialTest`, 5/5 break-checks): `StartUiGoldBox`, `InitGoldBoxText`, `ClearGoldBoxTextTm2Line`, `DisplayGoldBoxText`, `GoldBox_OnLoop`.
     - `C14-shop-p6` partial (`MapShop.kt`, `MapShopSellDifferentialTest`, 3/3 break-checks): `GetItemSellPrice`, `IsItemSellable`, `Shop_HandleSellConfirmPrompt` (gold `5000->5225`).
-    - `C14-fog-p2` (`MuFogBump.kt`, `MuFogBumpDifferentialTest`, 6/6 break-checks): `StartMuFogBump`, `MuFogBump_Init`, `MuFogBump_ScaleLoop`, `MuFogBump_EndLoop`, `MU_IsFogBumpFxActive`, `Mu_OnStateBump`.
-  - Full end-of-milestone verification suite green: `:testing:test jvmTest`, untargeted `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true`, `check_no_game_text_in_source.py` (25,132 fragments), `standins.py --check` (231), `unverified.py --check` (743, `missing-reason: 0`), `progress.py --write`, `sync_agent_instructions.py --check`, `tools/tests` (58 OK).
+    - `C14-fog-p2` (`MuFogBump.kt`, `MuFogBumpDifferentialTest`, 6/6 break-checks + `setApTileBase` `0x1180` fix): `StartMuFogBump`, `MuFogBump_Init`, `MuFogBump_ScaleLoop`, `MuFogBump_EndLoop`, `MU_IsFogBumpFxActive`, `Mu_OnStateBump`.
+    - `C14-wmintro-cap` / `C14-wmintro-inv` (`ChapterWmIntroInventoryTest`, zero `@VerifiesPort`): all 8/8 WM intro tracecalls captured in `ram_trace_ch3_scout`.
+    - `C14-wmintro-p1` (`GmData.kt`, `WorldMapPath.kt`, `WorldMapRoute.kt`, `WorldMapIntroPathDifferentialTest`, 4/4 break-checks): `AddGmPath`, `AddAndDrawGmPath`, `MapRoute_BeginRouteTransition`, `MapRoute_StartTransition`.
+    - `C14-wmintro-p2` partial (`WorldMapAutoMu.kt`, `ChapterWmIntroScrollAndMuDifferentialTest`, 1/1 break-check): `StartGmapAutoMu_Type0`.
+  - Full end-of-milestone verification suite green: `:testing:test jvmTest`, untargeted `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true`, `check_no_game_text_in_source.py` (25,132 fragments), `standins.py --check` (231), `unverified.py --check` (741, `missing-reason: 0`), `progress.py --write` (**restored to `27.6%` / `2140 / 7732`**, `Implemented but not yet verified: 1`), `sync_agent_instructions.py --check`, `tools/tests` (58 OK).
   - Previously pushed to `origin/master` (`246e9484` + CI `f2f3a7ff`): 44 `M6-H` tasks & Neon fix list (`27.4%` / `2121 / 7732`).
-- **Remaining fixture/capture-blocked `M6-H` rows:** `C14-scout3`, `C14-scout4`, `C14-key-cap`, `C14-steal-cap` (need `chapter3.sav`/`chapter4.sav`), `C14-deathdrop-cap` (needs low-HP carrier death capture), `C14-fog-p2` (needs hidden-enemy bump capture), `C14-shop-p2..p6` (Sell-flow & GoldBox tilemap captures), `C14-heal-p2..p3` (range/aid/mend & staff map-anim captures), `C14-reinforce-p1` (awaits `Event2C_LoadUnits` port), `C14-wmintro-cap..p2` (awaits `C14-scout4`), and `C14-w` (closing gate).
+- **Remaining open `M6-H` rows:** `C14-deathdrop-cap..p1` (Ch. 2 carrier death-drop capture timing), `C14-key-cap..p2`, `C14-steal-cap..p2`, `C14-shop-p3..p5` & remaining `C14-shop-p6` UI dialogue helpers, `C14-heal-p2..p3` (`ram_trace_ch2_heal_staff` ready), `C14-reinforce-p1` (awaits `Event2C_LoadUnits` port), `C14-wmintro-p2` remaining (`StartGmScroll`), and `C14-w` (closing gate).
 - **Exact next step:** Ready for **Neon Reviewer (`neon-review`)** re-review of `origin/master..master` and push to `origin/master`.
 - **Preserved WIP branches:**
   - `Fire-Emblem-8-rom` `wip/ep-29cap` (`1744784`): Superseded by `87a99d3` (`assets-87a99d3`) and `00b63ca` (`assets-00b63ca`) on `master`.

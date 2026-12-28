@@ -55,6 +55,7 @@ class MuFogBumpDifferentialTest {
 
         val bump = MuFogBump()
         var decompressed = false
+        var tileBaseSet = -1 to -1
         var animSwitched = -1
         var sfxPlayed = -1
         var lastAffine = Triple(-1, -1, -1)
@@ -63,6 +64,7 @@ class MuFogBumpDifferentialTest {
 
         bump.hooks.decompressGmapSoguSprites = { decompressed = true }
         bump.hooks.createApHandle = { 42 }
+        bump.hooks.setApTileBase = { h, base -> tileBaseSet = h to base }
         bump.hooks.switchApAnimation = { _, anim -> animSwitched = anim }
         bump.hooks.playSoundEffect = { sfxPlayed = it }
         bump.hooks.setObjAffineAuto = { id, _, sx, sy -> lastAffine = Triple(id, sx, sy) }
@@ -72,6 +74,7 @@ class MuFogBumpDifferentialTest {
         val proc = bump.startMuFogBump(100, 80)
         assertTrue(decompressed)
         assertEquals(42, proc.spriteAnim)
+        assertEquals(42 to 0x1180, tileBaseSet)
         assertEquals(MuFogBump.MU_FACING_LEFT, animSwitched)
         assertEquals(108, proc.x)
         assertEquals(76, proc.y)

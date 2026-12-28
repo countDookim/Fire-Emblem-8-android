@@ -33,6 +33,9 @@ public class MuFogBump {
         /** `AP_Create(ApHandle_GmapSoguSprites, 2)` returning an opaque handle. */
         public var createApHandle: () -> Int = { 1 }
 
+        /** `ap->tileBase = tileBase`. */
+        public var setApTileBase: (handle: Int, tileBase: Int) -> Unit = { _, _ -> }
+
         /** `AP_SwitchAnimation(ap, animId)`. */
         public var switchApAnimation: (handle: Int, animId: Int) -> Unit = { _, _ -> }
 
@@ -59,6 +62,7 @@ public class MuFogBump {
     public fun startMuFogBump(x: Int, y: Int): ProcState {
         hooks.decompressGmapSoguSprites()
         val ap = hooks.createApHandle()
+        hooks.setApTileBase(ap, OBCHR_MU_180 + (OBPAL_MU_1 shl OAM2_PAL_SHIFT))
         hooks.switchApAnimation(ap, MU_FACING_LEFT)
         return ProcState().apply {
             spriteAnim = ap
@@ -139,6 +143,15 @@ public class MuFogBump {
 
     /** Constants for `MuFogBump`. */
     public companion object {
+        /** `OBCHR_MU_180`. */
+        public const val OBCHR_MU_180: Int = 0x180
+
+        /** `OBPAL_MU_1`. */
+        public const val OBPAL_MU_1: Int = 1
+
+        /** Bit shift for `OAM2_PAL(...)`. */
+        public const val OAM2_PAL_SHIFT: Int = 12
+
         /** `MU_FACING_LEFT`. */
         public const val MU_FACING_LEFT: Int = 0
 

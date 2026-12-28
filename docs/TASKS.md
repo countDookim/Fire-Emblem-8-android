@@ -159,11 +159,7 @@
 ## M6-H — Early Chapter Systems (Chapters 1–4)
 
 **Goal:** Make Chapters 1–4 playable end-to-end by scouting Ch1–4 in retail order (`C14-scout1..4`) and porting every first-needed map & chapter mechanic (`item`, `trade`, `rescue`, `transfer`, `deathdrop`, `visit`, `seize`, `recruit`, `green`, `heal`, `key`, `steal`, `shop`, `reinforce`, `wmintro`, `fog`) through `C14-w`.
-- **Existing capture note:** `ram_trace_ch6_fog` already exists in `.assets/reference/`; `C14-fog-cap` inspects it first before recording any supplemental vision-move capture.
-
-| # | ID | Kind | Deps | Decomp Source & Target Functions (`<= 8` fns/PORT) | Target Kotlin & Helpers to Reuse | Capture / Fixture / Frame Window | Acceptance Criteria & Proposed Test | Status |
-|---:|---|---|---|---|---|---|---|---|
-| 71 | `C14-w` | `WIRE` | `C14-*` | Wire ported `M6-H` systems (`CarrierDeathDrop`, `DoorAndChestKey`, `StealMenu`, `StaffMenu`, `HealStaff`, `fe8.game.shop.*`, etc.) into `Fe8Boot` / `PlayerPhaseWiring` / `BmBattle` / `Mu`, remove the 44 `M6-H` stand-ins in `STANDINS.md`, and exercise wired `Fe8Boot` flows | `fe8.game.{Fe8Boot,bm.*,shop.*}`, `docs/MANUAL_TEST.md`, `docs/READABILITY.md` | Headless `Fe8Boot` replays of `M6-H` flows | Production callers exist, `M6-H` stand-ins removed, `@Tag("serial")` `0 B/frame` steady alloc; `M6HEarlyChaptersCloseWireTest` | `done: archived (6/44 wired stand-ins removed; 38 unported)` |
+- **All 71/71 rows archived** in [docs/plans/TASKS-done-archive.md](plans/TASKS-done-archive.md) (`C14-w` wired core `M6-H` systems; 6/44 stand-ins removed, 38 unported stand-ins remain).
 
 ---
 

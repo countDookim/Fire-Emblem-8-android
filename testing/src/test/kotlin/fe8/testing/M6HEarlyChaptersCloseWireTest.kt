@@ -130,18 +130,65 @@ class M6HEarlyChaptersCloseWireTest {
         assertEquals(7, bumpState.spriteAnim)
         assertEquals(false, boot.muFogBump.isFogBumpFxActive())
 
-        // Verify BmBattle.dropRescueOnDeath invokes boot.carrierDeathDrop when hp == 0 & rescuing.
-        var dropCalled = false
-        val savedDropHook = boot.sharedBattle.dropRescueOnDeathHook
-        boot.sharedBattle.dropRescueOnDeathHook = { dropCalled = true }
+        // Verify BmBattle.dropRescueOnDeath invokes the real wired Fe8Boot.carrierDeathDrop
+        // (with refreshed map dimensions, movementAt, and RescueActions.unitDrop).
+        val rescueeId = 2
+        val rescueeOff = boot.units.unitOffset(rescueeId)
         val savedState = boot.units.state(eirikaId)
+        val savedRescueLink = boot.units.bytes[off + 0x1B]
+        val savedRescueeState = boot.units.state(rescueeId)
+        val savedRescueeLink = boot.units.bytes[rescueeOff + 0x1B]
+        val savedRescueeX = boot.units.bytes[rescueeOff + 0x10]
+        val savedRescueeY = boot.units.bytes[rescueeOff + 0x11]
+        val carrierX = boot.units.bytes[off + 0x10].toInt() and 0xFF
+        val carrierY = boot.units.bytes[off + 0x11].toInt() and 0xFF
+        val dropX = if (carrierX + 1 < boot.battleBmMap.sizeX) carrierX + 1 else carrierX - 1
+        val dropY = carrierY
+        val savedMove = boot.battleBmMap.movement[dropY, dropX]
+        val savedUnitMap = boot.battleBmMap.unit[dropY, dropX]
+        val savedHiddenMap = boot.battleBmMap.hidden[dropY, dropX]
+        val savedCarrierUnitMap = boot.battleBmMap.unit[carrierY, carrierX]
+
         boot.units.bytes[off + 0x13] = 0
         boot.units.setState(eirikaId, savedState or fe8.game.bm.CarrierDeathDrop.US_RESCUING)
+        boot.units.bytes[off + 0x1B] = rescueeId.toByte()
+        boot.units.setState(
+            rescueeId,
+            savedRescueeState or fe8.game.bm.RescueActions.US_RESCUED or fe8.game.bm.RescueActions.US_HIDDEN,
+        )
+        boot.units.bytes[rescueeOff + 0x1B] = eirikaId.toByte()
+        boot.battleBmMap.movement[dropY, dropX] = 1
+        boot.battleBmMap.unit[dropY, dropX] = 0
+        boot.battleBmMap.hidden[dropY, dropX] = 0
+
         boot.sharedBattle.dropRescueOnDeath(eirikaId)
-        assertTrue(dropCalled, "BmBattle.dropRescueOnDeath must delegate to dropRescueOnDeathHook")
+
+        assertEquals(
+            0,
+            boot.units.state(eirikaId) and fe8.game.bm.CarrierDeathDrop.US_RESCUING,
+            "US_RESCUING must be cleared on carrier after real dropRescueOnDeath",
+        )
+        assertEquals(
+            0,
+            boot.units.state(rescueeId) and
+                (fe8.game.bm.RescueActions.US_RESCUED or fe8.game.bm.RescueActions.US_HIDDEN),
+            "US_RESCUED and US_HIDDEN must be cleared on rescuee after real dropRescueOnDeath",
+        )
+        assertEquals(0, boot.units.bytes[off + 0x1B].toInt() and 0xFF, "carrier rescue link cleared")
+        assertEquals(0, boot.units.bytes[rescueeOff + 0x1B].toInt() and 0xFF, "rescuee rescue link cleared")
+
+        // Restore unit and map state.
         boot.units.bytes[off + 0x13] = savedCurHp
         boot.units.setState(eirikaId, savedState)
-        boot.sharedBattle.dropRescueOnDeathHook = savedDropHook
+        boot.units.bytes[off + 0x1B] = savedRescueLink
+        boot.units.setState(rescueeId, savedRescueeState)
+        boot.units.bytes[rescueeOff + 0x1B] = savedRescueeLink
+        boot.units.bytes[rescueeOff + 0x10] = savedRescueeX
+        boot.units.bytes[rescueeOff + 0x11] = savedRescueeY
+        boot.battleBmMap.movement[dropY, dropX] = savedMove
+        boot.battleBmMap.unit[dropY, dropX] = savedUnitMap
+        boot.battleBmMap.hidden[dropY, dropX] = savedHiddenMap
+        boot.battleBmMap.unit[carrierY, carrierX] = savedCarrierUnitMap
 
         // Also validate coexistence over captured Ch6 fog & Ch8 steal/key EWRAM fixtures.
         val rom = RomView.ofRom(romBytes())

@@ -60,6 +60,7 @@ import fe8.game.bm.PhaseIntro
 import fe8.game.bm.PhaseStartEnd
 import fe8.game.bm.PhaseTargets
 import fe8.game.bm.PlayerPhase
+import fe8.game.bm.RescueActions
 import fe8.game.bm.ResetCursorPosition
 import fe8.game.bm.SelectTargets
 import fe8.game.bm.StructCodec
@@ -507,8 +508,13 @@ public class Fe8Boot(
         )
     }
 
-    /** Shared `gActiveUnit` / `gActionData` wrapper used by `M6-H` systems before `bmapMainParts` builds. */
-    private val sharedActiveUnit: ActiveUnit by lazy { activeUnit ?: ActiveUnit() }
+    /** Shared `gActiveUnit` / `gActionData` wrapper shared by `M6-H` systems and `bmapMainParts`. */
+    private val sharedActiveUnit: ActiveUnit = ActiveUnit()
+
+    /** Shared `RescueActions` helper used by [carrierDeathDrop]. */
+    private val rescueActions: RescueActions by lazy {
+        RescueActions(units, sharedActiveUnit, control.playSt)
+    }
 
     /** Ported `M6-H` fog-of-war vision helper (`FogMap`). */
     public val fogMap: FogMap by lazy { FogMap(units, control.playSt, sharedActiveUnit) }
@@ -528,10 +534,12 @@ public class Fe8Boot(
         CarrierDeathDrop(units, sharedActiveUnit).also { drop ->
             drop.hooks.mapWidth = battleBmMap.sizeX
             drop.hooks.mapHeight = battleBmMap.sizeY
+            drop.hooks.movementAt = { x, y -> battleBmMap.movement[y, x] }
             drop.hooks.unitMapAt = { x, y -> battleBmMap.unit[y, x] }
             drop.hooks.setUnitMapAt = { x, y, v -> battleBmMap.unit[y, x] = v }
             drop.hooks.hiddenMapAt = { x, y -> battleBmMap.hidden[y, x] }
             drop.hooks.terrainAt = { x, y -> battleBmMap.terrain[y, x] }
+            drop.hooks.unitDrop = { c, x, y -> rescueActions.unitDrop(c, x, y) }
             drop.hooks.playSoundEffect = { sfx -> control.sound.playSoundEffect(sfx) }
             drop.hooks.refreshEntityBmMaps = { battleEntityMaps.refreshEntityBmMaps() }
         }
@@ -572,7 +580,19 @@ public class Fe8Boot(
                     playSt.chapterIndex, playSt.chapterTurnNumber,
                 )
             }
-            it.dropRescueOnDeathHook = { id -> carrierDeathDrop.dropRescueOnDeath(id) }
+            it.dropRescueOnDeathHook = { id ->
+                carrierDeathDrop.hooks.mapWidth = battleBmMap.sizeX
+                carrierDeathDrop.hooks.mapHeight = battleBmMap.sizeY
+                val prevActive = sharedActiveUnit.unitId
+                if (!units.isValid(prevActive)) {
+                    sharedActiveUnit.unitId = id
+                }
+                try {
+                    carrierDeathDrop.dropRescueOnDeath(id)
+                } finally {
+                    sharedActiveUnit.unitId = prevActive
+                }
+            }
         }
     }
 
@@ -1694,7 +1714,7 @@ public class Fe8Boot(
             control.playSt, chapters, units, flags, control.sound,
         ) { battleMap.hooks.getBattleMapKind() }
         val entityBmMaps = battleEntityMaps
-        val active = ActiveUnit()
+        val active = sharedActiveUnit
         activeUnit = active
         val moves = MovementMap(rom, map, units, control.playSt)
         val arrow = PathArrow(

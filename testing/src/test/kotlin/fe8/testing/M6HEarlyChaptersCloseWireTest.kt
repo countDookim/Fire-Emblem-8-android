@@ -88,12 +88,63 @@ class M6HEarlyChaptersCloseWireTest {
     }
 
     @Test
-    fun `early chapter M6-H components coexist cleanly over captured EWRAM snapshots`() {
+    fun `early chapter M6-H components are wired into Fe8Boot and coexist over captured EWRAM`() {
         assumeInputs()
-        val rom = RomView.ofRom(romBytes())
+        val boot = bootToIdle()
         val refOut: Path = assets.toPath().resolve("reference/out")
 
-        // 1. Ch6 fog vision query
+        // Verify Fe8Boot exposes wired M6-H subsystems.
+        assertNotNull(boot.fogMap)
+        assertNotNull(boot.greenPhase)
+        assertNotNull(boot.muFogBump)
+        assertNotNull(boot.carrierDeathDrop)
+        assertNotNull(boot.itemUse)
+        assertNotNull(boot.doorAndChestKey)
+        assertNotNull(boot.stealMenu)
+
+        // Verify PlayerPhaseWiring routes UnitActionMenu M6-H hooks to real ports.
+        val menuHooks = boot.unitActionMenu?.hooks
+        assertNotNull(menuHooks, "unitActionMenu must be wired at PlayerPhase idle")
+        val eirikaId = 1
+        val off = boot.units.unitOffset(eirikaId)
+        val savedCurHp = boot.units.bytes[off + 0x13]
+        val maxHp = boot.units.bytes[off + 0x12].toInt() and 0xFF
+        boot.units.bytes[off + 0x13] = maxHp.toByte()
+        assertEquals(false, menuHooks!!.canUnitUseItem(eirikaId, 0x056C)) // Vulnerary at full HP
+        if (maxHp > 1) {
+            boot.units.bytes[off + 0x13] = (maxHp - 1).toByte()
+            assertEquals(true, menuHooks.canUnitUseItem(eirikaId, 0x056C)) // Vulnerary injured
+        }
+        boot.units.bytes[off + 0x13] = savedCurHp
+
+        // Door / chest / steal hook queries run against live map without crashing.
+        assertEquals(0, menuHooks.doorTargetCount(eirikaId))
+        assertEquals(false, menuHooks.canUnitUseChestKeyItem(eirikaId))
+        assertTrue(menuHooks.stealTargetCount(eirikaId) >= 0)
+
+        // Verify boot.muFogBump initializes proc state cleanly (wired into Fe8Boot.mu).
+        var apCreated = 0
+        boot.muFogBump.hooks.createApHandle = { apCreated++; 7 }
+        val bumpState = boot.muFogBump.startMuFogBump(16, 32)
+        assertEquals(1, apCreated, "boot.muFogBump must invoke createApHandle")
+        assertEquals(7, bumpState.spriteAnim)
+        assertEquals(false, boot.muFogBump.isFogBumpFxActive())
+
+        // Verify BmBattle.dropRescueOnDeath invokes boot.carrierDeathDrop when hp == 0 & rescuing.
+        var dropCalled = false
+        val savedDropHook = boot.sharedBattle.dropRescueOnDeathHook
+        boot.sharedBattle.dropRescueOnDeathHook = { dropCalled = true }
+        val savedState = boot.units.state(eirikaId)
+        boot.units.bytes[off + 0x13] = 0
+        boot.units.setState(eirikaId, savedState or fe8.game.bm.CarrierDeathDrop.US_RESCUING)
+        boot.sharedBattle.dropRescueOnDeath(eirikaId)
+        assertTrue(dropCalled, "BmBattle.dropRescueOnDeath must delegate to dropRescueOnDeathHook")
+        boot.units.bytes[off + 0x13] = savedCurHp
+        boot.units.setState(eirikaId, savedState)
+        boot.sharedBattle.dropRescueOnDeathHook = savedDropHook
+
+        // Also validate coexistence over captured Ch6 fog & Ch8 steal/key EWRAM fixtures.
+        val rom = RomView.ofRom(romBytes())
         val fogEwram = Files.readAllBytes(refOut.resolve("ram_trace_ch6_fog/f01170.ewram.bin"))
         val fogUnits = UnitTable(rom).apply { loadFrom(fogEwram) }
         val fogPlaySt = PlaySt().apply {
@@ -104,7 +155,6 @@ class M6HEarlyChaptersCloseWireTest {
         assertEquals(3, fogPlaySt.chapterVisionRange)
         assertEquals(3, fog.getUnitFogViewRange(1))
 
-        // 2. Ch8 steal + key checks on Colm (unit 8)
         val stealEwram = Files.readAllBytes(refOut.resolve("ram_trace_ch8_steal/steal_menu.ewram.bin"))
         val stealUnits = UnitTable(rom).apply { loadFrom(stealEwram) }
         val stealActive = ActiveUnit().apply {
@@ -126,7 +176,6 @@ class M6HEarlyChaptersCloseWireTest {
         assertEquals(0x17, key.doorCommandEffect())
         assertEquals(DoorAndChestKey.UNIT_ACTION_DOOR, keyActive.action.unitActionType)
 
-        // 3. Green phase helper sanity over loaded units
         val green = GreenPhase(fogUnits, fogPlaySt)
         assertTrue(green.countGreenUnits() >= 0)
     }

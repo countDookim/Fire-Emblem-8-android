@@ -1011,17 +1011,19 @@ public class BmBattle(
     public var pidStatsRecordDefeatInfo: (pid: Int, killerPid: Int) -> Unit = { _, _ -> }
 
     /**
-     * Transcribed from src/bmmind.c: DropRescueOnDeath (not verified: no capture has a dying
-     * rescuer and the stand-in body is empty, so no mutation changes captured data)
-     *
-     * Does nothing for the unit [id] unless it has 0 HP and is rescuing another unit. The drop
-     * itself (`sProcScr_DeathDropAnim`, `UnitGetDeathDropLocation`, `UnitDrop`) is a stand-in
-     * until C14-1 (the rescue family, M6-H): nothing happens, the rescued unit is not dropped and
-     * the rescue link is left as it is. The C takes the combat proc too; only the drop uses it.
+     * Hook invoked by [dropRescueOnDeath] when unit [id] has 0 HP and `US_RESCUING` set.
+     * Wired in `Fe8Boot` to [CarrierDeathDrop.dropRescueOnDeath].
+     */
+    public var dropRescueOnDeathHook: (id: Int) -> Unit = { _ -> }
+
+    /**
+     * Delegates rescue drop on combat death (`src/bmmind.c: DropRescueOnDeath`) to
+     * [dropRescueOnDeathHook] when unit [id] has 0 HP and is rescuing another unit.
      */
     public fun dropRescueOnDeath(id: Int) {
         if (table.currentHp(id) != 0) return
         if ((table.state(id) and UnitLoader.US_RESCUING) == 0) return
+        dropRescueOnDeathHook(id)
     }
 
     /**

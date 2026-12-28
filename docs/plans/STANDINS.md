@@ -10,7 +10,7 @@ one, else `-`) and the comment sentence. The plan reference is a row id or miles
 same comment; `unassigned` means the comment names none. Regenerate with
 `python3 tools/standins.py --write`; CI runs `--check`. Do not edit by hand.
 
-Total entries: 231 across 55 Kotlin files.
+Total entries: 225 across 54 Kotlin files.
 
 | Plan reference | Entries |
 | --- | --- |
@@ -19,7 +19,7 @@ Total entries: 231 across 55 Kotlin files.
 | M6-D | 12 |
 | M6-E | 34 |
 | M6-F | 5 |
-| M6-H | 44 |
+| M6-H | 38 |
 | M6-I | 26 |
 | M6-J | 10 |
 | D09-3 | 3 |
@@ -52,7 +52,7 @@ Total entries: 231 across 55 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/bm/BattleMapStart.kt` | `resumeActionUnit` | Stand-in until M6-B (needs MU and the active unit). |
 | `game/src/commonMain/kotlin/fe8/game/bm/BmMapRender.kt` | `interface` | Stand-in until M6-B for `DisplayMovementViewTile` (bmmap.c:342), called by the scroll renderers while `gBmSt.gameStateBits & 1` is set. |
 | `game/src/commonMain/kotlin/fe8/game/bm/BmMapRender.kt` | `movementView` | The `DisplayMovementViewTile` stand-in (until M6-B), or null to draw nothing on BG2. |
-| `game/src/commonMain/kotlin/fe8/game/bm/Mu.kt` | `MuHooks` | `Fe8Boot.mu` overrides the sprite animation player calls and the class lookups; the rest are stand-ins until M6-B (the fog bump: M6-H). |
+| `game/src/commonMain/kotlin/fe8/game/bm/Mu.kt` | `MuHooks` | `Fe8Boot.mu` overrides the sprite animation player calls, class lookups, and fog bump hooks; the rest are stand-ins until M6-B. |
 | `game/src/commonMain/kotlin/fe8/game/bm/MuCtrl.kt` | `MuCtrl` | Stand-ins until M6-B: `SortMus` (called by several steps of these procs in the C; it only orders the MUs' sprite animation `objLayer` values, so it is not called here) and `ClearEventMoveBuffer` (s... |
 | `game/src/commonMain/kotlin/fe8/game/bm/MuCtrl.kt` | `MuCtrl` | Stand-ins until M6-H: `DisableAllLightRunes` / `EnableAllLightRunes` (traps are not ported). |
 | `game/src/commonMain/kotlin/fe8/game/save/BmSuspendSave.kt` | `readSuspendSave` | Ported from src/bmsave.c: ReadSuspendSave Resumes a suspended battle: loads the suspend block of [slot] (`SAVE_ID_SUSPEND`) + `gSuspendSaveIdOffset` (set by [BmSaveLib.isValidSuspendSave]) into [ra... |
@@ -135,7 +135,7 @@ Total entries: 231 across 55 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `startButton` | Stand-in until M6-F for the START button branch of `PlayerPhase_MainIdle` (the minimap, `Proc_Goto(proc, 9)`); runs when START is new and SELECT is not held, and A did not select (A not new, or the... |
 | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapMain.kt` | `loadLegacyUiFrameGraphics` | `LoadLegacyUiFrameGraphics`: stand-in until M6-F (shared with `ChapterMapGfx`). |
 
-## M6-H (44)
+## M6-H (38)
 
 | Kotlin file | Declaration | Stand-in |
 | --- | --- | --- |
@@ -150,8 +150,6 @@ Total entries: 231 across 55 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/bm/BattleMapStart.kt` | `mapTaskScript` | `gProc_MapTask` (bmio.c:139, ROM 0x0859D908, 10 commands): the map task, started on tree 4; every frame it runs `PutUnitSpritesOam`, `WfxUpdate` (stand-in until M6-H) and then the ported [BmMapRend... |
 | `game/src/commonMain/kotlin/fe8/game/bm/BattleMapStart.kt` | `wfxUpdate` | Stand-in until M6-H. |
 | `game/src/commonMain/kotlin/fe8/game/bm/BattleMapStart.kt` | `wfxVSync` | Stand-in until M6-H (weather). |
-| `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | `dropRescueOnDeath` | The drop itself (`sProcScr_DeathDropAnim`, `UnitGetDeathDropLocation`, `UnitDrop`) is a stand-in until C14-1 (the rescue family, M6-H): nothing happens, the rescued unit is not dropped and the resc... |
-| `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | `dropRescueOnDeath` | Transcribed from src/bmmind.c: DropRescueOnDeath (not verified: no capture has a dying rescuer and the stand-in body is empty, so no mutation changes captured data) Does nothing for the unit [id] u... |
 | `game/src/commonMain/kotlin/fe8/game/bm/BmMap.kt` | `BmMap` | Stand-ins until M6-H: [applyEnabledMapChanges] (the map change events, such as a wall opening or a door replaced by floor, which rewrite base tiles) and [refreshAllLightRunes] (bmtrick.c) are later... |
 | `game/src/commonMain/kotlin/fe8/game/bm/BmMap.kt` | `applyEnabledMapChanges` | Stand-in for `ApplyEnabledMapChanges` (until M6-H), called by [initChapterMap] after the base tiles are built; does nothing until the map change system is ported. |
 | `game/src/commonMain/kotlin/fe8/game/bm/BmMap.kt` | `initChapterMap` | The base tile adjustments after the unpack (`ApplyEnabledMapChanges`, the `CHAPTER_75` water shadows) are stand-ins until M6-H ([applyEnabledMapChanges] is a hook), so a chapter that has them (e.g. |
@@ -174,13 +172,9 @@ Total entries: 231 across 55 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `renderBmMapOnBg2` | `RenderBmMapOnBg2` (fog chapters only); stand-in until M6-H. |
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `trapTypeAt` | `GetTrapAt(x, y)->type` of src/bmtrick.c; stand-in until M6-H, -1 for no trap. |
 | `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | `arenaIsUnitAllowed` | Stand-in until M6-H ports arena checks. |
-| `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | `canUnitUseChestKeyItem` | Stand-in until M6-H ports chest key use. |
-| `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | `canUnitUseItem` | Stand-in until M6-H ports item use checks. |
-| `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | `doorTargetCount` | Stand-in until M6-H ports door target lists. |
 | `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | `isAdjacentForSupply` | Stand-in until M6-H ports the convoy command. |
 | `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | `pickTargetCount` | Stand-in until M6-H ports pick target lists. |
 | `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | `refreshTargetCount` | Stand-in until M6-H ports target lists for refresh. |
-| `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | `stealTargetCount` | Stand-in until M6-H ports steal target lists. |
 | `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | `summonTargetCount` | Stand-in until M6-H ports summon target lists. |
 | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapExit.kt` | `fadeOutSe` | `Sound_FadeOutSE(speed)`: stand-in until M6-H (the sound effect players are not in `SoundWrapper` yet; no visible effect in the Prologue, which calls it in the skip branch of [postBeginningEvent] a... |
 

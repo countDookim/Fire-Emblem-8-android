@@ -119,20 +119,20 @@ public class UnitActionMenu(
 
         /**
          * `CanUnitUseItem(unit, item)` (src/bmitemuse.c): whether the unit can use [item].
-         * Stand-in until M6-H ports item use checks.
+         * Wired in `PlayerPhaseWiring` to [ItemUse.canUnitUseItem].
          */
         public var canUnitUseItem: (unit: Int, item: Int) -> Boolean = { _, _ -> false }
 
         /**
          * `MakeTargetListForDoorAndBridges(unit, TERRAIN_DOOR)` then `GetSelectTargetCount()`
          * (src/bmtarget.c): the number of adjacent doors to open.
-         * Stand-in until M6-H ports door target lists.
+         * Wired in `PlayerPhaseWiring` to the live map terrain grid.
          */
         public var doorTargetCount: (unit: Int) -> Int = { _ -> 0 }
 
         /**
          * `CanUnitUseChestKeyItem(unit)` (src/bmitemuse.c): whether [unit] stands on a closed
-         * chest. Stand-in until M6-H ports chest key use.
+         * chest. Wired in `PlayerPhaseWiring` to [DoorAndChestKey.canUnitUseChestKeyItem].
          */
         public var canUnitUseChestKeyItem: (unit: Int) -> Boolean = { _ -> false }
 
@@ -217,7 +217,7 @@ public class UnitActionMenu(
         /**
          * `MakeTargetListForSteal(unit)` then `GetSelectTargetCount()` (src/bmtarget.c): the
          * number of adjacent enemies [unit] can steal from.
-         * Stand-in until M6-H ports steal target lists.
+         * Wired in `PlayerPhaseWiring` to [StealMenu.makeTargetListForSteal].
          */
         public var stealTargetCount: (unit: Int) -> Int = { _ -> 0 }
 

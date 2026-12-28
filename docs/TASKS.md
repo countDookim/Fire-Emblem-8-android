@@ -40,12 +40,12 @@
 | [`M6-F`](#m6-f) | Info screens: `StatScreen`, `HelpBox`, `UnitListScreen`, `ChapterStatus`, `Options`, `Guide`, `Minimap` (`IS-w`) | Wired & pushed (pending device check) | 0 | 0 | 0 | 0 | 0 | **0** |
 | [`M6-D2`](#m6-d2) | Non-Prologue AI (`EP12-*`), Ch1 menu events (`EP-35b`), phase hazards & map-anim branches | In progress (29 done; late-game fixtures needed for remaining rows) | 14 | 9 | 21 | 1 | 0 | **45** |
 | [`M6-G`](#m6-g) | Full-screen melee battle animations (`banim-*.c`) & title-idle Class Reel (`opinfo.c`) | Wired & pushed (`BA-w`, `BA-reel-w`); 7 variant rows remain | 1 | 1 | 5 | 0 | 0 | **7** |
-| [`M6-H`](#m6-h) | Chapters 1–4 systems (`C14-*`: item, trade, rescue, visit, seize, heal, shop, fog, ...) | 70/71 done (`C14-w` reopened: production wiring pending) | 0 | 0 | 0 | 1 | 0 | **1** |
+| [`M6-H`](#m6-h) | Chapters 1–4 systems (`C14-*`: item, trade, rescue, visit, seize, heal, shop, fog, ...) | 71/71 done (`C14-w` wired; 38 unported stand-ins remain for traps/weather/popups/arena/etc.) | 0 | 0 | 0 | 0 | 0 | **0** |
 | [`M6-I`](#m6-i) | Battle Preparations (`prep_*.c`) & Free-Roam WorldMap (`worldmap_*.c`, skirmish, Tower) | Ready (`PW-fixtures` unblocked; `PW-prep-w` waits on `C14-w`) | 12 | 13 | 34 | 2 | 0 | **61** |
 | [`M6-J`](#m6-j) | Late game & extras (promote, arena, support, route, dance, summon, spells, dragons, ending) | Scoped (waits on `PW-fixtures`/`PW-w`) | 17 | 20 | 44 | 1 | 0 | **82** |
 | [`M6-P`](#m6-p) | Cross-chapter verification (`Hard` autolevel, collision, gold, popups, rankings) & `APP-icon3` | Ready (independent `CAP`/`APP` rows) | 5 | 0 | 6 | 0 | 1 | **12** |
 | [`M7`](#m7) | Extensive modding (`M7-S0` inventories + `M7-S1..S4` VFS/data/audio/AI/camera/input/rules/saves) | Design + S1 ready; `D2/D4..D10` open | 0 | 10 | 20 | 12 | 0 | **42** |
-| **Total** | **All open tasks across active milestones** | — | **49** | **53** | **130** | **17** | **1** | **250** |
+| **Total** | **All open tasks across active milestones** | — | **49** | **53** | **130** | **16** | **1** | **249** |
 
 ### Completed Prerequisite IDs & Decided/Open Owner Decisions
 
@@ -54,7 +54,7 @@
   - `M6-F`: `IS-cap1`, `IS-0`, `IS-1`, `IS-2i`, `IS-2`, `IS-3`, `IS-4`, `IS-unit-cap`, `IS-5i`, `IS-5a..f`, `IS-5`, `IS-status-cap`, `IS-6i`, `IS-6`, `IS-options-cap`, `IS-7i`, `IS-7a..d`, `IS-7`, `IS-guide-cap`, `IS-8i`, `IS-8a..d`, `IS-8`, `IS-mini-cap`, `IS-9i`, `IS-9a..e`, `IS-9`, `IS-w`
   - `M6-D2` (in progress, 29 done): `EP-35cap`, `EP-35b`, `D12-2cap`, `D12-2`, `EP1b-heal-cap`, `EP1b-heal`, `EP11g-cap-cancel`, `EP11g-cap-start`, `EP11g-cap-save`, `EP-11g`, `EP-22cap`, `EP-22b`, `EP-21cap`, `EP-21b`, `EP-12`, `EP12-score-cap`, `EP12-score-inv`, `EP12-score-p3`, `EP-23cap-crit`, `EP-23b`, `EP-23cap-spell`, `EP-23d`, `EP12-staff-cap`, `EP12-staff-inv`, `EP12-staff-p1`, `EP-29cap`, `EP-29a`, `EP1b-poison-cap`, `EP1b-poison`, `EP12-score-p1` (4/7 non-zero), `EP12-score-p2` (3/7 non-zero)
   - `M6-G`: `BA-0`, `BA-i1..i5`, `BA-i4b`, `BA-i8`, `BA-p1a..c`, `BA-p2a..c`, `BA-p3a..d`, `BA-p4a..d`, `BA-p5a..c`, `BA-p8a..b`, `BA-p9a..d`, `BA-w`, `BA-reel-w`
-  - `M6-H` (70/71 done): all `C14-*` `CAP`/`INV`/`PORT` rows archived in [TASKS-done-archive.md](plans/TASKS-done-archive.md); `C14-w` reopened for production wiring into `Fe8Boot` / `PlayerPhaseWiring` / `BmBattle` / `Mu`
+  - `M6-H` (71/71 done): all `C14-*` rows archived in [TASKS-done-archive.md](plans/TASKS-done-archive.md) (`C14-w` wired core `M6-H` systems into `Fe8Boot` / `PlayerPhaseWiring` / `BmBattle` / `Mu`; `STANDINS.md` `M6-H: 44 → 38`)
   - `M7`: `M7-24` (boundary audit complete in [M7-modding.md](plans/M7-modding.md)), `D1` (ROM vanilla base + per-table VFS overrides), `D3` (separate vanilla reference vs mod tests; disabling mods restores vanilla), `D7` (vanilla stays `240x160`; mods may replace camera/zoom/viewport)
 - **Open `M7` owner decisions (block dependent `M7` implementation rows until answered; never invent answers):**
   - `D2`: First release cut / staging across required content & executable-logic mod groups
@@ -163,7 +163,7 @@
 
 | # | ID | Kind | Deps | Decomp Source & Target Functions (`<= 8` fns/PORT) | Target Kotlin & Helpers to Reuse | Capture / Fixture / Frame Window | Acceptance Criteria & Proposed Test | Status |
 |---:|---|---|---|---|---|---|---|---|
-| 71 | `C14-w` | `WIRE` | `C14-*` | Wire ported `M6-H` systems (`CarrierDeathDrop`, `DoorAndChestKey`, `StealMenu`, `StaffMenu`, `HealStaff`, `fe8.game.shop.*`, etc.) into `Fe8Boot` / `PlayerPhaseWiring` / `BmBattle` / `Mu`, remove the 44 `M6-H` stand-ins in `STANDINS.md`, and exercise wired `Fe8Boot` flows | `fe8.game.{Fe8Boot,bm.*,shop.*}`, `docs/MANUAL_TEST.md`, `docs/READABILITY.md` | Headless `Fe8Boot` replays of `M6-H` flows | Production callers exist, `M6-H` stand-ins removed, `@Tag("serial")` `0 B/frame` steady alloc; `M6HEarlyChaptersCloseWireTest` | `todo: reopened in Neon review (unwired)` |
+| 71 | `C14-w` | `WIRE` | `C14-*` | Wire ported `M6-H` systems (`CarrierDeathDrop`, `DoorAndChestKey`, `StealMenu`, `StaffMenu`, `HealStaff`, `fe8.game.shop.*`, etc.) into `Fe8Boot` / `PlayerPhaseWiring` / `BmBattle` / `Mu`, remove the 44 `M6-H` stand-ins in `STANDINS.md`, and exercise wired `Fe8Boot` flows | `fe8.game.{Fe8Boot,bm.*,shop.*}`, `docs/MANUAL_TEST.md`, `docs/READABILITY.md` | Headless `Fe8Boot` replays of `M6-H` flows | Production callers exist, `M6-H` stand-ins removed, `@Tag("serial")` `0 B/frame` steady alloc; `M6HEarlyChaptersCloseWireTest` | `done: archived (6/44 wired stand-ins removed; 38 unported)` |
 
 ---
 

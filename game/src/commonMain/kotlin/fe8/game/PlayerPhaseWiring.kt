@@ -19,10 +19,12 @@ import fe8.game.bm.ChapterData
 import fe8.game.bm.ChapterMapGfx
 import fe8.game.bm.ChapterTitle
 import fe8.game.bm.CombatAction
+import fe8.game.bm.DoorAndChestKey
 import fe8.game.bm.EkrBattleMainLoop
 import fe8.game.bm.EntityBmMaps
 import fe8.game.bm.ItemInfo
 import fe8.game.bm.ItemMenuLine
+import fe8.game.bm.ItemUse
 import fe8.game.bm.MapAnimApi
 import fe8.game.bm.MapAnimExpBar
 import fe8.game.bm.MapAnimInfoBox
@@ -43,6 +45,7 @@ import fe8.game.bm.PlayerInterface
 import fe8.game.bm.PlayerPhase
 import fe8.game.bm.ResetCursorPosition
 import fe8.game.bm.SelectTargets
+import fe8.game.bm.StealMenu
 import fe8.game.bm.SupportReliance
 import fe8.game.bm.TargetSelection
 import fe8.game.bm.UnitActionMenu
@@ -1068,6 +1071,40 @@ internal class PlayerPhaseWiring(
         unitMenu.hooks.hideMoveRangeGraphics = { moveLimitView.hideMoveRangeGraphics() }
         // The unit menu commands without a port are hidden.
         unitMenu.hooks.unportedUsability = { _, _ -> Menu.MENU_NOTSHOWN }
+        val m6hItemInfo = ItemInfo(rom)
+        val m6hItemUse = ItemUse(units, active, m6hItemInfo)
+        val m6hDoorKey = DoorAndChestKey(units, active).also { dk ->
+            dk.hooks.terrainAt = { x, y -> map.terrain[y, x] }
+        }
+        val m6hSteal = StealMenu(units, active).also { sm ->
+            sm.hooks.getItemType = { item -> m6hItemInfo.getItemType(item) }
+            sm.hooks.getItemCost = { item -> m6hItemInfo.getItemCost(item) }
+            sm.hooks.clearRangeMap = { map.bmMapFill(map.range, 0) }
+        }
+        unitMenu.hooks.canUnitUseItem = { unit, item -> m6hItemUse.canUnitUseItem(unit, item) }
+        unitMenu.hooks.canUnitUseChestKeyItem = { unit -> m6hDoorKey.canUnitUseChestKeyItem(unit) }
+        unitMenu.hooks.doorTargetCount = { unit ->
+            val ux = units.xPos(unit)
+            val uy = units.yPos(unit)
+            var count = 0
+            if (ux > 0 && map.terrain[uy, ux - 1] == DoorAndChestKey.TERRAIN_DOOR) count++
+            if (ux + 1 < map.sizeX && map.terrain[uy, ux + 1] == DoorAndChestKey.TERRAIN_DOOR) count++
+            if (uy > 0 && map.terrain[uy - 1, ux] == DoorAndChestKey.TERRAIN_DOOR) count++
+            if (uy + 1 < map.sizeY && map.terrain[uy + 1, ux] == DoorAndChestKey.TERRAIN_DOOR) count++
+            count
+        }
+        unitMenu.hooks.stealTargetCount = { unit ->
+            var count = 0
+            m6hSteal.hooks.forEachAdjacentUnit = { x, y, cb ->
+                if (x > 0) map.unit[y, x - 1].takeIf { it != 0 }?.let(cb)
+                if (x + 1 < map.sizeX) map.unit[y, x + 1].takeIf { it != 0 }?.let(cb)
+                if (y > 0) map.unit[y - 1, x].takeIf { it != 0 }?.let(cb)
+                if (y + 1 < map.sizeY) map.unit[y + 1, x].takeIf { it != 0 }?.let(cb)
+            }
+            m6hSteal.hooks.addTarget = { _, _, _, _ -> count++ }
+            m6hSteal.makeTargetListForSteal(unit)
+            count
+        }
         unitMenu.hooks.startItemHelpBox = { x, y, item -> helpBox.startItemHelpBox(x, y, item) }
         unitMenu.install(menu, rom)
         mapMenu.hooks.battleMapKind = battleMapKind

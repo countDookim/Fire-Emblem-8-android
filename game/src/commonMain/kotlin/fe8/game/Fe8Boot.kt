@@ -24,6 +24,7 @@ import fe8.game.bm.BmMap
 import fe8.game.bm.BmSt
 import fe8.game.bm.BmMapRender
 import fe8.game.bm.CamMove
+import fe8.game.bm.CarrierDeathDrop
 import fe8.game.bm.ChapterData
 import fe8.game.bm.ChapterIntro
 import fe8.game.bm.ChapterMapGfx
@@ -32,10 +33,15 @@ import fe8.game.bm.CpEquip
 import fe8.game.bm.BmxFade
 import fe8.game.bm.CpPerform
 import fe8.game.bm.CpPhase
+import fe8.game.bm.DoorAndChestKey
+import fe8.game.bm.FogMap
+import fe8.game.bm.GreenPhase
+import fe8.game.bm.ItemUse
 import fe8.game.bm.MapAnimations
 import fe8.game.bm.Mu
 import fe8.game.bm.MuCtrl
 import fe8.game.bm.MuCtrlHooks
+import fe8.game.bm.MuFogBump
 import fe8.game.bm.Reda
 import fe8.game.bm.MuConfig
 import fe8.game.bm.MuHooks
@@ -46,6 +52,7 @@ import fe8.game.bm.MapCursor
 import fe8.game.bm.MapMusic
 import fe8.game.bm.GameOverScreen
 import fe8.game.bm.MapTraps
+import fe8.game.bm.StealMenu
 import fe8.game.bm.SupportReliance
 import fe8.game.bm.EntityBmMaps
 import fe8.game.bm.PLAY_FLAG_HARD
@@ -56,6 +63,7 @@ import fe8.game.bm.PlayerPhase
 import fe8.game.bm.ResetCursorPosition
 import fe8.game.bm.SelectTargets
 import fe8.game.bm.StructCodec
+import fe8.game.bm.UnitActionMenu
 import fe8.game.bm.UnitDeployState
 import fe8.game.bm.UnitDeployStateHooks
 import fe8.game.bm.UnitLoader
@@ -499,7 +507,59 @@ public class Fe8Boot(
         )
     }
 
-    private val sharedBattle: BmBattle by lazy {
+    /** Shared `gActiveUnit` / `gActionData` wrapper used by `M6-H` systems before `bmapMainParts` builds. */
+    private val sharedActiveUnit: ActiveUnit by lazy { activeUnit ?: ActiveUnit() }
+
+    /** Ported `M6-H` fog-of-war vision helper (`FogMap`). */
+    public val fogMap: FogMap by lazy { FogMap(units, control.playSt, sharedActiveUnit) }
+
+    /** Ported `M6-H` green/other phase helper (`GreenPhase`). */
+    public val greenPhase: GreenPhase by lazy { GreenPhase(units, control.playSt) }
+
+    /** Ported `M6-H` fog-bump animation helper (`MuFogBump`), wired into [mu]. */
+    public val muFogBump: MuFogBump by lazy {
+        MuFogBump().also { bump ->
+            bump.hooks.playSoundEffect = { sfx -> control.sound.playSoundEffect(sfx) }
+        }
+    }
+
+    /** Ported `M6-H` carrier death-drop helper (`CarrierDeathDrop`), wired into [sharedBattle]. */
+    public val carrierDeathDrop: CarrierDeathDrop by lazy {
+        CarrierDeathDrop(units, sharedActiveUnit).also { drop ->
+            drop.hooks.mapWidth = battleBmMap.sizeX
+            drop.hooks.mapHeight = battleBmMap.sizeY
+            drop.hooks.unitMapAt = { x, y -> battleBmMap.unit[y, x] }
+            drop.hooks.setUnitMapAt = { x, y, v -> battleBmMap.unit[y, x] = v }
+            drop.hooks.hiddenMapAt = { x, y -> battleBmMap.hidden[y, x] }
+            drop.hooks.terrainAt = { x, y -> battleBmMap.terrain[y, x] }
+            drop.hooks.playSoundEffect = { sfx -> control.sound.playSoundEffect(sfx) }
+            drop.hooks.refreshEntityBmMaps = { battleEntityMaps.refreshEntityBmMaps() }
+        }
+    }
+
+    /** Ported `M6-H` consumable item helper (`ItemUse`). */
+    public val itemUse: ItemUse by lazy { ItemUse(units, sharedActiveUnit, ItemInfo(rom)) }
+
+    /** Ported `M6-H` door/chest key helper (`DoorAndChestKey`). */
+    public val doorAndChestKey: DoorAndChestKey by lazy {
+        DoorAndChestKey(units, sharedActiveUnit).also { dk ->
+            dk.hooks.terrainAt = { x, y -> battleBmMap.terrain[y, x] }
+            dk.hooks.playSoundEffect = { sfx -> control.sound.playSoundEffect(sfx) }
+        }
+    }
+
+    /** Ported `M6-H` thief steal menu helper (`StealMenu`). */
+    public val stealMenu: StealMenu by lazy {
+        val info = ItemInfo(rom)
+        StealMenu(units, sharedActiveUnit).also { sm ->
+            sm.hooks.getItemType = { item -> info.getItemType(item) }
+            sm.hooks.getItemCost = { item -> info.getItemCost(item) }
+            sm.hooks.clearRangeMap = { battleBmMap.bmMapFill(battleBmMap.range, 0) }
+        }
+    }
+
+    /** Shared `BmBattle` instance with `CarrierDeathDrop` wired to [carrierDeathDrop]. */
+    public val sharedBattle: BmBattle by lazy {
         val playSt = control.playSt
         val loader = statsUnitLoader.apply { bmMap = battleBmMap }
         BmBattle(rom, units, loader, playSt, loop.bmSt) { y, x ->
@@ -512,6 +572,7 @@ public class Fe8Boot(
                     playSt.chapterIndex, playSt.chapterTurnNumber,
                 )
             }
+            it.dropRescueOnDeathHook = { id -> carrierDeathDrop.dropRescueOnDeath(id) }
         }
     }
 
@@ -1333,6 +1394,10 @@ public class Fe8Boot(
     internal var playerWiring: PlayerPhaseWiring? = null
         private set
 
+    /** The wired [UnitActionMenu] once `bmapMainParts` has built the player phase. */
+    public val unitActionMenu: UnitActionMenu?
+        get() = playerWiring?.unitMenu
+
     /** The battle forecast window of the player phase wiring (null before it ran). */
     public val battleForecast: BattleForecast?
         get() = playerWiring?.takeIf { it.isForecastReady }?.forecast
@@ -1456,8 +1521,8 @@ public class Fe8Boot(
     /**
      * The MU system (`mu.c`) with class lookups from the ROM; walking MUs are drawn by the ap.c
      * sprite animation player ([MuSpriteAnim]) and step on the game's sound effects
-     * ([SpacialSe]); the standing-MU facing, fog bump and played-through hooks keep their no-op
-     * defaults.
+     * ([SpacialSe]); the fog bump hooks delegate to [muFogBump]; the standing-MU facing and
+     * played-through hooks keep their no-op defaults.
      */
     public val mu: Mu by lazy {
         val spriteAnim = MuSpriteAnim(rom, hw, loop.oam, loop.sprites)
@@ -1520,6 +1585,12 @@ public class Fe8Boot(
 
                 override fun playSeSpacial(song: Int, x: Int) =
                     spacialSe.playSeSpacial(song, x)
+
+                override fun startMuFogBump(x: Int, y: Int) {
+                    muFogBump.startMuFogBump(x, y)
+                }
+
+                override fun isFogBumpFxActive(): Boolean = muFogBump.isFogBumpFxActive()
             },
             rom,
         )

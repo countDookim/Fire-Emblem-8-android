@@ -33,8 +33,8 @@ public class MuUnit(
 /**
  * Hooks for what mu.c calls outside itself: the sprite animation player (ap.c), the standing
  * map sprite (bmudisp.c), unit and fog lookups, sound and ROM lookups. `Fe8Boot.mu` overrides the
- * sprite animation player calls and the class lookups; the rest are stand-ins
- * until M6-B (the fog bump: M6-H).
+ * sprite animation player calls, class lookups, and fog bump hooks; the rest are stand-ins
+ * until M6-B.
  */
 public interface MuHooks {
     /**

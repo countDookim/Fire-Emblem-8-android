@@ -61,6 +61,25 @@ public class HealStaff(
 
         /** `BeginBattleAnimations()`. */
         public var beginBattleAnimations: () -> Unit = {}
+
+        /** `AreUnitsAllied(a, b)`. */
+        public var areUnitsAllied: (unitA: Int, unitB: Int) -> Boolean = { a, b ->
+            (a and 0xC0) == (b and 0xC0)
+        }
+
+        /** `BmMapFill(gBmMapRange, 0)`. */
+        public var clearRangeMap: () -> Unit = {}
+
+        /** `ForEachAdjacentUnit(x, y, cb)`. */
+        public var forEachAdjacentUnit: (x: Int, y: Int, cb: (unitId: Int) -> Unit) -> Unit =
+            { _, _, _ -> }
+
+        /** `AddTarget(x, y, unitId, trapId)`. */
+        public var addTarget: (x: Int, y: Int, unitId: Int, trapId: Int) -> Unit =
+            { _, _, _, _ -> }
+
+        /** Clears `gBattleActor.hasItemEffectTarget = 0`. */
+        public var clearActorItemEffectTarget: () -> Unit = {}
     }
 
     /** Replaceable hooks for subsystems outside this class. */
@@ -150,6 +169,50 @@ public class HealStaff(
         return beforeHp - afterHp
     }
 
+    /**
+     * Ported from src/bmtarget.c: TryAddUnitToHealTargetList
+     */
+    public fun tryAddUnitToHealTargetList(subjectId: Int, targetId: Int) {
+        if (!hooks.areUnitsAllied(subjectId, targetId)) return
+        if ((units.state(targetId) and US_RESCUED) != 0) return
+        val tOff = units.unitOffset(targetId)
+        val curHp = units.bytes[tOff + OFF_CUR_HP].toInt() and 0xFF
+        val maxHp = units.bytes[tOff + OFF_MAX_HP].toInt() and 0xFF
+        if (curHp == maxHp) return
+        val x = units.bytes[tOff + OFF_X].toInt() and 0xFF
+        val y = units.bytes[tOff + OFF_Y].toInt() and 0xFF
+        hooks.addTarget(x, y, targetId, 0)
+    }
+
+    /**
+     * Ported from src/bmtarget.c: MakeTargetListForAdjacentHeal
+     */
+    public fun makeTargetListForAdjacentHeal(subjectId: Int) {
+        val sOff = units.unitOffset(subjectId)
+        val x = units.bytes[sOff + OFF_X].toInt() and 0xFF
+        val y = units.bytes[sOff + OFF_Y].toInt() and 0xFF
+        hooks.clearRangeMap()
+        hooks.forEachAdjacentUnit(x, y) { targetId ->
+            tryAddUnitToHealTargetList(subjectId, targetId)
+        }
+    }
+
+    /**
+     * Partially ported from src/bmusemind.c: ActionStaffDoorChestUseItem
+     * (unexercised: non-heal staff/item arms not captured in `ram_trace_ch2_heal_staff`).
+     */
+    public fun actionStaffDoorChestUseItem(): Boolean {
+        val itemId = units.item(active.action.subjectIndex, active.action.itemSlotIndex) and 0xFF
+        hooks.clearActorItemEffectTarget()
+        return when (itemId) {
+            ITEM_STAFF_HEAL, ITEM_STAFF_MEND, ITEM_STAFF_RECOVER, ITEM_STAFF_PHYSIC -> {
+                execStandardHeal()
+                true
+            }
+            else -> false
+        }
+    }
+
     /** Constants for `HealStaff`. */
     public companion object {
         /** `MENU_ENABLED`. */
@@ -160,6 +223,9 @@ public class HealStaff(
 
         /** `MENU_NOTSHOWN`. */
         public const val MENU_NOTSHOWN: Int = 3
+
+        /** `US_RESCUED`. */
+        public const val US_RESCUED: Int = 0x20
 
         /** `US_HAS_MOVED`. */
         public const val US_HAS_MOVED: Int = 0x40
@@ -200,6 +266,8 @@ public class HealStaff(
         /** Silenced staff error msg id. */
         public const val MSG_SILENCED_STAFF: Int = 0x851
 
+        private const val OFF_X: Int = 0x10
+        private const val OFF_Y: Int = 0x11
         private const val OFF_MAX_HP: Int = 0x12
         private const val OFF_CUR_HP: Int = 0x13
     }

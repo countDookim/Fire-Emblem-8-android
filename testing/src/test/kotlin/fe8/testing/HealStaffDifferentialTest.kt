@@ -77,4 +77,49 @@ class HealStaffDifferentialTest {
             log,
         )
     }
+
+    @Test
+    @VerifiesPort(
+        "TryAddUnitToHealTargetList",
+        "MakeTargetListForAdjacentHeal",
+        "ActionStaffDoorChestUseItem",
+    )
+    fun matchesAdjacentHealTargetListAndStaffDispatch() {
+        val units = loadUnitTable("before_heal.ewram.bin")
+        val afterRef = loadUnitTable("after_heal.ewram.bin")
+        val calls = Files.readAllLines(runDir.resolve("calls.txt"))
+        assertEquals(6, calls.count { it.startsWith("call_MakeTargetListForAdjacentHeal_") && "_entry " in it })
+        assertEquals(1, calls.count { it.startsWith("call_ActionStaffDoorChestUseItem_") && "_entry " in it })
+
+        val active = ActiveUnit()
+        active.unitId = 6 // Moulder
+        active.action.subjectIndex = 6
+        active.action.targetIndex = 7 // Ross
+        active.action.itemSlotIndex = 0
+        val heal = HealStaff(units, active)
+
+        var rangeCleared = false
+        var actorCleared = false
+        val addedTargets = mutableListOf<Int>()
+        heal.hooks.clearRangeMap = { rangeCleared = true }
+        heal.hooks.forEachAdjacentUnit = { _, _, cb ->
+            cb(7) // wounded ally Ross
+            cb(1) // full-HP ally (must be skipped)
+            cb(0x81) // enemy (must be skipped)
+        }
+        heal.hooks.addTarget = { _, _, uid, _ -> addedTargets += uid }
+        heal.hooks.clearActorItemEffectTarget = { actorCleared = true }
+        heal.hooks.getItemAttributes = { item ->
+            if ((item and 0xFF) == HealStaff.ITEM_STAFF_HEAL) HealStaff.IA_STAFF else 0
+        }
+        heal.hooks.getUnitPower = { 4 }
+
+        heal.makeTargetListForAdjacentHeal(6)
+        assertEquals(true, rangeCleared)
+        assertEquals(listOf(7), addedTargets)
+
+        assertEquals(true, heal.actionStaffDoorChestUseItem())
+        assertEquals(true, actorCleared)
+        assertEquals(afterRef.currentHp(7), units.currentHp(7))
+    }
 }

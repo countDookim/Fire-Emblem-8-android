@@ -420,8 +420,7 @@ public class WorldMapScroll(
      * @param speed how many frames the scroll takes (`GmScrollInfo.duration`)
      * @param delay how many frames to wait before the camera starts moving
      *
-     * Transcribed from src/worldmap_scrollmanage.c: StartGmScroll (not verified: see
-     * [scrollManageScript])
+     * Ported from src/worldmap_scrollmanage.c: StartGmScroll
      */
     public fun startGmScroll(
         xStart: Int,

@@ -22,6 +22,7 @@ import fe8.game.bm.CombatAction
 import fe8.game.bm.DoorAndChestKey
 import fe8.game.bm.EkrBattleMainLoop
 import fe8.game.bm.EntityBmMaps
+import fe8.game.bm.HealStaff
 import fe8.game.bm.ItemInfo
 import fe8.game.bm.ItemMenuLine
 import fe8.game.bm.ItemUse
@@ -33,6 +34,7 @@ import fe8.game.bm.MapCursor
 import fe8.game.bm.MapLevelUpFrame
 import fe8.game.bm.MapLevelUpStats
 import fe8.game.bm.MapMenu
+import fe8.game.bm.MapShop
 import fe8.game.bm.MeleeBattleAnimationDispatcher
 import fe8.game.bm.MenuItemPanel
 import fe8.game.bm.MenuTargets
@@ -43,18 +45,32 @@ import fe8.game.bm.MuUnit
 import fe8.game.bm.PlaySt
 import fe8.game.bm.PlayerInterface
 import fe8.game.bm.PlayerPhase
+import fe8.game.bm.RescueActions
 import fe8.game.bm.ResetCursorPosition
+import fe8.game.bm.SeizeAction
 import fe8.game.bm.SelectTargets
+import fe8.game.bm.StaffMenu
 import fe8.game.bm.StealMenu
+import fe8.game.bm.StructCodec
 import fe8.game.bm.SupportReliance
+import fe8.game.bm.TakeGiveActions
+import fe8.game.bm.TalkRecruit
 import fe8.game.bm.TargetSelection
+import fe8.game.bm.TradeMenu
 import fe8.game.bm.UnitActionMenu
+import fe8.game.bm.UnitItemMenu
 import fe8.game.bm.UnitLoader
 import fe8.game.bm.UnitFacing
 import fe8.game.bm.UnitSpriteHandles
 import fe8.game.bm.UnitSprites
 import fe8.game.bm.UnitSpritesOam
 import fe8.game.bm.UnitTable
+import fe8.game.bm.VisitAction
+import fe8.game.shop.ShopBuy
+import fe8.game.shop.ShopDialogue
+import fe8.game.shop.ShopItemLines
+import fe8.game.shop.ShopScroll
+import fe8.game.shop.ShopSell
 import fe8.game.chapterstatus.ChapterStatusHelp
 import fe8.game.chapterstatus.ChapterStatusInput
 import fe8.game.chapterstatus.ChapterStatusScreen
@@ -265,6 +281,61 @@ internal class PlayerPhaseWiring(
 
     private val attackRange =
         AttackRange(map, units, items, entityMaps, unitLoader)
+    /** Wired `M6-H` item-use execution helper (`ItemUse`). */
+    public val m6hItemUse: ItemUse = ItemUse(units, active, items)
+
+    /** Wired `M6-H` unit item menu (`UnitItemMenu`). */
+    public val m6hItemMenu: UnitItemMenu =
+        UnitItemMenu(units, active, items, unitLoader, playSt.chapterIndex)
+
+    /** Wired `M6-H` rescue/drop action helper (`RescueActions`). */
+    public val m6hRescue: RescueActions = RescueActions(units, active, playSt)
+
+    /** Wired `M6-H` take/give transfer helper (`TakeGiveActions`). */
+    public val m6hTakeGive: TakeGiveActions = TakeGiveActions(units, active, m6hRescue)
+
+    /** Wired `M6-H` dual-column trade menu (`TradeMenu`). */
+    public val m6hTrade: TradeMenu = TradeMenu(units, active, bm)
+
+    /** Wired `M6-H` village/house visit action (`VisitAction`). */
+    public val m6hVisit: VisitAction = VisitAction(units, active)
+
+    /** Wired `M6-H` gate/throne seize action (`SeizeAction`). */
+    public val m6hSeize: SeizeAction = SeizeAction(units, active, playSt, m6hVisit)
+
+    /** Wired `M6-H` talk/recruit helper (`TalkRecruit`). */
+    public val m6hTalk: TalkRecruit = TalkRecruit(units, active)
+
+    /** Wired `M6-H` heal staff menu/execution helper (`HealStaff`). */
+    public val m6hHealStaff: HealStaff = HealStaff(units, active)
+
+    /** Wired `M6-H` staff usability/selection helper (`StaffMenu`). */
+    public val m6hStaffMenu: StaffMenu = StaffMenu(units, active)
+
+    /** Wired `M6-H` door/chest key helper (`DoorAndChestKey`). */
+    public val m6hDoorKey: DoorAndChestKey = DoorAndChestKey(units, active)
+
+    /** Wired `M6-H` thief steal menu helper (`StealMenu`). */
+    public val m6hSteal: StealMenu = StealMenu(units, active)
+
+    /** Wired `M6-H` map shop core (`MapShop`). */
+    public val m6hMapShop: MapShop = MapShop(units, active, items, playSt, bm)
+
+    /** Wired `M6-H` shop dialogue helper (`ShopDialogue`). */
+    public val m6hShopDialogue: ShopDialogue = ShopDialogue()
+
+    /** Wired `M6-H` shop item line helper (`ShopItemLines`). */
+    public val m6hShopItemLines: ShopItemLines = ShopItemLines()
+
+    /** Wired `M6-H` shop scroll helper (`ShopScroll`). */
+    public val m6hShopScroll: ShopScroll = ShopScroll()
+
+    /** Wired `M6-H` shop buy helper (`ShopBuy`). */
+    public val m6hShopBuy: ShopBuy = ShopBuy(m6hShopDialogue, m6hShopItemLines, m6hShopScroll)
+
+    /** Wired `M6-H` shop sell helper (`ShopSell`). */
+    public val m6hShopSell: ShopSell = ShopSell(m6hShopDialogue, m6hShopItemLines, m6hShopScroll)
+
     internal val unitMenu =
         UnitActionMenu(units, active, items, unitLoader, map, attackRange, hw, bm, playSt)
     private val itemLine = ItemMenuLine(
@@ -1071,18 +1142,29 @@ internal class PlayerPhaseWiring(
         unitMenu.hooks.hideMoveRangeGraphics = { moveLimitView.hideMoveRangeGraphics() }
         // The unit menu commands without a port are hidden.
         unitMenu.hooks.unportedUsability = { _, _ -> Menu.MENU_NOTSHOWN }
-        val m6hItemInfo = ItemInfo(rom)
-        val m6hItemUse = ItemUse(units, active, m6hItemInfo)
-        val m6hDoorKey = DoorAndChestKey(units, active).also { dk ->
-            dk.hooks.terrainAt = { x, y -> map.terrain[y, x] }
-        }
-        val m6hSteal = StealMenu(units, active).also { sm ->
-            sm.hooks.getItemType = { item -> m6hItemInfo.getItemType(item) }
-            sm.hooks.getItemCost = { item -> m6hItemInfo.getItemCost(item) }
-            sm.hooks.clearRangeMap = { map.bmMapFill(map.range, 0) }
-        }
+        wireM6HUnitSystems(infos, phase)
         unitMenu.hooks.canUnitUseItem = { unit, item -> m6hItemUse.canUnitUseItem(unit, item) }
         unitMenu.hooks.canUnitUseChestKeyItem = { unit -> m6hDoorKey.canUnitUseChestKeyItem(unit) }
+        unitMenu.hooks.dropTargetCount = { unit ->
+            var count = 0
+            m6hRescue.hooks.addDropTarget = { _, _ -> count++ }
+            m6hRescue.makeDropTargetList(unit)
+            count
+        }
+        unitMenu.hooks.giveTargetCount = { unit ->
+            var count = 0
+            val ux = units.xPos(unit)
+            val uy = units.yPos(unit)
+            forEachAdjacentMapUnit(ux, uy) { other ->
+                if (m6hRescue.hooks.areUnitsAllied(unit, other) &&
+                    (units.state(other) and RescueActions.US_RESCUING) == 0 &&
+                    (units.state(other) and RescueActions.US_RESCUED) == 0
+                ) {
+                    count++
+                }
+            }
+            count
+        }
         unitMenu.hooks.doorTargetCount = { unit ->
             val ux = units.xPos(unit)
             val uy = units.yPos(unit)
@@ -1095,12 +1177,6 @@ internal class PlayerPhaseWiring(
         }
         unitMenu.hooks.stealTargetCount = { unit ->
             var count = 0
-            m6hSteal.hooks.forEachAdjacentUnit = { x, y, cb ->
-                if (x > 0) map.unit[y, x - 1].takeIf { it != 0 }?.let(cb)
-                if (x + 1 < map.sizeX) map.unit[y, x + 1].takeIf { it != 0 }?.let(cb)
-                if (y > 0) map.unit[y - 1, x].takeIf { it != 0 }?.let(cb)
-                if (y + 1 < map.sizeY) map.unit[y + 1, x].takeIf { it != 0 }?.let(cb)
-            }
             m6hSteal.hooks.addTarget = { _, _, _, _ -> count++ }
             m6hSteal.makeTargetListForSteal(unit)
             count
@@ -1133,13 +1209,407 @@ internal class PlayerPhaseWiring(
         }
     }
 
+    private fun forEachAdjacentMapUnit(x: Int, y: Int, cb: (Int) -> Unit) {
+        if (x > 0) map.unit[y, x - 1].takeIf { it != 0 }?.let(cb)
+        if (x + 1 < map.sizeX) map.unit[y, x + 1].takeIf { it != 0 }?.let(cb)
+        if (y > 0) map.unit[y - 1, x].takeIf { it != 0 }?.let(cb)
+        if (y + 1 < map.sizeY) map.unit[y + 1, x].takeIf { it != 0 }?.let(cb)
+    }
+
+    /** Removes [slot] from [unitId]'s inventory and shifts remaining items down (`UnitRemoveItem`). */
+    internal fun unitRemoveItem(unitId: Int, slot: Int) {
+        if (slot !in 0 until UnitLoader.UNIT_ITEM_COUNT) return
+        val o = units.unitOffset(unitId)
+        for (i in slot until UnitLoader.UNIT_ITEM_COUNT - 1) {
+            val next = units.item(unitId, i + 1)
+            units.bytes[o + OFF_ITEMS + i * 2] = (next and 0xFF).toByte()
+            units.bytes[o + OFF_ITEMS + i * 2 + 1] = ((next ushr 8) and 0xFF).toByte()
+        }
+        units.bytes[o + OFF_ITEMS + (UnitLoader.UNIT_ITEM_COUNT - 1) * 2] = 0
+        units.bytes[o + OFF_ITEMS + (UnitLoader.UNIT_ITEM_COUNT - 1) * 2 + 1] = 0
+    }
+
+    /** Decrements uses for [slot] on [unitId], removing the item if it breaks (`UnitUpdateUsedItem`). */
+    internal fun unitUpdateUsedItem(unitId: Int, slot: Int) {
+        if (slot !in 0 until UnitLoader.UNIT_ITEM_COUNT) return
+        val item = units.item(unitId, slot)
+        if (item == 0) return
+        if ((items.getItemAttributes(item) and IA_UNBREAKABLE) != 0) return
+        val uses = (item ushr 8) and 0xFF
+        val o = units.unitOffset(unitId)
+        if (uses <= 1) {
+            unitRemoveItem(unitId, slot)
+        } else {
+            units.bytes[o + OFF_ITEMS + slot * 2 + 1] = (uses - 1).toByte()
+        }
+    }
+
+    private fun unitCon(unitId: Int): Int {
+        val o = units.unitOffset(unitId)
+        val charPtr = StructCodec.u32(units.bytes, o)
+        val classPtr = StructCodec.u32(units.bytes, o + 4)
+        val charCon = rom.u8(charPtr + 0x13).toByte().toInt()
+        val classCon = rom.u8(classPtr + 0x11).toByte().toInt()
+        val bonusCon = units.bytes[o + OFF_CON_BONUS].toInt()
+        return charCon + classCon + bonusCon
+    }
+
+    private fun unitPower(unitId: Int): Int {
+        val o = units.unitOffset(unitId)
+        return units.bytes[o + OFF_POW].toInt() and 0xFF
+    }
+
+    private fun unitPortraitId(unitId: Int): Int {
+        val o = units.unitOffset(unitId)
+        val charPtr = StructCodec.u32(units.bytes, o)
+        return rom.u16(charPtr + 0x06)
+    }
+
+    /**
+     * Wires all ported `M6-H` unit command systems into [unitMenu.hooks] and
+     * [PlayerPhase.Hooks.applyOtherAction], replacing `registerMenuStandIns` refusal beeps.
+     */
+    private fun wireM6HUnitSystems(infos: EventInfos, phase: PlayerPhase) {
+        val clearBg = { UiFrame.clearBg0Bg1(hw) }
+
+        // ItemUse + UnitItemMenu
+        m6hItemUse.hooks.clearBg0Bg1 = clearBg
+        m6hItemUse.hooks.endFaceById = { slot -> talk.face.endFaceById(slot) }
+        m6hItemUse.hooks.doUseHealStaff = { _, _ ->
+            active.action.unitActionType = StaffMenu.UNIT_ACTION_STAFF
+        }
+        m6hItemUse.hooks.battleApplyItemEffect = {
+            unitUpdateUsedItem(active.action.subjectIndex, active.action.itemSlotIndex)
+        }
+        m6hItemUse.hooks.execStandardHeal = {
+            m6hHealStaff.execStandardHeal()
+        }
+        m6hItemMenu.hooks.resetIconGraphics = resetIcons
+        m6hItemMenu.hooks.loadIconPalettes = { palId -> loadIconPalettes(palId) }
+        m6hItemMenu.hooks.resetTextFont = { talk.text.resetTextFont() }
+        m6hItemMenu.hooks.startFace = { slot, fid, x, y, disp ->
+            talk.face.startFace(slot, fid, x, y, disp)
+        }
+        m6hItemMenu.hooks.setFaceBlinkControlById = { slot, control ->
+            talk.face.setFaceBlinkControlById(slot, control)
+        }
+        m6hItemMenu.hooks.canUnitUseItem = { uid, item -> m6hItemUse.canUnitUseItem(uid, item) }
+        m6hItemMenu.hooks.canUnitUseWeapon = { uid, item ->
+            unitLoader.canUnitUseWeapon(units.unitOffset(uid), item)
+        }
+        m6hItemMenu.hooks.doItemUse = { uid, item -> m6hItemUse.doItemUse(uid, item) }
+        m6hItemMenu.hooks.playSfx = { sfx -> sound.playSoundEffect(sfx) }
+        m6hItemMenu.hooks.clearBg0Bg1 = clearBg
+        m6hItemMenu.hooks.unitRemoveItem = { uid, slot -> unitRemoveItem(uid, slot) }
+        m6hItemMenu.hooks.updateMenuItemPanel = { slot -> menuItemPanel.updateMenuItemPanel(slot) }
+        m6hItemMenu.hooks.enableBg0Sync = { hw.enableBgSyncByMask(1 shl 0) }
+        m6hItemMenu.hooks.enableBg0Bg1Sync = { hw.enableBgSyncByMask((1 shl 0) or (1 shl 1)) }
+
+        // Rescue / Drop / Take / Give
+        m6hRescue.hooks.clearBg0Bg1 = clearBg
+        m6hRescue.hooks.makeRescueTargetList = { uid -> menuTargets.makeRescueTargetList(uid) }
+        m6hRescue.hooks.getUnitAid = { uid -> units.getUnitAid(uid) }
+        m6hRescue.hooks.getUnitCon = { uid -> unitCon(uid) }
+        m6hRescue.hooks.areUnitsAllied = { a, b -> (a and 0x80) == (b and 0x80) }
+        m6hRescue.hooks.isHiddenByUnit = { x, y ->
+            x in 0 until map.sizeX && y in 0 until map.sizeY && map.hidden[y, x] != 0
+        }
+        m6hRescue.hooks.canCrossTerrain = { uid, x, y ->
+            if (x !in 0 until map.sizeX || y !in 0 until map.sizeY) {
+                false
+            } else {
+                val classPtr = StructCodec.u32(units.bytes, units.unitOffset(uid) + 4)
+                val moveCostTable = rom.u32(classPtr + 0x38)
+                val terrain = map.terrain[y, x]
+                rom.u8(moveCostTable + terrain).toByte().toInt() > 0
+            }
+        }
+        m6hRescue.hooks.getBmMapUnitAt = { x, y ->
+            if (x in 0 until map.sizeX && y in 0 until map.sizeY) map.unit[y, x] else -1
+        }
+        m6hRescue.hooks.refreshEntityBmMaps = { entityMaps.refreshEntityBmMaps() }
+        m6hRescue.hooks.refreshUnitSprites = refreshUnitSprites
+        m6hRescue.hooks.hideUnitSprite = { uid -> handles.hideUnitSprite(uid) }
+        m6hRescue.hooks.hideMoveRangeGraphics = { moveLimitView.hideMoveRangeGraphics() }
+        m6hRescue.hooks.resetTextFont = { talk.text.resetTextFont() }
+        m6hRescue.hooks.fillBg2Zero = { hw.mapBuffer(2).fill(0) }
+        m6hRescue.hooks.enableBg2Sync = { hw.enableBgSyncByMask(1 shl 2) }
+        m6hRescue.hooks.changeActiveUnitFacing = { tx, ty ->
+            val sx = units.xPos(active.unit)
+            val sy = units.yPos(active.unit)
+            val facing = UnitFacing.getFacingDirection(sx, sy, tx, ty)
+            engine.find(mu.script)?.let { p ->
+                val state = p.state as? MuProc
+                if (state != null) state.facing = facing
+            }
+        }
+        m6hTakeGive.hooks.makeTakeTargetList = { uid -> menuTargets.makeTakeTargetList(uid) }
+        m6hTakeGive.hooks.changeActiveUnitFacing = m6hRescue.hooks.changeActiveUnitFacing
+
+        // TradeMenu
+        m6hTrade.hooks.clearBg0Bg1 = clearBg
+        m6hTrade.hooks.makeTradeTargetList = { uid -> menuTargets.makeTradeTargetList(uid) }
+        m6hTrade.hooks.endFaceById = { slot -> talk.face.endFaceById(slot) }
+        m6hTrade.hooks.resetTextFont = { talk.text.resetTextFont() }
+        m6hTrade.hooks.resetIconGraphics = resetIcons
+        m6hTrade.hooks.loadIconPalettes = { palId -> loadIconPalettes(palId) }
+        m6hTrade.hooks.startFace = { slot, fid, x, y, disp ->
+            talk.face.startFace(slot, fid, x, y, disp)
+        }
+        m6hTrade.hooks.getUnitPortraitId = { uid -> unitPortraitId(uid) }
+        m6hTrade.hooks.getUnitItemCount = { uid ->
+            unitLoader.getUnitItemCount(units.unitOffset(uid))
+        }
+        m6hTrade.hooks.playSfx = { sfx -> sound.playSoundEffect(sfx) }
+        m6hTrade.hooks.enableBg0Sync = { hw.enableBgSyncByMask(1 shl 0) }
+        m6hTrade.hooks.enableBg0Bg1Sync = { hw.enableBgSyncByMask((1 shl 0) or (1 shl 1)) }
+        m6hTrade.hooks.unitRemoveInvalidItems = { uid ->
+            var i = 0
+            while (i < UnitLoader.UNIT_ITEM_COUNT) {
+                val item = units.item(uid, i)
+                if (item == 0) break
+                val uses = (item ushr 8) and 0xFF
+                if (uses == 0 && (items.getItemAttributes(item) and IA_UNBREAKABLE) == 0) {
+                    unitRemoveItem(uid, i)
+                } else {
+                    i++
+                }
+            }
+        }
+        m6hTrade.hooks.changeActiveUnitFacing = m6hRescue.hooks.changeActiveUnitFacing
+
+        // Visit & Seize
+        m6hVisit.hooks.isSkirmish = { battleMapKind() == 1 }
+        m6hVisit.hooks.setBmMapUnit = { x, y, charId ->
+            if (x in 0 until map.sizeX && y in 0 until map.sizeY) {
+                map.unit[y, x] = charId
+            }
+        }
+        m6hVisit.hooks.menuFrozenHelpBox = { _, msgId ->
+            helpBox.startItemHelpBox(0, 0, msgId)
+        }
+
+        // Talk / Recruit
+        m6hTalk.hooks.forEachAdjacentUnit = { x, y, cb -> forEachAdjacentMapUnit(x, y, cb) }
+        m6hTalk.hooks.checkForCharacterEvents = { a, b -> infos.checkForCharacterEvents(a, b) }
+        m6hTalk.hooks.clearRangeMap = { map.bmMapFill(map.range, 0) }
+        m6hTalk.hooks.getUnitCharId = { uid -> units.charId(uid) }
+        m6hTalk.hooks.getFreeUnit = { faction ->
+            var free = 0
+            for (id in faction + 1 until faction + 0x40) {
+                if (!units.isValid(id)) {
+                    free = id
+                    break
+                }
+            }
+            free
+        }
+        m6hTalk.hooks.menuFrozenHelpBox = { msgId -> helpBox.startItemHelpBox(0, 0, msgId) }
+        m6hTalk.hooks.changeActiveUnitFacing = m6hRescue.hooks.changeActiveUnitFacing
+
+        // Staff / HealStaff
+        m6hHealStaff.hooks.getItemType = { item -> items.getItemType(item) }
+        m6hHealStaff.hooks.getItemAttributes = { item -> items.getItemAttributes(item) }
+        m6hHealStaff.hooks.canUnitUseItem = { uid, item -> m6hStaffMenu.canUnitUseStaff(uid, item) }
+        m6hHealStaff.hooks.getUnitPower = { uid -> unitPower(uid) }
+        m6hHealStaff.hooks.resetIconGraphics = resetIcons
+        m6hHealStaff.hooks.loadIconPalettes = { palId -> loadIconPalettes(palId) }
+        m6hHealStaff.hooks.startFace = { slot, fid, x, y, disp ->
+            talk.face.startFace(slot, fid, x, y, disp)
+        }
+        m6hHealStaff.hooks.getUnitPortraitId = { uid -> unitPortraitId(uid) }
+        m6hHealStaff.hooks.setFaceBlinkControlById = { slot, control ->
+            talk.face.setFaceBlinkControlById(slot, control)
+        }
+        m6hHealStaff.hooks.clearRangeMap = { map.bmMapFill(map.range, 0) }
+        m6hHealStaff.hooks.forEachAdjacentUnit = { x, y, cb -> forEachAdjacentMapUnit(x, y, cb) }
+        m6hHealStaff.hooks.battleApplyItemEffect = {
+            unitUpdateUsedItem(active.action.subjectIndex, active.action.itemSlotIndex)
+        }
+        m6hHealStaff.hooks.menuFrozenHelpBox = { msgId -> helpBox.startItemHelpBox(0, 0, msgId) }
+        m6hStaffMenu.hooks.getItemAttributes = { item -> items.getItemAttributes(item) }
+        m6hStaffMenu.hooks.getItemRequiredExp = { item -> items.getItemRequiredExp(item) }
+        m6hStaffMenu.hooks.getItemType = { item -> items.getItemType(item) }
+        m6hStaffMenu.hooks.getItemMaxRange = { item -> items.getItemMaxRange(item) }
+        m6hStaffMenu.hooks.hideMoveRangeGraphics = { moveLimitView.hideMoveRangeGraphics() }
+        m6hStaffMenu.hooks.clearAndSyncBg2 = {
+            hw.mapBuffer(2).fill(0)
+            hw.enableBgSyncByMask(1 shl 2)
+        }
+        m6hStaffMenu.hooks.fillMovementMapNeg1 = { map.bmMapFill(map.movement, -1) }
+        m6hStaffMenu.hooks.changeActiveUnitFacing = m6hRescue.hooks.changeActiveUnitFacing
+
+        // Door & Chest keys
+        m6hDoorKey.hooks.terrainAt = { x, y -> map.terrain[y, x] }
+        m6hDoorKey.hooks.playSoundEffect = { sfx -> sound.playSoundEffect(sfx) }
+        m6hDoorKey.hooks.getUnitKeyItemSlotForTerrain = { uid, terrain ->
+            units.getUnitKeyItemSlotForTerrain(uid, terrain)
+        }
+        m6hDoorKey.hooks.unitUpdateUsedItem = { uid, slot -> unitUpdateUsedItem(uid, slot) }
+        m6hDoorKey.hooks.startAvailableDoorTileEvent = { x, y ->
+            if (x in 0 until map.sizeX && y in 0 until map.sizeY) {
+                if (map.terrain[y, x] == DoorAndChestKey.TERRAIN_DOOR) {
+                    map.terrain[y, x] = TERRAIN_FLOOR
+                    m6hVisit.startAvailableTileEvent(x, y)
+                }
+            }
+        }
+        m6hDoorKey.hooks.startAvailableChestTileEvent = { x, y ->
+            if (x in 0 until map.sizeX && y in 0 until map.sizeY) {
+                if (map.terrain[y, x] == DoorAndChestKey.TERRAIN_CHEST_FULL) {
+                    map.terrain[y, x] = TERRAIN_CHEST_EMPTY
+                    m6hVisit.startAvailableTileEvent(x, y)
+                }
+            }
+        }
+
+        // Steal
+        m6hSteal.hooks.getItemType = { item -> items.getItemType(item) }
+        m6hSteal.hooks.getItemCost = { item -> items.getItemCost(item) }
+        m6hSteal.hooks.clearRangeMap = { map.bmMapFill(map.range, 0) }
+        m6hSteal.hooks.forEachAdjacentUnit = { x, y, cb -> forEachAdjacentMapUnit(x, y, cb) }
+        m6hSteal.hooks.clearBg0Bg1 = clearBg
+        m6hSteal.hooks.menuFrozenHelpBox = { msgId -> helpBox.startItemHelpBox(0, 0, msgId) }
+        m6hSteal.hooks.getUnitItemCount = { uid ->
+            unitLoader.getUnitItemCount(units.unitOffset(uid))
+        }
+        m6hSteal.hooks.unitRemoveItem = { uid, slot -> unitRemoveItem(uid, slot) }
+        m6hSteal.hooks.unitAddItem = { uid, item ->
+            unitLoader.unitAddItem(units.unitOffset(uid), item)
+        }
+        m6hSteal.hooks.addGold = { delta ->
+            playSt.partyGoldAmount = (playSt.partyGoldAmount + delta).coerceIn(0, MAX_GOLD)
+        }
+        m6hSteal.hooks.endAllMus = { mu.endAllMus() }
+
+        // MapShop / ShopBuy / ShopSell
+        m6hMapShop.hooks.unitRemoveItem = { uid, slot -> unitRemoveItem(uid, slot) }
+        m6hMapShop.hooks.getItemCost = { item -> items.getItemCost(item) }
+        m6hMapShop.hooks.startAvailableTileEvent = { x, y -> m6hVisit.startAvailableTileEvent(x, y) }
+        m6hMapShop.hooks.playSeDelayed = { sfx, _ -> sound.playSoundEffect(sfx) }
+        m6hShopBuy.hooks.getItemPurchasePrice = { uid, item ->
+            m6hMapShop.getItemPurchasePrice(uid, item)
+        }
+        m6hShopBuy.hooks.getPartyGoldAmount = { playSt.partyGoldAmount }
+        m6hShopBuy.hooks.playSoundEffect = { sfx -> sound.playSoundEffect(sfx) }
+        m6hShopBuy.hooks.setBg2Position = { x, y -> hw.lcd.setBgPosition(2, x, y) }
+        m6hShopBuy.hooks.enableBg2Sync = { hw.enableBgSyncByMask(1 shl 2) }
+        m6hShopBuy.hooks.startItemHelpBox = { x, y, item -> helpBox.startItemHelpBox(x, y, item) }
+        m6hShopBuy.hooks.closeHelpBox = { helpBox.closeHelpBox() }
+        m6hShopBuy.hooks.newKeys = { keys.newKeys }
+        m6hShopSell.hooks.isItemSellable = { item -> m6hMapShop.isItemSellable(item) }
+        m6hShopSell.hooks.getItemSellPrice = { item -> m6hMapShop.getItemSellPrice(item) }
+        m6hShopSell.hooks.playSoundEffect = { sfx -> sound.playSoundEffect(sfx) }
+        m6hShopSell.hooks.setBg2Position = { x, y -> hw.lcd.setBgPosition(2, x, y) }
+        m6hShopSell.hooks.enableBg2Sync = { hw.enableBgSyncByMask(1 shl 2) }
+        m6hShopSell.hooks.startItemHelpBox = { x, y, item -> helpBox.startItemHelpBox(x, y, item) }
+        m6hShopSell.hooks.closeHelpBox = { helpBox.closeHelpBox() }
+        m6hShopSell.hooks.newKeys = { keys.newKeys }
+
+        // Register real unit action menu command effects (replacing registerMenuStandIns beeps).
+        unitMenu.hooks.onItemCommand = { _, item ->
+            m6hItemMenu.itemCommandEffect(item.availability)
+        }
+        unitMenu.hooks.onTradeCommand = { _, _ -> m6hTrade.tradeCommandEffect() }
+        unitMenu.hooks.onRescueCommand = { _, _ -> m6hRescue.rescueEffect() }
+        unitMenu.hooks.onDropCommand = { _, _ -> m6hRescue.dropEffect() }
+        unitMenu.hooks.onTakeCommand = { _, _ -> m6hTakeGive.takeEffect() }
+        unitMenu.hooks.onGiveCommand = { _, _ -> m6hTakeGive.giveEffect() }
+        unitMenu.hooks.onSeizeCommand = { _, _ -> m6hSeize.unitActionMenuSeize() }
+        unitMenu.hooks.onVisitCommand = { _, item ->
+            m6hVisit.visitCommandEffect(0, item.availability)
+        }
+        unitMenu.hooks.onStaffCommand = { _, item ->
+            m6hHealStaff.staffCommandEffect(item.availability)
+        }
+        unitMenu.hooks.onStaffRange = { _, _ ->
+            val reach = m6hStaffMenu.getUnitStaffReachBits(active.unit)
+            if (reach != 0) moveLimitView.displayMoveRangeGraphics(reach)
+            0
+        }
+        unitMenu.hooks.onHideStaffRange = { _, _ ->
+            moveLimitView.hideMoveRangeGraphics()
+            0
+        }
+        unitMenu.hooks.onTalkCommand = { _, item ->
+            m6hTalk.talkCommandEffect(item.availability)
+        }
+        unitMenu.hooks.onDoorCommand = { _, _ -> m6hDoorKey.doorCommandEffect() }
+        unitMenu.hooks.onChestCommand = { _, _ -> m6hDoorKey.chestCommandEffect() }
+        unitMenu.hooks.onArmoryCommand = { _, _ -> m6hMapShop.armoryCommandEffect() }
+        unitMenu.hooks.onVendorCommand = { _, _ -> m6hMapShop.armoryCommandEffect() }
+        unitMenu.hooks.onStealCommand = { _, item ->
+            m6hSteal.stealCommandEffect(item.availability)
+        }
+
+        // Dispatch live M6-H unit actions from PlayerPhase.applyUnitAction.
+        phase.hooks.applyOtherAction = { _, actionType ->
+            when (actionType) {
+                ItemUse.UNIT_ACTION_USE_ITEM -> {
+                    m6hItemUse.actionStaffDoorChestUseItem()
+                    units.setState(active.unit, units.state(active.unit) or US_HAS_MOVED)
+                    true
+                }
+                StaffMenu.UNIT_ACTION_STAFF -> {
+                    m6hItemUse.actionStaffDoorChestUseItem()
+                    units.setState(active.unit, units.state(active.unit) or US_HAS_MOVED)
+                    true
+                }
+                RescueActions.UNIT_ACTION_RESCUE -> {
+                    m6hRescue.unitRescue(active.action.subjectIndex, active.action.targetIndex)
+                    entityMaps.refreshEntityBmMaps()
+                    refreshUnitSprites()
+                    units.setState(active.unit, units.state(active.unit) or US_HAS_MOVED)
+                    true
+                }
+                RescueActions.UNIT_ACTION_DROP -> {
+                    m6hRescue.unitDrop(
+                        active.action.subjectIndex,
+                        active.action.xOther,
+                        active.action.yOther,
+                    )
+                    entityMaps.refreshEntityBmMaps()
+                    refreshUnitSprites()
+                    units.setState(active.unit, units.state(active.unit) or US_HAS_MOVED)
+                    true
+                }
+                VisitAction.UNIT_ACTION_VISIT, SeizeAction.UNIT_ACTION_SEIZE -> {
+                    m6hVisit.actionVisitAndSeize()
+                    units.setState(active.unit, units.state(active.unit) or US_HAS_MOVED)
+                    true
+                }
+                TalkRecruit.UNIT_ACTION_TALK -> {
+                    m6hTalk.actionTalk()
+                    units.setState(active.unit, units.state(active.unit) or US_HAS_MOVED)
+                    true
+                }
+                DoorAndChestKey.UNIT_ACTION_DOOR, DoorAndChestKey.UNIT_ACTION_CHEST -> {
+                    m6hDoorKey.execKeyItem()
+                    entityMaps.refreshEntityBmMaps()
+                    render.renderBmMap()
+                    units.setState(active.unit, units.state(active.unit) or US_HAS_MOVED)
+                    true
+                }
+                StealMenu.UNIT_ACTION_STEAL -> {
+                    m6hSteal.actionSteal()
+                    units.setState(active.unit, units.state(active.unit) or US_HAS_MOVED)
+                    true
+                }
+                else -> null
+            }
+        }
+    }
+
     /**
      * For the menu `def` (a `MenuDef` address), registers a do-nothing callback for every
      * callback in the def and its `MenuItemDef`s that no port registered: the menu-level
      * `onInit`, `onEnd`, `onBPress` and `onRPress`, and each item's `onDraw`, `onIdle`,
      * `onSwitchIn` and `onSwitchOut`. The `onSelected` of an unported command plays the refusal
-     * sound (`SONG_6C`) and returns 0 (keeps the menu open). Stand-in: Item and the other
-     * commands (`M6-H`) and the map menu's Unit, Guide and Options (`M6-F`).
+     * sound (`SONG_6C`) and returns 0 (keeps the menu open). Ported `M6-H` unit commands (`Item`,
+     * `Trade`, `Rescue`, `Drop`, `Take`, `Give`, `Visit`, `Seize`, `Talk`, `Staff`, `Door`,
+     * `Chest`, `Steal`, `Armory`, `Vendor`) are registered before this runs; remaining refusal
+     * stand-ins are `Arena`, `Ride`, `Exit`, `Play`, `Dance`, `Summon`, `Yobima`, `Support`,
+     * `Supply`, `SecretShop`, and `Pick`.
      */
     private fun registerMenuStandIns(def: Int) {
         for (offset in intArrayOf(0x0C, 0x10, 0x18, 0x1C)) {
@@ -1413,5 +1883,13 @@ internal class PlayerPhaseWiring(
         const val USEBIT_WEAPON = 1
         const val SUSPEND_POINT_PLAYERIDLE = 0
         const val SONG_REFUSED = 0x6C
+        const val OFF_POW = 0x14
+        const val OFF_CON_BONUS = 0x1A
+        const val OFF_ITEMS = 0x1E
+        const val IA_UNBREAKABLE = 1 shl 3
+        const val US_HAS_MOVED = 1 shl 6
+        const val TERRAIN_FLOOR = 0x0B
+        const val TERRAIN_CHEST_EMPTY = 0x20
+        const val MAX_GOLD = 999999
     }
 }

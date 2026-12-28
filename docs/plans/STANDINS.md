@@ -140,7 +140,7 @@ Total entries: 224 across 54 Kotlin files.
 | Kotlin file | Declaration | Stand-in |
 | --- | --- | --- |
 | `game/src/commonMain/kotlin/fe8/game/Fe8Boot.kt` | `trapPool` | Stand-in until M6-H: the trap pool is not ported (no ballistae, light runes or obstacles), so it stays empty; the sprite refresh and the attack target list read it. |
-| `game/src/commonMain/kotlin/fe8/game/PlayerPhaseWiring.kt` | `registerMenuStandIns` | Stand-in: Item and the other commands (`M6-H`) and the map menu's Unit, Guide and Options (`M6-F`). |
+| `game/src/commonMain/kotlin/fe8/game/PlayerPhaseWiring.kt` | `registerMenuStandIns` | Ported `M6-H` unit commands (`Item`, `Trade`, `Rescue`, `Drop`, `Take`, `Give`, `Visit`, `Seize`, `Talk`, `Staff`, `Door`, `Chest`, `Steal`, `Armory`, `Vendor`) are registered before this runs; rem... |
 | `game/src/commonMain/kotlin/fe8/game/bm/BMapMain.kt` | `processTurnSupportExp` | Stand-in until M6-H. |
 | `game/src/commonMain/kotlin/fe8/game/bm/BattleMapStart.kt` | `bmapVSyncOnEnd` | Stand-in until M6-H (weather). |
 | `game/src/commonMain/kotlin/fe8/game/bm/BattleMapStart.kt` | `clearTemporaryUnits` | Stand-in until M6-H. |

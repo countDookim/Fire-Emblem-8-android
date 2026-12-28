@@ -327,6 +327,57 @@ public class UnitActionMenu(
 
         /** `StartItemHelpBox(x, y, item)` ([fe8.game.ui.HelpBox.startItemHelpBox]). */
         public var startItemHelpBox: (x: Int, y: Int, item: Int) -> Unit = { _, _, _ -> }
+
+        /** `ItemCommandEffect` (`M6-H`, [UnitItemMenu.itemCommandEffect]). */
+        public var onItemCommand: ((menu: Menu.MenuProc, item: Menu.MenuItemProc) -> Int)? = null
+
+        /** `TradeCommandEffect` (`M6-H`, [TradeMenu.tradeCommandEffect]). */
+        public var onTradeCommand: ((menu: Menu.MenuProc, item: Menu.MenuItemProc) -> Int)? = null
+
+        /** `RescueEffect` (`M6-H`, [RescueActions.rescueEffect]). */
+        public var onRescueCommand: ((menu: Menu.MenuProc, item: Menu.MenuItemProc) -> Int)? = null
+
+        /** `DropEffect` (`M6-H`, [RescueActions.dropEffect]). */
+        public var onDropCommand: ((menu: Menu.MenuProc, item: Menu.MenuItemProc) -> Int)? = null
+
+        /** `TakeEffect` (`M6-H`, [TakeGiveActions.takeEffect]). */
+        public var onTakeCommand: ((menu: Menu.MenuProc, item: Menu.MenuItemProc) -> Int)? = null
+
+        /** `GiveEffect` (`M6-H`, [TakeGiveActions.giveEffect]). */
+        public var onGiveCommand: ((menu: Menu.MenuProc, item: Menu.MenuItemProc) -> Int)? = null
+
+        /** `UnitActionMenu_Seize` (`M6-H`, [SeizeAction.unitActionMenuSeize]). */
+        public var onSeizeCommand: ((menu: Menu.MenuProc, item: Menu.MenuItemProc) -> Int)? = null
+
+        /** `VisitCommandEffect` (`M6-H`, [VisitAction.visitCommandEffect]). */
+        public var onVisitCommand: ((menu: Menu.MenuProc, item: Menu.MenuItemProc) -> Int)? = null
+
+        /** `StaffCommandEffect` (`M6-H`, [HealStaff.staffCommandEffect]). */
+        public var onStaffCommand: ((menu: Menu.MenuProc, item: Menu.MenuItemProc) -> Int)? = null
+
+        /** `StaffCommandRange` (`M6-H`). */
+        public var onStaffRange: ((menu: Menu.MenuProc, item: Menu.MenuItemProc) -> Int)? = null
+
+        /** `HideMoveRangeGraphicsWrapper2` (`M6-H`). */
+        public var onHideStaffRange: ((menu: Menu.MenuProc, item: Menu.MenuItemProc) -> Int)? = null
+
+        /** `TalkCommandEffect` (`M6-H`, [TalkRecruit.talkCommandEffect]). */
+        public var onTalkCommand: ((menu: Menu.MenuProc, item: Menu.MenuItemProc) -> Int)? = null
+
+        /** `DoorCommandEffect` (`M6-H`, [DoorAndChestKey.doorCommandEffect]). */
+        public var onDoorCommand: ((menu: Menu.MenuProc, item: Menu.MenuItemProc) -> Int)? = null
+
+        /** `ChestCommandEffect` (`M6-H`, [DoorAndChestKey.chestCommandEffect]). */
+        public var onChestCommand: ((menu: Menu.MenuProc, item: Menu.MenuItemProc) -> Int)? = null
+
+        /** `ArmoryCommandEffect` (`M6-H`, [MapShop.armoryCommandEffect]). */
+        public var onArmoryCommand: ((menu: Menu.MenuProc, item: Menu.MenuItemProc) -> Int)? = null
+
+        /** `VendorCommandEffect` (`M6-H`). */
+        public var onVendorCommand: ((menu: Menu.MenuProc, item: Menu.MenuItemProc) -> Int)? = null
+
+        /** `StealCommandEffect` (`M6-H`, [StealMenu.stealCommandEffect]). */
+        public var onStealCommand: ((menu: Menu.MenuProc, item: Menu.MenuItemProc) -> Int)? = null
     }
 
     /** Draws one weapon row of the weapon select menu: [Hooks.drawItemMenuLine]. */
@@ -451,6 +502,58 @@ public class UnitActionMenu(
             Menu.MenuFunc { m, item, _, _ -> itemMenuButtonBPressed(m!!, item!!) }
         menu.callbacks[CONVOY_MENU_HELP_BOX] =
             Menu.MenuFunc { m, item, _, _ -> convoyMenuHelpBox(m!!, item!!) }
+        hooks.onItemCommand?.let { cb ->
+            menu.callbacks[ITEM_COMMAND_EFFECT] = Menu.MenuFunc { m, item, _, _ -> cb(m!!, item!!) }
+        }
+        hooks.onTradeCommand?.let { cb ->
+            menu.callbacks[TRADE_COMMAND_EFFECT] = Menu.MenuFunc { m, item, _, _ -> cb(m!!, item!!) }
+        }
+        hooks.onRescueCommand?.let { cb ->
+            menu.callbacks[RESCUE_EFFECT] = Menu.MenuFunc { m, item, _, _ -> cb(m!!, item!!) }
+        }
+        hooks.onDropCommand?.let { cb ->
+            menu.callbacks[DROP_EFFECT] = Menu.MenuFunc { m, item, _, _ -> cb(m!!, item!!) }
+        }
+        hooks.onTakeCommand?.let { cb ->
+            menu.callbacks[TAKE_EFFECT] = Menu.MenuFunc { m, item, _, _ -> cb(m!!, item!!) }
+        }
+        hooks.onGiveCommand?.let { cb ->
+            menu.callbacks[GIVE_EFFECT] = Menu.MenuFunc { m, item, _, _ -> cb(m!!, item!!) }
+        }
+        hooks.onSeizeCommand?.let { cb ->
+            menu.callbacks[UNIT_ACTION_MENU_SEIZE] = Menu.MenuFunc { m, item, _, _ -> cb(m!!, item!!) }
+        }
+        hooks.onVisitCommand?.let { cb ->
+            menu.callbacks[VISIT_COMMAND_EFFECT] = Menu.MenuFunc { m, item, _, _ -> cb(m!!, item!!) }
+        }
+        hooks.onStaffCommand?.let { cb ->
+            menu.callbacks[STAFF_COMMAND_EFFECT] = Menu.MenuFunc { m, item, _, _ -> cb(m!!, item!!) }
+        }
+        hooks.onStaffRange?.let { cb ->
+            menu.callbacks[STAFF_COMMAND_RANGE] = Menu.MenuFunc { m, item, _, _ -> cb(m!!, item!!) }
+        }
+        hooks.onHideStaffRange?.let { cb ->
+            menu.callbacks[HIDE_MOVE_RANGE_GRAPHICS_WRAPPER_2] =
+                Menu.MenuFunc { m, item, _, _ -> cb(m!!, item!!) }
+        }
+        hooks.onTalkCommand?.let { cb ->
+            menu.callbacks[TALK_COMMAND_EFFECT] = Menu.MenuFunc { m, item, _, _ -> cb(m!!, item!!) }
+        }
+        hooks.onDoorCommand?.let { cb ->
+            menu.callbacks[DOOR_COMMAND_EFFECT] = Menu.MenuFunc { m, item, _, _ -> cb(m!!, item!!) }
+        }
+        hooks.onChestCommand?.let { cb ->
+            menu.callbacks[CHEST_COMMAND_EFFECT] = Menu.MenuFunc { m, item, _, _ -> cb(m!!, item!!) }
+        }
+        hooks.onArmoryCommand?.let { cb ->
+            menu.callbacks[ARMORY_COMMAND_EFFECT] = Menu.MenuFunc { m, item, _, _ -> cb(m!!, item!!) }
+        }
+        hooks.onVendorCommand?.let { cb ->
+            menu.callbacks[VENDOR_COMMAND_EFFECT] = Menu.MenuFunc { m, item, _, _ -> cb(m!!, item!!) }
+        }
+        hooks.onStealCommand?.let { cb ->
+            menu.callbacks[STEAL_COMMAND_EFFECT] = Menu.MenuFunc { m, item, _, _ -> cb(m!!, item!!) }
+        }
     }
 
     /**
@@ -1604,6 +1707,57 @@ public class UnitActionMenu(
 
         /** ROM address of `ConvoyMenu_HelpBox` (thumb). */
         public const val CONVOY_MENU_HELP_BOX: Int = 0x08024589
+
+        /** ROM address of `ItemCommandEffect` (thumb). */
+        public const val ITEM_COMMAND_EFFECT: Int = 0x080232E9
+
+        /** ROM address of `TradeCommandEffect` (thumb). */
+        public const val TRADE_COMMAND_EFFECT: Int = 0x08022F89
+
+        /** ROM address of `RescueEffect` (thumb). */
+        public const val RESCUE_EFFECT: Int = 0x080228DD
+
+        /** ROM address of `DropEffect` (thumb). */
+        public const val DROP_EFFECT: Int = 0x08022949
+
+        /** ROM address of `TakeEffect` (thumb). */
+        public const val TAKE_EFFECT: Int = 0x080229D5
+
+        /** ROM address of `GiveEffect` (thumb). */
+        public const val GIVE_EFFECT: Int = 0x08022A3D
+
+        /** ROM address of `UnitActionMenu_Seize` (thumb). */
+        public const val UNIT_ACTION_MENU_SEIZE: Int = 0x08023021
+
+        /** ROM address of `VisitCommandEffect` (thumb). */
+        public const val VISIT_COMMAND_EFFECT: Int = 0x080230C1
+
+        /** ROM address of `StaffCommandEffect` (thumb). */
+        public const val STAFF_COMMAND_EFFECT: Int = 0x08023ACD
+
+        /** ROM address of `StaffCommandRange` (thumb). */
+        public const val STAFF_COMMAND_RANGE: Int = 0x08023B3D
+
+        /** ROM address of `HideMoveRangeGraphicsWrapper2` (thumb). */
+        public const val HIDE_MOVE_RANGE_GRAPHICS_WRAPPER_2: Int = 0x08023B85
+
+        /** ROM address of `TalkCommandEffect` (thumb). */
+        public const val TALK_COMMAND_EFFECT: Int = 0x08023CC5
+
+        /** ROM address of `DoorCommandEffect` (thumb). */
+        public const val DOOR_COMMAND_EFFECT: Int = 0x08023DF5
+
+        /** ROM address of `ChestCommandEffect` (thumb). */
+        public const val CHEST_COMMAND_EFFECT: Int = 0x08023E59
+
+        /** ROM address of `ArmoryCommandEffect` (thumb). */
+        public const val ARMORY_COMMAND_EFFECT: Int = 0x08024015
+
+        /** ROM address of `VendorCommandEffect` (thumb). */
+        public const val VENDOR_COMMAND_EFFECT: Int = 0x08024071
+
+        /** ROM address of `StealCommandEffect` (thumb). */
+        public const val STEAL_COMMAND_EFFECT: Int = 0x080241DD
 
         /** `UNIT_ACTION_WAIT`. */
         public const val UNIT_ACTION_WAIT: Int = 1

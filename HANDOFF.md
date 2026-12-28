@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-28 17:23Z (Antigravity: **`BA-death-p1` complete (Neon review fixes applied)**; **`28.4%` / `2202 / 7732`**, full verification suite green; unpushed, ready for Neon review). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-28 17:47Z (Antigravity: **`C14-w2` (`M6-H` live playable integration wiring) complete**; untargeted `:testing:serialTest --rerun-tasks` (`0 B/frame`), `dokkaGenerate`, and all Python checks green; unpushed, ready for Neon review). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference
@@ -31,15 +31,15 @@ Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/RO
 
 ## Local repo & active milestone state
 
-- **Unpushed commits on `master` (ahead of `origin/master` `1cde29a8` — do NOT push without Neon review):**
-  - **`b144111e` — `BA-death-p1` complete (`M6-G`, Neon review fixes applied):**
-    - Upgraded `EfxHpBar.kt` with the `next == 0` death arm of `EfxHpBar_DeclineToDeath` (`GetBanimLinkArenaFlag`, `CheckBattleDefeatTalk`, `NewEfxDeadEvent` / `PlayDeathSoundForArena` + `NewEfxDead` + `gBanimValid[side] = false`) verified against `ram_trace_prologue_levelup_anim` (`f1873..f1875`, `f9625..f9627`).
-    - `EfxHpBar_MoveCameraOnEnd` `CheckRound2 == 1` arm kept unverified (`Partially ported`) until a capture enters it directly.
-    - Upgraded `EfxHpBarDeathArmDifferentialTest` to diff captured `ProcEfxHpBar` fields and spawned `efxDead`/`efxDeadEvent` `anim_f`/`anim_b` pointers (break-check passed); archived `BA-death-p1` in `docs/plans/TASKS-done-archive.md`.
-    - Removed obsolete stand-in notes from `EfxHpBar.kt` (`STANDINS.md` regenerated).
-  - Full verification suite green (`17:03Z`): `:testing:test jvmTest`, untargeted `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true`, `check_no_game_text_in_source.py`, `standins.py --check`, `unverified.py --check`, `progress.py --write` (**`28.4%` / `2202 / 7732`**, `Implemented but not yet verified: 1`), `sync_agent_instructions.py --check`, `tools/tests` (58 OK).
-  - **Open `M6-G` rows remaining:** `BA-cap2`/`BA-i2b`, `BA-p2d` (non-default `ParseBattleHitToBanimCmd` & `PIERCE`), `BA-p2e` (`EfxHpBar_MoveCameraOnEnd` `CheckRound2 == 1` arm, `NewEfxNoDamage`/`EfxNoDamageMain`), `BA-p2f` (needs late-game skill/devil/triangle fixtures), `BA-p5d` (needs Promotion/Arena `gBanimExpGain[L] != 0`).
-- **Exact next step:** Ready for **Neon Reviewer (`neon-review`)** review of `origin/master..master`, or continue `M6-G` with a 0-damage (`NoDamage`) capture for `BA-p2e`.
+- **Unpushed commits on `master` (ahead of `origin/master` `7566df06` — do NOT push without Neon review):**
+  - **`C14-w2` — Real playable `M6-H` integration wiring (`17:47Z`):**
+    - Replaced `registerMenuStandIns` refusal beeps in `UnitActionMenu` / `PlayerPhaseWiring` with live effect callbacks for all 15 ported `M6-H` unit commands (`Item`, `Trade`, `Rescue`, `Drop`, `Take`, `Give`, `Visit`, `Seize`, `Talk`, `Staff` + `StaffRange` + `HideStaffRange`, `Door`, `Chest`, `Steal`, `Armory`, `Vendor`).
+    - Added `PlayerPhase.Hooks.applyOtherAction` and dispatched `UNIT_ACTION_USE_ITEM`, `UNIT_ACTION_STAFF`, `UNIT_ACTION_RESCUE`, `UNIT_ACTION_DROP`, `UNIT_ACTION_VISIT`, `UNIT_ACTION_SEIZE`, `UNIT_ACTION_TALK`, `UNIT_ACTION_DOOR`, `UNIT_ACTION_CHEST`, and `UNIT_ACTION_STEAL` live inside `PlayerPhase.applyUnitAction`.
+    - Wired `Fe8Boot.fogMap` (with primitive `FogMap.UnitAttrLookup` to eliminate 16 B/frame boxing) and `Fe8Boot.greenPhase` to live map/render/trap/phase hooks.
+    - Rewrote `M6HEarlyChaptersCloseWireTest` to exercise real menu callback registration, live `PlayerPhase.applyUnitAction` mutations (HP, inventory uses, rescue flags/coordinates, terrain changes, stolen items, talk dispatch, fog map lighting, green phase rotation), and `0 B/frame` steady-state allocations.
+    - Verification green: `:testing:test --tests M6HEarlyChaptersCloseWireTest --tests FogVisionDifferentialTest`, untargeted `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true`, `check_no_game_text_in_source.py`, `standins.py --check`, `unverified.py --check`, `progress.py --write`, `sync_agent_instructions.py --check`, `tools/tests` (58 OK).
+    - Honest remaining gaps documented in `docs/MANUAL_TEST.md`: `ITEM_ELIXIR` in `ItemUse.actionStaffDoorChestUseItem`, unported unit menu commands (`Arena`, `Ride`, `Exit`, `Play`, `Dance`, `Summon`, `Yobima`, `Support`, `Supply`, `SecretShop`, `Pick`), and dedicated interactive submenu/shop popup procs.
+- **Exact next step:** Ready for **Neon Reviewer (`neon-review`)** review of `origin/master..master`.
 - **Preserved WIP branches:**
   - `Fire-Emblem-8-rom` `wip/ep-29cap` (`1744784`): Superseded by `87a99d3` (`assets-87a99d3`) and `00b63ca` (`assets-00b63ca`) on `master`.
   - `Fire-Emblem-8-rom` `wip/ep-23cap-crit` (`b498862`): Superseded by `102f447` (`assets-102f447`) on `master`.

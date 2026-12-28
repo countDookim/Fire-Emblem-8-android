@@ -9,6 +9,12 @@ public class FogMap(
     private val playSt: PlaySt,
     private val active: ActiveUnit = ActiveUnit(),
 ) {
+    /** Primitive-specialized `GetUnitClassAttributes(unitId)` callback (`0 B/frame`). */
+    public fun interface UnitAttrLookup {
+        /** Returns `CA_*` flags for [unitId]. */
+        public fun get(unitId: Int): Int
+    }
+
     /** Hooks to map/trap/battle subsystems outside `FogMap`. */
     public class Hooks {
         /** `MapAddInRange(x, y, range, value)`. */
@@ -16,7 +22,7 @@ public class FogMap(
             { _, _, _, _ -> }
 
         /** `GetUnitClassAttributes(unitId)` (`CA_*` flags). */
-        public var getUnitAttributes: (unitId: Int) -> Int = { 0 }
+        public var getUnitAttributes: UnitAttrLookup = UnitAttrLookup { 0 }
 
         /** `RefreshEntityBmMaps()`. */
         public var refreshEntityBmMaps: () -> Unit = {}
@@ -53,7 +59,7 @@ public class FogMap(
      */
     public fun getUnitFogViewRange(unitId: Int): Int {
         var result = playSt.chapterVisionRange
-        if ((hooks.getUnitAttributes(unitId) and CA_THIEF) != 0) {
+        if ((hooks.getUnitAttributes.get(unitId) and CA_THIEF) != 0) {
             result += 5
         }
         val off = units.unitOffset(unitId)

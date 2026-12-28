@@ -516,11 +516,58 @@ public class Fe8Boot(
         RescueActions(units, sharedActiveUnit, control.playSt)
     }
 
-    /** Ported `M6-H` fog-of-war vision helper (`FogMap`). */
-    public val fogMap: FogMap by lazy { FogMap(units, control.playSt, sharedActiveUnit) }
+    /** Ported `M6-H` fog-of-war vision helper (`FogMap`), wired to [battleEntityMaps] and [bmapRender]. */
+    public val fogMap: FogMap by lazy {
+        FogMap(units, control.playSt, sharedActiveUnit).also { fog ->
+            fog.hooks.getUnitAttributes = FogMap.UnitAttrLookup { uid -> units.cAttributes(uid) }
+            fog.hooks.refreshEntityBmMaps = { battleEntityMaps.refreshEntityBmMaps() }
+            fog.hooks.refreshUnitSprites = { refreshSprites() }
+            fog.hooks.renderBmMapWithFog = { _ ->
+                battleEntityMaps.refreshEntityBmMaps()
+                bmapRender.renderBmMap()
+            }
+            fog.hooks.fastRenderFogTiles = {
+                battleEntityMaps.refreshEntityBmMaps()
+                bmapRender.renderBmMap()
+            }
+            fog.hooks.mapAddInRange = { x, y, range, value ->
+                val sx = battleBmMap.sizeX
+                val sy = battleBmMap.sizeY
+                for (iy in 0 until sy) {
+                    val dy = kotlin.math.abs(iy - y)
+                    if (dy > range) continue
+                    for (ix in 0 until sx) {
+                        if (dy + kotlin.math.abs(ix - x) <= range) {
+                            battleBmMap.fog[iy, ix] = (battleBmMap.fog[iy, ix] + value).coerceIn(0, 127)
+                        }
+                    }
+                }
+            }
+            fog.hooks.forEachTrap = { cb ->
+                var i = 0
+                while (i + 8 <= trapPool.size) {
+                    val type = trapPool[i + 2].toInt() and 0xFF
+                    if (type == 0) break
+                    val x = trapPool[i].toInt() and 0xFF
+                    val y = trapPool[i + 1].toInt() and 0xFF
+                    val extra = trapPool[i + 3].toInt() and 0xFF
+                    cb(type, x, y, extra)
+                    i += 8
+                }
+            }
+        }
+    }
 
-    /** Ported `M6-H` green/other phase helper (`GreenPhase`). */
-    public val greenPhase: GreenPhase by lazy { GreenPhase(units, control.playSt) }
+    /** Ported `M6-H` green/other phase helper (`GreenPhase`), wired to live phase hooks. */
+    public val greenPhase: GreenPhase by lazy {
+        GreenPhase(units, control.playSt).also { gp ->
+            gp.hooks.clearActiveFactionGrayedStates = {
+                bmapMain.hooks.clearActiveFactionGrayedStates()
+            }
+            gp.hooks.refreshUnitSprites = { refreshSprites() }
+            gp.hooks.runPhaseSwitchEvents = { bmapMain.hooks.runPhaseSwitchEvents() }
+        }
+    }
 
     /** Ported `M6-H` fog-bump animation helper (`MuFogBump`), wired into [mu]. */
     public val muFogBump: MuFogBump by lazy {
@@ -1413,6 +1460,22 @@ public class Fe8Boot(
     /** The player phase wiring (menu and battle forecast), set by the battle map wiring. */
     internal var playerWiring: PlayerPhaseWiring? = null
         private set
+
+    /** The live `ActiveUnit` (`gActiveUnit`, `gActionData`) once the battle map has built. */
+    public val liveActiveUnit: ActiveUnit?
+        get() = activeUnit
+
+    /** The live `PlayerPhase` once `bmapMainParts` has built it. */
+    public val playerPhase: PlayerPhase?
+        get() = playerPhaseOrNull
+
+    /** The live `MapShop` wired into `PlayerPhaseWiring` (null before whole-ROM wire). */
+    public val mapShop: fe8.game.bm.MapShop?
+        get() = playerWiring?.m6hMapShop
+
+    /** The live `RescueActions` wired into `PlayerPhaseWiring` (null before whole-ROM wire). */
+    public val wiredRescueActions: RescueActions?
+        get() = playerWiring?.m6hRescue
 
     /** The wired [UnitActionMenu] once `bmapMainParts` has built the player phase. */
     public val unitActionMenu: UnitActionMenu?

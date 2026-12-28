@@ -379,6 +379,15 @@ public class PlayerPhase(
         public var actionCombat: ProcBoolFunc =
             ProcBoolFunc { error("ActionCombat is not wired") }
 
+        /**
+         * Dispatches non-Wait/Trapped/Combat unit actions (`M6-H`: `UNIT_ACTION_USE_ITEM`,
+         * `UNIT_ACTION_STAFF`, `UNIT_ACTION_RESCUE`, `UNIT_ACTION_DROP`, `UNIT_ACTION_VISIT`,
+         * `UNIT_ACTION_SEIZE`, `UNIT_ACTION_TALK`, `UNIT_ACTION_DOOR`, `UNIT_ACTION_CHEST`,
+         * `UNIT_ACTION_STEAL`, `UNIT_ACTION_PICK`) in [applyUnitAction]. Returns `null` if the
+         * action is unhandled, falling through to the existing loud failure.
+         */
+        public var applyOtherAction: ((proc: Proc, actionType: Int) -> Boolean?)? = null
+
         /** `HandlePostActionTraps` (a `PROC_CALL_2`); replaced by [PlayerPhase] with the port. */
         public var handlePostActionTraps: ProcBoolFunc = ProcBoolFunc { true }
 
@@ -707,11 +716,15 @@ public class PlayerPhase(
             check(item != ITEM_NIGHTMARE) { "ApplyUnitAction: the Nightmare staff is not written" }
             return hooks.actionCombat.invoke(proc)
         }
-        check(type == UNIT_ACTION_WAIT_TYPE || type == UNIT_ACTION_TRAPPED) {
-            "ApplyUnitAction: action $type is not written"
+        if (type == UNIT_ACTION_WAIT_TYPE || type == UNIT_ACTION_TRAPPED) {
+            units.setState(active.unit, units.state(active.unit) or US_HAS_MOVED)
+            return true
         }
-        units.setState(active.unit, units.state(active.unit) or US_HAS_MOVED)
-        return true
+        val handled = hooks.applyOtherAction?.invoke(proc, type)
+        if (handled != null) {
+            return handled
+        }
+        error("ApplyUnitAction: action $type is not written")
     }
 
     /**

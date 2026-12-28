@@ -41,7 +41,7 @@ class FogVisionDifferentialTest {
         }
         val fog = FogMap(units, playSt, active)
         val log = mutableListOf<String>()
-        fog.hooks.getUnitAttributes = { if (it == 2) FogMap.CA_THIEF else 0 }
+        fog.hooks.getUnitAttributes = FogMap.UnitAttrLookup { if (it == 2) FogMap.CA_THIEF else 0 }
         fog.hooks.forEachTrap = { cb ->
             cb(FogMap.TRAP_TORCHLIGHT, 5, 6, 4)
             cb(0x01, 2, 2, 0)

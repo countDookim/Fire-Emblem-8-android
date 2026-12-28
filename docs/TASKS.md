@@ -40,7 +40,7 @@
 | [`M6-F`](#m6-f) | Info screens: `StatScreen`, `HelpBox`, `UnitListScreen`, `ChapterStatus`, `Options`, `Guide`, `Minimap` (`IS-w`) | Wired & pushed (pending device check) | 0 | 0 | 0 | 0 | 0 | **0** |
 | [`M6-D2`](#m6-d2) | Non-Prologue AI (`EP12-*`), Ch1 menu events (`EP-35b`), phase hazards & map-anim branches | In progress (29 done; late-game fixtures needed for remaining rows) | 14 | 9 | 21 | 1 | 0 | **45** |
 | [`M6-G`](#m6-g) | Full-screen melee battle animations (`banim-*.c`) & title-idle Class Reel (`opinfo.c`) | Wired & pushed (`BA-w`, `BA-reel-w`); 6 variant rows remain | 1 | 1 | 4 | 0 | 0 | **6** |
-| [`M6-H`](#m6-h) | Chapters 1–4 systems (`C14-*`: item, trade, rescue, visit, seize, heal, shop, fog, ...) | 71/71 done (`C14-w` wired; 38 unported stand-ins remain for traps/weather/popups/arena/etc.) | 0 | 0 | 0 | 0 | 0 | **0** |
+| [`M6-H`](#m6-h) | Chapters 1–4 systems (`C14-*`: item, trade, rescue, visit, seize, heal, shop, fog, ...) | 71/71 done (`C14-w2` wired live unit commands, `FogMap`, `GreenPhase`, `0 B/frame`) | 0 | 0 | 0 | 0 | 0 | **0** |
 | [`M6-I`](#m6-i) | Battle Preparations (`prep_*.c`) & Free-Roam WorldMap (`worldmap_*.c`, skirmish, Tower) | Ready (`PW-fixtures` unblocked; `PW-prep-w` waits on `C14-w`) | 12 | 13 | 34 | 2 | 0 | **61** |
 | [`M6-J`](#m6-j) | Late game & extras (promote, arena, support, route, dance, summon, spells, dragons, ending) | Scoped (waits on `PW-fixtures`/`PW-w`) | 17 | 20 | 44 | 1 | 0 | **82** |
 | [`M6-P`](#m6-p) | Cross-chapter verification (`Hard` autolevel, collision, gold, popups, rankings) & `APP-icon3` | Ready (independent `CAP`/`APP` rows) | 5 | 0 | 6 | 0 | 1 | **12** |
@@ -158,7 +158,7 @@
 ## M6-H — Early Chapter Systems (Chapters 1–4)
 
 **Goal:** Make Chapters 1–4 playable end-to-end by scouting Ch1–4 in retail order (`C14-scout1..4`) and porting every first-needed map & chapter mechanic (`item`, `trade`, `rescue`, `transfer`, `deathdrop`, `visit`, `seize`, `recruit`, `green`, `heal`, `key`, `steal`, `shop`, `reinforce`, `wmintro`, `fog`) through `C14-w`.
-- **All 71/71 rows archived** in [docs/plans/TASKS-done-archive.md](plans/TASKS-done-archive.md) (`C14-w` wired core `M6-H` systems; 6/44 stand-ins removed, 38 unported stand-ins remain).
+- **All 71/71 rows archived** in [docs/plans/TASKS-done-archive.md](plans/TASKS-done-archive.md) (`C14-w2` wired live `M6-H` unit commands, `PlayerPhase.applyUnitAction` dispatch, `FogMap`, and `GreenPhase` into `Fe8Boot` / `PlayerPhaseWiring` with `0 B/frame`).
 
 ---
 

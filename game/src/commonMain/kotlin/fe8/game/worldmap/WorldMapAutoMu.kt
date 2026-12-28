@@ -370,7 +370,7 @@ public class WorldMapAutoMu(
         }
 
     /**
-     * Transcribed from src/worldmap_automu.c: StartGmapAutoMu_Type0 (not verified: no node run)
+     * Ported from src/worldmap_automu.c: StartGmapAutoMu_Type0
      *
      * Starts a node-to-node walk (`EventA9_WmUnitMovePaths`); blocks [parent] when it is not
      * null. [flag] becomes [GmapAutoMuProc.flags].

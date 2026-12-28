@@ -96,7 +96,7 @@ class WorldMapIntroPathDifferentialTest {
         gmEntry.openPathsLength = 0x20
         assertTrue(wmPath.addGmPath(pathId, links))
 
-        // Check MapRoute_StartTransition clears bgB, sets BG sync bit, plays SONG_310 (0x310).
+        // MapRoute_StartTransition clears bgB, sets BG sync bit, plays SONG_310 (0x310).
         hw.mapBuffer(routeState.bgB).fill(0x55)
         assertFalse(wmRoute.mapRouteStartTransition(routeState))
         assertTrue(hw.mapBuffer(routeState.bgB).all { v -> v.toInt() == 0 })

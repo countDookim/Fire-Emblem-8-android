@@ -9,7 +9,7 @@
     "in_scope_total": 7732,
     "out_of_scope": 620,
     "verified": 47,
-    "implemented_unverified": 2089
+    "implemented_unverified": 2094
   },
   "functions": {
     "APProc_Create": {
@@ -76,11 +76,27 @@
       "status": "implemented",
       "tests": []
     },
+    "AddAndDrawGmPath": {
+      "decomp_file": "src/worldmap_draw.c",
+      "system": "worldmap",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapPath.kt",
+      "status": "implemented",
+      "tests": []
+    },
     "AddExtraMenuOption": {
       "decomp_file": "src/savedraw.c",
       "system": "save",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/savemenu/SaveMenuChoice.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "AddGmPath": {
+      "decomp_file": "src/worldmap_path.c",
+      "system": "worldmap",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapPath.kt",
       "status": "implemented",
       "tests": []
     },
@@ -8652,6 +8668,22 @@
       "status": "implemented",
       "tests": []
     },
+    "MapRoute_BeginRouteTransition": {
+      "decomp_file": "src/worldmap_path.c",
+      "system": "worldmap",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRoute.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "MapRoute_StartTransition": {
+      "decomp_file": "src/worldmap_path.c",
+      "system": "worldmap",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRoute.kt",
+      "status": "implemented",
+      "tests": []
+    },
     "MapScreen_Init": {
       "decomp_file": "src/worldmap_screen.c",
       "system": "worldmap",
@@ -12600,6 +12632,14 @@
       "system": "worldmap",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapNodeIcons.kt",
+      "status": "implemented",
+      "tests": []
+    },
+    "StartGmapAutoMu_Type0": {
+      "decomp_file": "src/worldmap_automu.c",
+      "system": "worldmap",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapAutoMu.kt",
       "status": "implemented",
       "tests": []
     },

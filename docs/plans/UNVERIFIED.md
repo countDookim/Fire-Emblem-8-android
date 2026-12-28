@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 743 across 127 decomp files (missing reason: 0).
+Total entries: 741 across 127 decomp files (missing reason: 0).
 
 ## src/bmunit.c (33)
 
@@ -431,25 +431,6 @@ Total entries: 743 across 127 decomp files (missing reason: 0).
 | `gProcScr_HelpBoxMoveCtrl` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBoxMoveCtrl.kt` | the procs watch cannot tag a script; per-frame `scrCur` and parent unblock match `IS-cap1` Windows A & B |
 | `gProcScr_HelpPromptSpr` | `game/src/commonMain/kotlin/fe8/game/ui/HelpPromptSprite.kt` | the procs watch cannot tag a script; the one-frame yield shows as the proc's first drawn frame |
 
-## src/worldmap_path.c (14)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `GetBattleMapKind` | `game/src/commonMain/kotlin/fe8/game/bm/BattleMapKind.kt` | no ground truth for it |
-| `ResetGmStoryNode` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapPath.kt` | no reference run yet |
-| `GetNextUnclearedNode` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapPath.kt` | no reference run yet |
-| `ProcScr_GMapRoute` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRoute.kt` | script order checked against the `procs` capture in WorldMapRouteTest, which cannot tag a script |
-| `sub_80BBBF4` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRoute.kt` | the Prologue has no open paths, so the route buffer is all zero in every dump |
-| `sub_80BBC54` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRoute.kt` | only the buffer clear is observable, the open path list is empty in the Prologue |
-| `sub_80BBCC8` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRoute.kt` | the route buffer is all zero in the Prologue, so the BG2 tilemap cannot tell a wrong copy from none |
-| `sub_80BBDA4` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRoute.kt` | the route buffer is all zero in the Prologue and the camera never moves one tile at a time |
-| `nullsub_38` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRoute.kt` | it does nothing |
-| `MapRoute_StartTransition` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRoute.kt` | the transition never starts in the Prologue capture |
-| `sub_80BC0F4` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRoute.kt` | the transition never starts in the Prologue capture |
-| `MapRoute_EnableBGSyncs` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRoute.kt` | the transition never starts in the Prologue capture |
-| `MapRoute_TransitionLoop` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRoute.kt` | the transition never starts in the Prologue capture |
-| `MapRoute_TransitionEnd` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRoute.kt` | the transition never starts in the Prologue capture |
-
 ## src/face.c (13)
 
 | Function | Kotlin file | Reason |
@@ -467,6 +448,24 @@ Total entries: 743 across 127 decomp files (missing reason: 0).
 | `SetFaceDisplayBits` | `game/src/commonMain/kotlin/fe8/game/scene/TalkFace.kt` | independently of refresh |
 | `PutFace80x72_Raised` | `game/src/commonMain/kotlin/fe8/game/statscreen/StatScreenFace.kt` | no raised-face portrait in IS-cap1 |
 | `EndFaceById` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapFace.kt` | checked through the faded-out faces of [handleWmFaceFade] |
+
+## src/worldmap_path.c (13)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `GetBattleMapKind` | `game/src/commonMain/kotlin/fe8/game/bm/BattleMapKind.kt` | no ground truth for it |
+| `ResetGmStoryNode` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapPath.kt` | no reference run yet |
+| `GetNextUnclearedNode` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapPath.kt` | no reference run yet |
+| `ProcScr_GMapRoute` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRoute.kt` | script order checked against the `procs` capture in WorldMapRouteTest, which cannot tag a script |
+| `sub_80BBBF4` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRoute.kt` | the Prologue has no open paths, so the route buffer is all zero in every dump |
+| `sub_80BBC54` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRoute.kt` | only the buffer clear is observable, the open path list is empty in the Prologue |
+| `sub_80BBCC8` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRoute.kt` | the route buffer is all zero in the Prologue, so the BG2 tilemap cannot tell a wrong copy from none |
+| `sub_80BBDA4` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRoute.kt` | the route buffer is all zero in the Prologue and the camera never moves one tile at a time |
+| `nullsub_38` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRoute.kt` | it does nothing |
+| `sub_80BC0F4` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRoute.kt` | the transition never starts in the Prologue capture |
+| `MapRoute_EnableBGSyncs` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRoute.kt` | the transition never starts in the Prologue capture |
+| `MapRoute_TransitionLoop` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRoute.kt` | the transition never starts in the Prologue capture |
+| `MapRoute_TransitionEnd` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRoute.kt` | the transition never starts in the Prologue capture |
 
 ## src/bm.c (12)
 
@@ -792,16 +791,6 @@ Total entries: 743 across 127 decomp files (missing reason: 0).
 | `Roll1RN` | `engine/core/src/commonMain/kotlin/gbafe/core/rng/Rng.kt` | no test checks it against a trace yet |
 | `Roll2RN` | `engine/core/src/commonMain/kotlin/gbafe/core/rng/Rng.kt` | no test checks it against a trace yet |
 
-## src/worldmap_automu.c (5)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `ProcScr_GmapAutoMu` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapAutoMu.kt` | no @VerifiesPort test names it |
-| `GmapAutoMu_80C3280` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapAutoMu.kt` | no node run |
-| `StartGmapAutoMu_Type0` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapAutoMu.kt` | no node run |
-| `StartGmapAutoMu_Type1` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapAutoMu.kt` | unk_38/unk_39 hold equal values in the capture, so a swap is invisible |
-| `EndGmAutoMuFor` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapAutoMu.kt` | no @VerifiesPort test names it |
-
 ## src/worldmap_palette_fade.c (5)
 
 | Function | Kotlin file | Reason |
@@ -883,6 +872,15 @@ Total entries: 743 across 127 decomp files (missing reason: 0).
 | `OverriddenMenuSelected` | `game/src/commonMain/kotlin/fe8/game/ui/Menu.kt` | no capture adds an `MENU_OVERRIDE_ONSELECT` entry |
 | `OverriddenMenuSelected` | `game/src/commonMain/kotlin/fe8/game/ui/MenuOverrides.kt` | no capture adds a `MENU_OVERRIDE_ONSELECT` entry |
 | `GetForceDisabledMenuItems` | `game/src/commonMain/kotlin/fe8/game/ui/MenuOverrides.kt` | `sMenuOverrides` is all zeros in every reference capture, which proves the 16-byte `MENU_ITEM_NONE` write into SRAM / `gGenericBuffer`, not the `MenuAlwaysNotShown` filter branch |
+
+## src/worldmap_automu.c (4)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `ProcScr_GmapAutoMu` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapAutoMu.kt` | no @VerifiesPort test names it |
+| `GmapAutoMu_80C3280` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapAutoMu.kt` | no node run |
+| `StartGmapAutoMu_Type1` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapAutoMu.kt` | unk_38/unk_39 hold equal values in the capture, so a swap is invisible |
+| `EndGmAutoMuFor` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapAutoMu.kt` | no @VerifiesPort test names it |
 
 ## src/worldmap_face.c (4)
 

@@ -8,7 +8,7 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 2197,
+    "verified": 2204,
     "implemented_unverified": 1
   },
   "functions": {
@@ -76,6 +76,16 @@
         "fe8.testing.RescueAndDropActionDifferentialTest#actionRescueAndActionDropMatchCapturedEndState"
       ]
     },
+    "ActionSteal": {
+      "decomp_file": "src/bmmind.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/StealMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PlayerStealDifferentialTest#matchesCapturedCh8ColmStealDoorKey"
+      ]
+    },
     "ActionTalk": {
       "decomp_file": "src/bmmind.c",
       "system": "battle_logic",
@@ -104,6 +114,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.WorldMapIntroPathDifferentialTest#matchesCapturedCh3WorldMapPathUnlockAndRouteTransition"
+      ]
+    },
+    "AddAsTarget_IfCanStealFrom": {
+      "decomp_file": "src/bmtarget.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/StealMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PlayerStealDifferentialTest#matchesCapturedCh8ColmStealDoorKey"
       ]
     },
     "AddExtraMenuOption": {
@@ -10129,6 +10149,16 @@
         "fe8.testing.MapShopSellDifferentialTest#matchesCapturedArmorySellPriceUsabilityAndConfirmPrompt"
       ]
     },
+    "IsItemStealable": {
+      "decomp_file": "src/bmitem.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/StealMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PlayerStealDifferentialTest#matchesCapturedCh8ColmStealDoorKey"
+      ]
+    },
     "IsSaveValid": {
       "decomp_file": "src/bmsave.c",
       "system": "save",
@@ -10800,6 +10830,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.HealStaffDifferentialTest#matchesAdjacentHealTargetListAndStaffDispatch"
+      ]
+    },
+    "MakeTargetListForSteal": {
+      "decomp_file": "src/bmtarget.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/StealMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PlayerStealDifferentialTest#matchesCapturedCh8ColmStealDoorKey"
       ]
     },
     "MakeTargetListForSupport": {
@@ -17457,6 +17497,16 @@
         "fe8.testing.ChapterStatusSpritesDifferentialTest#statusScreenSpriteDrawInit loads OBJ VRAM, palettes, chapter title, and clears unk64"
       ]
     },
+    "StealCommandEffect": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/StealMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PlayerStealDifferentialTest#matchesCapturedCh8ColmStealDoorKey"
+      ]
+    },
     "StealCommandUsability": {
       "decomp_file": "src/bmmenu.c",
       "system": "menus",
@@ -17465,6 +17515,26 @@
       "status": "verified",
       "tests": [
         "fe8.testing.UnitActionMenuDifferentialTest#unit menu build at f4181 evaluates usability C callbacks to NOTSHOWN"
+      ]
+    },
+    "StealItemMenuCommand_Effect": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/StealMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PlayerStealDifferentialTest#matchesCapturedCh8ColmStealDoorKey"
+      ]
+    },
+    "StealItemMenuCommand_Usability": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/StealMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PlayerStealDifferentialTest#matchesCapturedCh8ColmStealDoorKey"
       ]
     },
     "StoreRNState": {

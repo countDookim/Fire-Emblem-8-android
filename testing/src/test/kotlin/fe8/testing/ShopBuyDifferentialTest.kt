@@ -1,0 +1,75 @@
+package fe8.testing
+
+import fe8.game.shop.ShopBuy
+import fe8.game.shop.ShopDialogue
+import fe8.game.shop.ShopItemLines
+import fe8.game.shop.ShopScroll
+import gba.core.VerifiesPort
+import java.nio.file.Files
+import java.nio.file.Path
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+/**
+ * Differential test for `C14-shop-p5` (`ShopBuy.kt`) against `ram_trace_ch2_map_shop_ui2`.
+ */
+class ShopBuyDifferentialTest {
+    private val runDir: Path = Path.of(
+        System.getenv("FE8_ASSETS") ?: error("FE8_ASSETS not set"),
+        "reference/out/ram_trace_ch2_map_shop_ui2",
+    )
+
+    @Test
+    @VerifiesPort(
+        "Shop_BuyDialogue",
+        "DrawShopSoldItems",
+        "Shop_InitBuyState",
+    )
+    fun matchesCapturedCh2ShopBuyInitAndDialogue() {
+        val calls = Files.readAllLines(runDir.resolve("calls.txt"))
+        for (name in listOf(
+            "call_Shop_BuyDialogue_1_entry",
+            "call_DrawShopSoldItems_1_entry",
+            "call_Shop_InitBuyState_1_entry",
+        )) {
+            assertTrue(calls.any { it.startsWith("$name ") }, "Missing $name in calls.txt")
+        }
+
+        val dialogue = ShopDialogue()
+        var startedMsg = -1
+        dialogue.hooks.startTalkExt = { _, _, msg -> startedMsg = msg }
+        val lines = ShopItemLines()
+        val drawnItems = mutableListOf<Int>()
+        lines.hooks.drawItemMenuLine = { _, item, _, _ -> drawnItems += item }
+        val scroll = ShopScroll()
+        val buy = ShopBuy(dialogue, lines, scroll)
+
+        var bg2Pos = 0 to 0
+        var bg2Synced = false
+        buy.hooks.setBg2Position = { x, y -> bg2Pos = x to y }
+        buy.hooks.enableBg2Sync = { bg2Synced = true }
+
+        val proc = ShopBuy.ProcState().apply {
+            shopItems[0] = 0x1E02
+            shopItems[1] = 0x2E01
+            shopItems[2] = 0x1E15
+            shopItemCount = 3
+            handIdx = 0
+            headIdx = 0
+        }
+
+        buy.shopBuyDialogue(proc)
+        assertEquals(ShopBuy.MSG_BUY_PROMPT_BASE, startedMsg)
+
+        buy.drawShopSoldItems(proc)
+        assertEquals(listOf(0x1E02, 0x2E01, 0x1E15), drawnItems)
+        assertEquals(0 to -ShopBuy.BG2_BASE_Y, bg2Pos)
+        assertTrue(bg2Synced)
+
+        buy.shopInitBuyState(proc)
+        assertEquals(3, scroll.state.itemCnt)
+        assertEquals(ShopBuy.SHOP_TEXT_LINES, scroll.state.lines)
+        assertEquals(-ShopBuy.BG2_BASE_Y, scroll.state.bg2Base)
+    }
+}

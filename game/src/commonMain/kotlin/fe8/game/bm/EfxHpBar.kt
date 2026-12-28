@@ -3,15 +3,15 @@ package fe8.game.bm
 import gbafe.anim.Anim
 
 /**
- * The HP-bar change effect of the battle animation (src/banim-efxhpbar.c): `NewEfxHpBar`, the
- * non-death arm of `EfxHpBar_DeclineToDeath`, `CheckEkrHitDone` and `CheckEkrHitNow`.
+ * The HP-bar change effect of the battle animation (src/banim-efxhpbar.c): `NewEfxHpBar`,
+ * `EfxHpBar_DeclineToDeath`, `EfxHpBar_MoveCameraOnEnd`, `EfxHpBar_WaitCameraMove`,
+ * `ProcScr_efxHPBar`, `CheckEkrHitDone`, and `CheckEkrHitNow`.
  *
- * The `efxHPBar` proc is a [ProcEfxHpBar] value; [newEfxHpBar] returns it (the `Proc_Start`) and
- * [declineToDeath] is its `PROC_REPEAT` callback, returning true where C calls `Proc_Break`. The
- * later steps of the proc script (`EfxHpBar_MoveCameraOnEnd`, `EfxHpBar_WaitCameraMove`) are
- * BA-p4b and not here.
+ * The `efxHPBar` proc is a [ProcEfxHpBar] value; [newEfxHpBar] returns it (the `Proc_Start`),
+ * [declineToDeath], [moveCameraOnEnd], and [waitCameraMove] are its `PROC_REPEAT` callbacks
+ * returning true where C calls `Proc_Break`, and [step] drives one frame of the script.
  *
- * @param env the queries and the death arm outside this file.
+ * @param env the queries and side-effect hooks outside this file.
  * @param anims `gAnims[0..3]`: left front/back, right front/back.
  * @param gaugeHp `gEkrGaugeHp[2]` (s16), shared with the HP-bar drawing.
  * @param efxHp `GetEfxHp(index)`: the `gEfxHpLut` entry, see [BanimSetup.getEfxHp].
@@ -53,16 +53,15 @@ public class EfxHpBar(
         public fun setBanimValid(side: Int, valid: Boolean): Unit = Unit
 
         /** The `proc->next == 0` arm of `EfxHpBar_DeclineToDeath`. */
-        public fun onDeath(proc: ProcEfxHpBar): Unit {
-            val front = proc.animMainThis ?: return
-            val side = if (front.state2 and POS_RIGHT == 0) 0 else 1
-            val back = proc.animMainOther ?: front
-            val hasDefeatTalk = if (isLinkArena()) false else checkBattleDefeatTalk(ekrPid(side))
+        public fun onDeath(proc: ProcEfxHpBar, animFront: Anim, animBack: Anim): Unit {
+            val posF = if (animFront.state2 and POS_RIGHT == 0) 0 else 1
+            val side = if ((proc.animMainThis ?: animFront).state2 and POS_RIGHT == 0) 0 else 1
+            val hasDefeatTalk = if (isLinkArena()) false else checkBattleDefeatTalk(ekrPid(posF))
             if (hasDefeatTalk) {
-                newEfxDeadEvent(front, back)
+                newEfxDeadEvent(animFront, animBack)
             } else {
                 playDeathSoundForArena()
-                newEfxDead(front, back)
+                newEfxDead(animFront, animBack)
                 setBanimValid(side, false)
             }
         }
@@ -185,7 +184,8 @@ public class EfxHpBar(
     }
 
     /**
-     * Ported from banim-efxhpbar.c: EfxHpBar_DeclineToDeath
+     * Partially ported from banim-efxhpbar.c: EfxHpBar_DeclineToDeath
+     * (unexercised: GetBanimLinkArenaFlag() == true)
      *
      * One run of the bar's repeat callback. Returns true where C calls `Proc_Break`. Both the
      * non-death arm (`ram_trace_prologue_attack`) and death arm (`ram_trace_prologue_levelup_anim`:
@@ -208,13 +208,7 @@ public class EfxHpBar(
             if (proc.next == 0) {
                 val animF = anims[side * 2] ?: proc.animMainThis!!
                 val animB = anims[side * 2 + 1] ?: animF
-                val prevOther = proc.animMainOther
-                val prevThis = proc.animMainThis
-                proc.animMainThis = animF
-                proc.animMainOther = animB
-                env.onDeath(proc)
-                proc.animMainThis = prevThis
-                proc.animMainOther = prevOther
+                env.onDeath(proc, animF, animB)
             }
             return true
         }
@@ -224,12 +218,13 @@ public class EfxHpBar(
     }
 
     /**
-     * Ported from banim-efxhpbar.c: EfxHpBar_MoveCameraOnEnd
+     * Partially ported from banim-efxhpbar.c: EfxHpBar_MoveCameraOnEnd
+     * (unexercised: CheckRound2 == 1 / NewEfxFarAttackWithDistance arms)
      *
      * Once no background effect and no spell animation run, sets `timer = 0`, `cur = 1` and
      * returns true (`Proc_Break`); false while it waits. If [Env.nextRoundIsRound2] is true,
      * sets `cur = 16` (`CLOSE`/`FAR`/`MONOCOMBAT`/`PROMOTION`) or `20` (`FARFAR`) and invokes
-     * [Env.newEfxFarAttackWithDistance].
+     * [Env.newEfxFarAttackWithDistance] with `gAnims[position(anim_this) * 2]`.
      */
     public fun moveCameraOnEnd(proc: ProcEfxHpBar): Boolean {
         if (bgSemaphore == 0 && spellAnimExists == 0) {
@@ -243,12 +238,14 @@ public class EfxHpBar(
                     EKR_DISTANCE_PROMOTION,
                     -> {
                         proc.cur = 16
-                        val target = proc.animThis ?: proc.animMainThis!!
+                        val base = proc.animThis ?: proc.animMainThis!!
+                        val target = anims[position(base) * 2] ?: base
                         env.newEfxFarAttackWithDistance(target, -1)
                     }
                     EKR_DISTANCE_FARFAR -> {
                         proc.cur = 20
-                        val target = proc.animThis ?: proc.animMainThis!!
+                        val base = proc.animThis ?: proc.animMainThis!!
+                        val target = anims[position(base) * 2] ?: base
                         env.newEfxFarAttackWithDistance(target, -1)
                     }
                 }

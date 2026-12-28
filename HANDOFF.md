@@ -32,13 +32,13 @@ Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/RO
 ## Local repo & active milestone state
 
 - **Unpushed commits on `master` (ahead of `origin/master` `1cde29a8` — do NOT push without Neon review):**
-  - **`b144111e` — `BA-death-p1` complete & `MoveCameraOnEnd` `FAR` arm (`M6-G`):**
-    - Upgraded `EfxHpBar.kt` with the `next == 0` death arm of `EfxHpBar_DeclineToDeath` (`GetBanimLinkArenaFlag`, `CheckBattleDefeatTalk`, `NewEfxDeadEvent` / `PlayDeathSoundForArena` + `NewEfxDead` + `gBanimValid[side] = false`) verified against `ram_trace_prologue_levelup_anim` (`f1874`, `f9626`).
-    - Upgraded `EfxHpBar_MoveCameraOnEnd` with the `CheckRound2` `FAR`/`CLOSE`/`FARFAR`/`MONOCOMBAT`/`PROMOTION` arm verified against `ram_trace_banim_far_attack` (`f1664..f1668`).
-    - Added `EfxHpBarDeathArmDifferentialTest` (2/2 break-checks passed); archived `BA-death-p1` in `docs/plans/TASKS-done-archive.md` and updated `BA-p2e` in `docs/TASKS.md`.
+  - **`b144111e` — `BA-death-p1` complete (`M6-G`, Neon review fixes applied):**
+    - Upgraded `EfxHpBar.kt` with the `next == 0` death arm of `EfxHpBar_DeclineToDeath` (`GetBanimLinkArenaFlag`, `CheckBattleDefeatTalk`, `NewEfxDeadEvent` / `PlayDeathSoundForArena` + `NewEfxDead` + `gBanimValid[side] = false`) verified against `ram_trace_prologue_levelup_anim` (`f1873..f1875`, `f9625..f9627`).
+    - `EfxHpBar_MoveCameraOnEnd` `CheckRound2 == 1` arm kept unverified (`Partially ported`) until a capture enters it directly.
+    - Upgraded `EfxHpBarDeathArmDifferentialTest` to diff captured `ProcEfxHpBar` fields and spawned `efxDead`/`efxDeadEvent` `anim_f`/`anim_b` pointers (break-check passed); archived `BA-death-p1` in `docs/plans/TASKS-done-archive.md`.
     - Removed obsolete stand-in notes from `EfxHpBar.kt` (`STANDINS.md` regenerated).
   - Full verification suite green (`17:03Z`): `:testing:test jvmTest`, untargeted `:testing:serialTest --rerun-tasks`, `dokkaGenerate -Pfe8.docs=true`, `check_no_game_text_in_source.py`, `standins.py --check`, `unverified.py --check`, `progress.py --write` (**`28.4%` / `2202 / 7732`**, `Implemented but not yet verified: 1`), `sync_agent_instructions.py --check`, `tools/tests` (58 OK).
-  - **Open `M6-G` rows remaining:** `BA-cap2`/`BA-i2b`, `BA-p2d` (non-default `ParseBattleHitToBanimCmd` & `PIERCE`), `BA-p2e` (`NewEfxNoDamage`/`EfxNoDamageMain`), `BA-p2f` (needs late-game skill/devil/triangle fixtures), `BA-p5d` (needs Promotion/Arena `gBanimExpGain[L] != 0`).
+  - **Open `M6-G` rows remaining:** `BA-cap2`/`BA-i2b`, `BA-p2d` (non-default `ParseBattleHitToBanimCmd` & `PIERCE`), `BA-p2e` (`EfxHpBar_MoveCameraOnEnd` `CheckRound2 == 1` arm, `NewEfxNoDamage`/`EfxNoDamageMain`), `BA-p2f` (needs late-game skill/devil/triangle fixtures), `BA-p5d` (needs Promotion/Arena `gBanimExpGain[L] != 0`).
 - **Exact next step:** Ready for **Neon Reviewer (`neon-review`)** review of `origin/master..master`, or continue `M6-G` with a 0-damage (`NoDamage`) capture for `BA-p2e`.
 - **Preserved WIP branches:**
   - `Fire-Emblem-8-rom` `wip/ep-29cap` (`1744784`): Superseded by `87a99d3` (`assets-87a99d3`) and `00b63ca` (`assets-00b63ca`) on `master`.

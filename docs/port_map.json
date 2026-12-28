@@ -8,7 +8,7 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 2140,
+    "verified": 2197,
     "implemented_unverified": 1
   },
   "functions": {
@@ -1905,6 +1905,16 @@
         "fe8.testing.ConsumableItemUseDifferentialTest#usabilityAndDispatchMatchFranzVulneraryWindow"
       ]
     },
+    "CanUnitUseStaff": {
+      "decomp_file": "src/bmitem.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/StaffMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.HealStaffTargetAndHelpDifferentialTest#matchesCapturedCh2HealStaffMenuAndActionSetup"
+      ]
+    },
     "CanUnitUseWeaponNow": {
       "decomp_file": "src/bmitem.c",
       "system": "battle_logic",
@@ -2419,6 +2429,36 @@
       "status": "verified",
       "tests": [
         "fe8.testing.WorldMapRmBorderLcdTest#border and pulse registers, palette 0x19 and sprites match the lcd watches every step"
+      ]
+    },
+    "CheckRound1": {
+      "decomp_file": "src/banim-ekrmain.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxCriticalAndRoundChecks.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxCriticalAndRoundChecksDifferentialTest#matchesCriticalEffectAndRoundChecksAgainstCapture"
+      ]
+    },
+    "CheckRound2": {
+      "decomp_file": "src/banim-ekrmain.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxCriticalAndRoundChecks.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxCriticalAndRoundChecksDifferentialTest#matchesCriticalEffectAndRoundChecksAgainstCapture"
+      ]
+    },
+    "CheckRoundCrit": {
+      "decomp_file": "src/banim-ekrmain.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxCriticalAndRoundChecks.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxCriticalAndRoundChecksDifferentialTest#matchesCriticalEffectAndRoundChecksAgainstCapture"
       ]
     },
     "CheckRoundMiss": {
@@ -3417,6 +3457,36 @@
         "fe8.testing.UnitActionMenuDifferentialTest#unit menu build at f4181 evaluates usability A callbacks to NOTSHOWN"
       ]
     },
+    "DeathDropSpriteAnim_End": {
+      "decomp_file": "src/bmmind.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CarrierDeathDrop.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.CarrierDeathDropDifferentialTest#matchesCapturedVanessaMoulderDeathDrop"
+      ]
+    },
+    "DeathDropSpriteAnim_ExecAnyTrap": {
+      "decomp_file": "src/bmmind.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CarrierDeathDrop.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.CarrierDeathDropDifferentialTest#matchesCapturedVanessaMoulderDeathDrop"
+      ]
+    },
+    "DeathDropSpriteAnim_Loop": {
+      "decomp_file": "src/bmmind.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CarrierDeathDrop.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.CarrierDeathDropDifferentialTest#matchesCapturedVanessaMoulderDeathDrop"
+      ]
+    },
     "DecodeString": {
       "decomp_file": "asm/arm.s",
       "system": "core",
@@ -3617,6 +3687,16 @@
         "fe8.testing.StatScreenPageNameDifferentialTest#displayPageNameSprite writes layer 4 sprites, offsets, and PAL_OBJ(3)+0xE cycle"
       ]
     },
+    "DisplayShopUiArrows": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopScroll.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopScrollDifferentialTest#matchesCapturedCh2ShopScrollBehaviorAndCalls"
+      ]
+    },
     "DisplayUiHand": {
       "decomp_file": "src/uiutils.c",
       "system": "menus",
@@ -3670,6 +3750,16 @@
       "tests": [
         "fe8.testing.MapAnimFlowDifferentialTest#map anim popup checks and helpers reproduce captured trace steps f4880 to f4892",
         "fe8.testing.MapAnimFlowDifferentialTest#map animation battle runs rounds, death and exp bar through the end script f4275 to f4891"
+      ]
+    },
+    "DoUseHealStaff": {
+      "decomp_file": "src/bmitemuse.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/StaffMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.HealStaffTargetAndHelpDifferentialTest#matchesCapturedCh2HealStaffMenuAndActionSetup"
       ]
     },
     "DoesBMXFADEExist": {
@@ -3889,6 +3979,36 @@
         "fe8.testing.PathArrowDrawDifferentialTest#select_move path arrow drawing matches the game"
       ]
     },
+    "DrawShopItemLine": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopItemLines.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopSellUiDifferentialTest#matchesCapturedCh2SellUiCallsAndBehavior"
+      ]
+    },
+    "DrawShopItemPriceLine": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopItemLines.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopDialogueAndLinesDifferentialTest#matchesCapturedCh2ShopDialogueAndLineCalls"
+      ]
+    },
+    "DrawShopSoldItems": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopBuy.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopBuyDifferentialTest#matchesCapturedCh2ShopBuyInitAndDialogue"
+      ]
+    },
     "DrawSpecialCharGlyph": {
       "decomp_file": "src/fontgrp.c",
       "system": "text_face",
@@ -4045,6 +4165,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.RescueAndDropActionDifferentialTest#actionRescueAndActionDropMatchCapturedEndState"
+      ]
+    },
+    "DropRescueOnDeath": {
+      "decomp_file": "src/bmmind.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CarrierDeathDrop.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.CarrierDeathDropDifferentialTest#matchesCapturedVanessaMoulderDeathDrop"
       ]
     },
     "DropSelection_OnConstruction": {
@@ -5756,6 +5886,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.HealStaffDifferentialTest#matchesHealStaffCapture"
+      ]
+    },
+    "ExecTrapAfterDeathDrop": {
+      "decomp_file": "src/bmtrap.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CarrierDeathDrop.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.CarrierDeathDropDifferentialTest#matchesCapturedVanessaMoulderDeathDrop"
       ]
     },
     "ExecVulneraryItem": {
@@ -8082,6 +8222,16 @@
         "fe8.testing.UnitSpritesDifferentialTest#handle list matches the dump"
       ]
     },
+    "GetUnitStaffReachBits": {
+      "decomp_file": "src/bmitem.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/StaffMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.HealStaffTargetAndHelpDifferentialTest#matchesCapturedCh2HealStaffMenuAndActionSetup"
+      ]
+    },
     "GetUnitStructFromEventParameter": {
       "decomp_file": "src/eventscr_utils.c",
       "system": "events",
@@ -9296,6 +9446,26 @@
         "fe8.testing.StatScreenHelpDifferentialTest#window A page 0 and window B page 1 stat-screen help match IS-cap1"
       ]
     },
+    "HealMapSelect_Init": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/StaffMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.HealStaffTargetAndHelpDifferentialTest#matchesCapturedCh2HealStaffMenuAndActionSetup"
+      ]
+    },
+    "HealMapSelect_SwitchIn": {
+      "decomp_file": "src/bmmenu.c",
+      "system": "menus",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/StaffMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.HealStaffTargetAndHelpDifferentialTest#matchesCapturedCh2HealStaffMenuAndActionSetup"
+      ]
+    },
     "HelpBoxDrawstring": {
       "decomp_file": "src/helpbox.c",
       "system": "menus",
@@ -9710,6 +9880,26 @@
       "status": "verified",
       "tests": [
         "fe8.testing.MapAnimInfoBoxDifferentialTest#procMapInfoBoxOnDraw decompresses frame graphics and draws boxes matching f4470"
+      ]
+    },
+    "InitShopBuyStatus": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopBuy.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopBuyDifferentialTest#matchesCapturedShopBuyInitCalls"
+      ]
+    },
+    "InitShopSellStatus": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopSell.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopSellUiDifferentialTest#matchesCapturedCh2SellUiCallsAndBehavior"
       ]
     },
     "InitSpriteText": {
@@ -10600,6 +10790,16 @@
       "tests": [
         "fe8.testing.MenuTargetListsDifferentialTest#menu lists at f4181 are empty with the ring of the four tiles marked",
         "fe8.testing.TalkRecruitDifferentialTest#matchesTalkAndRecruitCapture"
+      ]
+    },
+    "MakeTargetListForAdjacentHeal": {
+      "decomp_file": "src/bmtarget.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/HealStaff.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.HealStaffDifferentialTest#matchesAdjacentHealTargetListAndStaffDispatch"
       ]
     },
     "MakeTargetListForSupport": {
@@ -12023,6 +12223,26 @@
         "fe8.testing.EkrMissAndScriptDeamonDifferentialTest#matchesBattleGfxMissAvoidAndScriptDeamon"
       ]
     },
+    "NewEfxCriricalEffectBG": {
+      "decomp_file": "src/banim-efxhit.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxCriticalAndRoundChecks.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxCriticalAndRoundChecksDifferentialTest#matchesCriticalEffectAndRoundChecksAgainstCapture"
+      ]
+    },
+    "NewEfxCriricalEffectBGCOL": {
+      "decomp_file": "src/banim-efxhit.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxCriticalAndRoundChecks.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxCriticalAndRoundChecksDifferentialTest#matchesCriticalEffectAndRoundChecksAgainstCapture"
+      ]
+    },
     "NewEfxDamageMojiEffect": {
       "decomp_file": "src/banim-efxhit.c",
       "system": "battle_anim",
@@ -12051,6 +12271,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.EfxDeadDissolveDifferentialTest#matchesDeadBlinkAndAlphaFadeAgainstCapture"
+      ]
+    },
+    "NewEfxDeadEvent": {
+      "decomp_file": "src/banim-efxdeath.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxDeadEvent.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxDeadEventDifferentialTest#matchesBossDefeatTalkSequenceAgainstCapture"
       ]
     },
     "NewEfxDeadPika": {
@@ -14509,6 +14739,16 @@
         "fe8.testing.MapAnimFlowDifferentialTest#map animation battle runs rounds, death and exp bar through the end script f4275 to f4891"
       ]
     },
+    "RegisterShopState": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopScroll.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopScrollDifferentialTest#matchesCapturedCh2ShopScrollBehaviorAndCalls"
+      ]
+    },
     "ReleaseMus": {
       "decomp_file": "src/mu.c",
       "system": "battle_map",
@@ -15515,6 +15755,16 @@
         "fe8.testing.EasyTutorialScriptedAttackDifferentialTest#scripted player attack matches the capture f26308 and f27634"
       ]
     },
+    "SetStaffUseAction": {
+      "decomp_file": "src/bmitemuse.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/StaffMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.HealStaffTargetAndHelpDifferentialTest#matchesCapturedCh2HealStaffMenuAndActionSetup"
+      ]
+    },
     "SetStandingMuFacingWM": {
       "decomp_file": "src/bmudisp.c",
       "system": "battle_map",
@@ -15726,6 +15976,96 @@
         "fe8.testing.EventShinningCursorDifferentialTest#flashing cursor OAM, PAL_OBJ 2, palette sync, and timer match f26246 to f26307"
       ]
     },
+    "ShopDrawDefaultSellItemLine": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopSell.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopSellUiDifferentialTest#matchesCapturedCh2SellUiCallsAndBehavior"
+      ]
+    },
+    "ShopInitTexts_OnBuy": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopBuy.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopBuyDifferentialTest#matchesCapturedShopBuyInitCalls"
+      ]
+    },
+    "ShopInitTexts_OnSell": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopSell.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopSellUiDifferentialTest#matchesCapturedCh2SellUiCallsAndBehavior"
+      ]
+    },
+    "ShopTryMoveHand": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopScroll.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopScrollDifferentialTest#matchesCapturedCh2ShopScrollBehaviorAndCalls"
+      ]
+    },
+    "ShopTryScrollPage": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopScroll.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopScrollDifferentialTest#matchesCapturedCh2ShopScrollBehaviorAndCalls"
+      ]
+    },
+    "ShopUpdateBg2Offset": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopScroll.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopScrollDifferentialTest#matchesCapturedCh2ShopScrollBehaviorAndCalls"
+      ]
+    },
+    "Shop_BuyDialogue": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopBuy.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopBuyDifferentialTest#matchesCapturedCh2ShopBuyInitAndDialogue"
+      ]
+    },
+    "Shop_EntryDialogue": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopDialogue.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopDialogueAndLinesDifferentialTest#matchesCapturedCh2ShopDialogueAndLineCalls"
+      ]
+    },
+    "Shop_HandleEntryDialoguePrompt": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopDialogue.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopDialogueAndLinesDifferentialTest#matchesCapturedCh2ShopDialogueAndLineCalls"
+      ]
+    },
     "Shop_HandleSellConfirmPrompt": {
       "decomp_file": "src/bmshop.c",
       "system": "battle_logic",
@@ -15736,6 +16076,46 @@
         "fe8.testing.MapShopSellDifferentialTest#matchesCapturedArmorySellPriceUsabilityAndConfirmPrompt"
       ]
     },
+    "Shop_InitBuyState": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopBuy.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopBuyDifferentialTest#matchesCapturedCh2ShopBuyInitAndDialogue"
+      ]
+    },
+    "Shop_InitSellState": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopSell.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopSellUiDifferentialTest#matchesCapturedCh2SellUiCallsAndBehavior"
+      ]
+    },
+    "Shop_Loop_BuyKeyHandler": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopBuy.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopSellUiDifferentialTest#matchesCapturedCh2BuyUiCallsAndBehavior"
+      ]
+    },
+    "Shop_Loop_SellKeyHandler": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopSell.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopSellUiDifferentialTest#matchesCapturedCh2SellUiCallsAndBehavior"
+      ]
+    },
     "Shop_OnExit": {
       "decomp_file": "src/bmshop.c",
       "system": "battle_logic",
@@ -15744,6 +16124,26 @@
       "status": "verified",
       "tests": [
         "fe8.testing.MapShopDifferentialTest#chapter2ArmoryPricesBuyAndExitMatchCapture"
+      ]
+    },
+    "Shop_SellDialogue": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopSell.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopSellUiDifferentialTest#matchesCapturedCh2SellUiCallsAndBehavior"
+      ]
+    },
+    "Shop_TryMoveHandPage": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopScroll.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopScrollDifferentialTest#matchesCapturedCh2ShopScrollBehaviorAndCalls"
       ]
     },
     "ShouldCallBattleQuote": {
@@ -15765,6 +16165,26 @@
       "status": "verified",
       "tests": [
         "fe8.testing.PlayerPhaseActionDifferentialTest#wait after the unit menu matches the game f1355 to f1364"
+      ]
+    },
+    "ShouldDisplayDownArrow": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopScroll.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopScrollDifferentialTest#matchesCapturedCh2ShopScrollBehaviorAndCalls"
+      ]
+    },
+    "ShouldDisplayUpArrow": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopScroll.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopScrollDifferentialTest#matchesCapturedCh2ShopScrollBehaviorAndCalls"
       ]
     },
     "ShowWmText": {
@@ -15952,6 +16372,16 @@
       "tests": [
         "fe8.testing.HealStaffDifferentialTest#matchesHealStaffCapture",
         "fe8.testing.UnitActionMenuDifferentialTest#unit menu build at f4181 evaluates usability C callbacks to NOTSHOWN"
+      ]
+    },
+    "StaffSelectOnSelect": {
+      "decomp_file": "src/bmitemuse.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/StaffMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.HealStaffTargetAndHelpDifferentialTest#matchesCapturedCh2HealStaffMenuAndActionSetup"
       ]
     },
     "StartAiTargetCursor": {
@@ -16258,6 +16688,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.WorldMapNodeIconCursorTest#node icon and cursor procs follow the original every step"
+      ]
+    },
+    "StartGmScroll": {
+      "decomp_file": "src/worldmap_scrollmanage.c",
+      "system": "worldmap",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ChapterWmIntroScrollAndMuDifferentialTest#startGmScrollMatchesCapturedCh3ProcStateAndCursorDecrement"
       ]
     },
     "StartGmapAutoMu_Type0": {
@@ -16729,6 +17169,16 @@
       "tests": [
         "fe8.testing.MenuDifferentialTest#unit menu closes on B (cancel) like the game",
         "fe8.testing.MenuDifferentialTest#unit menu opens, moves to Wait and closes on A like the game"
+      ]
+    },
+    "StartShopDialogue": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopDialogue.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopDialogueAndLinesDifferentialTest#matchesCapturedCh2ShopDialogueAndLineCalls"
       ]
     },
     "StartShopScreen": {
@@ -17209,6 +17659,26 @@
       "status": "verified",
       "tests": [
         "fe8.testing.TalkInterpretDifferentialTest#the first talk runs frame by frame as traced"
+      ]
+    },
+    "TalkChoice_OnBuy": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopDialogue.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopSellUiDifferentialTest#matchesCapturedCh2BuyUiCallsAndBehavior"
+      ]
+    },
+    "TalkChoice_OnSell": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopDialogue.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopSellUiDifferentialTest#matchesCapturedCh2SellUiCallsAndBehavior"
       ]
     },
     "TalkCommandEffect": {
@@ -18112,6 +18582,16 @@
         "fe8.testing.AttackTargetListDifferentialTest#weapon target list matches the game"
       ]
     },
+    "TryAddUnitToHealTargetList": {
+      "decomp_file": "src/bmtarget.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/HealStaff.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.HealStaffDifferentialTest#matchesAdjacentHealTargetListAndStaffDispatch"
+      ]
+    },
     "TryAddUnitToRescueTargetList": {
       "decomp_file": "src/bmtarget.c",
       "system": "battle_map",
@@ -18287,6 +18767,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.SupportRelianceDifferentialTest#ProcessTurnSupportExp reproduces unit supports and total gain at f2768 and f3877"
+      ]
+    },
+    "UnitGetDeathDropLocation": {
+      "decomp_file": "src/bmunit.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CarrierDeathDrop.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.CarrierDeathDropDifferentialTest#matchesCapturedVanessaMoulderDeathDrop"
       ]
     },
     "UnitGive": {
@@ -18704,6 +19194,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.MenuScrollBarDifferentialTest#setup helpers configure proc fields, OBJ VRAM 0x06017200, and OBJ palette 1"
+      ]
+    },
+    "UpdateShopItemCounts": {
+      "decomp_file": "src/bmshop.c",
+      "system": "battle_logic",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/shop/ShopItemLines.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.ShopDialogueAndLinesDifferentialTest#matchesCapturedCh2ShopDialogueAndLineCalls"
       ]
     },
     "UpdateStatArrowSprites": {
@@ -19378,6 +19878,16 @@
         "fe8.testing.BmxFadeDifferentialTest#the fade after Soldier 1 dies as the capture f2018 to f2034",
         "fe8.testing.BmxFadeDifferentialTest#the fade after Soldier 2 dies as the capture f2723 to f2739",
         "fe8.testing.BmxFadeDifferentialTest#the fade after the boss moves as the capture f3832 to f3848"
+      ]
+    },
+    "efxCriricalEffectMain": {
+      "decomp_file": "src/banim-efxhit.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxCriticalAndRoundChecks.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxCriticalAndRoundChecksDifferentialTest#matchesCriticalEffectAndRoundChecksAgainstCapture"
       ]
     },
     "efxDamageMojiEffectMain": {
@@ -20329,6 +20839,66 @@
       "status": "verified",
       "tests": [
         "fe8.testing.EkrPanelsAndEntryPixelsDifferentialTest#matchesBattleBgOffsetsAndPrioritiesAtF1496"
+      ]
+    },
+    "sub_8052E7C": {
+      "decomp_file": "src/banim-efxdeath.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxDeadEvent.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxDeadEventDifferentialTest#matchesBossDefeatTalkSequenceAgainstCapture"
+      ]
+    },
+    "sub_8052EAC": {
+      "decomp_file": "src/banim-efxdeath.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxDeadEvent.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxDeadEventDifferentialTest#matchesBossDefeatTalkSequenceAgainstCapture"
+      ]
+    },
+    "sub_8052F24": {
+      "decomp_file": "src/banim-efxdeath.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxDeadEvent.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxDeadEventDifferentialTest#matchesBossDefeatTalkSequenceAgainstCapture"
+      ]
+    },
+    "sub_8052F84": {
+      "decomp_file": "src/banim-efxdeath.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxDeadEvent.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxDeadEventDifferentialTest#matchesBossDefeatTalkSequenceAgainstCapture"
+      ]
+    },
+    "sub_80534AC": {
+      "decomp_file": "src/banim-efxbattle.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxFarAttack.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxFarAttackDifferentialTest#matchesFarCameraPanAgainstCapture"
+      ]
+    },
+    "sub_80534E4": {
+      "decomp_file": "src/banim-efxbattle.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxFarAttack.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxFarAttackDifferentialTest#matchesFarCameraPanAgainstCapture"
       ]
     },
     "sub_8055BC4": {

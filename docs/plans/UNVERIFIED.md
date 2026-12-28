@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 741 across 127 decomp files (missing reason: 0).
+Total entries: 740 across 128 decomp files (missing reason: 0).
 
 ## src/bmunit.c (33)
 
@@ -373,26 +373,6 @@ Total entries: 741 across 127 decomp files (missing reason: 0).
 | `MuCritFlash_StartFadeBack_maybe` | `game/src/commonMain/kotlin/fe8/game/bm/Mu.kt` | not traced in `ram_trace_mapanim_crit` |
 | `MuCritFlash_RestorePalette` | `game/src/commonMain/kotlin/fe8/game/bm/Mu.kt` | not traced in `ram_trace_mapanim_crit` |
 
-## src/worldmap_scrollmanage.c (15)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `ProcScr_GmMoveCursor` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | no reference capture of the prologue moves the cursor |
-| `ProcScr_GmScrollManage` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | no reference capture of the prologue runs a camera scroll; its camera is constant |
-| `GmMoveCursor_OnEnd` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | see [moveCursorScript] |
-| `GmMoveCursor_OnInit` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | see [moveCursorScript] |
-| `GmMoveCursor_OnLoop` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | see [moveCursorScript] |
-| `StartGmMoveCursor` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | see [moveCursorScript] |
-| `GmMoveCursorExists` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | see [moveCursorScript] |
-| `GmScrollManage_OnEnd` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | see [scrollManageScript] |
-| `GmScrollManage_OnInit` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | see [scrollManageScript] |
-| `GmScrollManage_OnLoop` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | see [scrollManageScript] |
-| `StartGmScrollManage` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | see [scrollManageScript] |
-| `GmScrollManageExist` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | see [scrollManageScript] |
-| `StartGmScroll` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | see [scrollManageScript] |
-| `CheckGmScrolling` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | see [scrollManageScript] |
-| `EndGmScroll` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | see [scrollManageScript] |
-
 ## src/bmsave.c (14)
 
 | Function | Kotlin file | Reason |
@@ -430,6 +410,25 @@ Total entries: 741 across 127 decomp files (missing reason: 0).
 | `StartHelpBox` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | uncalled in IS-cap1 and PC-11 |
 | `gProcScr_HelpBoxMoveCtrl` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBoxMoveCtrl.kt` | the procs watch cannot tag a script; per-frame `scrCur` and parent unblock match `IS-cap1` Windows A & B |
 | `gProcScr_HelpPromptSpr` | `game/src/commonMain/kotlin/fe8/game/ui/HelpPromptSprite.kt` | the procs watch cannot tag a script; the one-frame yield shows as the proc's first drawn frame |
+
+## src/worldmap_scrollmanage.c (14)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `ProcScr_GmMoveCursor` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | no reference capture of the prologue moves the cursor |
+| `ProcScr_GmScrollManage` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | no reference capture of the prologue runs a camera scroll; its camera is constant |
+| `GmMoveCursor_OnEnd` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | see [moveCursorScript] |
+| `GmMoveCursor_OnInit` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | see [moveCursorScript] |
+| `GmMoveCursor_OnLoop` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | see [moveCursorScript] |
+| `StartGmMoveCursor` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | see [moveCursorScript] |
+| `GmMoveCursorExists` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | see [moveCursorScript] |
+| `GmScrollManage_OnEnd` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | see [scrollManageScript] |
+| `GmScrollManage_OnInit` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | see [scrollManageScript] |
+| `GmScrollManage_OnLoop` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | see [scrollManageScript] |
+| `StartGmScrollManage` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | see [scrollManageScript] |
+| `GmScrollManageExist` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | see [scrollManageScript] |
+| `CheckGmScrolling` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | see [scrollManageScript] |
+| `EndGmScroll` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapScroll.kt` | see [scrollManageScript] |
 
 ## src/face.c (13)
 
@@ -644,19 +643,6 @@ Total entries: 741 across 127 decomp files (missing reason: 0).
 | `Event2B_ConfigLoadUnit` | `game/src/commonMain/kotlin/fe8/game/event/EventUnitLoads.kt` | test restates C semantics; no trace comparison yet |
 | `Event31_DisplayEffectRange` | `game/src/commonMain/kotlin/fe8/game/event/EventUnitState.kt` | subcommand 1 and standalone `Event31_DisplayEffectRange` differential checks are not isolated from `Tutorial0`/`Tutorial4`/`TutorialA` |
 
-## src/muctrl.c (8)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `MuCtr_StartMoveTowards` | `game/src/commonMain/kotlin/fe8/game/bm/MuCtrl.kt` | the result is only checked through the walk's end position |
-| `SetMuMaxWalkSpeed_` | `game/src/commonMain/kotlin/fe8/game/bm/MuCtrl.kt` | only called while the event is skipped, which PC-cap1 never does; `fastWalkB = false` survives |
-| `MoveUnitExt` | `game/src/commonMain/kotlin/fe8/game/bm/MuCtrl.kt` | the headless walk only reaches it through the skip path of the event, which no trace exercises |
-| `MoveUnit_` | `game/src/commonMain/kotlin/fe8/game/bm/MuCtrl.kt` | the headless walk only reaches it through the skip path of the event, which no trace exercises |
-| `AdjustNewUnitPosition` | `game/src/commonMain/kotlin/fe8/game/bm/MuCtrl.kt` | every PC-cap1 walk (f10298..10378, f13048..13103, f16019..16153, f20249..20268) passes flags 0, so the flag 1 and flag 2 branches never run and mutating them survives; flag 1 is the shared [UnitLoader.closestValidPosition] |
-| `MoveUnitExt` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | W1 uses REDA walks via MuCtr_StartDefinedMove, never reaching the immediate-move branch |
-| `MoveUnit_` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | W1 uses REDA walks via MuCtr_StartDefinedMove, never reaching the immediate-move branch |
-| `GenUnitDefinitionFinalPosition` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | LoadUnit_800F704 immediately overwrites xPos/yPos with def.x/def.y and no Chapter 1 tile is TERRAIN_ROOF, so writing (0, 0) survives PC-cap1 W1 and RamTraceNewgameBm |
-
 ## src/bmguide.c (7)
 
 | Function | Kotlin file | Reason |
@@ -692,6 +678,18 @@ Total entries: 741 across 127 decomp files (missing reason: 0).
 | `sub_8009E28` | `game/src/commonMain/kotlin/fe8/game/GameControl.kt` | wired by `Fe8Boot`; no dump compares the blend registers at this point |
 | `GameControlHandlePostNormalOrExtraChapter` | `game/src/commonMain/kotlin/fe8/game/GameControl.kt` | no test checks it against a trace yet |
 | `GameControl_ChapterSwitch` | `game/src/commonMain/kotlin/fe8/game/GameControl.kt` | `computeChapterRankings` is PC-3c, `winFlagSet` false branch is unexercised at f9443 -> f9444, and `registerChapterTimeAndTurnCount` / `chapterChangeUnitCleanup` stay transcribed |
+
+## src/muctrl.c (7)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `MuCtr_StartMoveTowards` | `game/src/commonMain/kotlin/fe8/game/bm/MuCtrl.kt` | the result is only checked through the walk's end position |
+| `SetMuMaxWalkSpeed_` | `game/src/commonMain/kotlin/fe8/game/bm/MuCtrl.kt` | only called while the event is skipped, which PC-cap1 never does; `fastWalkB = false` survives |
+| `MoveUnitExt` | `game/src/commonMain/kotlin/fe8/game/bm/MuCtrl.kt` | the headless walk only reaches it through the skip path of the event, which no trace exercises |
+| `MoveUnit_` | `game/src/commonMain/kotlin/fe8/game/bm/MuCtrl.kt` | the headless walk only reaches it through the skip path of the event, which no trace exercises |
+| `AdjustNewUnitPosition` | `game/src/commonMain/kotlin/fe8/game/bm/MuCtrl.kt` | every PC-cap1 walk (f10298..10378, f13048..13103, f16019..16153, f20249..20268) passes flags 0, so the flag 1 and flag 2 branches never run and mutating them survives; flag 1 is the shared [UnitLoader.closestValidPosition] |
+| `MoveUnitExt` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | W1 uses REDA walks via MuCtr_StartDefinedMove, never reaching the immediate-move branch |
+| `MoveUnit_` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | W1 uses REDA walks via MuCtr_StartDefinedMove, never reaching the immediate-move branch |
 
 ## src/savedraw.c (7)
 
@@ -1252,6 +1250,12 @@ Total entries: 741 across 127 decomp files (missing reason: 0).
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
 | `DropRescueOnDeath` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no capture has a dying rescuer and the stand-in body is empty, so no mutation changes captured data |
+
+## src/bmshop.c (1)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `ShopDrawBuyItemLine` | `game/src/commonMain/kotlin/fe8/game/shop/ShopBuy.kt` | no tracecall capture yet |
 
 ## src/bmtrade.c (1)
 

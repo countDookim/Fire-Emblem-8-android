@@ -4,17 +4,18 @@ Single source of truth for active work ([ADR 0017](decisions/0017-modern-archite
 Workflow rules live in [GEMINI.md](../GEMINI.md) and the [`helium-milestone`](../.agents/skills/helium-milestone/SKILL.md) / [`neon-review`](../.agents/skills/neon-review/SKILL.md) skills.
 Completed history: [TASKS-done-archive.md](plans/TASKS-done-archive.md). High-level plan: [ROADMAP.md](plans/ROADMAP.md).
 
-**Auto-selection order:** Builder picks the first unblocked `todo` row top-to-bottom below (`MOD` → `M6-I` → `MIG` → `M6-J` → `M6-P`/`M6-G` → `M7`).
+**Auto-selection order:** Builder picks the first unblocked `todo` row top-to-bottom below (`BUG` → `MOD` → `M6-I` → `MIG` → `M6-J` → `M6-P`/`M6-G` → `M7`).
 
 ## Milestone Summary
 
 | Track | Scope | Gameplay Status | Architecture Status | Open Tasks |
 |---|---|---|---|---:|
 | `M0`–`M5` | Engine, GBA audio/render, extractors, VFS, saves | Complete | Reusable foundation | 0 |
-| `M6-A`–`M6-E` | Boot, Prologue (Normal & Easy), Ch1 handoff, saves | Playable (A–D confirmed; E pending device check) | Legacy (`MIG-1..5`) | 0 |
-| `M6-F` | Info screens (`StatScreen`, `HelpBox`, `UnitListScreen`, `ChapterStatus`, `Options`, `Guide`, `Minimap`) | Wired (pending device check) | Legacy (`MIG-2/5`) | 0 |
-| `M6-G` | Full-screen melee battle anims & title Class Reel | Wired (pending device check); 2 variant tasks left | Legacy (`MIG-5`) | 2 |
-| `M6-H` | Chapters 1–4 mechanics (items, trade, rescue, visit, seize, shops, fog, green phase) | Wired (pending device check) | Legacy (`MIG-1..3`) | 0 |
+| `M6-A`–`M6-E` | Boot, Prologue (Normal & Easy), Ch1 handoff, saves | Playable (confirmed on `0.1.1003` outside `BUG-dev2`) | Legacy (`MIG-1..5`) | 0 |
+| `M6-F` | Info screens (`StatScreen`, `HelpBox`, `UnitListScreen`, `ChapterStatus`, `Options`, `Guide`, `Minimap`) | Wired (pending device check; `BUG-dev4` on Options exit) | Legacy (`MIG-2/5`) | 0 |
+| `M6-G` | Full-screen melee battle anims & title Class Reel | Wired (`BUG-dev1` Class Reel, `BUG-dev2` battle anims/crash); 2 variant tasks left | Legacy (`MIG-5`) | 2 |
+| `M6-H` | Chapters 1–4 mechanics (items, trade, rescue, visit, seize, shops, fog, green phase) | Wired (`BUG-dev3` Item menu portrait; rest pending device check) | Legacy (`MIG-1..3`) | 0 |
+| [`BUG`](#bugs) | **Device Bugs (`0.1.1003`)** (Class Reel, melee battle anim corruption & Ch1 crash, Item menu portrait, Options flash) | Fix immediately before stacking more UI | Legacy wiring / safety fixes | 4 |
 | [`MOD`](#mod) | **Modern Core Foundation** (`fe8.data`, `fe8.domain`, `fe8.ui`, `GbaStateCodec`, `PrepItemTrade` pilot) | Infrastructure + pilot | **Modern (`fe8.{data,domain,ui}.*`)** | 2 |
 | [`M6-I`](#m6-i) | Battle Preparations & Free-Roam WorldMap | Menu/Deploy/Items done; Supply/Use/Map/Save/WM open | **Modern (`BUILD` on `MOD`)** | 12 |
 | [`MIG`](#mig) | **Strangler-Fig Legacy Migration** (Combat, Map/Camera, AI, Events/Saves/WM, retire `Fe8Boot`/EWRAM) | Behavior preserved bit-exact | **Migrates legacy → Modern** | 5 |
@@ -23,6 +24,20 @@ Completed history: [TASKS-done-archive.md](plans/TASKS-done-archive.md). High-le
 | [`M7`](#m7) | Mod Loader, Executable Logic Runtime, Debug Menu & Author Docs | Design + S1 ready (`D2/D4..D10` open) | **Modern (built on `MOD`/`MIG`)** | 9 |
 
 **Open `M7` owner decisions (never invent answers):** `D2` (first mod release cut), `D4` (VFS paths), `D5` (event/conflict contract), `D6` (debug menu tools/UI), `D8` (mod save format), `D9` (mod packaging/hot-reload), `D10` (executable-mod runtime). Decided: `D1` (ROM vanilla base + VFS overrides), `D3` (vanilla vs mod test isolation), `D7` (vanilla 240×160; moddable camera/viewport).
+
+---
+
+<a id="bugs"></a>
+## Device Bugs (`0.1.1003`, Priority 0)
+
+**Goal:** Fix the 4 regressions surfaced during the `2026-12-30` on-device test (`0.1.1003`, logged in [MANUAL_TEST.md](MANUAL_TEST.md)) so the playable APK is clean and crash-free before further UI wiring.
+
+| # | ID | Kind | Deps | Bug & Root Cause | Verification & Acceptance | Status |
+|---:|---|---|---|---|---|---|
+| 1 | `BUG-dev1` | `WIRE` | — | **Class Reel never triggers (`BA-reel-w2`):** `Fe8Boot.control.hooks.startClassReel` assumes `PROC_CALL_2` loops per frame, but `ProcEngine` `0x16` advances `scrCur++` on the first call (so `ClassReelPlayer` runs 1 frame and loops back to `OpAnim`); also align `ClassReel.GAME_ACTION_CLASS_REEL` (`6`) with `GameControl.GAME_ACTION_CLASS_REEL` (`1`) | Start a blocking child proc in `startClassReel` that steps `classReelPlayer` until done; headless idle-title replay test proves `ClassReelPlayer` runs > 1 frame, renders non-blank output, and exits on key press; `0 B/frame` | `todo` |
+| 2 | `BUG-dev2` | `WIRE` | — | **Battle anim screen corruption & Ch1 Seth vs Bandit crash (`BA-w2`):** (a) `MeleeBattleAnimPlayer.loadBattleGraphicsAndAnims` writes battle BG/gauge tiles into live map VRAM/BG3 without `setupBackgrounds`/scroll reset and uses placeholder sprites — either configure dedicated battle BG layers/clean fighter rendering properly or fall back cleanly to map battle anims until full battle-anim sheet rendering is ready; (b) reproduce & fix the Ch1 scripted Seth vs Bandit crash (check `EventScriptBattle` `weaponId != 0` and `MeleeBattleAnimPlayer` runtime paths) | Headless Prologue + Ch1 Easy & Normal combat/opening replay test runs past Seth vs Bandit with zero exceptions and clean non-corrupt rendered frames; `0 B/frame` | `todo` |
+| 3 | `BUG-dev3` | `WIRE` | — | **Unit `Item` menu spawns persistent glitched portrait (`C14-w2`):** `PlayerPhaseWiring` wired `UnitItemMenu.itemCommandEffect` + `startFace` while leaving `startOrphanMenu` and `forceMenuItemPanel` unwired, spawning an orphaned glitched `gFaces[0]` on screen forever. Audit `Trade`/`Staff` menu clicks too; either wire the full submenu + `endFaceById(0)` cleanup cleanly or restore safe refusal stand-ins until interactive submenus are ready | Headless test selecting `Item` (and `Trade`/`Staff`) on Eirika in Prologue verifies no orphaned face proc (`gFaces[0] == null` on close) and clean map state | `todo` |
+| 4 | `BUG-dev4` | `WIRE` | — | **`OptionsScreen` close brief visual flash (`IS-7`):** `OptionsScreen.configHandleExit` ends child procs without clearing `WIN0`, alpha-blend, BG1 scroll (`bgVofs[1]`), or BG0–3 tilemaps before `bMapDispResume` + `refreshBMapGraphics` | Clear `WIN0`/blend/BG scroll & tilemaps on exit before map resume; headless frame-by-frame exit test confirms zero stray Options tiles/windows after close; `0 B/frame` | `todo` |
 
 ---
 

@@ -6,11 +6,12 @@
 | Track | Scope | Gameplay Status | Architecture Status | Open Tasks |
 |---|---|---|---|---:|
 | `M0`–`M5` | Engine, GBA audio/render, extractors, VFS, saves | Complete | Reusable foundation | 0 |
-| `M6-A`–`M6-E` | Boot, Prologue (Normal & Easy), Ch1 handoff, saves | Playable (A–D confirmed; E pending device check) | Legacy (`MIG-1..5`) | 0 |
-| `M6-F` | Info screens (`StatScreen`, `HelpBox`, `UnitListScreen`, `ChapterStatus`, `Options`, `Guide`, `Minimap`) | Wired (pending device check) | Legacy (`MIG-2/5`) | 0 |
-| `M6-G` | Full-screen melee battle anims & title Class Reel | Wired (pending device check); 2 variant tasks left | Legacy (`MIG-5`) | 2 |
-| `M6-H` | Chapters 1–4 mechanics (items, trade, rescue, visit, seize, shops, fog, green phase) | Wired (pending device check) | Legacy (`MIG-1..3`) | 0 |
-| [`MOD`](docs/TASKS.md#mod) | **Modern Core Foundation** (`fe8.data`, `fe8.domain`, `fe8.ui`, `GbaStateCodec`, `PrepItemTrade` pilot) | Infrastructure + pilot | **Modern (`fe8.{data,domain,ui}.*`)** | 3 |
+| `M6-A`–`M6-E` | Boot, Prologue (Normal & Easy), Ch1 handoff, saves | Playable (confirmed on `0.1.1003` outside `BUG-dev2`) | Legacy (`MIG-1..5`) | 0 |
+| `M6-F` | Info screens (`StatScreen`, `HelpBox`, `UnitListScreen`, `ChapterStatus`, `Options`, `Guide`, `Minimap`) | Wired (pending device check; `BUG-dev4` on Options exit) | Legacy (`MIG-2/5`) | 0 |
+| `M6-G` | Full-screen melee battle anims & title Class Reel | Wired (`BUG-dev1` Class Reel, `BUG-dev2` battle anims/crash); 2 variant tasks left | Legacy (`MIG-5`) | 2 |
+| `M6-H` | Chapters 1–4 mechanics (items, trade, rescue, visit, seize, shops, fog, green phase) | Wired (`BUG-dev3` Item menu portrait; rest pending device check) | Legacy (`MIG-1..3`) | 0 |
+| [`BUG`](docs/TASKS.md#bugs) | **Device Bugs (`0.1.1003`)** (Class Reel, melee battle anim corruption & Ch1 crash, Item menu portrait, Options flash) | Fix immediately before stacking more UI | Legacy wiring / safety fixes | 4 |
+| [`MOD`](docs/TASKS.md#mod) | **Modern Core Foundation** (`fe8.data`, `fe8.domain`, `fe8.ui`, `GbaStateCodec`, `PrepItemTrade` pilot) | Infrastructure + pilot | **Modern (`fe8.{data,domain,ui}.*`)** | 2 |
 | [`M6-I`](docs/TASKS.md#m6-i) | Battle Preparations & Free-Roam WorldMap | Menu/Deploy/Items done; Supply/Use/Map/Save/WM open | **Modern (`BUILD` on `MOD`)** | 12 |
 | [`MIG`](docs/TASKS.md#mig) | **Strangler-Fig Legacy Migration** (Combat, Map/Camera, AI, Events/Saves/WM, retire `Fe8Boot`/EWRAM) | Behavior preserved bit-exact | **Migrates legacy → Modern** | 5 |
 | [`M6-J`](docs/TASKS.md#m6-j) | Late Game, Extras, Spells & Dragon Battle Anims | Queued | **Modern (`BUILD` on `MOD`)** | 12 |

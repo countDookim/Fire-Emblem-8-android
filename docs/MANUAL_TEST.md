@@ -9,8 +9,8 @@ needs your ROM, imported on first start.
 
 | | Build | Date | Report |
 |---|---|---|---|
-| Latest APK | 0.1.939 (`ee71c24`) | 2026-11-30 | — |
-| Last owner test | 0.1.938 (`88f71dc`) | 2026-11-30 | Issue #11: PP-enemy & Resume/Normal slots 2–3 OK; D-25/D-26/D-27 + Copy/Erase/Easy box gaps |
+| Latest APK | 0.1.1003 (`8a0cf8aa`) | 2026-12-30 | — |
+| Last owner test | 0.1.1003 (`8a0cf8aa`) | 2026-12-30 | Title/save/difficulties & Prologue→Ch1 flow OK; bugs in Class Reel, melee battle anims + Ch1 crash, Item menu portrait, Options close flash |
 | Last full pass | 0.1.622 (`22cfc9d`) | 2026-11-12 | HANDOFF "Device status" |
 
 Items are removed from this page once the owner confirms them; the history is in git and in
@@ -18,23 +18,8 @@ Items are removed from this page once the owner confirms them; the history is in
 
 ## 1. Test now
 
-Install the next CI APK built after commit `f86b6953` (Wait until `Latest APK` above updates past `0.1.939`), then test these four fixes from issue `#11`:
+Install the next CI APK after fixes for `BUG-dev1`–`BUG-dev4` land, then retest those fixes and complete the remaining unverified `M6-F` / `M6-G` / `M6-H` checks:
 
-- **D-25 (Restart Chapter confirm box):** From the title menu with a suspend save + completed slot, choose `Restart Chapter` and pick a save slot. Check that the full two-line `MSG_882` confirm help box renders completely without truncating either line.
-- **D-26 (Save menu after difficulty select):** Choose `New Game`, pick a difficulty (`Normal`), and confirm (`A`). Check that the save-slot menu fades in visibly (BG tiles, sub-box text, chapter titles, and slot palettes all render instead of a black screen).
-- **D-27 (Hard New Game startup):** Choose `New Game`, select the highest difficulty (`Hard`), pick a free save slot (or overwrite an existing slot with confirm), and advance into the Prologue. Check that the Prologue starts cleanly (selecting an occupied slot opens the confirm prompt defaulting to Cancel—use `Left, A` to overwrite or pick an empty slot).
-- **PC-11l (Title menu wrap, `B` exit, slot-select D-pad/`B`, and `R` save-info help box):**
-  - With empty SRAM, open the save menu (`Start`), verify `Up`/`Down` wraps on the two-item list, press `B` to fade back to the title screen, and press `Start` to reopen. Choose `New Game` -> `Easy`, verify `Down`/`Up` wraps across all three empty slots (`0 -> 1 -> 2 -> 0`, `0 -> 2`), and press `B` to slide back to the main list.
-  - With occupied save slots and an empty slot (e.g. slots 1–2 occupied, slot 3 empty), verify `Up`/`Down` wraps on the main list, choose `Restart Chapter` and verify `Up`/`Down` skips the empty slot, press `R` on an occupied slot to open the save-info help box (`Base` / `LV` header) and close it with `B` or `R`, and press `B` to return to the main list. Choose `Copy Data`, pick a valid source slot with `A` (cursor jumps to the empty slot), press `R` on the empty slot (beeps without opening a help box), press `B` to cancel destination back to source, and `B` to return to the main list.
-- **PC-11m (Title menu `MAIN_MENU_OPTION_COPY` & `MAIN_MENU_OPTION_ERASE` execution and persistence):**
-  - With slot 1 occupied (and an active suspend save on slot 1), open `MAIN_MENU_OPTION_COPY`, pick slot 1 as source (`A`) and slot 2 as destination (`A`). Confirm slot 2 refreshes, `sus_slot` returns to slot 1, and after rebooting both slot 1 and slot 2 load cleanly via `MAIN_MENU_OPTION_RESTART`.
-  - With all three slots occupied via `MAIN_MENU_OPTION_COPY` onto the last empty slot, confirm the menu slides back to the main list (`MAIN_MENU_OPTION_COPY` and `MAIN_MENU_OPTION_NEW_GAME` disappear).
-  - Open `MAIN_MENU_OPTION_ERASE`, confirm `A` opens the confirm sub-box defaulting to cancel, verify `A` cancels, reopen and toggle `Left`/`Right`/`Left` + `A` to erase: first erase a slot without the active suspend save and verify the suspend bookmark stays; then erase the slot owning the active suspend save and verify the suspend bookmark spins off (`MAIN_MENU_OPTION_RESUME` disappears); finally erase the last valid slot and verify the menu slides back to the main list (`MAIN_MENU_OPTION_NEW_GAME` + `MAIN_MENU_OPTION_EXTRAS` only), persisting across reboot.
-- **PC-9 (New Game difficulty, cancel, overwrite, and persistence):** From `New Game`, verify difficulty cursor wrapping (`Up`/`Down`), `B` cancel back to the title menu and re-entry, confirming with `A` or `Start` across Easy, Normal, and Hard, the suspend-overwrite prompt (`Cancel` keeps the prior save/suspend; `Left, A` overwrites and invalidates suspend), and that the new save persists across an app restart into `Restart Chapter` and Prologue.
-- **PC-10y (Easy tutorial popups):** Choose `New Game`, pick `Easy`, advance past the Prologue opening to the first tutorial turn. Check that tutorial dialog boxes (`BoxDialogue`) render visibly with yellow box frames, palettes, and text instead of black popups (covered end-to-end by `PC-10` below).
-- **PC-10 (Easy tutorial Prologue end-to-end):** Choose `New Game`, pick `Easy`, and play Prologue Turns 1–3 through the tutorial sequence: verify wrong-unit selection on Turn 1 (picking Seth snaps back to Eirika with the hint box), `R`/`Start`/`B` masking and off-tile snap during forced moves, Wait-only / Attack-only unit menus, the forecast tutorial box, scripted Turn 2–3 events (enemy spawns, Seth and O'Neill scripted clashes, Turn 3 flashing cursor), and Eirika's scripted crit kill on O'Neill. Save on slot 1 post-chapter, advance through Chapter 1's intro and opening event to Chapter 1 Turn 1, then restart and pick `Restart Chapter` on slot 1 to confirm Chapter 1 reloads cleanly (map animations stand in for battle animations per M6-G).
-- **PC-w (Full Normal Prologue & game-over round-trip):** From the title menu (`Resume` or `New Game` on `Normal`), play Prologue through Turn 1–3, defeat the boss, save on slot 1 in the post-chapter menu, advance through the Chapter 1 intro and opening event to Chapter 1 Turn 1, then restart the app and choose `Restart Chapter` on slot 1 to confirm Chapter 1 reloads cleanly. Separately, trigger game-over in Prologue and verify both A-button dismiss and the ~25s idle timeout fade back to the title screen (`START` reopens the save menu).
-- **PC-easy-w (M6-E close — Easy tutorial & Normal coexistence into Chapter 1):** With empty saves, choose `New Game` -> `Easy` on slot 1, play Prologue tutorial Turns 1–3 into post-chapter save on slot 1, advance through Chapter 1 intro/opening to Chapter 1 Turn 1 (verifying Eirika Lv 2 and the Chapter 1 tutorial prompt), restart the app and confirm `Restart Chapter` on slot 1 reloads Easy Chapter 1 cleanly. Then restart the app, pick `New Game` -> `Normal` (lands on slot 2, confirm suspend-overwrite with `Left, A` while slot 1 stays valid), play Normal Prologue Turns 1–3 into post-chapter save on slot 2 and Chapter 1 Turn 1 (verifying no Easy tutorial boxes/prompts and Eirika Lv 1), and confirm `Restart Chapter` reloads Normal Chapter 1 cleanly while slot 1 remains Easy Chapter 1.
 - **IS-1 (Stat Screen through map `R`/`L` input):**
   - During Prologue Player Phase idle, press `L` to cycle cursor and camera across active player units (`Eirika <-> Seth`) with cancel SFX.
   - Press `R` on a player unit (`Eirika`, `Seth`) or enemy unit (`Soldier`, `Fighter`) to open the Stat Screen (portrait or class card, animated map sprite on platform, glowing halo, page name/number chrome, left panel, and Page 0 stats/bars).
@@ -85,7 +70,15 @@ Install the next CI APK built after commit `f86b6953` (Wait until `Latest APK` a
 
 ## 2. Open bugs (no fix yet)
 
-_(none)_
+Reported on device build `0.1.1003` (`2026-12-30`):
+
+- **`BUG-dev1` (`BA-reel-w2` — Class Reel never triggers):** Leaving the title screen idle loops back to the opening cinematic instead of starting `ClassReelPlayer`. Root cause: `ProcEngine` `PROC_CALL_2` (`0x16`) advances `scrCur++` on the first call, whereas `Fe8Boot` `startClassReel` assumed per-frame polling (runs 1 frame, then jumps back to `LGAMECTRL_OP_ANIM`); also `ClassReel.GAME_ACTION_CLASS_REEL` (`6`) mismatches `GameControl.GAME_ACTION_CLASS_REEL` (`1`).
+- **`BUG-dev2` (`BA-w2` — Melee battle anim screen corruption & Ch1 Seth vs Bandit crash):**
+  - In both Easy and Normal modes across Prologue and Ch1, battles with animations enabled corrupt the screen instead of showing melee battle animations, then gameplay resumes cleanly after the battle ends (`MeleeBattleAnimPlayer.loadBattleGraphicsAndAnims` overwrites live map VRAM/BG3 without `setupBackgrounds` or scroll reset and renders placeholder sprites).
+  - In Ch1, the first scripted Seth vs Bandit battle crashes the app (needs JVM repro; prime suspects: `EventScriptBattle` `check(weaponId == 0)` on scripted weapon override or `MeleeBattleAnimPlayer` runtime error).
+  - *Note:* Prologue intro Valter vs Seth cutscene skips battle animation cleanly with no corruption because `EventScriptBattle.Host.startScriptBattleAnim` is still a no-op.
+- **`BUG-dev3` (`C14-w2` — Unit `Item` menu spawns persistent glitched portrait):** Pressing `Item` on Eirika in Prologue displays only a large glitched portrait that remains stuck on screen even after closing (`PlayerPhaseWiring` wired `UnitItemMenu.itemCommandEffect` + `startFace` while leaving `startOrphanMenu` and `forceMenuItemPanel` unwired, so no submenu opens and `endFaceById(0)` is never called; audit `Trade`/`Staff` menu clicks for the same half-wired state).
+- **`BUG-dev4` (`IS-7` — `OptionsScreen` close brief visual flash):** Entering and closing the Options menu in Prologue flashes stray visuals for a moment before returning to the map (`OptionsScreen.configHandleExit` ends child procs without clearing `WIN0`, alpha-blend, BG1 scroll, or tilemaps before `bMapDispResume` + `refreshBMapGraphics`).
 
 ## 3. Known gaps (not bugs)
 
@@ -132,4 +125,6 @@ Retest these only when a change to them is announced.
   background when an enemy attacks (D-19); level-up numbers (D-21), the boss's name (D-22) and the menus after
   Eirika's death (D-20) have the normal colours.
 - **App icon:** no home-screen shortcut, default launcher icon, Eirika's portrait in recents.
-- **Game over (PC-8, 0.1.889):** Eirika's death fades to the game over screen and returns to the title/main menu on A (idle timeout PC-cap2c untested).
+- **Game over (PC-8, 0.1.889 / 0.1.1003):** Eirika's death fades to the game-over screen and returns to the title/main menu on A (confirmed again on `0.1.1003`).
+- **Title & save menus (0.1.1003, closes Issue #11 `D-25`..`D-27`, `PC-9`, `PC-11l`, `PC-11m`):** New Game across Easy, Normal, and Hard works; save-slot menu fades in cleanly; `R` save-info help box, `Copy`, `Erase`, and `Restart` confirm boxes all behave as expected.
+- **Prologue to Ch1 gameplay flow (0.1.1003, `PC-10y` / `PC-10` / `PC-w` / `PC-easy-w`):** Easy tutorial popups render cleanly and Easy/Normal Prologue → Ch1 gameplay runs normally outside the battle-animation corruption/crash (`BUG-dev2`).

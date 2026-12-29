@@ -367,7 +367,7 @@ Total entries: 226 across 55 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/bm/BattleAisCommands.kt` | `BattleAisCommands` | Script pointers are GBA addresses, so the C `pScrCurrent + 1` (a `u32 *`) is `+ 4` here. @property hooks the stand-ins of the parts that are not ported. @property anims `gAnims[0..3]`: left front/b... |
 | `game/src/commonMain/kotlin/fe8/game/bm/BattleAisCommands.kt` | `BattleAisHooks` | Later tasks (BA-p3c/d/e) replace the stand-ins with ports, and a loaded mod may replace any of them. |
 | `game/src/commonMain/kotlin/fe8/game/bm/BmContainer.kt` | `getNextUnclearedChapter` | Stand-in until the game wires `WorldMapPath.getNextUnclearedNode`. |
-| `game/src/commonMain/kotlin/fe8/game/bm/CombatAction.kt` | `script` | Stand-in (BA-w2): post-combat map death-fade (BATTLE_PostCombatDeathFades / BATTLE_DeleteLinkedMOVEUNIT) is not yet ported for animations-on kills. |
+| `game/src/commonMain/kotlin/fe8/game/bm/CombatAction.kt` | `script` | Stand-in (BA-w2): post-combat map death-fade is not yet ported for animations-on kills; keep both command slots so sProcScr_CombatAction indices match 0x0859DABC. |
 | `game/src/commonMain/kotlin/fe8/game/bm/EfxHpBar.kt` | `Env` | Stand-in: [roundFlag] (`GetRoundFlagByAnim`, reads `gAnimRoundData`). |
 | `game/src/commonMain/kotlin/fe8/game/bm/EkrBattleInit.kt` | `Env` | Stand-ins: [battleQuoteEntryExists] (`GetBattleQuoteEntry`, which reads the quote table and event flags) and [battleMapKind] (`GetBattleMapKind`) are not ported here; the caller supplies them. |
 | `game/src/commonMain/kotlin/fe8/game/bm/EkrBattleInit.kt` | `battleMapKind` | `GetBattleMapKind` (stand-in). |

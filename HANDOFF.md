@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-29 10:47Z (Antigravity: **`M6-I` Battle Preparations main menu slice Neon Review fixes applied** — rebased onto `origin/master` `a54d0393`, 4 unexecuted functions moved to `Transcribed`, `initPrepScreenMainMenu`/`atMenuCtrlLoop` aligned 1:1 with C decomp, `Partially ported` KDocs & 100-col wrapping fixed, `UnitSort`/`AtMenuSetUnitStateAndEndFlag` EWRAM assertions strengthened, **26/26 break-checks**; unpushed, ready for Neon re-review). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-29 14:29Z (Antigravity: **`M6-I` Battle Preparations `PrepUnitSelect` slice complete (`PW-prep-deploy-cap/inv/p1..p3`)** — `assets-05985ef` published with 7 assets/150 runs, **18/18 break-checks**, full verification suite + `serialTest` + Dokka + Python guards green; unpushed, ready for Neon review). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference
@@ -24,18 +24,16 @@ Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/RO
 
 ## Repo & next-milestone state
 
-- **Unpushed commits on `master` (ahead of `origin/master` `30c36994` — do NOT push without Neon review):**
-  - **`M6-I` Battle Preparations main menu slice (`2026-12-29 10:33Z`):**
-    1. `bb52a9eb` — `PW-fixtures`: `PrepAndWorldMapFixturesInventoryTest` (zero `@VerifiesPort`) verifying SHA-1 and slot headers for `chapter3.sav`, `chapter4.sav`, `chapter6.sav` (`SAVE_ID_GAME1`, `CHAPTER_L_6`, `PLAY_FLAG_PREPSCREEN`, 1210G -> `gProcScr_SALLYCURSOR` f1707), `chapter7.sav`, `chapter8.sav`, and `complete100.sav` (`SAVE_ID_GAME1`, `PLAY_FLAG_POSTGAME|PLAY_FLAG_COMPLETE|PLAY_FLAG_HARD`, 999999G -> `ProcScr_WorldMapMain` f1303); unblocked `PW-prep-*` and `PW-wm-*` `CAP` rows (noted `PW-prep-use-cap` needs a stat booster fixture or Secret Shop purchase on `complete100.sav`).
-    2. `Fire-Emblem-8-rom` `1e36003` (`assets-1e36003`, 7 assets, 149 runs, `reference.tar.xz` 75.5 MB via `--sort=name` + `xz -9 -T0`) — `PW-prep-menu-cap`: `ram_trace_prep_main_menu` (`2173f`, `SALLYCURSOR` -> `AtMenu` -> `DOWN` x5 -> `PrepUnitSelect` -> `B` return -> `START` battle launch).
-    3. `d4f7cf60` — `PW-prep-menu-cap` registration in `M4aRuns.kt` & `PW-prep-menu-inv`: `PrepMainMenuInventoryTest` (zero `@VerifiesPort`), froze `PW-prep-menu-p1..p4`.
-    4. `PW-prep-menu-p1`: `PrepRoster.kt` (`MakePrepUnitList`, `GetUnitFromPrepList`, `RegisterPrepUnitList`, `PrepGetUnitAmount`, `PrepSetUnitAmount`, `IsCharacterForceDeployed`, `PrepAutoCapDeployUnits`; `CalcForceDeployedUnitCounts` marked `Transcribed`); `PrepRosterInitDifferentialTest` (7/7 break-checks).
-    5. `PW-prep-menu-p2`: `PrepRoster.kt` (`PrepGetLatestCharId`, `PrepSetLatestCharId`, `IsUnitInCurrentRoster`; `PrepGetDeployedUnitAmt` marked `Transcribed`) + `UnitSort.kt` (`InitUnitStack`, `PushUnit`; `LoadPlayerUnitsFromUnitStack` transcribed); `PrepUnitSortDifferentialTest` (5/5 break-checks, byte-for-byte `gPrepUnitPool`/`gUnitArrayBlue` match).
-    6. `PW-prep-menu-p3`: `PrepMenuProc.kt` (`StartPrepScreenMenu`, `PrepMenu_OnInit`, `PrepMenu_CtrlLoop`, `PrepMenu_OnEnd`, `SetPrepScreenMenuItem`, `SetPrepScreenMenuSelectedItem`, `SetPrepScreenMenuPosition`; `DrawPrepScreenMenuFrameAt` marked `Transcribed`); `PrepMenuProcDifferentialTest` (7/7 break-checks).
-    7. `PW-prep-menu-p4`: `PrepAtMenu.kt` (`StartPrepAtMenu`, `PrepAtMenu_OnInit`, `AtMenu_Reinitialize`, `AtMenu_StartSubmenu`, `AtMenu_OnSubmenuEnd`, `AtMenuSetUnitStateAndEndFlag`, `InitPrepScreenMainMenu`; `AtMenu_CtrlLoop` marked `Transcribed`); `PrepAtMenuDifferentialTest` (7/7 break-checks, verified against `f02081`/`f02173`).
-    8. Rebased onto `origin/master` (`a54d0393`); `docs/TASKS.md` summary updated (`M6-I`: `11/11/30/2/0 = 54`, `Total`: `48/51/125/16/1 = 241`). Next queued `M6-I` task: `PW-prep-deploy-cap`.
-- **Branch state:** `master` is ahead of `origin/master` (`30c36994`).
-- **Recommended next step:** Ready for **Neon Reviewer (`neon-review`)** review of `origin/master..master`, then continue `M6-I` at `PW-prep-deploy-cap`.
+- **Unpushed commits on `master` (ahead of `origin/master` `d220b62b` — do NOT push without Neon review):**
+  - **`M6-I` Battle Preparations `PrepUnitSelect` slice (`2026-12-29 14:29Z`):**
+    1. `Fire-Emblem-8-rom` `05985ef` (`assets-05985ef`, 7 assets, 150 runs, `reference.tar.xz` 73 MB via `--sort=name` + `xz -9 -T0`) — `PW-prep-deploy-cap`: `ram_trace_prep_unit_select` (`2307f`, `AtMenu` -> `PrepUnitSelect` -> forced reject -> `RIGHT` -> undeploy/re-deploy `[1]` -> scroll `DOWN`×6 -> `SELECT` `UnitListScreenPrepMenu` -> `A` toggle -> `B` return -> `B` `AtMenu`).
+    2. `420948ea` — `PW-prep-deploy-cap` registration in `M4aRuns.kt` & `PW-prep-deploy-inv`: `PrepUnitSelectInventoryTest` (zero `@VerifiesPort`), froze `PW-prep-deploy-p1..p3`.
+    3. `96df9286` — `PW-prep-deploy-p1`: `PrepUnitSelect.kt` (`ProcPrepUnit_OnInit`, `ProcPrepUnit_InitScreen`, `PrepUnit_InitTexts`, `PrepUnit_InitGfx`, `PrepUnit_InitSMS`, `PrepUnit_DrawUnitListNames`, `PrepUnit_DrawPickLeftBar`, `PrepUnit_DrawUnitItems`); `PrepUnitSelectDisplayDifferentialTest` (8/8 break-checks).
+    4. `a108698a` — `PW-prep-deploy-p2`: `PrepUnitSelect.kt` (`PrepCheckCanSelectUnit`, `PrepCheckCanUnselectUnit`, `PrepUnit_HandlePressA`, `ShouldPrepUnitMenuScroll`, `PrepUpdateMenuTsaScroll`, `PrepUnit_DrawSMSAndObjs`, `ProcPrepUnit_Idle`, `ProcPrepUnit_OnEnd`); `PrepUnitSelectInputDifferentialTest` (8/8 break-checks).
+    5. `549d0484` — `PW-prep-deploy-p3`: `PrepUnitListMode.kt` (`StartUnitListScreenPrepMenu`, `UnitList_TogglePrepDeployState`); `PrepUnitListModeDifferentialTest` (2/2 break-checks).
+    6. `docs/TASKS.md` summary updated (`M6-I`: `10/10/27/2/0 = 49`, `Total`: `47/50/122/16/1 = 236`). Next queued `M6-I` task: `PW-prep-items-cap`.
+- **Branch state:** `master` is ahead of `origin/master` (`d220b62b`).
+- **Recommended next step:** Ready for **Neon Reviewer (`neon-review`)** review of `origin/master..master`, then continue `M6-I` at `PW-prep-items-cap`.
 - **Other unblocked options:** remaining 6 `M6-G` variant rows (`BA-cap2`..`BA-p5d`), `M6-P` (12 independent rows), or `M6-D2` (45 non-Prologue AI/hazard/map-anim rows).
 - **Superseded local WIP branches (safe for owner cleanup):** `wip/is-5d` (`91fcb414`), `wip/m6f-neon-fixes` (`a13bc58d`), and ROM-repo `wip/ep-29cap` / `wip/ep-23cap-crit`.
 

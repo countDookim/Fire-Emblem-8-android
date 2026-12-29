@@ -31,8 +31,7 @@ with capture-first tasks. **All active milestone scopes and tasks live in one ca
 - **Scope (2026-11-11):** link-cable play (all `sio_*`, 434 functions) and debug menus (`uidebug.c`,
   `bmdebug.c`, `bmcommanddbg.c`, `mapanim_debug.c`, 194 functions) are out of scope. `README.md` shows
   them separately and excludes them from the percentage. Any function with a retail caller stays in scope.
-- **Battle animations (2026-11-11):** come after Prologue playable milestones (`M6-G`). Until `BA-w` lands,
-  combat resolves via map/instant flow, documented as a stand-in in `MANUAL_TEST.md`.
+- **Battle animations (2026-11-11):** come after Prologue playable milestones (`M6-G`). Full-screen melee battle animations (`BA-w`/`BA-w2`) and title-idle Class Reel (`BA-reel-w`/`BA-reel-w2`) are now wired; remaining unported variants (spells, dragons, skill/triangle) are tracked in `M6-G`/`M6-J` and `MANUAL_TEST.md`.
 - **Modding (2026-11-11 & 2026-11-15):** ROM-backed vanilla with per-table VFS overrides (ADR 0015) plus
   extensive executable logic, AI/rule replacement, camera/viewports, and semantic controls (ADR 0016).
   Open owner decisions (`D2`, `D4`, `D5`, `D6`, `D8`, `D9`, `D10`) gate their dependent `M7` implementation
@@ -78,11 +77,11 @@ for the main files, not all of them reachable in a single scenario.
 | M6-C | Map combat, no animation | Attack: target, forecast, damage, exp/level, death, weapon uses | `uiselecttarget.c` 18, `bksel.c` 31, `bmbattle.c` 84, part of `bmtarget.c` | Closed (`MC-w2`/`MC-18`, confirmed 0.1.852/856) |
 | M6-D | Enemy phase and AI (Prologue) | Enemies move and attack; phases cycle; boss AI | `bmphase.c` 6, `cp_phase/order/decide/perform` 48, Prologue `cp_script/utility/battle` | Prologue core closed (`EP-w`, `EP-11` confirmed 0.1.889/892); non-Prologue follow-ups split to `M6-D2` |
 | M6-E | Prologue completable | Win → ending event → save → Chapter 1 map; game over; title & Easy tutorial | `eventcall.c` 45, `savemenu.c` 66, `savedraw.c` 37, `difficultymenu.c` 21, `gameoverbgfx.c` 11, `helpbox.c` BoxDialogue | Code & gates complete (`PC-w`, `PC-easy-w`, `PC-11m`, `PC-11b2d`); pending owner device confirmation |
-| M6-F | Info screens | R stat screen, help boxes, unit list, status, options, guide, minimap, suspend | `statscreen.c` 93, `helpbox.c` 71, `unitlistscreen.c` 40, `uichapterstatus.c` 21, `uiconfig.c` 22, `bmguide.c` 29, `minimap.c` 34 | Active (`IS-1..4`, `IS-6`, and all screen `CAP`s done; `IS-5d`/`IS-5`, `IS-7..9`, `IS-w` remain) |
-| M6-D2 | Non-Prologue AI, phase & map-anim follow-ups | Ch1 unit menu (`EvCheck03/05`), enemy banner scanlines, phase ailments, supports, map-anim crit/wall/spell/0-dmg, full AI scenarios (`EP12-*`) | `eventinfo.c`, `phasechangefx.c`, `bmusailment.c`, `bmreliance.c`, `mapanim_*.c`, `cp_script/battle/utility/staff/perform/0803E2F4/extra` | Queued (`EP-d2-w`) |
-| M6-G | Battle animation core (melee & class reel) | Seth/Valter and melee fights animate (issue #5 item 2); title-idle class reel (`opinfo.c`, issue #7 item 1) | `animedrv.c` 11, `banim-ekr*`/`efx*` melee core (~250), `opinfo.c` 49 | In progress (`BA-p1..p5`, `BA-p8..p9` control done; pixels/hit/death/level/`BA-w`/`BA-reel-w` remain) |
-| M6-H | Chapters 1–4 systems | Items, trade, rescue/give/take/drop, visit, seize, talk/recruit, green phase, heal staves, keys/doors/chests, steal, shops, reinforcements, Ch2–4 WM intro, fog | `bmitemuse.c` 57, `bmusemind.c` 38, `bmtrade.c` 44, `bmmind.c` 32, `bmtarget.c` 75, `bmmenu.c` 179, `bmshop.c` 81, `fogmap.c` 3 | Queued (`C14-w`) |
-| M6-I | Prep screen and free-roam world map | Preparations (menu, deploy, items, supply, item use, map swap, save); world-map travel, shops, monster merge, skirmishes, Tower retreat | `prepscreen.c` + `prep_*` 430, `worldmap_*` (~350 remaining) | Queued (`PW-prep-w`, `PW-w`) |
+| M6-F | Info screens | R stat screen, help boxes, unit list, status, options, guide, minimap, suspend | `statscreen.c` 93, `helpbox.c` 71, `unitlistscreen.c` 40, `uichapterstatus.c` 21, `uiconfig.c` 22, `bmguide.c` 29, `minimap.c` 34 | Done (`IS-w` wired & pushed; pending owner device check) |
+| M6-D2 | Non-Prologue AI, phase & map-anim follow-ups | Ch1 unit menu (`EvCheck03/05`), enemy banner scanlines, phase ailments, supports, map-anim crit/wall/spell/0-dmg, full AI scenarios (`EP12-*`) | `eventinfo.c`, `phasechangefx.c`, `bmusailment.c`, `bmreliance.c`, `mapanim_*.c`, `cp_script/battle/utility/staff/perform/0803E2F4/extra` | In progress (29 done; 45 remaining rows need mid/late-game fixtures) |
+| M6-G | Battle animation core (melee & class reel) | Seth/Valter and melee fights animate (issue #5 item 2); title-idle class reel (`opinfo.c`, issue #7 item 1) | `animedrv.c` 11, `banim-ekr*`/`efx*` melee core (~250), `opinfo.c` 49 | Wired & pushed (`BA-w`/`BA-w2`, `BA-reel-w`/`BA-reel-w2`); 6 variant rows remain |
+| M6-H | Chapters 1–4 systems | Items, trade, rescue/give/take/drop, visit, seize, talk/recruit, green phase, heal staves, keys/doors/chests, steal, shops, reinforcements, Ch2–4 WM intro, fog | `bmitemuse.c` 57, `bmusemind.c` 38, `bmtrade.c` 44, `bmmind.c` 32, `bmtarget.c` 75, `bmmenu.c` 179, `bmshop.c` 81, `fogmap.c` 3 | Done (71/71 archived; `C14-w2` wired & pushed; pending owner device check) |
+| M6-I | Prep screen and free-roam world map | Preparations (menu, deploy, items, supply, item use, map swap, save); world-map travel, shops, monster merge, skirmishes, Tower retreat | `prepscreen.c` + `prep_*` 430, `worldmap_*` (~350 remaining) | Ready (recommended next: starts at `PW-fixtures`) |
 | M6-J | Late game and extras | Promotion, arena, support viewer/convos, route split, dance, summon, ballista, status staves, traps, weather, endings/credits, sound room, bonus claim, records, Creature Campaign, spells & dragons | `classchg*` 65, `banim-ekrclasschg.c` 30, `bmarena.c` + `uiarena.c` + `ekrarena.c` 66, `uisupport.c` 62, `ending_*` 74, `soundroom.c` 52, `bonusclaim*` 32, `bmdifficulty.c` 50, `banim-efxmagic*`/`ekrdragon*` | Queued (`LG-w`) |
 | M7 | Extensive modding | Design inventories (`M7-25..32`), VFS/data/script/text/gfx/audio overrides, executable AI/rule/camera/control mods, versioned mod saves, debug menu, author docs | [M7-modding](M7-modding.md), [ADR 0016](../decisions/0016-faithful-vanilla-extensive-mods.md) | Design active (`M7-25..32` unblocked; implementation stages gated on `D2`/`D4..D6`/`D8..D10`) |
 
@@ -96,14 +95,14 @@ retired and merged into [TASKS](../TASKS.md).
 
 | Reported in | Missing / reported behavior | Tracking milestone / task |
 |---|---|---|
-| #5 item 2, #6 | Battle animations (Seth vs Valter first) | `M6-G` (`BA-w`) |
-| #7 item 1 | Title-idle class showcase (replays opening as stand-in) | `M6-G` (`BA-reel-inv` → `BA-reel-w`) |
-| #5 item 5, #6, #7 item 6 | Item command and remaining unit/map menu commands | `M6-F` (`IS-5`, `IS-7..9`, `IS-w`), `M6-H` (`C14-*`) |
+| #5 item 2, #6 | Battle animations (Seth vs Valter first) | Wired & pushed (`M6-G` `BA-w2`); pending owner device confirmation |
+| #7 item 1 | Title-idle class showcase (replays opening as stand-in) | Wired & pushed (`M6-G` `BA-reel-w2`); pending owner device confirmation |
+| #5 item 5, #6, #7 item 6 | Item command and remaining unit/map menu commands | Wired & pushed (`M6-F` `IS-w`, `M6-H` `C14-w2`); pending owner device confirmation |
 | #6, #8, #10 | Boss never moves or attacks | Resolved (`EP-11` & `D-23` confirmed on 0.1.889/0.1.892) |
 | #6 | Post-Prologue save menu and Chapter 1 transition | Resolved (`PC-6` confirmed on 0.1.889) |
 | #7 item 7, #8 | Eirika death game-over screen | Resolved (`PC-8` confirmed on 0.1.889; timeout `PC-8c` verified locally, pending device check) |
 | #8, #11 | Title menu Continue/New Game/Copy/Erase & `D-25..D-27` / `PC-10y` | Fixed & verified locally (`D-25..D-27`, `PC-10y`, `PC-10`, `PC-11l`, `PC-11m`, `PC-11b2d`); pending owner device confirmation |
-| #8 | Chapter 1: opening a unit's menu crashes (`EvCheck05_LOCA`) | `M6-D2` (`EP-35cap` → `EP-35b`) |
+| #8 | Chapter 1: opening a unit's menu crashes (`EvCheck05_LOCA`) | Fixed & archived (`M6-D2` `EP-35b`) |
 | #8, #11 | Selecting an enemy shows no range | Resolved (`PP-enemy` confirmed on 0.1.938) |
 | #9 | Launcher icon in main-menu style (original vector art only, Rule 3) | `M6-P` (`APP-icon3`, low priority) |
 

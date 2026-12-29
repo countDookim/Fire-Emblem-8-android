@@ -4,7 +4,7 @@
 1. **Decomp = spec, ROM = oracle;** ported only with ground-truth tests
    ([0006](docs/decisions/0006-verification-policy.md)).
 2. **Original behaviour, modern design:** idiomatic Kotlin per game system. Tests use GBA addresses freely; main sources still read ROM tables by
-   `0x08…` address and keep some GBA RAM layouts (`BootRom`, `worldmap`, `bm`); TASKS row `M7-0` audits this.
+   `0x08…` address and keep some GBA RAM layouts (`BootRom`, `worldmap`, `bm`); audited in [M7-modding](docs/plans/M7-modding.md) (`M7-24`).
 3. **Faithful vanilla, extensive opt-in mods:** data and executable AI/rule/camera/control replacement
    ([0016](docs/decisions/0016-faithful-vanilla-extensive-mods.md), [MODDING.md](MODDING.md)).
    Runtime/API work is planned, not implemented by this decision. Vanilla stays the reference-tested default.
@@ -54,10 +54,10 @@ targets, ADR 0013); `gba:testkit`, `testing` and `tools:extract` are plain JVM; 
 | `engine:save` | save container v1, FE checksums | working |
 | `engine:text` | text tags, Huffman messages | partial |
 | `engine:extract` | ROM → assets extraction core (JSON/PNG/Tiled/MIDI/WAV/`.fe8s`): file-free, runs from ROM + bundled manifest (ADR 0011); used by `tools:extract` and `:app` | working |
-| `game` | `fe8.game` packages: `bm`, `event`, `flags`, `opanim`, `save`, `savemenu`, `scene`, `text`, `title`, `ui`, `worldmap`; shared FE systems become `gbafe.<system>` (0010) | boot → title with sound; New Game plays the Prologue opening to the turn-1 map (cursor, suspend/resume); open work in TASKS lanes A and B |
+| `game` | `fe8.game` packages: `bm`, `chapterstatus`, `config`, `event`, `flags`, `guide`, `mapanim`, `minimap`, `opanim`, `opinfo`, `save`, `savemenu`, `scene`, `shop`, `statscreen`, `text`, `title`, `ui`, `unitlist`, `worldmap`; shared FE systems become `gbafe.<system>` (0010) | playable through Prologue (Normal & Easy), Ch1 handoff, info screens (`M6-F`), early-chapter unit commands/fog/green phase (`M6-H`), melee battle anims & Class Reel (`M6-G`); open work in [TASKS](docs/TASKS.md) |
 | `testing` | differential tests vs mGBA, ROM golden tests, benchmark | working |
 | `tools:extract` | extraction CLI: decomp reads, files (`DecompSources`, `FileOutput`); never shipped | working |
-| `app` | launcher (ROM import, Play), GLES 3.0 `GpuBackend`, `AudioTrackSink` + `AudioThread`, keys/gamepad + safe-area touch overlay, APK asset layer | playable to the Prologue turn-1 map |
+| `app` | launcher (ROM import, Play), GLES 3.0 `GpuBackend`, `AudioTrackSink` + `AudioThread`, keys/gamepad + safe-area touch overlay, APK asset layer | playable through Prologue, Ch1, info screens, and early-chapter systems |
 
 `fe8.game` packages group ported code by role (above); the 15 systems of the README progress table come from the
 `system` column of `reference/decomp_functions.tsv` (e.g. `battle_map`, `worldmap`, `events`) and do not map 1:1.

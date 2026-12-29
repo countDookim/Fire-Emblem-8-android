@@ -175,3 +175,5 @@ fe8.game.worldmap files that had none (sizes on that date).
 | tools/extract | gbafe.extract.fe8 | 1 | 40 | done 2026-11-09 81db35b; audit done 2026-11-13 f37a625 |
 | game | fe8.game.bm (M6-H: UnitItemMenu, ItemUse, VisitAction, TradeMenu, RescueActions, TakeGiveActions, GreenPhase, FogMap, SeizeAction, MapShop, TalkRecruit, HealStaff, GoldBox, MuFogBump, CarrierDeathDrop, StaffMenu, StealMenu, DoorAndChestKey) | 18 | — | done 2026-12-28 (M6-H files reviewed with decomp constants & KDocs; Dokka 0 warnings) |
 | game | fe8.game.shop (M6-H: ShopDialogue, ShopItemLines, ShopScroll, ShopBuy, ShopSell) | 5 | — | done 2026-12-28 (new M6-H shop package; explicitApi, decomp constants & KDocs; Dokka 0 warnings) |
+| game | fe8.game.bm (BA-w2: MeleeBattleAnimPlayer) | 1 | 1102 | done 2026-12-29 30c36994 |
+| game | fe8.game.opinfo (BA-reel-w2: ClassReelPlayer) | 1 | 604 | done 2026-12-29 30c36994 |

@@ -39,9 +39,9 @@
 | `M6-E` | Prologue victory, save, Ch1 handoff, game-over, Easy tutorial (`PC-w`, `PC-easy-w`) | Wired & tested (pending device check) | 0 | 0 | 0 | 0 | 0 | 0 |
 | [`M6-F`](#m6-f) | Info screens: `StatScreen`, `HelpBox`, `UnitListScreen`, `ChapterStatus`, `Options`, `Guide`, `Minimap` (`IS-w`) | Wired & pushed (pending device check) | 0 | 0 | 0 | 0 | 0 | **0** |
 | [`M6-D2`](#m6-d2) | Non-Prologue AI (`EP12-*`), Ch1 menu events (`EP-35b`), phase hazards & map-anim branches | In progress (29 done; late-game fixtures needed for remaining rows) | 14 | 9 | 21 | 1 | 0 | **45** |
-| [`M6-G`](#m6-g) | Full-screen melee battle animations (`banim-*.c`) & title-idle Class Reel (`opinfo.c`) | Wired & pushed (`BA-w`, `BA-reel-w`); 6 variant rows remain | 1 | 1 | 4 | 0 | 0 | **6** |
-| [`M6-H`](#m6-h) | Chapters 1–4 systems (`C14-*`: item, trade, rescue, visit, seize, heal, shop, fog, ...) | 71/71 done (`C14-w2` wired live unit commands, `FogMap`, `GreenPhase`, `0 B/frame`) | 0 | 0 | 0 | 0 | 0 | **0** |
-| [`M6-I`](#m6-i) | Battle Preparations (`prep_*.c`) & Free-Roam WorldMap (`worldmap_*.c`, skirmish, Tower) | Ready (`PW-fixtures` unblocked; `PW-prep-w` waits on `C14-w`) | 12 | 13 | 34 | 2 | 0 | **61** |
+| [`M6-G`](#m6-g) | Full-screen melee battle animations (`banim-*.c`) & title-idle Class Reel (`opinfo.c`) | Wired & pushed (`BA-w`/`BA-w2`, `BA-reel-w`/`BA-reel-w2`); 6 variant rows remain | 1 | 1 | 4 | 0 | 0 | **6** |
+| [`M6-H`](#m6-h) | Chapters 1–4 systems (`C14-*`: item, trade, rescue, visit, seize, heal, shop, fog, ...) | Done (71/71 archived; `C14-w2` wired & pushed) | 0 | 0 | 0 | 0 | 0 | **0** |
+| [`M6-I`](#m6-i) | Battle Preparations (`prep_*.c`) & Free-Roam WorldMap (`worldmap_*.c`, skirmish, Tower) | Ready (`PW-fixtures` unblocked; recommended next) | 12 | 13 | 34 | 2 | 0 | **61** |
 | [`M6-J`](#m6-j) | Late game & extras (promote, arena, support, route, dance, summon, spells, dragons, ending) | Scoped (waits on `PW-fixtures`/`PW-w`) | 17 | 20 | 44 | 1 | 0 | **82** |
 | [`M6-P`](#m6-p) | Cross-chapter verification (`Hard` autolevel, collision, gold, popups, rankings) & `APP-icon3` | Ready (independent `CAP`/`APP` rows) | 5 | 0 | 6 | 0 | 1 | **12** |
 | [`M7`](#m7) | Extensive modding (`M7-S0` inventories + `M7-S1..S4` VFS/data/audio/AI/camera/input/rules/saves) | Design + S1 ready; `D2/D4..D10` open | 0 | 10 | 20 | 12 | 0 | **42** |
@@ -53,8 +53,8 @@
   - `M6-B..E`: `PP-17`, `MC-w1`, `MC-w2`, `MC-18`, `EP-cap1`, `EP-cap2`, `EP-w`, `EP-1b`, `EP-10a`, `EP-10c`, `EP-11`, `EP-21`, `EP-22`, `EP-23`, `EP-24`, `EP-35`, `PC-w`, `PC-easy-w`
   - `M6-F`: `IS-cap1`, `IS-0`, `IS-1`, `IS-2i`, `IS-2`, `IS-3`, `IS-4`, `IS-unit-cap`, `IS-5i`, `IS-5a..f`, `IS-5`, `IS-status-cap`, `IS-6i`, `IS-6`, `IS-options-cap`, `IS-7i`, `IS-7a..d`, `IS-7`, `IS-guide-cap`, `IS-8i`, `IS-8a..d`, `IS-8`, `IS-mini-cap`, `IS-9i`, `IS-9a..e`, `IS-9`, `IS-w`
   - `M6-D2` (in progress, 29 done): `EP-35cap`, `EP-35b`, `D12-2cap`, `D12-2`, `EP1b-heal-cap`, `EP1b-heal`, `EP11g-cap-cancel`, `EP11g-cap-start`, `EP11g-cap-save`, `EP-11g`, `EP-22cap`, `EP-22b`, `EP-21cap`, `EP-21b`, `EP-12`, `EP12-score-cap`, `EP12-score-inv`, `EP12-score-p3`, `EP-23cap-crit`, `EP-23b`, `EP-23cap-spell`, `EP-23d`, `EP12-staff-cap`, `EP12-staff-inv`, `EP12-staff-p1`, `EP-29cap`, `EP-29a`, `EP1b-poison-cap`, `EP1b-poison`, `EP12-score-p1` (4/7 non-zero), `EP12-score-p2` (3/7 non-zero)
-  - `M6-G`: `BA-0`, `BA-i1..i5`, `BA-i4b`, `BA-i8`, `BA-p1a..c`, `BA-p2a..c`, `BA-p3a..d`, `BA-p4a..d`, `BA-p5a..c`, `BA-p8a..b`, `BA-p9a..d`, `BA-w`, `BA-reel-w`
-  - `M6-H` (71/71 done): all `C14-*` rows archived in [TASKS-done-archive.md](plans/TASKS-done-archive.md) (`C14-w` wired core `M6-H` systems into `Fe8Boot` / `PlayerPhaseWiring` / `BmBattle` / `Mu`; `STANDINS.md` `M6-H: 44 → 38`)
+  - `M6-G`: `BA-0`, `BA-i1..i5`, `BA-i4b`, `BA-i8`, `BA-p1a..c`, `BA-p2a..c`, `BA-p3a..d`, `BA-p4a..d`, `BA-p5a..c`, `BA-p8a..b`, `BA-p9a..d`, `BA-w`, `BA-w2`, `BA-reel-w`, `BA-reel-w2`
+  - `M6-H` (71/71 done): all `C14-*` rows archived in [TASKS-done-archive.md](plans/TASKS-done-archive.md) (`C14-w` & `C14-w2` wired live `M6-H` unit commands, `FogMap`, and `GreenPhase` into `Fe8Boot` / `PlayerPhaseWiring`)
   - `M7`: `M7-24` (boundary audit complete in [M7-modding.md](plans/M7-modding.md)), `D1` (ROM vanilla base + per-table VFS overrides), `D3` (separate vanilla reference vs mod tests; disabling mods restores vanilla), `D7` (vanilla stays `240x160`; mods may replace camera/zoom/viewport)
 - **Open `M7` owner decisions (block dependent `M7` implementation rows until answered; never invent answers):**
   - `D2`: First release cut / staging across required content & executable-logic mod groups
@@ -68,16 +68,10 @@
 ---
 
 <a id="m6-f"></a>
-## M6-F — Info Screens (Remaining: UnitListScreen Finish, Options, Guide, Minimap & Close)
+## M6-F — Info Screens
 
-**Goal:** Finish the remaining 4 map/field info screens (`UnitListScreen` sprites + `StatScreen` round-trip, `Options`, `Guide`, and `Minimap`) and close `M6-F` (`IS-w`).
-- **Already completed in `M6-F`:** `IS-cap1`, `IS-0`, `IS-1` (`StatScreen`), `IS-2` (`HelpBox`), `IS-3` (map `R`/`L`), `IS-4` (map `Suspend`/Resume), `IS-5i`/`IS-5a..c`/`IS-5e..f` (`UnitList` core, `MuralBackground`, `MenuScrollBar`), `IS-6` (`ChapterStatus`), and all 3 captures `IS-options-cap` (`ram_trace_prologue_options`), `IS-guide-cap` (`ram_trace_prologue_guide`), and `IS-mini-cap` (`ram_trace_prologue_minimap`, `ram_trace_ch6_minimap`) in `assets-90a6f17`.
-- **WIP branch note:** Before coding `IS-5d`, inspect local branch `wip/is-5d` (`91fcb414`) — keep what passes differential verification & break-checks, fix any gaps, and do not delete `wip/is-5d` until `IS-5d` is merged and verified on `master`.
-- **Why `IS-7d` and `IS-8d` exist:** Options (`25` fns incl. shared `MuralBackground`/`MenuScrollBar`/`UiVArrow`/`DisplayFrozenUiHand` callees) and Guide (`32` fns incl. `DisplayUiVArrow` and `LockMenuScrollBar`/`UnlockMenuScrollBar`) are split into 4 `PORT` rows each (`IS-7a..d`, `IS-8a..d`) so every `PORT` row stays strictly `<= 8` functions.
-
-| # | ID | Kind | Deps | Decomp Source & Target Functions (`<= 8` fns/PORT) | Target Kotlin & Helpers to Reuse | Capture / Fixture / Frame Window | Acceptance Criteria & Proposed Test | Status |
-|---:|---|---|---|---|---|---|---|---|
-| — | — | — | — | All `M6-F` tasks complete and archived in [TASKS-done-archive.md](plans/TASKS-done-archive.md) (`IS-w` closing gate passed). | — | — | — | `done` |
+**Goal:** Port and wire all map/field info screens (`StatScreen`, `HelpBox`, `Map R/L`, `Suspend`, `UnitListScreen`, `ChapterStatus`, `Options`, `Guide`, and `Minimap`) through `IS-w`.
+- **All `M6-F` rows archived** in [docs/plans/TASKS-done-archive.md](plans/TASKS-done-archive.md) (`IS-w` closing gate passed and pushed).
 
 ---
 

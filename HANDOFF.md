@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-29 16:49Z (Antigravity: **`M6-I` Battle Preparations `PrepItemScreen` & `PrepItemTrade` slice complete (`PW-prep-items-cap/inv/p1..p3`)** — `assets-aa00744` published with 7 assets/151 runs, **22/22 break-checks**, progress **29% (`2249 / 7732`)**, full verification suite + `serialTest` + Dokka + Python guards green; unpushed, ready for Neon review). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-29 17:15Z (Antigravity: **`M6-I` Battle Preparations `PrepItemScreen` & `PrepItemTrade` slice complete (`PW-prep-items-cap/inv/p1..p3`)** — `assets-aa00744` published with 7 assets/151 runs, **22/22 break-checks**, progress **29% (`2247 / 7732`)**, full verification suite + `serialTest` + Dokka + Python guards green; unpushed, ready for Neon review). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference

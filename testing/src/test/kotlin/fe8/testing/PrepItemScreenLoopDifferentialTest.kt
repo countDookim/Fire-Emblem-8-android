@@ -23,10 +23,10 @@ class PrepItemScreenLoopDifferentialTest {
         "reference/out/ram_trace_prep_items_trade",
     )
 
-    // calls-audit: PrepItemScreen_DrawSelectedUnitDetails — called by sub_80995D4 (src/prep_itemscreen.c:1003) on unit select; unitInfoBg visible=1 at (0,31) in f01913.ewram.bin.
-    // calls-audit: PutPrepItemScreenPromptText — called in setup/reset path (src/prep_itemscreen.c:629) in ram_trace_prep_items_trade.
-    // calls-audit: PrepItemDrawPopupBox — called by parallel worker sub_8098BC8 (src/prep_itemscreen.c:550), emitting oam[12..43] at (136,81,9,6,0xA840) in f01913.oam.bin.
-    // calls-audit: StartPrepItemTradeScreen — ProcScr_PrepItemScreen PROC_CALL (src/prep_itemscreen.c:1561) calls PrepItemScreen_OnEnd and StartPrepItemTradeScreenProc at f1978 in calls.txt.
+    // calls-audit: PrepItemScreen_DrawSelectedUnitDetails — sub_80995D4:1003; f01913.ewram.bin.
+    // calls-audit: PutPrepItemScreenPromptText — src/prep_itemscreen.c:629 setup in f01881..f01913.
+    // calls-audit: PrepItemDrawPopupBox — sub_8098BC8:550; oam[12..43] in f01913.oam.bin.
+    // calls-audit: StartPrepItemTradeScreen — PROC_CALL:1561; calls.txt f1978.
     @Test
     @VerifiesPort(
         "PrepItemScreen_DpadKeyHandler",

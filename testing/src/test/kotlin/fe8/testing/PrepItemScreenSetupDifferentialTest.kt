@@ -22,7 +22,7 @@ class PrepItemScreenSetupDifferentialTest {
         "reference/out/ram_trace_prep_items_trade",
     )
 
-    // calls-audit: PrepItemScreen_DrawFunds — ProcScr_PrepItemScreen PROC_CALL(PrepItemScreen_DrawFunds) (src/prep_itemscreen.c:1519) sets DrawFundsSpriteProc visible=1 at (168,133) in f01881.ewram.bin.
+    // calls-audit: PrepItemScreen_DrawFunds — PROC_CALL:1519; f01881.ewram.bin.
     @Test
     @VerifiesPort(
         "StartPrepItemScreen",

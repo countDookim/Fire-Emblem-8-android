@@ -23,8 +23,8 @@ class PrepItemTradeDifferentialTest {
         "reference/out/ram_trace_prep_items_trade",
     )
 
-    // calls-audit: PrepItemTrade_Loop_MainKeyHandler — ProcScr_PrepItemTradeScreen PROC_REPEAT (src/prep_itemtrade.c:429) runs between PrepItemTrade_Init (f1978) and PrepItemTrade_ApplyItemSwap (f2074) in calls.txt.
-    // calls-audit: PrepItemTrade_OnEnd — ProcScr_PrepItemTradeScreen PROC_CALL (src/prep_itemtrade.c:434) runs after B exits loop before PrepItemScreen_SetupGfx_2 (f2117) in calls.txt.
+    // calls-audit: PrepItemTrade_Loop_MainKeyHandler — PROC_REPEAT:429; calls.txt f1978..f2074.
+    // calls-audit: PrepItemTrade_OnEnd — PROC_CALL:434; calls.txt before SetupGfx_2 (f2117).
     @Test
     @VerifiesPort(
         "StartPrepItemTradeScreenProc",

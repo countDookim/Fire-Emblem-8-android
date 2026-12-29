@@ -4,29 +4,53 @@ package fe8.game.prep
  * Host callbacks for [PrepAtMenu] covering graphics, audio, submenu dispatch, and chapter config.
  */
 public interface PrepAtMenuHooks {
+    /** Returns `true` when running inside Link Arena (`CheckInLinkArena`). */
     public fun checkInLinkArena(): Boolean = false
+    /** Returns the chapter deployable ally limit (`GetChapterAllyUnitCount`). */
     public fun getChapterAllyUnitCount(): Int = 10
+    /** Returns `true` if viewing the map is allowed (`CanPrepScreenCheckMap`). */
     public fun canPrepScreenCheckMap(): Boolean = true
+    /** Returns `true` if saving from preparations is allowed (`CanPrepScreenSave`). */
     public fun canPrepScreenSave(): Boolean = true
+    /** Adds the Support/Fortune menu item when available (`AtMenu_AddPrepScreenSupportMenuItem`). */
     public fun addSupportMenuItem(menu: PrepMenuProc, state: PrepAtMenuState) {}
+    /** Reorders player units by deployment state (`ReorderPlayerUnitsBasedOnDeployment`). */
     public fun reorderPlayerUnitsBasedOnDeployment() {}
+    /** Sets up BG/text/UI graphics during `AtMenu_Reinitialize`. */
     public fun setupPrepScreenGraphics() {}
+    /** Starts `ProcScr_PrepScreenSpriteDraw`. */
     public fun startPrepScreenSpriteDraw() {}
+    /** Restarts the sliding mural background (`RestartMuralBackground`). */
     public fun restartMuralBackground() {}
+    /** Draws the chapter goal sprite text (`Prep_DrawChapterGoal`). */
     public fun drawChapterGoal() {}
+    /** Opens the Chapter Status screen (`StartChapterStatusScreen_FromPrep`). */
     public fun startChapterStatusFromPrep() {}
+    /** Opens the Prep Items screen (`StartPrepItemScreen`). */
     public fun startPrepItemScreen() {}
+    /** Opens the Prep Unit Select screen (`ProcScr_PrepUnitScreen`). */
     public fun startPrepUnitScreen() {}
+    /** Opens the Support/Fortune submenu (`StartFortuneSubMenu`). */
     public fun startFortuneSubMenu() {}
+    /** Opens the Prep Save screen (`StartPrepSaveScreen`). */
     public fun startPrepSaveScreen() {}
+    /** Smoothly changes BGM volume (`StartBgmVolumeChange`). */
     public fun startBgmVolumeChange(from: Int, to: Int, duration: Int) {}
+    /** Changes active BGM track (`ChangeBgm`). */
     public fun changeBgm(songId: Int) {}
+    /** Plays a sound effect by song ID (`PlaySoundEffect`). */
     public fun playSoundEffect(songId: Int) {}
+    /** Opens an R-button help box (`StartHelpBox`). */
     public fun startHelpBox(x: Int, y: Int, msgId: Int) {}
+    /** Closes the active help box (`CloseHelpBox`). */
     public fun closeHelpBox() {}
+    /** Counts enabled Support submenu items (`sub_80950C4`). */
     public fun countSupportSubmenuItems(mask: Int): Int = 0
+    /** Resolves a Support submenu cursor slot to its item index (`sub_8095094`). */
     public fun resolveSupportSubmenuItem(handPos: Int, mask: Int): Int = 0
+    /** Jumps `ProcScr_AtMenu` to a proc label (`Proc_Goto`). */
     public fun onGotoLabel(label: Int) {}
+    /** Ends the active description handler proc (`sub_8095C2C`). */
     public fun onEndDescHandler() {}
 }
 
@@ -34,22 +58,39 @@ public interface PrepAtMenuHooks {
  * Mutable proc fields mirroring `struct ProcAtMenu` (`src/prep_atmenu.c`).
  */
 public class PrepAtMenuState(
+    /** Horizontal scroll offset (`proc->xDiff`). */
     public var xDiff: Int = 0,
+    /** Vertical scroll offset (`proc->yDiff`). */
     public var yDiff: Int = 0,
+    /** Currently deployed unit count (`proc->cur_counter`). */
     public var curCounter: Int = 0,
+    /** Maximum deployable units (`proc->max_counter`). */
     public var maxCounter: Int = 0,
+    /** Total roster unit count (`proc->unit_count`). */
     public var unitCount: Int = 0,
+    /** Support submenu availability bitmask (`proc->unk_2F`). */
     public var unk2F: Int = 0,
+    /** Auxiliary byte `proc->unk_30`. */
     public var unk30: Int = 0,
+    /** Auxiliary byte `proc->unk_31`. */
     public var unk31: Int = 0,
+    /** Auxiliary byte `proc->unk_32`. */
     public var unk32: Int = 0,
+    /** Active submenu dispatch ID (`proc->state`: 1=unit, 2=item, 3=save, 4=support, 5=status). */
     public var state: Int = 0,
+    /** Whether the R-button help box is open (`proc->do_help`). */
     public var doHelp: Boolean = false,
+    /** Whether preparations are ending to start battle (`proc->end_prep`). */
     public var endPrep: Boolean = false,
+    /** Last selected main menu command ID (`proc->cur_cmd`). */
     public var curCmd: Int = 0,
+    /** Active Support submenu cursor slot (`proc->hand_pos`). */
     public var handPos: Int = 0,
+    /** Last tracked main menu item index (`proc->unk_35`). */
     public var lastMenuIndex: Int = 0,
+    /** Whether `ProcScr_AtMenu` is currently active. */
     public var active: Boolean = false,
+    /** Most recent `Proc_Goto` label reached by `ProcScr_AtMenu`. */
     public var lastLabel: Int = -1,
 )
 
@@ -58,7 +99,9 @@ public class PrepAtMenuState(
  * `InitPrepScreenMainMenu` in `src/prepscreen.c`.
  */
 public class PrepAtMenu(
+    /** Roster state helper (`gPrepUnitList`). */
     public val roster: PrepRoster,
+    /** Generic menu proc driving the main menu choices. */
     public val menu: PrepMenuProc,
     private val hooks: PrepAtMenuHooks = DefaultHooks,
 ) {
@@ -268,30 +311,51 @@ public class PrepAtMenu(
 
     private object DefaultHooks : PrepAtMenuHooks
 
+    /** Menu item IDs, color indices, message IDs, unit flag, and BGM constants. */
     public companion object {
+        /** Unit selection command (`PREP_MAINMENU_UNIT`). */
         public const val PREP_MAINMENU_UNIT: Int = 0
+        /** Item management command (`PREP_MAINMENU_ITEM`). */
         public const val PREP_MAINMENU_ITEM: Int = 1
+        /** Save command (`PREP_MAINMENU_SAVE`). */
         public const val PREP_MAINMENU_SAVE: Int = 2
+        /** Link Arena command slot (`PREP_MAINMENU_UNK3`). */
         public const val PREP_MAINMENU_UNK3: Int = 3
+        /** Support/Fortune command (`PREP_MAINMENU_SUPPORT`). */
         public const val PREP_MAINMENU_SUPPORT: Int = 4
+        /** Map inspection command (`PREP_MAINMENU_CHECKMAP`). */
         public const val PREP_MAINMENU_CHECKMAP: Int = 7
 
+        /** Enabled white text color (`TEXT_COLOR_SYSTEM_WHITE`). */
         public const val COLOR_WHITE: Int = 0
+        /** Disabled gray text color (`TEXT_COLOR_SYSTEM_GRAY`). */
         public const val COLOR_GRAY: Int = 1
 
+        /** Message ID for `PREP_MAINMENU_UNIT` (`0x574`). */
         public const val MSG_UNIT: Int = 0x574
+        /** Message ID for `PREP_MAINMENU_ITEM` (`0x576`). */
         public const val MSG_ITEM: Int = 0x576
+        /** Message ID for `PREP_MAINMENU_SUPPORT` (`0x577`). */
         public const val MSG_SUPPORT: Int = 0x577
+        /** Message ID for `PREP_MAINMENU_CHECKMAP` (`0x578`). */
         public const val MSG_CHECKMAP: Int = 0x578
+        /** Message ID for `PREP_MAINMENU_SAVE` (`0x579`). */
         public const val MSG_SAVE: Int = 0x579
+        /** Message ID for `PREP_MAINMENU_UNK3` (`0x75C`). */
         public const val MSG_LINK_ARENA_UNK3: Int = 0x75C
 
+        /** Support submenu help text 0 (`0x5B8`). */
         public const val MSG_SUPPORT_HELP_0: Int = 0x5B8
+        /** Support submenu help text 1 (`0x5B9`). */
         public const val MSG_SUPPORT_HELP_1: Int = 0x5B9
+        /** Support submenu help text 2 (`0x5BA`). */
         public const val MSG_SUPPORT_HELP_2: Int = 0x5BA
+        /** Support submenu help text 3 (`0x57F`). */
         public const val MSG_SUPPORT_HELP_3: Int = 0x57F
 
+        /** `US_BIT25` cleared by `AtMenuSetUnitStateAndEndFlag`. */
         public const val US_BIT25: Int = 1 shl 25
+        /** `SONG_BONDS` (`0x39`). */
         public const val SONG_BONDS: Int = 0x39
     }
 }

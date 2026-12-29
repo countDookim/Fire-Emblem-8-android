@@ -71,6 +71,7 @@ public class UnitSort {
         )
     }
 
+    /** Unit-stack layout constants. */
     public companion object {
         /** Size of one `struct Unit` in bytes (`0x48`). */
         public const val UNIT_STRUCT_SIZE: Int = 0x48

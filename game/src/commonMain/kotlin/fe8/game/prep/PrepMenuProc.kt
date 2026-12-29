@@ -4,10 +4,15 @@ package fe8.game.prep
  * Single command entry in `ProcPrepMenu`, mirroring `struct ProcPrepMenuItem` (`src/prep_menuproc.c`).
  */
 public class PrepMenuItem(
+    /** Stable command ID (`PREP_MAINMENU_*`). */
     public var index: Int = 0,
+    /** Action executed on `A` press (`cmd->effect`). */
     public var effect: (() -> Unit)? = null,
+    /** Text color index (`cmd->color`). */
     public var color: Int = 0,
+    /** Label message ID (`cmd->msg`). */
     public var msg: Int = 0,
+    /** R-button help box message ID (`cmd->msg_rtext`). */
     public var msgRText: Int = 0,
 )
 
@@ -15,14 +20,23 @@ public class PrepMenuItem(
  * Host callbacks used by [PrepMenuProc] to stay decoupled from raw hardware/sound/UI globals.
  */
 public interface PrepMenuHooks {
+    /** Resets the UI hand cursor proc (`ResetSysHandCursor`). */
     public fun resetSysHandCursor() {}
+    /** Displays the text shadow under the UI hand cursor (`DisplaySysHandCursorTextShadow`). */
     public fun displaySysHandCursorTextShadow(tileOffset: Int, pal: Int) {}
+    /** Positions and draws the UI hand cursor (`ShowSysHandCursor`). */
     public fun showSysHandCursor(x: Int, y: Int, len: Int, shadowOam: Int) {}
+    /** Opens an R-button help box (`StartHelpBox`). */
     public fun startHelpBox(x: Int, y: Int, msgId: Int) {}
+    /** Closes the active help box (`CloseHelpBox`). */
     public fun closeHelpBox() {}
+    /** Plays a sound effect by song ID (`PlaySoundEffect`). */
     public fun playSoundEffect(songId: Int) {}
+    /** Draws the menu frame box (`DrawUiFrame2`). */
     public fun drawUiFrame2(x: Int, y: Int, width: Int, height: Int, style: Int) {}
+    /** Draws a menu item text label (`PutDrawText`). */
     public fun putMenuItemText(x: Int, y: Int, color: Int, msgId: Int) {}
+    /** Schedules BG tilemap sync bits (`BG_EnableSyncByMask`). */
     public fun enableBgSync(mask: Int) {}
 }
 
@@ -301,6 +315,7 @@ public class PrepMenuProc(
 
     private object DefaultHooks : PrepMenuHooks
 
+    /** Menu layout, button-mask, BG-sync, and SFX constants. */
     public companion object {
         /** Maximum number of items in `ProcPrepMenu.cmds`. */
         public const val MAX_CMDS: Int = 8

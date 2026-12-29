@@ -177,3 +177,5 @@ fe8.game.worldmap files that had none (sizes on that date).
 | game | fe8.game.shop (M6-H: ShopDialogue, ShopItemLines, ShopScroll, ShopBuy, ShopSell) | 5 | — | done 2026-12-28 (new M6-H shop package; explicitApi, decomp constants & KDocs; Dokka 0 warnings) |
 | game | fe8.game.bm (BA-w2: MeleeBattleAnimPlayer) | 1 | 1102 | done 2026-12-29 30c36994 |
 | game | fe8.game.opinfo (BA-reel-w2: ClassReelPlayer) | 1 | 604 | done 2026-12-29 30c36994 |
+| game | fe8.game.prep (PW-prep-menu-p1..p4: PrepRoster, PrepMenuProc, PrepAtMenu) | 3 | 785 | done 2026-12-29 c7ddf250 (new M6-I prep package; explicitApi, decomp constants & KDocs) |
+| game | fe8.game.bm (PW-prep-menu-p2: UnitSort) | 1 | 76 | done 2026-12-29 c7ddf250 |

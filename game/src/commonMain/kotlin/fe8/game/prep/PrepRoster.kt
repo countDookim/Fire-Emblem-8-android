@@ -26,8 +26,11 @@ public interface PrepUnitAccess {
  * fields of `struct ProcAtMenu` updated by [PrepRoster.prepAutoCapDeployUnits].
  */
 public class PrepAutoCapState(
+    /** Current count of deployed units (`proc->cur_counter`). */
     public var curCounter: Int = 0,
+    /** Maximum deployable units allowed (`proc->max_counter`). */
     public var maxCounter: Int = 0,
+    /** Total roster units inspected (`proc->unit_count`). */
     public var unitCount: Int = 0,
 )
 
@@ -38,11 +41,17 @@ public class PrepAutoCapState(
  * Uses unit indices (`1..63`) instead of raw pointers (`0` denotes an empty slot).
  */
 public class PrepRoster(
+    /** Returns `true` when running inside Link Arena (`CheckInLinkArena`). */
     public val checkInLinkArena: () -> Boolean = { false },
+    /** Returns `true` when the active chapter is a story battle map (`BATTLEMAP_KIND_STORY`). */
     public val isStoryBattleMap: () -> Boolean = { true },
+    /** Returns `true` when [Int] character ID is force-deployed (`IsCharacterForceDeployed_`). */
     public val isForceDeployedChar: (Int) -> Boolean = { false },
+    /** Returns `true` when the world map base menu flag (`gGMData.state.bits.state_0`) is set. */
     public val isWorldMapBaseMenu: () -> Boolean = { false },
+    /** Reads the world map base menu character ID (`GetGMapBaseMenuPid`). */
     public val getGMapBaseMenuPid: () -> Int = { 0 },
+    /** Writes the world map base menu character ID (`SetGMapBaseMenuPid`). */
     public val setGMapBaseMenuPid: (Int) -> Unit = {},
 ) {
     private val unitIds: IntArray = IntArray(MAX_PREP_UNITS)
@@ -217,6 +226,7 @@ public class PrepRoster(
         }
     }
 
+    /** Unit-list capacity and state/attribute bit constants. */
     public companion object {
         /** Maximum number of unit slots in `gPrepUnitList.units`. */
         public const val MAX_PREP_UNITS: Int = 0x40

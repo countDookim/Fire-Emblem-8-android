@@ -387,7 +387,7 @@ public class EkrBattleRound(
     private fun env(): Env = checkNotNull(env) { "env required" }
 
     /**
-     * Ported from banim-ekrbattle.c: ekrBattleTriggerNewRoundStart
+     * Ported from src/banim-ekrbattle.c: ekrBattleTriggerNewRoundStart
      *
      * Counts [procTimer] up to 0x1E, then queues NEW_ROUND_START and STOP on the anims of both
      * valid sides, clears `gBanimDoneFlag` and hands over to `ekrBattle_80503EC` (not ported here;

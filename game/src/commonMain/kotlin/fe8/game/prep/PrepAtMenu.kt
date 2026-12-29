@@ -128,7 +128,7 @@ public class PrepAtMenu(
     private val autoCapState: PrepAutoCapState = PrepAutoCapState()
 
     /**
-     * Ported from `src/prep_atmenu.c: StartPrepAtMenu`.
+     * Ported from src/prep_atmenu.c: StartPrepAtMenu.
      *
      * Starts `ProcScr_AtMenu` on `PROC_TREE_3`.
      */
@@ -138,7 +138,7 @@ public class PrepAtMenu(
     }
 
     /**
-     * Ported from `src/prep_atmenu.c: PrepAtMenu_OnInit`.
+     * Ported from src/prep_atmenu.c: PrepAtMenu_OnInit.
      *
      * Resets latest character ID, scroll offsets, deploy cap, and menu state fields.
      */
@@ -158,7 +158,7 @@ public class PrepAtMenu(
     }
 
     /**
-     * Partially ported from `src/prep_atmenu.c: AtMenu_Reinitialize`
+     * Partially ported from src/prep_atmenu.c: AtMenu_Reinitialize
      * (unexercised: Link Arena BG1 layout; graphics, BG, and description setup delegated to hooks).
      *
      * Rebuilds `gPrepUnitList`, auto-caps deployed units, reorders player units, initializes the
@@ -182,7 +182,7 @@ public class PrepAtMenu(
     }
 
     /**
-     * Partially ported from `src/prepscreen.c: InitPrepScreenMainMenu`
+     * Partially ported from src/prepscreen.c: InitPrepScreenMainMenu
      * (unexercised: Link Arena and disabled CheckMap/Save arms).
      *
      * Starts `ProcPrepMenu`, populates the standard or Link Arena items with exact callbacks
@@ -295,7 +295,7 @@ public class PrepAtMenu(
     }
 
     /**
-     * Transcribed from `src/prep_atmenu.c: AtMenu_CtrlLoop`
+     * Transcribed from src/prep_atmenu.c: AtMenu_CtrlLoop
      * (not verified: Support/Fortune submenu not entered in `ram_trace_prep_main_menu`).
      *
      * Processes one frame of the Support/Fortune submenu cursor loop inside `ProcScr_AtMenu`.
@@ -374,7 +374,7 @@ public class PrepAtMenu(
     }
 
     /**
-     * Ported from `src/prep_atmenu.c: AtMenuSetUnitStateAndEndFlag`.
+     * Ported from src/prep_atmenu.c: AtMenuSetUnitStateAndEndFlag.
      *
      * Clears `US_BIT25` on all valid player units (`1..63`) and sets `proc->end_prep = 1`.
      */
@@ -387,7 +387,7 @@ public class PrepAtMenu(
     }
 
     /**
-     * Partially ported from `src/prep_atmenu.c: AtMenu_StartSubmenu`
+     * Partially ported from src/prep_atmenu.c: AtMenu_StartSubmenu
      * (unexercised: `state == 2/3/4/5` arms).
      *
      * Ends any active description handler and dispatches the submenu matching
@@ -405,7 +405,7 @@ public class PrepAtMenu(
     }
 
     /**
-     * Partially ported from `src/prep_atmenu.c: AtMenu_OnSubmenuEnd`
+     * Partially ported from src/prep_atmenu.c: AtMenu_OnSubmenuEnd
      * (unexercised: `state == 2/3/4/5` arms).
      *
      * Restores BGM volume after Save (`state == 3`), routes back to label 7 (Save) or label 9

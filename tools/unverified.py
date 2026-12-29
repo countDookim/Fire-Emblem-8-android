@@ -21,8 +21,8 @@ import progress  # noqa: E402
 
 ROOT = progress.ROOT
 OUT = "docs/plans/UNVERIFIED.md"
-TRANSCRIBED_RX = re.compile(r"Transcribed from ((?:src|asm)/[\w./-]+): ([\w, ]+)")
-MARKER_RX = re.compile(r"(?:Transcribed|Ported) from (?:src|asm)/")
+TRANSCRIBED_RX = re.compile(r"Transcribed from `?((?:src|asm)/[\w./-]+)`?:\s*`?([\w, ]+)`?")
+MARKER_RX = re.compile(r"(?:Transcribed|Ported) from `?(?:src|asm)/")
 REASON_RX = re.compile(r"not verified:\s*")
 HEADER = """\
 # Unverified transcriptions

@@ -28,7 +28,10 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PORTED_RX = re.compile(r"(?<![Pp]artially )Ported from (src/[\w./-]+|asm/[\w./-]+): ([\w, ]+)")
+PORTED_RX = re.compile(r"(?<![Pp]artially )Ported from `?((?:src|asm)/[\w./-]+)`?:\s*`?([\w, ]+)`?")
+MALFORMED_KDOC_RX = re.compile(
+    r"(?:Ported|Partially ported|Transcribed) from `?(?!(?:src|asm)/)([\w./-]+\.[csS])`?:\s*`?([\w, ]+)`?"
+)
 VERIFIES_RX = re.compile(r"@VerifiesPort\(([^)]*)\)")
 FUN_RX = re.compile(r"\bfun\s+(`[^`]+`|\w+)\s*\(")
 CLASS_RX = re.compile(r"^(?:@\w+(?:\([^)]*\))?\s+)*(?:\w+\s+)*(?:class|object)\s+(\w+)", re.M)
@@ -101,6 +104,17 @@ def find_ported(ref: dict[str, dict], root: Path = ROOT) -> tuple[dict[str, str]
     return ported, unknown
 
 
+def find_malformed_kdocs(root: Path = ROOT) -> list[str]:
+    """KDoc citations missing the `src/` or `asm/` prefix before a `.c`/`.s`/`.S` path."""
+    out = []
+    for p in sorted(kotlin_files("main", root)):
+        rel = p.relative_to(root).as_posix()
+        for lineno, line in enumerate(p.read_text().splitlines(), 1):
+            for m in MALFORMED_KDOC_RX.finditer(line):
+                out.append(f"{rel}:{lineno}: {m.group(1)}: {m.group(2).strip()}")
+    return out
+
+
 def unknown_verifies_names(tests: dict[tuple[str, str], list[str]], ref: dict[str, dict]) -> list[str]:
     """`@VerifiesPort` names (as `Class#method: name`) that match no decomp function; they count for nothing."""
     return sorted(f"{cls}#{method}: {n}" for (cls, method), names in tests.items() for n in names if n not in ref)
@@ -160,12 +174,14 @@ def pct_text(done: int, total: int) -> str:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--write", action="store_true", help="rewrite README.md and docs/port_map.json")
+    ap.add_argument("--check", action="store_true", help="fail if malformed KDoc citations are found")
     ap.add_argument("--root", type=Path, default=ROOT, help=argparse.SUPPRESS)  # tools/tests fixtures
     args = ap.parse_args(argv)
     root: Path = args.root
 
     ref = load_reference(root)
     ported, unknown = find_ported(ref, root)
+    malformed = find_malformed_kdocs(root)
     tests = find_verifying_tests(root)
     passed = passed_tests(root)
     verified_by: dict[str, list[str]] = defaultdict(list)
@@ -229,10 +245,15 @@ def main(argv: list[str] | None = None) -> int:
     print(f"unknown-verifies-names: {len(bad)}")
     for b in bad:
         print(f"  {b}")
+    print(f"malformed-kdocs: {len(malformed)}")
+    for m in malformed:
+        print(f"  {m}")
     if not passed:
         print("note: no JUnit results found (run ./gradlew jvmTest first); nothing counts as verified", file=sys.stderr)
     if unknown:
         print("WARNING: 'Ported from' names not in reference list:\n  " + "\n  ".join(unknown), file=sys.stderr)
+    if malformed:
+        print("ERROR: KDoc citations missing `src/` or `asm/` prefix:\n  " + "\n  ".join(malformed), file=sys.stderr)
 
     if args.write:
         readme = root / "README.md"
@@ -266,7 +287,7 @@ def main(argv: list[str] | None = None) -> int:
         }
         (root / "docs").mkdir(exist_ok=True)
         (root / "docs" / "port_map.json").write_text(json.dumps(port_map, indent=2) + "\n")
-    return 0
+    return 1 if args.check and malformed else 0
 
 
 if __name__ == "__main__":

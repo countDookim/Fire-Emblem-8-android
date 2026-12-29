@@ -150,7 +150,7 @@ public class BattleAisCommands(
         type == ROUND_TAKING_MISS_CLOSE || type == ROUND_TAKING_MISS_FAR
 
     /**
-     * Ported from banim-main.c: BattleAIS_ExecCommands
+     * Ported from src/banim-main.c: BattleAIS_ExecCommands
      *
      * Runs the queued commands and the FRAME / round-start follow-ups of the four anims.
      * Break-checked against the capture: the drain loop, both `end_exec_loop` clears of the
@@ -429,7 +429,7 @@ public class BattleAisCommands(
     }
 
     /**
-     * Ported from banim-ekrmain.c: GetAnimNextRoundType
+     * Ported from src/banim-ekrmain.c: GetAnimNextRoundType
      *
      * The round type of the next round of [anim]'s side (-1 when there is none).
      */
@@ -437,7 +437,7 @@ public class BattleAisCommands(
         hooks.battleAnimRoundType(anim.nextRoundId * 2 + position(anim))
 
     /**
-     * Ported from banim-ekrmain.c: SwitchAISFrameDataFromBARoundType
+     * Ported from src/banim-ekrmain.c: SwitchAISFrameDataFromBARoundType
      *
      * Points [anim] at the script of the mode of round type [type] (front or back layer), or at
      * the default anim when the mode is 0xFF. Break-checked: script pointers, layer choice,
@@ -471,7 +471,7 @@ public class BattleAisCommands(
     }
 
     /**
-     * Ported from banim-ekrmain.c: AnimScrAdvance
+     * Ported from src/banim-ekrmain.c: AnimScrAdvance
      *
      * For a standing round type, skips the leading frames of the script up to the first STOP or
      * COMMAND instruction and backs up one frame record. Break-checked: the round type gate, the

@@ -141,21 +141,21 @@ public class EfxHpBar(
     private fun position(anim: Anim): Int = if (anim.state2 and POS_RIGHT == 0) 0 else 1
 
     /**
-     * Ported from banim-efxhpbar.c: CheckEkrHitDone
+     * Ported from src/banim-efxhpbar.c: CheckEkrHitDone
      *
      * True when no HP bar and no spell animation is running.
      */
     public fun checkEkrHitDone(): Boolean = hpBarCount == 0 && spellAnimExists == 0
 
     /**
-     * Ported from banim-efxhpbar.c: CheckEkrHitNow
+     * Ported from src/banim-efxhpbar.c: CheckEkrHitNow
      *
      * `gEkrHitNow[pos]`.
      */
     public fun checkEkrHitNow(pos: Int): Int = hitNow[pos]
 
     /**
-     * Ported from banim-efxhpbar.c: NewEfxHpBar
+     * Ported from src/banim-efxhpbar.c: NewEfxHpBar
      *
      * Starts the HP-bar proc for the hit [anim] deals. Returns null for the early return (the
      * round has the GREAT_SHIELD flag or a bar already runs); that arm is Transcribed only, the
@@ -184,7 +184,7 @@ public class EfxHpBar(
     }
 
     /**
-     * Partially ported from banim-efxhpbar.c: EfxHpBar_DeclineToDeath
+     * Partially ported from src/banim-efxhpbar.c: EfxHpBar_DeclineToDeath
      * (unexercised: GetBanimLinkArenaFlag() == true)
      *
      * One run of the bar's repeat callback. Returns true where C calls `Proc_Break`. Both the
@@ -218,7 +218,7 @@ public class EfxHpBar(
     }
 
     /**
-     * Partially ported from banim-efxhpbar.c: EfxHpBar_MoveCameraOnEnd
+     * Partially ported from src/banim-efxhpbar.c: EfxHpBar_MoveCameraOnEnd
      * (unexercised: CheckRound2 == 1 / NewEfxFarAttackWithDistance arms)
      *
      * Once no background effect and no spell animation run, sets `timer = 0`, `cur = 1` and
@@ -256,7 +256,7 @@ public class EfxHpBar(
     }
 
     /**
-     * Ported from banim-efxhpbar.c: EfxHpBar_WaitCameraMove
+     * Ported from src/banim-efxhpbar.c: EfxHpBar_WaitCameraMove
      *
      * Counts `timer` up; at `cur` the bar count drops and it returns true (`Proc_Break`). The
      * `timer == cur - 4` arm is Transcribed only ([Env.onCameraSync]).
@@ -273,7 +273,7 @@ public class EfxHpBar(
     }
 
     /**
-     * Ported from banim-efxhpbar.c: ProcScr_efxHPBar
+     * Mirrors `src/banim-efxhpbar.c: ProcScr_efxHPBar`.
      *
      * One frame of the proc script: a pending `Proc_Break` first moves
      * [ProcEfxHpBar.scrCur] to the next command, then the current `PROC_REPEAT` callback runs.

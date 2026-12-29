@@ -118,6 +118,24 @@ class UnverifiedTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("Out-of-date", err)
 
+    def test_backticked_transcribed_from_is_parsed(self):
+        self.write_kt(
+            "game/src/commonMain/kotlin/fx/Backtick.kt",
+            """\
+            package fx
+            /**
+             * Transcribed from `src/a.c: FuncA`
+             * (not verified: not in sample capture).
+             */
+            fun bt() {}
+            """,
+        )
+        entries = [e for e in unverified.scan(self.root) if e["kotlin"].endswith("Backtick.kt")]
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0]["file"], "src/a.c")
+        self.assertEqual(entries[0]["name"], "FuncA")
+        self.assertEqual(entries[0]["reason"], "not in sample capture")
+
 
 if __name__ == "__main__":
     unittest.main()

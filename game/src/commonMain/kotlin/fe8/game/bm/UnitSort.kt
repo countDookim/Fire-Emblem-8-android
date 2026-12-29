@@ -19,7 +19,7 @@ public class UnitSort {
     public val nextIndex: Int get() = stackNextIndex
 
     /**
-     * Ported from `src/bmusort.c: InitUnitStack`.
+     * Ported from src/bmusort.c: InitUnitStack.
      *
      * Resets the unit stack to write into [buffer] starting with `sUnitStackSize = 1`.
      */
@@ -30,7 +30,7 @@ public class UnitSort {
     }
 
     /**
-     * Ported from `src/bmusort.c: PushUnit`.
+     * Ported from src/bmusort.c: PushUnit.
      *
      * Clears destination `sUnitStackTop->pCharacterData = 0`, copies the unit struct at
      * [unitOffset] inside [source] to the top of the stack, sets the copied unit's `index`
@@ -59,7 +59,7 @@ public class UnitSort {
     }
 
     /**
-     * Transcribed from `src/bmusort.c: LoadPlayerUnitsFromUnitStack`
+     * Transcribed from src/bmusort.c: LoadPlayerUnitsFromUnitStack
      * (not verified: not in `ram_trace_prep_main_menu`).
      */
     public fun loadPlayerUnitsFromUnitStack(blueUnits: ByteArray, blueUnitsOffset: Int = 0) {

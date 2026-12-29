@@ -87,7 +87,7 @@ public class PrepMenuProc(
     public var handY: Int = 0
 
     /**
-     * Ported from `src/prep_menuproc.c: StartPrepScreenMenu`.
+     * Ported from src/prep_menuproc.c: StartPrepScreenMenu.
      *
      * Ends any existing menu instance and starts a fresh one via [prepMenuOnInit].
      */
@@ -101,7 +101,7 @@ public class PrepMenuProc(
     }
 
     /**
-     * Ported from `src/prep_menuproc.c: PrepMenu_OnInit`.
+     * Ported from src/prep_menuproc.c: PrepMenu_OnInit.
      *
      * Clears all command slots, resets indices and callbacks, and initializes the UI hand cursor.
      */
@@ -120,7 +120,7 @@ public class PrepMenuProc(
     }
 
     /**
-     * Partially ported from `src/prep_menuproc.c: SetPrepScreenMenuItem`
+     * Partially ported from src/prep_menuproc.c: SetPrepScreenMenuItem
      * (unexercised: update-existing-index branch).
      *
      * Updates an existing item matching [index], or appends a new item if none matches.
@@ -150,7 +150,7 @@ public class PrepMenuProc(
     }
 
     /**
-     * Ported from `src/prep_menuproc.c: SetPrepScreenMenuSelectedItem`.
+     * Ported from src/prep_menuproc.c: SetPrepScreenMenuSelectedItem.
      *
      * Moves [curIndex] to the slot whose item [PrepMenuItem.index] equals [index].
      */
@@ -168,7 +168,7 @@ public class PrepMenuProc(
     }
 
     /**
-     * Transcribed from `src/prep_menuproc.c: DrawPrepScreenMenuFrameAt`
+     * Transcribed from src/prep_menuproc.c: DrawPrepScreenMenuFrameAt
      * (not verified: only called by `PrepMapMenu` in `src/prep_sallycursor.c`,
      * not in `ram_trace_prep_main_menu`).
      *
@@ -190,7 +190,7 @@ public class PrepMenuProc(
     }
 
     /**
-     * Ported from `src/prep_menuproc.c: SetPrepScreenMenuPosition`.
+     * Ported from src/prep_menuproc.c: SetPrepScreenMenuPosition.
      *
      * Updates `(x, y)`, redraws item labels when `maxIndex > 1`, and enables BG0 sync.
      */
@@ -208,7 +208,7 @@ public class PrepMenuProc(
     }
 
     /**
-     * Partially ported from `src/prep_menuproc.c: PrepMenu_CtrlLoop`
+     * Partially ported from src/prep_menuproc.c: PrepMenu_CtrlLoop
      * (unexercised: `R_BUTTON`/`do_help`, `B_BUTTON`, `DPAD_UP`, and disabled/error SFX arms).
      *
      * Processes one frame of help-box, `A`/`B`/`START`, and `DPAD_UP`/`DPAD_DOWN` input.
@@ -309,7 +309,7 @@ public class PrepMenuProc(
     }
 
     /**
-     * Ported from `src/prep_menuproc.c: PrepMenu_OnEnd`.
+     * Ported from src/prep_menuproc.c: PrepMenu_OnEnd.
      *
      * Marks the menu inactive and invokes [onEnd] if registered.
      */

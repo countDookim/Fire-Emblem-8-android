@@ -63,7 +63,7 @@ public class PrepRoster(
     public var latestPid: Int = 0
 
     /**
-     * Partially ported from `src/prepscreen.c: PrepGetLatestCharId`
+     * Partially ported from src/prepscreen.c: PrepGetLatestCharId
      * (unexercised: `gGMData.state.bits.state_0 != 0` arm).
      *
      * Returns `GetGMapBaseMenuPid()` when `gGMData.state.bits.state_0` is set, otherwise
@@ -73,7 +73,7 @@ public class PrepRoster(
         if (isWorldMapBaseMenu()) getGMapBaseMenuPid() else latestPid
 
     /**
-     * Partially ported from `src/prepscreen.c: PrepSetLatestCharId`
+     * Partially ported from src/prepscreen.c: PrepSetLatestCharId
      * (unexercised: `gGMData.state.bits.state_0 != 0` arm).
      *
      * Sets `GetGMapBaseMenuPid()` target when `gGMData.state.bits.state_0` is set, otherwise
@@ -88,7 +88,7 @@ public class PrepRoster(
     }
 
     /**
-     * Transcribed from `src/prepscreen.c: PrepGetDeployedUnitAmt`
+     * Transcribed from src/prepscreen.c: PrepGetDeployedUnitAmt
      * (not verified: only called in `src/uiconfig.c` and `src/prep_sallycursor.c`,
      * not in `ram_trace_prep_main_menu`).
      *
@@ -112,14 +112,14 @@ public class PrepRoster(
     }
 
     /**
-     * Ported from `src/prepscreen.c: GetUnitFromPrepList`.
+     * Ported from src/prepscreen.c: GetUnitFromPrepList.
      *
      * Returns the unit index stored at [index] in `gPrepUnitList.units`.
      */
     public fun getUnitFromPrepList(index: Int): Int = unitIds[index]
 
     /**
-     * Ported from `src/prepscreen.c: RegisterPrepUnitList`.
+     * Ported from src/prepscreen.c: RegisterPrepUnitList.
      *
      * Writes [unitId] into `gPrepUnitList.units[index]`.
      */
@@ -128,14 +128,14 @@ public class PrepRoster(
     }
 
     /**
-     * Ported from `src/prepscreen.c: PrepGetUnitAmount`.
+     * Ported from src/prepscreen.c: PrepGetUnitAmount.
      *
      * Returns `gPrepUnitList.max_num`.
      */
     public fun prepGetUnitAmount(): Int = maxNum
 
     /**
-     * Ported from `src/prepscreen.c: PrepSetUnitAmount`.
+     * Ported from src/prepscreen.c: PrepSetUnitAmount.
      *
      * Sets `gPrepUnitList.max_num` to [value].
      */
@@ -144,7 +144,7 @@ public class PrepRoster(
     }
 
     /**
-     * Partially ported from `src/prepscreen.c: IsCharacterForceDeployed`
+     * Partially ported from src/prepscreen.c: IsCharacterForceDeployed
      * (unexercised: Link Arena and non-story battle map arms).
      *
      * Returns `false` in Link Arena or non-story battle maps; otherwise delegates to
@@ -157,7 +157,7 @@ public class PrepRoster(
     }
 
     /**
-     * Transcribed from `src/prepscreen.c: CalcForceDeployedUnitCounts`
+     * Transcribed from src/prepscreen.c: CalcForceDeployedUnitCounts
      * (not verified: only called in `Prep_ShowDeployableTiles` and
      * `InitPrepScreenCursorPosition` else-arm in `src/prep_sallycursor.c`,
      * not in `ram_trace_prep_main_menu`).
@@ -176,7 +176,7 @@ public class PrepRoster(
     }
 
     /**
-     * Partially ported from `src/prepscreen.c: IsUnitInCurrentRoster`
+     * Partially ported from src/prepscreen.c: IsUnitInCurrentRoster
      * (unexercised: `CA_SUPPLY` arm).
      *
      * Returns `false` if the unit is dead (`US_DEAD`), hidden/out-of-party (`US_BIT16`), or a
@@ -192,7 +192,7 @@ public class PrepRoster(
     }
 
     /**
-     * Ported from `src/prepscreen.c: MakePrepUnitList`.
+     * Ported from src/prepscreen.c: MakePrepUnitList.
      *
      * Populates `gPrepUnitList` with valid player units (`1..63`) passing [isUnitInCurrentRoster]
      * and updates `gPrepUnitList.max_num`.
@@ -210,7 +210,7 @@ public class PrepRoster(
     }
 
     /**
-     * Partially ported from `src/prepscreen.c: PrepAutoCapDeployUnits`
+     * Partially ported from src/prepscreen.c: PrepAutoCapDeployUnits
      * (unexercised: over-cap `state = US_NOT_DEPLOYED` write and `unitCount < maxCounter` clamp).
      *
      * Counts deployed units in `gPrepUnitList` up to [PrepAutoCapState.maxCounter], capping any

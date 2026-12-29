@@ -290,6 +290,52 @@ class ProgressFixtureTest(unittest.TestCase):
             ["fx.ParensTest#syncs (-yDispOff) cleanly"],
         )
 
+    def test_backticked_ported_from_is_counted(self) -> None:
+        write(
+            self.root,
+            "mod/src/main/kotlin/fx/Backtick.kt",
+            "package fx\n/** Ported from `src/a.c: BacktickFn`. */\nfun bt() {}\n",
+        )
+        write(
+            self.root,
+            "reference/decomp_functions.tsv",
+            REFERENCE + "BacktickFn\tsrc/a.c\t7\tc\talpha\t0x080000d0\n",
+        )
+        write(
+            self.root,
+            "mod/src/test/kotlin/fx/BacktickTest.kt",
+            "package fx\nclass BacktickTest {\n    @VerifiesPort(\"BacktickFn\")\n    @Test fun ok() {}\n}\n",
+        )
+        write(
+            self.root,
+            "mod/build/test-results/test/TEST-fx.BacktickTest.xml",
+            textwrap.dedent("""\
+                <?xml version="1.0" encoding="UTF-8"?>
+                <testsuite name="fx.BacktickTest" tests="1" skipped="0" failures="0" errors="0">
+                  <testcase name="ok()" classname="fx.BacktickTest" time="0.0"/>
+                </testsuite>
+            """),
+        )
+        pm = self.port_map()
+        self.assertEqual(pm["functions"]["BacktickFn"]["status"], "verified")
+
+    def test_check_fails_on_missing_src_prefix(self) -> None:
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            self.assertEqual(progress.main(["--root", str(self.root), "--check"]), 0)
+
+        write(
+            self.root,
+            "mod/src/main/kotlin/fx/Malformed.kt",
+            "package fx\n/** Ported from a.c: FuncPass */\nfun bad() {}\n",
+        )
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = progress.main(["--root", str(self.root), "--check"])
+        self.assertEqual(code, 1)
+        self.assertIn("malformed-kdocs: 1", out.getvalue())
+        self.assertIn("a.c: FuncPass", err.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

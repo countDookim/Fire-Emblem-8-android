@@ -54,9 +54,13 @@ python3 tools/sync_agent_instructions.py --check
 python3 tools/check_no_game_text_in_source.py
 python3 tools/standins.py --check
 python3 tools/unverified.py --check
+python3 tools/progress.py --check
+python3 tools/check_verifies_in_calls.py --diff origin/master..master
 python3 -m unittest discover -s tools/tests
 ```
-Also verify `python3 tools/progress.py --write` produces zero uncommitted diff in `README.md`.
+Also verify:
+- `python3 tools/progress.py --write` produces zero uncommitted diff in `README.md` and reflects the exact expected delta of newly fully-ported functions.
+- No changed test introduces `assumeTrue` on paths outside `FE8_ASSETS` or hardcodes `/home/dookim/` (`git diff origin/master..master -- '*/src/test/*' | grep -E 'assumeTrue|/home/dookim/'`).
 
 #### Stage B — C Decomp Fidelity, `@VerifiesPort` Honesty & Readability (Rules 3, 4, 11, 14)
 Inspect every changed Kotlin source and test file in `git diff origin/master..master`:
@@ -91,7 +95,9 @@ export FE8_ASSETS=/home/dookim/FE8/Fire-Emblem-8-android/.assets
 ./gradlew :testing:test jvmTest
 ./gradlew :testing:serialTest --rerun-tasks
 ./gradlew dokkaGenerate -Pfe8.docs=true
+python3 tools/ci_summary.py true
 ```
+`ci_summary.py true` enforces zero skipped tests when `FE8_ASSETS` is available — matching the CI `Summary` gate so a local-only test skip never breaks the rolling `latest` APK release.
 
 ---
 
@@ -111,7 +117,12 @@ export FE8_ASSETS=/home/dookim/FE8/Fire-Emblem-8-android/.assets
    ```bash
    git push origin master
    ```
-4. Check GitHub Actions CI status (`gh run list --repo countDookim/Fire-Emblem-8-android --limit 3`; monitor or inspect any failure) and enforce Rule 15 artifact retention if needed (`python3 tools/prune_artifacts.py --repo countDookim/Fire-Emblem-8-android` so only the latest APK build artifact is retained).
+4. **Wait for GitHub Actions CI to finish and verify it succeeds** (do not sign off while a run is still `in_progress`):
+   ```bash
+   RUN_ID=$(gh run list --repo countDookim/Fire-Emblem-8-android --branch master --limit 1 --json databaseId --jq '.[0].databaseId')
+   gh run watch "$RUN_ID" --repo countDookim/Fire-Emblem-8-android --exit-status
+   ```
+   If CI fails, check step conclusions first (`gh run view "$RUN_ID" --repo countDookim/Fire-Emblem-8-android --json jobs --jq '.jobs[].steps[] | select(.conclusion=="failure") | .name'`) and `gh run view "$RUN_ID" --repo countDookim/Fire-Emblem-8-android --log-failed | tail -n 80`, then report the exact failure to the owner instead of calling the push clean. Enforce Rule 15 artifact retention if needed (`python3 tools/prune_artifacts.py --repo countDookim/Fire-Emblem-8-android`).
 5. Report:
-   - Pushed commit range (`<old-sha>..<new-sha>`) and CI run status/URL.
-   - Concise **Manual Device Test Checklist** from `docs/MANUAL_TEST.md` for the owner to verify on device.
+   - Pushed commit range (`<old-sha>..<new-sha>`) and completed CI run status/URL.
+   - Concise **Manual Device Test Checklist** from `docs/MANUAL_TEST.md` for the owner to verify on device (especially after any `WIRE` milestone).

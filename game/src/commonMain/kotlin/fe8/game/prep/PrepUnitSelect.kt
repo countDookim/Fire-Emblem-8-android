@@ -218,7 +218,7 @@ public class PrepUnitSelect(
     private val autoCapState: PrepAutoCapState = PrepAutoCapState()
 
     /**
-     * Ported from `src/prep_unitselect.c: ProcPrepUnit_OnInit`.
+     * Ported from src/prep_unitselect.c: ProcPrepUnit_OnInit.
      *
      * Rebuilds `gPrepUnitList`, selects the latest character ID from `gPrepUnitList`,
      * and copies deployment counters and vertical scroll offset from [parent].
@@ -236,7 +236,7 @@ public class PrepUnitSelect(
     }
 
     /**
-     * Partially ported from `src/prep_unitselect.c: ProcPrepUnit_InitScreen`
+     * Partially ported from src/prep_unitselect.c: ProcPrepUnit_InitScreen
      * (graphics, BG tilemap, and sprite rendering delegated to [hooks]).
      *
      * Configures layers, initializes text and graphics, rebuilds standing unit sprites,
@@ -295,7 +295,7 @@ public class PrepUnitSelect(
     }
 
     /**
-     * Ported from `src/prep_unitselect.c: PrepUnit_InitTexts`.
+     * Ported from src/prep_unitselect.c: PrepUnit_InitTexts.
      *
      * Allocates 14 unit-name text slots (width 5), 5 item-name slots (width 7),
      * and 3 label slots (`0x13` width 7, `0x14` width 10, `0x15` width 12).
@@ -314,7 +314,7 @@ public class PrepUnitSelect(
     }
 
     /**
-     * Partially ported from `src/prep_unitselect.c: PrepUnit_InitGfx`
+     * Partially ported from src/prep_unitselect.c: PrepUnit_InitGfx
      * (decompressions and palette copies delegated to [hooks]).
      */
     public fun initGfx() {
@@ -322,7 +322,7 @@ public class PrepUnitSelect(
     }
 
     /**
-     * Ported from `src/prep_unitselect.c: PrepUnit_InitSMS`.
+     * Ported from src/prep_unitselect.c: PrepUnit_InitSMS.
      *
      * Applies unit sprite palettes, clears OBJ palette `0x0B`, rebuilds `gPrepUnitList`,
      * auto-caps deployed units against [state], and updates standing unit sprites.
@@ -339,7 +339,7 @@ public class PrepUnitSelect(
     }
 
     /**
-     * Partially ported from `src/prep_unitselect.c: PrepUnit_DrawUnitListNames`
+     * Partially ported from src/prep_unitselect.c: PrepUnit_DrawUnitListNames
      * (unexercised: `CheckInLinkArena()` arm).
      *
      * Draws up to 2 unit names on roster row [line] into BG2 using the 14-slot rolling
@@ -379,7 +379,7 @@ public class PrepUnitSelect(
     }
 
     /**
-     * Ported from `src/prep_unitselect.c: PrepUnit_DrawPickLeftBar`.
+     * Ported from src/prep_unitselect.c: PrepUnit_DrawPickLeftBar.
      *
      * Draws the remaining-slot count and `cur / max` deployment counter on BG0.
      * When [redrawHeader] is `true`, also draws the header labels (`0x5A1`, `0x5A2`).
@@ -418,7 +418,7 @@ public class PrepUnitSelect(
     }
 
     /**
-     * Ported from `src/prep_unitselect.c: PrepUnit_DrawUnitItems`.
+     * Ported from src/prep_unitselect.c: PrepUnit_DrawUnitItems.
      *
      * Clears the left inventory panel on BG0 and draws each item's icon, name, and uses.
      */
@@ -452,7 +452,7 @@ public class PrepUnitSelect(
     }
 
     /**
-     * Partially ported from `src/prep_unitselect.c: PrepCheckCanSelectUnit`
+     * Partially ported from src/prep_unitselect.c: PrepCheckCanSelectUnit
      * (unexercised: `max_counter <= cur_counter` full-deploy reject arm).
      *
      * Deploys [unitId] when `curCounter < maxCounter`, clearing `US_UNSELECTABLE` and
@@ -473,7 +473,7 @@ public class PrepUnitSelect(
     }
 
     /**
-     * Ported from `src/prep_unitselect.c: PrepCheckCanUnselectUnit`.
+     * Ported from src/prep_unitselect.c: PrepCheckCanUnselectUnit.
      *
      * Undeploys [unitId] when it is not force-deployed, setting `US_UNSELECTABLE` and
      * `US_NOT_DEPLOYED`, removing SIO PID, playing cancel SFX, and redrawing the row.
@@ -494,7 +494,7 @@ public class PrepUnitSelect(
     }
 
     /**
-     * Partially ported from `src/prep_unitselect.c: PrepUnit_HandlePressA`
+     * Partially ported from src/prep_unitselect.c: PrepUnit_HandlePressA
      * (unexercised: `US_BIT25` and `CheckInLinkArena()` error help-box arms).
      *
      * Toggles the deployment state of the unit at `state.listNumCur`. Returns `true` when
@@ -526,7 +526,7 @@ public class PrepUnitSelect(
     }
 
     /**
-     * Partially ported from `src/prep_unitselect.c: ShouldPrepUnitMenuScroll`
+     * Partially ported from src/prep_unitselect.c: ShouldPrepUnitMenuScroll
      * (unexercised: upward-scroll `topRow > 0 && curRow <= topRow` arm).
      *
      * Returns `true` when `state.listNumCur` is on the top or bottom scroll boundary row.
@@ -542,7 +542,7 @@ public class PrepUnitSelect(
     }
 
     /**
-     * Ported from `src/prep_unitselect.c: PrepUpdateMenuTsaScroll`.
+     * Ported from src/prep_unitselect.c: PrepUpdateMenuTsaScroll.
      *
      * Clears one BG2 tilemap row at `(0x10, (row * 2) % 0x20)` width `0x0D` and requests BG2 sync.
      */
@@ -553,7 +553,7 @@ public class PrepUnitSelect(
     }
 
     /**
-     * Partially ported from `src/prep_unitselect.c: PrepUnit_DrawSMSAndObjs`
+     * Partially ported from src/prep_unitselect.c: PrepUnit_DrawSMSAndObjs
      * (window register configuration and overlay OAM sprites delegated to [hooks]).
      *
      * Emits standing map sprites for all visible roster rows, configures scroll clipping windows
@@ -589,7 +589,7 @@ public class PrepUnitSelect(
     }
 
     /**
-     * Partially ported from `src/prep_unitselect.c: ProcPrepUnit_Idle`
+     * Partially ported from src/prep_unitselect.c: ProcPrepUnit_Idle
      * (unexercised: `START_BUTTON`, `R_BUTTON`, and `L_BUTTON` fast-scroll arms).
      *
      * Processes one idle frame of input or scroll animation on `ProcPrepUnit`.
@@ -711,7 +711,7 @@ public class PrepUnitSelect(
     }
 
     /**
-     * Ported from `src/prep_unitselect.c: ProcPrepUnit_OnEnd`.
+     * Ported from src/prep_unitselect.c: ProcPrepUnit_OnEnd.
      *
      * Copies `yDiffCur` and `curCounter` back to [parent], records the selected character ID
      * as `gPrepUnitList.latest_pid`, and ends the mural background.

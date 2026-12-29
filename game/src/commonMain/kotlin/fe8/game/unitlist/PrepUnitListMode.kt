@@ -44,7 +44,7 @@ public class PrepUnitListMode(
     public val hooks: PrepUnitListModeHooks = object : PrepUnitListModeHooks {},
 ) {
     /**
-     * Partially ported from `src/unitlistscreen.c: StartUnitListScreenPrepMenu`
+     * Partially ported from src/unitlistscreen.c: StartUnitListScreenPrepMenu
      * (unexercised: `parent == NULL` and `CheckInLinkArena()` arms).
      *
      * Launches `ProcScr_UnitListScreen_PrepMenu`, sets [UnitListState.mode] to
@@ -59,7 +59,7 @@ public class PrepUnitListMode(
     }
 
     /**
-     * Partially ported from `src/unitlistscreen.c: UnitList_TogglePrepDeployState`
+     * Partially ported from src/unitlistscreen.c: UnitList_TogglePrepDeployState
      * (unexercised: `US_BIT25`, `US_NOT_DEPLOYED`, and `CheckInLinkArena()` arms).
      *
      * Toggles the deployment state of [unitId] at row `cursorRow` (`proc->unk_2c`).

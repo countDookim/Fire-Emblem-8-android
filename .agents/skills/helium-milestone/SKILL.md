@@ -79,14 +79,20 @@ Execute tasks **one by one in `docs/TASKS.md` row order (`#1, #2, ...`)**. Never
 
 - **`PORT` (`<= 8` Decomp Functions, Differential Test + Individual Break-Checks):**
   1. Read every target C function in `/home/dookim/FE8/fireemblem8u/src/` line by line (check signedness, 8/16/32-bit truncation, struct offsets, proc sleep/yield timing, and `RngService` draw order).
-  2. Port **only** functions and branches exercised in the capture window:
+  2. **Calls-trace & branch-coverage gate (Rule 4 — zero over-claiming):**
+     - **Verify every target ran in the capture:** Confirm every function you plan to tag `@VerifiesPort` appears in the cited capture's `calls.txt` (verified automatically by `tools/check_verifies_in_calls.py`). If a static/inlined callee does not appear directly in `calls.txt`, document the observed caller with `// calls-audit: <FuncName> — <reason>` in the test. Never port sibling functions from the same C file that never executed in the capture as `Ported from` — either defer them or mark them `Transcribed from src/foo.c: Bar (not verified: not in <run>)` from line 1.
+     - **Audit every branch before writing `Ported from`:** Inspect every `if`/`else`/`switch`/early-return arm in the C function against the capture. If **any** arm was not executed in the capture (e.g. world-map flag, Link Arena guard, unpressed button, update-existing path), mark it `Partially ported from src/foo.c: Bar (unexercised: <arm>)` immediately — **never** `Ported from`.
+  3. Port **only** functions and branches exercised in the capture window:
      - `gbafe.*` must never import `fe8.*` (`gba.*` imports neither); maintain `explicitApi()` and `0 B/frame` steady-state allocations (Rule 6).
      - Never embed ROM bytes or multi-word game text in Kotlin, tests, or KDocs — use decomp constants / hex IDs (Rule 3).
-     - KDoc attribution (Rule 4 & Rule 11): `Ported from src/foo.c: Bar` (all branches verified), `Partially ported from src/foo.c: Bar (unexercised: <branch>)`, or `Transcribed from src/foo.c: Baz (not verified: <reason>)` (zero `@VerifiesPort` tag on transcribed helpers).
-  3. Write the differential test with `@VerifiesPort("ExactDecompName", ...)` and run:
+     - **Canonical KDoc attribution (no backticks around `src/...: Func`, always include `src/` or `asm/`):** `Ported from src/foo.c: Bar` (all branches verified), `Partially ported from src/foo.c: Bar (unexercised: <branch>)`, or `Transcribed from src/foo.c: Baz (not verified: <reason>)` (zero `@VerifiesPort` tag on transcribed helpers).
+     - Never use `assumeTrue` on paths outside `FE8_ASSETS` (e.g. local `/home/dookim/FE8/Fire-Emblem-8-rom` checkouts) — CI fails if any test is skipped while `FE8_ASSETS` is present.
+  4. Write the differential test with `@VerifiesPort("ExactDecompName", ...)` and run:
      `FE8_ASSETS=/home/dookim/FE8/Fire-Emblem-8-android/.assets ./gradlew :testing:test --tests "fe8.testing.<TestClass>"`
-  4. **Mandatory individual break-check (Rule 4):** For **every** function name in `@VerifiesPort`, mutate one behavior in its production Kotlin body, re-run the test to confirm it **fails**, and revert the mutation immediately (`N/N` break-checks). Re-run once clean to confirm green.
-  5. Archive the finished `PORT` row to `docs/plans/TASKS-done-archive.md` (recording commit/test/break-check count) and commit locally on `master`.
+     and `FE8_ASSETS=/home/dookim/FE8/Fire-Emblem-8-android/.assets python3 tools/check_verifies_in_calls.py testing/src/test/kotlin/fe8/testing/<TestClass>.kt`.
+  5. **Mandatory individual break-check (Rule 4):** For **every** function name in `@VerifiesPort`, mutate each exercised branch/behavior in its production Kotlin body, re-run the test to confirm it **fails**, and revert the mutation immediately (`N/N` break-checks). Re-run once clean to confirm green.
+  6. Run `python3 tools/progress.py --check` and confirm the verified count increased by the exact number of newly fully-ported functions (`malformed-kdocs: 0`), archive the finished `PORT` row to `docs/plans/TASKS-done-archive.md` (recording commit/test/break-check count), and commit locally on `master`.
+  - *Slice hygiene:* Prefer handing off to Neon Reviewer per capture window (~10–20 functions) rather than bundling 30–40 functions into a single review batch.
 
 - **`WIRE` / `APP` (End-to-End Integration, `0 B/frame`, Readability & `MANUAL_TEST.md`):**
   1. Connect ported components into `Fe8Boot` / `WorldMapBoot` / `GameControl` (for `APP`, build original non-ROM UI/vector assets in `:app`).
@@ -108,7 +114,9 @@ export FE8_ASSETS=/home/dookim/FE8/Fire-Emblem-8-android/.assets
 python3 tools/check_no_game_text_in_source.py
 python3 tools/standins.py --write && python3 tools/standins.py --check
 python3 tools/unverified.py --write && python3 tools/unverified.py --check
-python3 tools/progress.py --write
+python3 tools/progress.py --write --check
+python3 tools/check_verifies_in_calls.py --diff origin/master..master
+python3 tools/ci_summary.py true
 python3 tools/sync_agent_instructions.py --check
 python3 -m unittest discover -s tools/tests
 ```

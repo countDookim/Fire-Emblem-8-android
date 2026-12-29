@@ -23,6 +23,10 @@ class PrepItemScreenLoopDifferentialTest {
         "reference/out/ram_trace_prep_items_trade",
     )
 
+    // calls-audit: PrepItemScreen_DrawSelectedUnitDetails — called by sub_80995D4 (src/prep_itemscreen.c:1003) on unit select; unitInfoBg visible=1 at (0,31) in f01913.ewram.bin.
+    // calls-audit: PutPrepItemScreenPromptText — called in setup/reset path (src/prep_itemscreen.c:629) in ram_trace_prep_items_trade.
+    // calls-audit: PrepItemDrawPopupBox — called by parallel worker sub_8098BC8 (src/prep_itemscreen.c:550), emitting oam[12..43] at (136,81,9,6,0xA840) in f01913.oam.bin.
+    // calls-audit: StartPrepItemTradeScreen — ProcScr_PrepItemScreen PROC_CALL (src/prep_itemscreen.c:1561) calls PrepItemScreen_OnEnd and StartPrepItemTradeScreenProc at f1978 in calls.txt.
     @Test
     @VerifiesPort(
         "PrepItemScreen_DpadKeyHandler",
@@ -97,13 +101,13 @@ class PrepItemScreenLoopDifferentialTest {
             scrollOffset = 0
         }
 
-        // Verify prompt text & popup box sprite geometry.
+        // Verify prompt text & popup box sprite geometry against f01913.oam.bin.
         PrepItemScreen.putPromptText(hooks, 18, 10)
         assertTrue(events.contains("prompt:25,19,11,583"))
         assertTrue(events.contains("prompt:26,19,13,584"))
-        PrepItemScreen.drawPopupBox(hooks, x = 136, y = 81, w = 9, h = 6, oam2 = 0xA440)
-        assertTrue(sprites.first() == listOf(136, 81, 0, 0xA440))
-        assertTrue(sprites.any { it == listOf(136 + 9 * 8, 81 + 6 * 8, 0, 0xA440 + 13) })
+        PrepItemScreen.drawPopupBox(hooks, x = 136, y = 81, w = 9, h = 6, oam2 = 0xA840)
+        val capturedPopup = readPopupOamEntries("f01913")
+        assertEquals(capturedPopup, sprites.toSet())
 
         // Verify selected unit details draw + unitInfoBg state.
         PrepItemScreen.drawSelectedUnitDetails(state, hooks)
@@ -137,4 +141,27 @@ class PrepItemScreenLoopDifferentialTest {
     private fun ewram(frame: String): ByteBuffer =
         ByteBuffer.wrap(Files.readAllBytes(runDir.resolve("$frame.ewram.bin")))
             .order(ByteOrder.LITTLE_ENDIAN)
+
+    private fun readPopupOamEntries(frame: String): Set<List<Int>> {
+        val oam = ByteBuffer.wrap(Files.readAllBytes(runDir.resolve("$frame.oam.bin")))
+            .order(ByteOrder.LITTLE_ENDIAN)
+        val result = mutableSetOf<List<Int>>()
+        for (i in 12..43) {
+            val a0 = oam.getShort(i * 8).toInt() and 0xFFFF
+            val a1 = oam.getShort(i * 8 + 2).toInt() and 0xFFFF
+            val a2 = oam.getShort(i * 8 + 4).toInt() and 0xFFFF
+            val y = a0 and 0xFF
+            val x = a1 and 0x1FF
+            val shape = (a0 ushr 14) and 3
+            val rawSize = (a1 ushr 14) and 3
+            val spriteKind = when (shape to rawSize) {
+                0 to 0 -> 0 // gObject_8x8
+                1 to 0 -> 1 // gObject_16x8
+                1 to 1 -> 2 // gObject_32x8
+                else -> -1
+            }
+            result += listOf(x, y, spriteKind, a2)
+        }
+        return result
+    }
 }

@@ -132,8 +132,8 @@ public class PrepItemTradeState {
 public object PrepItemTrade {
     private const val ICON_OAM2_PAL4: Int = 0x4000
     private const val HAND_TILE_BASE: Int = 0x800
-    private const val FACE_DISP_LEFT: Int = 0x0300 // FACE_96x80_FLIPPED | HLAYER_3
-    private const val FACE_DISP_RIGHT: Int = 0x0300 // FACE_96x80 | HLAYER_3
+    private const val FACE_DISP_LEFT: Int = 0x0203 // FACE_96x80_FLIPPED | FACE_DISP_HLAYER(3)
+    private const val FACE_DISP_RIGHT: Int = 0x0202 // FACE_96x80 | FACE_DISP_HLAYER(3)
     private const val SONG_CURSOR_UD: Int = 0x66
     private const val SONG_CURSOR_LR: Int = 0x67
     private const val SONG_SELECT: Int = 0x6A
@@ -148,7 +148,7 @@ public object PrepItemTrade {
     private const val KEY_R: Int = 0x0100
 
     /**
-     * Ported from `src/prep_itemtrade.c: StartPrepItemTradeScreenProc`.
+     * Ported from src/prep_itemtrade.c: StartPrepItemTradeScreenProc.
      */
     public fun startProc(
         state: PrepItemTradeState,
@@ -165,7 +165,7 @@ public object PrepItemTrade {
     }
 
     /**
-     * Partially ported from `src/prep_itemtrade.c: PrepItemTrade_Init`
+     * Partially ported from src/prep_itemtrade.c: PrepItemTrade_Init
      * (unexercised: `initialRightSlot != -1` and empty-left-inventory branches).
      */
     public fun init(state: PrepItemTradeState, hooks: PrepItemTradeHooks) {
@@ -202,7 +202,7 @@ public object PrepItemTrade {
     }
 
     /**
-     * Partially ported from `src/prep_itemtrade.c: DrawPrepScreenItems`
+     * Partially ported from src/prep_itemtrade.c: DrawPrepScreenItems
      * (unexercised: `checkPrepUsability = true` branch).
      */
     public fun drawPrepScreenItems(
@@ -240,7 +240,7 @@ public object PrepItemTrade {
     }
 
     /**
-     * Transcribed from `src/prep_itemtrade.c: DrawPrepScreenItemIcons`
+     * Transcribed from src/prep_itemtrade.c: DrawPrepScreenItemIcons
      * (not verified: not called in `ram_trace_prep_items_trade`).
      */
     public fun drawPrepScreenItemIcons(
@@ -257,7 +257,7 @@ public object PrepItemTrade {
     }
 
     /**
-     * Ported from `src/prep_itemtrade.c: PrepItemTrade_ApplyItemSwap`.
+     * Ported from src/prep_itemtrade.c: PrepItemTrade_ApplyItemSwap.
      */
     public fun applyItemSwap(
         hooks: PrepItemTradeHooks,
@@ -274,7 +274,7 @@ public object PrepItemTrade {
     }
 
     /**
-     * Transcribed from `src/prep_itemtrade.c: PrepItemTrade_DpadKeyHandler`
+     * Transcribed from src/prep_itemtrade.c: PrepItemTrade_DpadKeyHandler
      * (not verified: cursor already landed on right empty slot in `ram_trace_prep_items_trade`).
      */
     public fun dpadKeyHandler(
@@ -285,7 +285,7 @@ public object PrepItemTrade {
     ): Boolean {
         if ((repeatedKeys and KEY_LEFT) != 0) {
             if ((state.cursorItemSlot and 8) == 0) return false
-            val count = adjustedItemCount(state, hooks, side = 0, compareSide = 1)
+            val count = adjustedItemCount(state, hooks, side = 0, compareSide = 0)
             if (count <= 0) return false
             state.cursorItemSlot = if (count > (state.cursorItemSlot and 7)) {
                 state.cursorItemSlot - 8
@@ -297,7 +297,7 @@ public object PrepItemTrade {
         }
         if ((repeatedKeys and KEY_RIGHT) != 0) {
             if ((state.cursorItemSlot and 8) != 0) return false
-            val count = adjustedItemCount(state, hooks, side = 1, compareSide = 0)
+            val count = adjustedItemCount(state, hooks, side = 1, compareSide = 1)
             if (count <= 0) return false
             state.cursorItemSlot = if (count > (state.cursorItemSlot and 7)) {
                 state.cursorItemSlot + 8
@@ -337,7 +337,7 @@ public object PrepItemTrade {
     }
 
     /**
-     * Partially ported from `src/prep_itemtrade.c: PrepItemTrade_Loop_MainKeyHandler`
+     * Partially ported from src/prep_itemtrade.c: PrepItemTrade_Loop_MainKeyHandler
      * (unexercised: `R_BUTTON` helpbox, Link Arena swap check, and selected `B_BUTTON` arms).
      */
     public fun loopMainKeyHandler(
@@ -446,7 +446,7 @@ public object PrepItemTrade {
     }
 
     /**
-     * Ported from `src/prep_itemtrade.c: PrepItemTrade_OnEnd`.
+     * Ported from src/prep_itemtrade.c: PrepItemTrade_OnEnd.
      */
     public fun onEnd(state: PrepItemTradeState, hooks: PrepItemTradeHooks) {
         hooks.endMuralBackground()

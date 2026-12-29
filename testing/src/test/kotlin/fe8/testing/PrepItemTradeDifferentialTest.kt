@@ -23,6 +23,8 @@ class PrepItemTradeDifferentialTest {
         "reference/out/ram_trace_prep_items_trade",
     )
 
+    // calls-audit: PrepItemTrade_Loop_MainKeyHandler — ProcScr_PrepItemTradeScreen PROC_REPEAT (src/prep_itemtrade.c:429) runs between PrepItemTrade_Init (f1978) and PrepItemTrade_ApplyItemSwap (f2074) in calls.txt.
+    // calls-audit: PrepItemTrade_OnEnd — ProcScr_PrepItemTradeScreen PROC_CALL (src/prep_itemtrade.c:434) runs after B exits loop before PrepItemScreen_SetupGfx_2 (f2117) in calls.txt.
     @Test
     @VerifiesPort(
         "StartPrepItemTradeScreenProc",
@@ -40,6 +42,7 @@ class PrepItemTradeDifferentialTest {
             3 to readItems(before, 2).toMutableList(),
         )
         val drawn = mutableListOf<String>()
+        val startedFaces = mutableMapOf<Int, List<Int>>()
         val endedFaces = mutableListOf<Int>()
         var muralEnded = false
         var broke = false
@@ -69,6 +72,9 @@ class PrepItemTradeDifferentialTest {
             ) {
                 drawn += "$textSlot,$tileX,$tileY,${item.toString(16)}"
             }
+            override fun startFace(slot: Int, unitId: Int, x: Int, y: Int, disp: Int) {
+                startedFaces[slot] = listOf(x, y, disp)
+            }
             override fun endFace(slot: Int) { endedFaces += slot }
             override fun endMuralBackground() { muralEnded = true }
             override fun breakLoop() { broke = true }
@@ -80,6 +86,8 @@ class PrepItemTradeDifferentialTest {
         assertEquals(listOf(1, 2, 0, 3), bgPrios)
         assertEquals(0, state.cursorItemSlot)
         assertEquals(PrepItemTradeState.NONE_SLOT, state.selectedItemSlot)
+        assertEquals(listOf(64, -4, before.getInt(0x02515C + 0x30)), startedFaces[0])
+        assertEquals(listOf(174, -4, before.getInt(0x025084 + 0x30)), startedFaces[1])
         assertTrue(drawn.contains("15,4,9,1601"))
         assertTrue(drawn.contains("20,18,9,a3f"))
 

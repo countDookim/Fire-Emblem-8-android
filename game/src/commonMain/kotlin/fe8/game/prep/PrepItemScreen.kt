@@ -294,7 +294,7 @@ public object PrepItemScreen {
     private const val SPRITE_32x8: Int = 2
 
     /**
-     * Ported from `src/prep_itemscreen.c: StartPrepItemScreen`.
+     * Ported from src/prep_itemscreen.c: StartPrepItemScreen.
      */
     public fun startPrepItemScreen(
         state: PrepItemScreenState,
@@ -307,7 +307,7 @@ public object PrepItemScreen {
     }
 
     /**
-     * Ported from `src/prep_itemscreen.c: PrepItemScreen_Init`.
+     * Ported from src/prep_itemscreen.c: PrepItemScreen_Init.
      */
     public fun init(state: PrepItemScreenState, hooks: PrepItemScreenHooks) {
         state.unk29 = 0
@@ -321,7 +321,7 @@ public object PrepItemScreen {
     }
 
     /**
-     * Ported from `src/prep_itemscreen.c: PrepItemScreen_OnHBlank`.
+     * Ported from src/prep_itemscreen.c: PrepItemScreen_OnHBlank.
      */
     public fun onHBlank(state: PrepItemScreenState, regVcount: Int): Int {
         var vcount = regVcount + 1
@@ -338,7 +338,7 @@ public object PrepItemScreen {
     }
 
     /**
-     * Ported from `src/prep_itemscreen.c: StartDrawPrepFundsSprite`.
+     * Ported from src/prep_itemscreen.c: StartDrawPrepFundsSprite.
      */
     public fun startDrawPrepFundsSprite(
         state: PrepItemScreenState,
@@ -353,7 +353,7 @@ public object PrepItemScreen {
     }
 
     /**
-     * Ported from `src/prep_itemscreen.c: StartDrawPrepUnitInfoBgSprites`.
+     * Ported from src/prep_itemscreen.c: StartDrawPrepUnitInfoBgSprites.
      */
     public fun startDrawPrepUnitInfoBgSprites(state: PrepItemScreenState) {
         state.unitInfoBg.visible = false
@@ -362,7 +362,7 @@ public object PrepItemScreen {
     }
 
     /**
-     * Ported from `src/prep_itemscreen.c: PrepItemScreen_DrawFunds`.
+     * Ported from src/prep_itemscreen.c: PrepItemScreen_DrawFunds.
      */
     public fun drawFunds(state: PrepItemScreenState, hooks: PrepItemScreenHooks) {
         hooks.drawFundsText(19, 17, hooks.getPartyGoldAmount(), TEXT_SPECIAL_G)
@@ -373,7 +373,7 @@ public object PrepItemScreen {
     }
 
     /**
-     * Partially ported from `src/prep_itemscreen.c: PrepItemScreen_SetupGfx`
+     * Partially ported from src/prep_itemscreen.c: PrepItemScreen_SetupGfx
      * (unexercised: `selectedUnitIdx != 0xFF` restore branch on initial entry).
      */
     public fun setupGfx(state: PrepItemScreenState, hooks: PrepItemScreenHooks) {
@@ -440,7 +440,8 @@ public object PrepItemScreen {
     }
 
     /**
-     * Ported from `src/prep_itemscreen.c: UpdatePrepItemScreenFace`.
+     * Partially ported from src/prep_itemscreen.c: UpdatePrepItemScreenFace
+     * (unexercised: same-unit reposition and non-null replacement arms).
      */
     public fun updateFace(
         state: PrepItemScreenState,
@@ -459,7 +460,7 @@ public object PrepItemScreen {
     }
 
     /**
-     * Ported from `src/prep_itemscreen.c: PutPrepItemScreenPromptText`.
+     * Ported from src/prep_itemscreen.c: PutPrepItemScreenPromptText.
      */
     public fun putPromptText(hooks: PrepItemScreenHooks, tileX: Int, tileY: Int) {
         hooks.fillBgTileRect(bg = 0, tileX = tileX, tileY = tileY, w = 10, h = 6, tile = 0)
@@ -468,7 +469,7 @@ public object PrepItemScreen {
     }
 
     /**
-     * Partially ported from `src/prep_itemscreen.c: PrepItemScreen_DrawUnitItems`
+     * Partially ported from src/prep_itemscreen.c: PrepItemScreen_DrawUnitItems
      * (unexercised: `flags & 4` prep-usability check and `unitId == 0` empty-unit arm).
      */
     public fun drawUnitItems(
@@ -514,7 +515,7 @@ public object PrepItemScreen {
     }
 
     /**
-     * Ported from `src/prep_itemscreen.c: PrepItemScreen_DrawSelectedUnitDetails`.
+     * Ported from src/prep_itemscreen.c: PrepItemScreen_DrawSelectedUnitDetails.
      */
     public fun drawSelectedUnitDetails(
         state: PrepItemScreenState,
@@ -532,7 +533,8 @@ public object PrepItemScreen {
     }
 
     /**
-     * Ported from `src/prep_itemscreen.c: PrepItemDrawPopupBox`.
+     * Partially ported from src/prep_itemscreen.c: PrepItemDrawPopupBox
+     * (unexercised: `w <= 0 || h <= 0` guard and odd-width 8x8/16x8 remainder loops).
      */
     public fun drawPopupBox(
         hooks: PrepItemScreenHooks,
@@ -585,7 +587,7 @@ public object PrepItemScreen {
     }
 
     /**
-     * Partially ported from `src/prep_itemscreen.c: PrepItemScreen_DpadKeyHandler`
+     * Partially ported from src/prep_itemscreen.c: PrepItemScreen_DpadKeyHandler
      * (unexercised: `L_BUTTON` fast-scroll and vertical scroll-row redraw arms).
      */
     public fun dpadKeyHandler(
@@ -639,7 +641,7 @@ public object PrepItemScreen {
     }
 
     /**
-     * Partially ported from `src/prep_itemscreen.c: PrepItemScreen_Loop_MainKeyHandler`
+     * Partially ported from src/prep_itemscreen.c: PrepItemScreen_Loop_MainKeyHandler
      * (unexercised: `R_BUTTON` stat screen branch and invalid-trade `SONG_6C` reject branch).
      */
     public fun loopMainKeyHandler(
@@ -708,7 +710,7 @@ public object PrepItemScreen {
     }
 
     /**
-     * Ported from `src/prep_itemscreen.c: StartPrepItemTradeScreen`.
+     * Ported from src/prep_itemscreen.c: StartPrepItemTradeScreen.
      */
     public fun startTradeScreen(state: PrepItemScreenState, hooks: PrepItemScreenHooks) {
         onEnd(state, hooks)
@@ -718,7 +720,7 @@ public object PrepItemScreen {
     }
 
     /**
-     * Ported from `src/prep_itemscreen.c: PrepItemScreen_OnEnd`.
+     * Ported from src/prep_itemscreen.c: PrepItemScreen_OnEnd.
      */
     public fun onEnd(state: PrepItemScreenState, hooks: PrepItemScreenHooks) {
         val unitId = hooks.getUnitFromPrepList(state.hoverUnitIdx)

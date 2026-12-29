@@ -1754,7 +1754,7 @@ internal class PlayerPhaseWiring(
             oam = loop.oam,
             keys = keys,
             sound = sound,
-            clock = { clock() },
+            clock = clock,
             battle = battle,
             onRestoreMapGraphics = {
                 mapGfx.initBmBgLayers()

@@ -305,10 +305,13 @@ public class EkrGauge(
         val x = resolveGaugeX()
         val y = if (battleInit == 0) unk3A and TILE_ALIGN_MASK else unk3A
 
-        val (d0, d1) = decodeHpDigits(hp0)
-        val (d2, d3) = decodeHpDigits(hp1)
         if (hpChanged) {
-            hooks.updateHpDigits(d0, d1, d2, d3)
+            hooks.updateHpDigits(
+                decodeHpTens(hp0),
+                decodeHpOnes(hp0),
+                decodeHpTens(hp1),
+                decodeHpOnes(hp1),
+            )
         }
 
         renderSideArrow(0, unk4C != 0, x, y)
@@ -388,10 +391,11 @@ public class EkrGauge(
         val rowOffset = maxOf(0, (tileY shl 5) + BG0_GAUGE_OFFSET)
         val height = minOf(BG0_PANEL_MAX_HEIGHT, tileY + BG0_PANEL_MAX_HEIGHT)
         val srcOffset = (BG0_PANEL_MAX_HEIGHT - height) * BG0_GAUGE_WIDTH
-        val (leftCol, rightCol) = when (env.distanceType) {
-            DISTANCE_CLOSE, DISTANCE_FAR, DISTANCE_FARFAR -> 0 to BG0_RIGHT_COL_CLOSE
-            else -> BG0_COL_CENTERED to BG0_COL_CENTERED
-        }
+        val isStandard = env.distanceType == DISTANCE_CLOSE ||
+            env.distanceType == DISTANCE_FAR ||
+            env.distanceType == DISTANCE_FARFAR
+        val leftCol = if (isStandard) 0 else BG0_COL_CENTERED
+        val rightCol = if (isStandard) BG0_RIGHT_COL_CLOSE else BG0_COL_CENTERED
 
         hooks.fillBgRect(BG0_GAUGE_OFFSET, BG0_GAUGE_WIDTH, BG0_GAUGE_HEIGHT, 0, BG0_CHR_BASE)
         if (unk4C == 0) {
@@ -411,11 +415,15 @@ public class EkrGauge(
         else -> unk32 - MONO_X_OFFSET
     }
 
-    private fun decodeHpDigits(hp: Int): Pair<Int, Int> {
-        if (hp > HP_PURPLE_THRESHOLD) return DIGIT_OVER_THRESHOLD to DIGIT_OVER_THRESHOLD
+    private fun decodeHpTens(hp: Int): Int {
+        if (hp > HP_PURPLE_THRESHOLD) return DIGIT_OVER_THRESHOLD
         val tens = hp / 10
-        val ones = hp - tens * 10
-        return (if (tens == 0) DIGIT_BLANK else tens) to ones
+        return if (tens == 0) DIGIT_BLANK else tens
+    }
+
+    private fun decodeHpOnes(hp: Int): Int {
+        if (hp > HP_PURPLE_THRESHOLD) return DIGIT_OVER_THRESHOLD
+        return hp - (hp / 10) * 10
     }
 
     private fun renderSideArrow(side: Int, hidden: Boolean, x: Int, y: Int) {

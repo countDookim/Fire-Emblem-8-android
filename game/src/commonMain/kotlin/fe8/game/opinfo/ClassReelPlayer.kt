@@ -48,6 +48,52 @@ public class ClassReelPlayer(
         }
     }
 
+    /** Pre-allocated scratch buffer for LZ77 TSA decompression (`0 B/frame`). */
+    private val tsaBuf: ByteArray = ByteArray(0x2000)
+
+    /** Copies [palCount] 16-color palettes (32 bytes each) from ROM into `hw.palette`. */
+    private fun applyRomPalettes(srcAddr: Int, dstBank: Int, palCount: Int = 1) {
+        if (!rom.isWholeRom) return
+        val dstBase = dstBank * 16
+        val colors = palCount * 16
+        for (i in 0 until colors) {
+            if (dstBase + i < hw.palette.size) {
+                hw.palette[dstBase + i] = rom.u16(srcAddr + i * 2).toShort()
+            }
+        }
+    }
+
+    /** Copies a `CallARM_FillTileRect`-style headered TSA buffer into [bgMap]. */
+    private fun fillTileRectFromTsa(bgMap: ShortArray, startRow: Int, tileRef: Int) {
+        val width = (tsaBuf[0].toInt() and 0xFF) + 1
+        val height = (tsaBuf[1].toInt() and 0xFF) + 1
+        var src = 2
+        for (y in 0 until height) {
+            val row = startRow + y
+            if (row >= 32) break
+            for (x in 0 until width) {
+                if (x >= 32 || src + 1 >= tsaBuf.size) break
+                val lo = tsaBuf[src].toInt() and 0xFF
+                val hi = tsaBuf[src + 1].toInt() and 0xFF
+                val raw = lo or (hi shl 8)
+                bgMap[row * 32 + x] = (raw + tileRef).toShort()
+                src += 2
+            }
+        }
+    }
+
+    /** Copies a raw 32x20 halfword TSA table from ROM into [bgMap]. */
+    private fun copyRawTsa(srcAddr: Int, bgMap: ShortArray, palBank: Int, baseTile: Int) {
+        if (!rom.isWholeRom) return
+        val palBits = (palBank and 0xF) shl 12
+        for (y in 0 until 20) {
+            for (x in 0 until 30) {
+                val raw = rom.u16(srcAddr + (y * 32 + x) * 2)
+                bgMap[y * 32 + x] = (raw + baseTile + palBits).toShort()
+            }
+        }
+    }
+
     /** Clears blend config back to default off state. */
     private fun setDefaultColorEffects() {
         hw.lcd.setBlendConfig(0, 0, 0, 0)
@@ -115,16 +161,6 @@ public class ClassReelPlayer(
             hw.fill(hw.mapBuffer(2), 0)
             hw.fill(hw.mapBuffer(3), 0)
             hw.enableBgSyncByMask(0xF)
-            // Seed deterministic BG1 backdrop gradient tiles & palette.
-            if (hw.vram[0x4000] == 0.toByte()) {
-                for (i in 0 until 32) {
-                    hw.vram[0x4000 + i] = ((i * 0x11) and 0xFF).toByte()
-                }
-            }
-            for (i in 0 until 16) {
-                hw.palette[i] = ((i * 0x0421) and 0x7FFF).toShort()
-                hw.palette[0x100 + i] = ((i * 0x0842) and 0x7FFF).toShort()
-            }
             hw.enablePaletteSync()
         }
 
@@ -232,14 +268,21 @@ public class ClassReelPlayer(
         }
 
         override fun loadIconGfx(proc: ClassIntroSprites.IconProcState): Int {
-            hw.palette[0x110 + (proc.classId and 0xF)] = 0x7FFF.toShort()
+            applyRomPalettes(PAL_OPINFO_ICON_BASE, 0x10, 1)
             hw.enablePaletteSync()
             return 1
         }
 
         override fun updateIconPaletteFade(fade: Int, numIcons: Int, unk2e: Int) {
-            val c = (fade and 0x1F)
-            hw.palette[0x110] = (c or (c shl 5) or (c shl 10)).toShort()
+            if (!rom.isWholeRom) return
+            val offset = fade.coerceIn(0, 15)
+            val dst = 0x110 + (unk2e and 0x7) * 16
+            for (i in 0 until 16) {
+                val srcIdx = 0x100 + (i + offset).coerceAtMost(15)
+                if (dst + i < hw.palette.size) {
+                    hw.palette[dst + i] = hw.palette[srcIdx]
+                }
+            }
             hw.enablePaletteSync()
         }
     }
@@ -247,16 +290,28 @@ public class ClassReelPlayer(
     /** Live `ClassNameIntro.Env` writing intro BG/VRAM/OAM/palette state. */
     public val introEnv: ClassNameIntro.Env = object : ClassNameIntro.Env {
         override fun initIntroGraphics(proc: ClassNameIntro.ProcState) {
-            hw.lcd.setDispEnable(1, 1, 0, 0, 1)
-            val bg1 = hw.mapBuffer(1)
-            for (y in 0 until 20) {
-                for (x in 0 until 30) {
-                    bg1[y * 32 + x] = (0x0200 or (((x + y) and 3) shl 0)).toShort()
-                }
+            hw.fill(hw.mapBuffer(0), 0)
+            hw.fill(hw.mapBuffer(1), 0)
+            hw.fill(hw.mapBuffer(2), 0)
+            hw.lcd.setDispEnable(1, 1, 1, 0, 1)
+            if (rom.isWholeRom) {
+                // Real ROM assets from src/opinfo.c: ClassIntro_Init (lines 323-362).
+                applyRomPalettes(PAL_OPINFO_ICON_BASE, 0x10, 1)
+                applyRomPalettes(PAL_OPINFO_WEAPON_SPRITES, 0x1E, 1)
+                applyRomPalettes(PAL_OPINFO_WEAPON_SPRITES, 0x1F, 1)
+                rom.decompressInto(IMG_CLASS_REEL_BIG_WEAPON_SPRITES, hw.vram, OBJ_VRAM0 + 0x300 * 0x20)
+                rom.decompressInto(IMG_CLASS_REEL_FILIGREE, hw.vram, 0x0)
+                rom.decompressInto(TSA_CLASS_REEL_FILIGREE, tsaBuf, 0)
+                fillTileRectFromTsa(hw.mapBuffer(0), startRow = 7, tileRef = 4 shl 12)
+                rom.decompressInto(IMG_CLASS_REEL_NAME_BG, hw.vram, 0x40 * 0x20)
+                rom.decompressInto(TSA_CLASS_REEL_NAME_BG, tsaBuf, 0)
+                fillTileRectFromTsa(hw.mapBuffer(1), startRow = 0, tileRef = 0x40 or (5 shl 12))
+                applyRomPalettes(PAL_CLASS_REEL_NAME_BG, 5, 1)
+                rom.decompressInto(IMG_CHAPTER_INTRO_LENS_FLARE, hw.vram, 0x400 * 0x20)
+                copyRawTsa(TSA_CLASS_REEL_LENS_FLARE, hw.mapBuffer(2), palBank = 5, baseTile = 0x400)
+                applyRomPalettes(PAL_CHAPTER_INTRO_LENS_FLARE, 0, 3)
             }
-            hw.enableBgSyncByMask(1 shl 1)
-            hw.palette[0x101] = 0x7FFF.toShort()
-            hw.palette[0x102] = 0x5294.toShort()
+            hw.enableBgSyncByMask(0x7)
             hw.enablePaletteSync()
             activeLetters.fill(false)
             // Kick off letter 0 immediately so the very first intro frame emits OAM.
@@ -306,14 +361,13 @@ public class ClassReelPlayer(
     /** Live `ClassInfoDisplay.Env` writing showcase WIN0/BG/OAM/palette state. */
     public val infoEnv: ClassInfoDisplay.Env = object : ClassInfoDisplay.Env {
         override fun initShowcaseResources(proc: ClassInfoDisplay.DisplayProcState) {
+            hw.fill(hw.mapBuffer(0), 0)
+            hw.fill(hw.mapBuffer(1), 0)
+            hw.fill(hw.mapBuffer(2), 0)
             hw.lcd.setDispEnable(1, 1, 1, 1, 1)
-            val bg0 = hw.mapBuffer(0)
-            for (i in 0 until 6) {
-                bg0[(i * 2 + 1) * 32 + 1] = (0x0100 + i).toShort()
-            }
-            hw.enableBgSyncByMask(1 shl 0)
-            hw.palette[0x150] = 0x7FFF.toShort()
-            hw.palette[0x151] = 0x03E0.toShort()
+            hw.lcd.dispcnt = hw.lcd.dispcnt and 0xFFF8 // mode 0
+            setDefaultColorEffects()
+            hw.enableBgSyncByMask(0x7)
             hw.enablePaletteSync()
             miniAnimBlocking = false
             miniAnimTimer = 0
@@ -472,16 +526,11 @@ public class ClassReelPlayer(
     }
 
     private fun readClassStats(classId: Int) {
-        if (!rom.isWholeRom) {
-            showcaseStats[0] = 20
-            showcaseStats[1] = 10
-            showcaseStats[2] = 12
-            showcaseStats[3] = 14
-            showcaseStats[4] = 8
-            showcaseStats[5] = 4
+        if (!rom.isWholeRom || classId < 1) {
+            showcaseStats.fill(0)
             return
         }
-        val entry = G_CLASS_DATA + (classId and 0xFF) * CLASS_DATA_SIZE
+        val entry = G_CLASS_DATA + (classId - 1) * CLASS_DATA_SIZE
         showcaseStats[0] = rom.u8(entry + 0x0B) // baseHP
         showcaseStats[1] = rom.u8(entry + 0x0C) // basePow
         showcaseStats[2] = rom.u8(entry + 0x0D) // baseSkl
@@ -513,8 +562,43 @@ public class ClassReelPlayer(
         /** `gClassReelOrderedLut` (`0x08A2FBE0`). */
         public const val G_CLASS_REEL_ORDERED_LUT: Int = 0x08A2FBE0
 
-        /** `gClassData` (`0x08807110`, 0x54 bytes/entry). */
-        private const val G_CLASS_DATA = 0x08807110
+        /** `gClassData` (`0x08807164`, 0x54 bytes/entry, 1-indexed via `classId - 1`). */
+        public const val G_CLASS_DATA: Int = 0x08807164
         private const val CLASS_DATA_SIZE = 0x54
+
+        private const val OBJ_VRAM0 = 0x10000
+
+        /** `Img_ClassReel_BigWeaponSprites` (`0x08A301B0`). */
+        public const val IMG_CLASS_REEL_BIG_WEAPON_SPRITES: Int = 0x08A301B0
+
+        /** `gUnknown_08A30780` weapon-sprite palette (`0x08A30780`). */
+        public const val PAL_OPINFO_WEAPON_SPRITES: Int = 0x08A30780
+
+        /** `Img_ClassReel_NameBg` (`0x08A35A3C`). */
+        public const val IMG_CLASS_REEL_NAME_BG: Int = 0x08A35A3C
+
+        /** `Tsa_ClassReel_NameBg` (`0x08A35FD0`). */
+        public const val TSA_CLASS_REEL_NAME_BG: Int = 0x08A35FD0
+
+        /** `Pal_ClassReel_NameBg` (`0x08A360C8`). */
+        public const val PAL_CLASS_REEL_NAME_BG: Int = 0x08A360C8
+
+        /** `Img_ClassReelFiligree` (`0x08A360E8`). */
+        public const val IMG_CLASS_REEL_FILIGREE: Int = 0x08A360E8
+
+        /** `Tsa_ClassReelFiligree` (`0x08A36284`). */
+        public const val TSA_CLASS_REEL_FILIGREE: Int = 0x08A36284
+
+        /** `gUnknown_08A37300` class-icon palette (`0x08A37300`). */
+        public const val PAL_OPINFO_ICON_BASE: Int = 0x08A37300
+
+        /** `Img_ChapterIntro_LensFlare` (`0x08B17B64`). */
+        public const val IMG_CHAPTER_INTRO_LENS_FLARE: Int = 0x08B17B64
+
+        /** `Tsa_ClassReel_LensFlare` raw TSA (`0x08B18D68`). */
+        public const val TSA_CLASS_REEL_LENS_FLARE: Int = 0x08B18D68
+
+        /** `Pal_ChapterIntro_LensFlare` (`0x08B18ED4`). */
+        public const val PAL_CHAPTER_INTRO_LENS_FLARE: Int = 0x08B18ED4
     }
 }

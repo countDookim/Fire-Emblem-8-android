@@ -486,15 +486,13 @@ public class MapAnimApi(
         }
         hooks.renderBmMap()
         if (hooks.battleAnimationsOn()) {
-            mu.endAllMus()
             hooks.startFullScreenBattleAnim()
+        } else {
+            mu.endAllMus()
+            hooks.renderBmMap()
+            beginBattleMapAnims()
             battle.stats.config = battle.stats.config or BattleStats.CONFIG_MAPANIMS
-            return
         }
-        mu.endAllMus()
-        hooks.renderBmMap()
-        beginBattleMapAnims()
-        battle.stats.config = battle.stats.config or BattleStats.CONFIG_MAPANIMS
     }
 
     /**

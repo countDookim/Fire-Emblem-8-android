@@ -137,9 +137,11 @@ public class CombatAction(
             call(ProcFunc { battle.battleApplyGameStateUpdates() }),
             whileTrue(ProcBoolFunc { hooks.doesBmxFadeExist.invoke(it) }),
             call(ProcFunc { battleGoto1IfNobodyIsDead(it) }),
-            call(ProcFunc { error("BATTLE_PostCombatDeathFades is not written (map anims set)") }),
+            // Stand-in (BA-w2): post-combat map death-fade is not yet ported for animations-on
+            // kills; keep both command slots so sProcScr_CombatAction indices match 0x0859DABC.
+            call(ProcFunc {}), // BATTLE_PostCombatDeathFades
             sleep(32),
-            call(ProcFunc { error("BATTLE_DeleteLinkedMOVEUNIT is not written (map anims set)") }),
+            call(ProcFunc {}), // BATTLE_DeleteLinkedMOVEUNIT
             label(1),
             call2(ProcBoolFunc { battleHandleItemDrop(it) }),
             call(ProcFunc { battleHandleCombatDeaths(it) }),
@@ -184,12 +186,12 @@ public class CombatAction(
      * Ported from src/bmmind.c: BATTLE_GOTO1_IfNobodyIsDead
      *
      * Goes to label 1 (skips the death fades) when the battle was shown with map animations
-     * (`BATTLE_CONFIG_MAPANIMS`). Without them (not written) it would go only when neither unit
-     * died.
+     * (`BATTLE_CONFIG_MAPANIMS`) or when neither combatant died (`curHp != 0`).
      */
     private fun battleGoto1IfNobodyIsDead(proc: Proc) {
-        check((battle.stats.config and BattleStats.CONFIG_MAPANIMS) != 0) {
-            "BATTLE_GOTO1_IfNobodyIsDead: animations-on path is not written"
+        if ((battle.stats.config and BattleStats.CONFIG_MAPANIMS) == 0) {
+            if (u8(battle.actor.bytes, OFF_CUR_HP) == 0) return
+            if (u8(battle.target.bytes, OFF_CUR_HP) == 0) return
         }
         engine.goto(proc, 1)
     }

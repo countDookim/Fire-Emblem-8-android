@@ -2,6 +2,7 @@ package fe8.game.bm
 
 import fe8.game.RomView
 import fe8.game.SoundWrapper
+import fe8.game.scene.IntSupplier
 import gbafe.anim.Anim
 import gbafe.anim.AnimPool
 import gbafe.input.KeyStatus
@@ -37,7 +38,7 @@ public class MeleeBattleAnimPlayer(
     private val oam: OamBuffer,
     private val keys: KeyStatus,
     private val sound: SoundWrapper,
-    private val clock: () -> Int,
+    private val clock: IntSupplier,
     private val battle: BmBattle,
     private val onRestoreMapGraphics: () -> Unit,
     private val checkBattleDefeatTalk: (pid: Int) -> Boolean = { false },
@@ -143,6 +144,9 @@ public class MeleeBattleAnimPlayer(
     private var battleEndingActive: Boolean = false
     private var battleProcActive: Boolean = false
     private var levelUpTriggeredThisBattle: Boolean = false
+
+    /** Pre-allocated `gEkrGaugeDecoder` buffer for `modDec`. */
+    private val gaugeDecoder: ShortArray = ShortArray(24)
 
     /** Pre-allocated backup palettes for left/right unit hit flash. */
     private val unitPalBackup: Array<ShortArray> = Array(2) { ShortArray(16) }
@@ -350,14 +354,13 @@ public class MeleeBattleAnimPlayer(
                 dmg1: Int,
                 crt1: Int,
             ) {
-                val bg0 = hw.mapBuffer(0)
-                // Encode compact numeric bar indicators on BG0 bottom panel rows.
-                bg0[17 * 32 + 2] = (0x01C0 or ((hit0 and 0xF) shl 0) or (0x5 shl 12)).toShort()
-                bg0[18 * 32 + 2] = (0x01C1 or ((dmg0 and 0xF) shl 0) or (0x5 shl 12)).toShort()
-                bg0[19 * 32 + 2] = (0x01C2 or ((crt0 and 0xF) shl 0) or (0x5 shl 12)).toShort()
-                bg0[17 * 32 + 26] = (0x01C0 or ((hit1 and 0xF) shl 0) or (0x6 shl 12)).toShort()
-                bg0[18 * 32 + 26] = (0x01C1 or ((dmg1 and 0xF) shl 0) or (0x6 shl 12)).toShort()
-                bg0[19 * 32 + 26] = (0x01C2 or ((crt1 and 0xF) shl 0) or (0x6 shl 12)).toShort()
+                // Decode hit/dmg/crt using the real EkrGauge.modDec helper (no synthetic tile IDs).
+                modDec(hit0, gaugeDecoder, 0)
+                modDec(dmg0, gaugeDecoder, 4)
+                modDec(crt0, gaugeDecoder, 8)
+                modDec(hit1, gaugeDecoder, 12)
+                modDec(dmg1, gaugeDecoder, 16)
+                modDec(crt1, gaugeDecoder, 20)
                 hw.enableBgSyncByMask(1 shl 0)
             }
 
@@ -566,6 +569,7 @@ public class MeleeBattleAnimPlayer(
             val bg3 = hw.mapBuffer(3)
             val cols = width.coerceAtMost(32)
             val rows = height.coerceAtMost(32)
+            val palAdd = (pal and 0xF) shl 12
             var src = 0
             for (y in 0 until rows) {
                 for (x in 0 until cols) {
@@ -573,9 +577,8 @@ public class MeleeBattleAnimPlayer(
                         val lo = tsaScratch[src].toInt() and 0xFF
                         val hi = tsaScratch[src + 1].toInt() and 0xFF
                         val raw = lo or (hi shl 8)
-                        val tile = (raw + baseTile) and 0x3FF
-                        val flags = raw and 0x0C00
-                        bg3[y * 32 + x] = (tile or flags or ((pal and 0xF) shl 12)).toShort()
+                        // Add base palette bank (like EfxUtils.efxTmCpyExt) to preserve BG rows 6..9.
+                        bg3[y * 32 + x] = (raw + baseTile + palAdd).toShort()
                         src += 2
                     }
                 }
@@ -751,52 +754,72 @@ public class MeleeBattleAnimPlayer(
         }
     }
 
+    private fun factionPalForIndex(unitIndex: Int): Int = when (unitIndex and 0xC0) {
+        0x80 -> 1 // red (enemy)
+        0x40 -> 2 // green (NPC)
+        else -> 0 // blue (player)
+    }
+
     private fun snapshotBattleState(banimBg: Int) {
         val actor = battle.actor
         val target = battle.target
-        actorIsRight = true
+        val actorIdx = actor.bytes[OFF_INDEX].toInt() and 0xFF
+        val targetIdx = target.bytes[OFF_INDEX].toInt() and 0xFF
+        val actorPal = factionPalForIndex(actorIdx)
+        val targetPal = factionPalForIndex(targetIdx)
+
+        // Blue/player side sits on the right; red/enemy (or green when facing blue) sits on the left.
+        actorIsRight = when {
+            actorPal == 0 && targetPal != 0 -> true
+            actorPal != 0 && targetPal == 0 -> false
+            else -> true
+        }
+        val leftUnit = if (actorIsRight) target else actor
+        val rightUnit = if (actorIsRight) actor else target
+        val leftPal = if (actorIsRight) targetPal else actorPal
+        val rightPal = if (actorIsRight) actorPal else targetPal
+
         battleBgIndex = banimBg
-        initialHitSide = 1
+        initialHitSide = if (actorIsRight) 1 else 0
 
-        val actorMax = (actor.bytes[OFF_MAX_HP].toInt() and 0xFF).coerceAtLeast(1)
-        val targetMax = (target.bytes[OFF_MAX_HP].toInt() and 0xFF).coerceAtLeast(1)
-        val actorStart = actor.hpInitial.coerceIn(0, actorMax)
-        val targetStart = target.hpInitial.coerceIn(0, targetMax)
-        val actorEnd = (actor.bytes[OFF_CUR_HP].toInt() and 0xFF).coerceIn(0, actorMax)
-        val targetEnd = (target.bytes[OFF_CUR_HP].toInt() and 0xFF).coerceIn(0, targetMax)
+        val leftMax = (leftUnit.bytes[OFF_MAX_HP].toInt() and 0xFF).coerceAtLeast(1)
+        val rightMax = (rightUnit.bytes[OFF_MAX_HP].toInt() and 0xFF).coerceAtLeast(1)
+        val leftStart = leftUnit.hpInitial.coerceIn(0, leftMax)
+        val rightStart = rightUnit.hpInitial.coerceIn(0, rightMax)
+        val leftEnd = (leftUnit.bytes[OFF_CUR_HP].toInt() and 0xFF).coerceIn(0, leftMax)
+        val rightEnd = (rightUnit.bytes[OFF_CUR_HP].toInt() and 0xFF).coerceIn(0, rightMax)
 
-        // Left = target (enemy), Right = actor (player) for standard player-initiated Prologue combat.
-        maxHp[0] = targetMax
-        maxHp[1] = actorMax
-        startHp[0] = targetStart
-        startHp[1] = actorStart
-        endHp[0] = targetEnd
-        endHp[1] = actorEnd
-        gaugeHp[0] = targetStart
-        gaugeHp[1] = actorStart
-        efxHpLut[0] = targetStart
-        efxHpLut[1] = actorStart
-        efxHpLut[2] = targetEnd
-        efxHpLut[3] = actorEnd
+        maxHp[0] = leftMax
+        maxHp[1] = rightMax
+        startHp[0] = leftStart
+        startHp[1] = rightStart
+        endHp[0] = leftEnd
+        endHp[1] = rightEnd
+        gaugeHp[0] = leftStart
+        gaugeHp[1] = rightStart
+        efxHpLut[0] = leftStart
+        efxHpLut[1] = rightStart
+        efxHpLut[2] = leftEnd
+        efxHpLut[3] = rightEnd
 
-        factionPal[0] = 1 // red
-        factionPal[1] = 0 // blue
-        hit[0] = target.battleEffectiveHitRate.coerceIn(0, 100)
-        hit[1] = actor.battleEffectiveHitRate.coerceIn(0, 100)
-        dmg[0] = (actorStart - actorEnd).coerceAtLeast(0)
-        dmg[1] = (targetStart - targetEnd).coerceAtLeast(0)
-        crt[0] = target.battleEffectiveCritRate.coerceIn(0, 100)
-        crt[1] = actor.battleEffectiveCritRate.coerceIn(0, 100)
-        wtaBonus[0] = target.wTriangleHitBonus
-        wtaBonus[1] = actor.wTriangleHitBonus
+        factionPal[0] = leftPal
+        factionPal[1] = rightPal
+        hit[0] = leftUnit.battleEffectiveHitRate.coerceIn(0, 100)
+        hit[1] = rightUnit.battleEffectiveHitRate.coerceIn(0, 100)
+        dmg[0] = (rightStart - rightEnd).coerceAtLeast(0)
+        dmg[1] = (leftStart - leftEnd).coerceAtLeast(0)
+        crt[0] = leftUnit.battleEffectiveCritRate.coerceIn(0, 100)
+        crt[1] = rightUnit.battleEffectiveCritRate.coerceIn(0, 100)
+        wtaBonus[0] = leftUnit.wTriangleHitBonus
+        wtaBonus[1] = rightUnit.wTriangleHitBonus
         hitNow[0] = 0
         hitNow[1] = 0
         banimValid[0] = true
         banimValid[1] = true
-        ekrPids[0] = unitCharId(target.bytes)
-        ekrPids[1] = unitCharId(actor.bytes)
-        lastWeaponLeft = target.weaponBefore
-        lastWeaponRight = actor.weaponBefore
+        ekrPids[0] = unitCharId(leftUnit.bytes)
+        ekrPids[1] = unitCharId(rightUnit.bytes)
+        lastWeaponLeft = leftUnit.weaponBefore
+        lastWeaponRight = rightUnit.weaponBefore
         expPrevious = actor.expPrevious
         expGain = actor.expGain
     }
@@ -813,23 +836,9 @@ public class MeleeBattleAnimPlayer(
         EkrBanimBg.putBanimBgTsa(banimBgEnv, battleBgIndex)
         EkrBanimBg.putBanimBgPal(banimBgEnv, battleBgIndex)
 
-        // Populate battle gauge VRAM, faction palettes, HP bar palettes, and BG0 panel tiles.
+        // Populate battle gauge VRAM, palettes, and BG0 panel via the live EkrGauge instance.
         hw.lcd.setDispEnable(1, 1, 1, 1, 1)
-        copyRomPalette(PAL_EFX_SIDE_BASE + factionPal[0] * 0x20, 0x100 + 0x5 * 16)
-        copyRomPalette(PAL_EFX_SIDE_BASE + factionPal[1] * 0x20, 0x100 + 0x6 * 16)
-        copyRomPalette(PAL_EFX_HP_BAR_BASE + factionPal[0] * 0x20, 0x100 + 0xB * 16)
-        copyRomPalette(PAL_EFX_HP_BAR_BASE + factionPal[1] * 0x20, 0x100 + 0xC * 16)
-        if (rom.isWholeRom) {
-            rom.decompressInto(IMG_EFX_SIDE_HIT_DMG_CRIT, hw.vram, OBJ_VRAM0 + 0x3800)
-            rom.decompressInto(IMG_EFX_WTA_ARROW_1, hw.vram, OBJ_VRAM0 + 0x3940)
-            rom.decompressInto(IMG_EFX_WTA_ARROW_2, hw.vram, OBJ_VRAM0 + 0x3D40)
-        }
-        // Fallback tile patterns if running without a whole ROM.
-        if (hw.vram[OBJ_VRAM0 + 0x3800] == 0.toByte()) {
-            hw.vram[OBJ_VRAM0 + 0x3800] = 0x11
-            hw.vram[OBJ_VRAM0 + 0x3880] = 0x22
-            hw.vram[OBJ_VRAM0 + 0x38A0] = 0x33
-        }
+        ekrGauge.newEkrGauge()
         // Backup unit palettes for flash restore.
         for (side in 0..1) {
             val base = 0x100 + (0x7 + side * 2) * 16
@@ -994,15 +1003,13 @@ public class MeleeBattleAnimPlayer(
         if (right != null && banimValid[1]) {
             sprites.put(0, right.xPosition + bg2QuakeX, right.yPosition + bg2QuakeY, fighterObjRight, 0x9 shl 12)
         }
-        // Draw side gauge & HP bar sprites every frame.
-        sprites.put(0, 16 + gaugeOffsetX, 128 + gaugeOffsetY, hpBarFillObj, 0xB shl 12)
-        sprites.put(0, 160 + gaugeOffsetX, 128 + gaugeOffsetY, hpBarFillObj, 0xC shl 12)
-        sprites.put(0, 12 + gaugeOffsetX, 140 + gaugeOffsetY, gaugeObjTemplate, 0x5 shl 12)
-        sprites.put(0, 200 + gaugeOffsetX, 140 + gaugeOffsetY, gaugeObjTemplate, 0x6 shl 12)
+        // Drive live EkrGauge per-frame updates (HP bar tiles, digits, and static panel sprites).
+        ekrGauge.ekrGaugeMain()
     }
 
     private fun finishBattle() {
         efxSound.ekrRestoreBgm()
+        ekrGauge.endEkrGauge()
         setDefaultColorEffects()
         battleMainLoop.endEkrBattleDeamon()
         battleMainLoop.ekrBattleDeamonDestructor()
@@ -1063,6 +1070,7 @@ public class MeleeBattleAnimPlayer(
         private const val ENDING_FRAMES = 6
 
         private const val OFF_CHAR_PTR = 0x00
+        private const val OFF_INDEX = 0x0B
         private const val OFF_MAX_HP = 0x12
         private const val OFF_CUR_HP = 0x13
         private const val OBJ_VRAM0 = 0x10000

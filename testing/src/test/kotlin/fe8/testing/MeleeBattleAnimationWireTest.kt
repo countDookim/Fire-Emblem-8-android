@@ -2,6 +2,7 @@ package fe8.testing
 
 import fe8.game.Fe8Boot
 import fe8.game.RomView
+import fe8.game.bm.BattleStats
 import fe8.game.bm.EkrBattleMainLoop
 import fe8.game.bm.MeleeBattleAnimPlayer
 import fe8.game.bm.MeleeBattleAnimationDispatcher
@@ -206,7 +207,9 @@ class MeleeBattleAnimationWireTest {
         assertTrue(mapAnim.hooks.battleAnimationsOn())
 
         val battle = boot.sharedBattle
-        battle.actor.bytes[0x00] = 0x02 // Eirika char pointer low byte stand-in
+        battle.stats.config = 0
+        battle.actor.bytes[0x00] = 0x02 // Eirika synthetic char pointer low byte
+        battle.actor.bytes[0x0B] = 0x01 // FACTION_BLUE
         battle.actor.bytes[0x12] = 16
         battle.actor.hpInitial = 16
         battle.actor.bytes[0x13] = 14
@@ -214,7 +217,8 @@ class MeleeBattleAnimationWireTest {
         battle.actor.battleEffectiveCritRate = 0
         battle.actor.expPrevious = 0
         battle.actor.expGain = 30
-        battle.target.bytes[0x00] = 0x68 // O'Neill char pointer low byte stand-in
+        battle.target.bytes[0x00] = 0x68 // O'Neill synthetic char pointer low byte
+        battle.target.bytes[0x0B] = 0x81.toByte() // FACTION_RED
         battle.target.bytes[0x12] = 24
         battle.target.hpInitial = 24
         battle.target.bytes[0x13] = 18
@@ -222,8 +226,13 @@ class MeleeBattleAnimationWireTest {
         battle.target.battleEffectiveCritRate = 0
 
         val hw = boot.ui.env.hardware
-        // Trigger battle animation through the real MapAnimApi hook wired in PlayerPhaseWiring.
-        mapAnim.hooks.startFullScreenBattleAnim()
+        // Trigger battle animation through MapAnimApi.beginBattleAnimations() (not the raw hook).
+        mapAnim.beginBattleAnimations()
+        assertEquals(
+            0,
+            battle.stats.config and BattleStats.CONFIG_MAPANIMS,
+            "CONFIG_MAPANIMS must NOT be set when battleAnimationsOn() is true (src/bmbattle.c)",
+        )
 
         // Verify it did NOT end in 0 frames — battle animation proc is live on PROC_TREE_3.
         val activeProc = boot.engine.procs.firstOrNull { it.script?.name == "sProcScr_Fe8MeleeBattleAnim" }

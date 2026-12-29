@@ -41,12 +41,60 @@ public class PrepRoster(
     public val checkInLinkArena: () -> Boolean = { false },
     public val isStoryBattleMap: () -> Boolean = { true },
     public val isForceDeployedChar: (Int) -> Boolean = { false },
+    public val isWorldMapBaseMenu: () -> Boolean = { false },
+    public val getGMapBaseMenuPid: () -> Int = { 0 },
+    public val setGMapBaseMenuPid: (Int) -> Unit = {},
 ) {
     private val unitIds: IntArray = IntArray(MAX_PREP_UNITS)
     private var maxNum: Int = 0
 
     /** Latest character ID selected on the preparations unit screen (`gPrepUnitList.latest_pid`). */
     public var latestPid: Int = 0
+
+    /**
+     * Ported from `src/prepscreen.c: PrepGetLatestCharId`.
+     *
+     * Returns `GetGMapBaseMenuPid()` when `gGMData.state.bits.state_0` is set, otherwise
+     * `gPrepUnitList.latest_pid`.
+     */
+    public fun prepGetLatestCharId(): Int =
+        if (isWorldMapBaseMenu()) getGMapBaseMenuPid() else latestPid
+
+    /**
+     * Ported from `src/prepscreen.c: PrepSetLatestCharId`.
+     *
+     * Sets `GetGMapBaseMenuPid()` target when `gGMData.state.bits.state_0` is set, otherwise
+     * updates `gPrepUnitList.latest_pid`.
+     */
+    public fun prepSetLatestCharId(value: Int) {
+        if (isWorldMapBaseMenu()) {
+            setGMapBaseMenuPid(value)
+        } else {
+            latestPid = value
+        }
+    }
+
+    /**
+     * Ported from `src/prepscreen.c: PrepGetDeployedUnitAmt`.
+     *
+     * Counts deployed units in `gPrepUnitList` up to [maxDeployCount], setting `US_NOT_DEPLOYED`
+     * on any excess deployed units. Returns the signed 8-bit deployed count.
+     */
+    public fun prepGetDeployedUnitAmt(units: PrepUnitAccess, maxDeployCount: Int): Int {
+        var count = 0
+        val amount = prepGetUnitAmount()
+        for (i in 0 until amount) {
+            val unitId = getUnitFromPrepList(i)
+            val unitState = units.state(unitId)
+            if ((unitState and US_NOT_DEPLOYED) != 0) continue
+            if (count >= maxDeployCount) {
+                units.setState(unitId, unitState or US_NOT_DEPLOYED)
+            } else {
+                count++
+            }
+        }
+        return count.toByte().toInt()
+    }
 
     /**
      * Ported from `src/prepscreen.c: GetUnitFromPrepList`.
@@ -109,7 +157,10 @@ public class PrepRoster(
     }
 
     /**
-     * Transcribed from `src/prepscreen.c: IsUnitInCurrentRoster` (not verified: verified in `PW-prep-menu-p2`).
+     * Ported from `src/prepscreen.c: IsUnitInCurrentRoster`.
+     *
+     * Returns `false` if the unit is dead (`US_DEAD`), hidden/out-of-party (`US_BIT16`), or a
+     * supply convoy unit (`CA_SUPPLY`, also writing `US_NOT_DEPLOYED`); otherwise returns `true`.
      */
     public fun isUnitInCurrentRoster(units: PrepUnitAccess, unitId: Int): Boolean {
         if ((units.state(unitId) and (US_DEAD or US_BIT16)) != 0) return false

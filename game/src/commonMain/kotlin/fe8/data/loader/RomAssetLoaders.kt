@@ -12,6 +12,7 @@ import fe8.data.StandingSpriteDef
 import fe8.data.TextRepo
 import gba.data.Bgr555
 import gba.data.Lz77
+import gba.extract.IndexedPng
 import gba.vfs.VirtualFileSystem
 import gbafe.extract.fe8.maps.MapsExtractor
 import gbafe.extract.fe8.portraits.PortraitsExtractor
@@ -177,39 +178,66 @@ public object RomAssetRepoLoader {
     private const val MAP_SPRITE_PALETTE_ADDR = 0x0859EE20
 
     /**
-     * Reads asset metadata and palettes from [rom], attaching any [TextureOverride] entries
-     * resolved from [vfs] and a lazy ROM face decoder for [AssetRepo.decodePortraitFace].
+     * Reads asset metadata and palettes from [rom], merging any VFS metadata JSONs
+     * (`portraits/portraits.json`, `mapsprites/mapsprites.json`, `ui/icons.json`) and an
+     * overridden `ui/icons.png` palette when present in [vfs]. ROM supplies any absent section,
+     * all 4 faction `mapSpritePalettes` banks, and a lazy face decoder fallback. All
+     * [TextureOverride] entries are pre-resolved once across the final merged tables.
      */
     public fun load(
         rom: ByteArray,
         vfs: VirtualFileSystem? = null,
     ): AssetRepo {
-        val iconPalettes = PaletteData(
+        val defaultIconPalettes = PaletteData(
             Bgr555.readPalette(rom, ICON_PALETTE_ADDR - ROM_BASE, 2 * 16),
         )
         val mapSpritePalettes = PaletteData(
             Bgr555.readPalette(rom, MAP_SPRITE_PALETTE_ADDR - ROM_BASE, 4 * 16),
         )
         val faceDecoder: (Int) -> AssetRepo.DecodedFace? = { fid ->
-            val e = (PORTRAIT_DATA_ADDR - ROM_BASE) + (fid - 1) * PortraitsExtractor.ENTRY_SIZE
-            if (fid !in 1..PORTRAIT_COUNT || u32(rom, e) == 0) {
+            if (fid !in 1..PORTRAIT_COUNT) {
                 null
             } else {
-                val face = PortraitsExtractor.face(rom, PORTRAIT_DATA_ADDR - ROM_BASE, fid)
-                AssetRepo.DecodedFace(face.image, PaletteData(face.palette))
+                val e = (PORTRAIT_DATA_ADDR - ROM_BASE) + (fid - 1) * PortraitsExtractor.ENTRY_SIZE
+                if (u32(rom, e) == 0) {
+                    null
+                } else {
+                    val face = PortraitsExtractor.face(rom, PORTRAIT_DATA_ADDR - ROM_BASE, fid)
+                    AssetRepo.DecodedFace(face.image, PaletteData(face.palette))
+                }
             }
         }
-        val portraits = readPortraits(rom)
-        val standing = readStandingSprites(rom)
-        val moving = readMovingSprites(rom)
-        val icons = IconSheetDef(
-            imagePath = "ui/icons.png",
-            iconWidth = 16,
-            iconHeight = 16,
-            perRow = 16,
-            count = ICON_COUNT,
-            paletteCount = 2,
-        )
+        val portraits = if (vfs != null && vfs.resolve(AssetRepo.PORTRAITS_PATH) != null) {
+            AssetRepo.loadPortraits(vfs)
+        } else {
+            readPortraits(rom)
+        }
+        val (standing, moving) = if (
+            vfs != null && vfs.resolve(AssetRepo.MAP_SPRITES_PATH) != null
+        ) {
+            AssetRepo.loadMapSprites(vfs)
+        } else {
+            readStandingSprites(rom) to readMovingSprites(rom)
+        }
+        val icons = if (vfs != null && vfs.resolve(AssetRepo.ICONS_PATH) != null) {
+            AssetRepo.loadIcons(vfs)
+        } else {
+            IconSheetDef(
+                imagePath = "ui/icons.png",
+                iconWidth = 16,
+                iconHeight = 16,
+                perRow = 16,
+                count = ICON_COUNT,
+                paletteCount = 2,
+            )
+        }
+        val iconPalettes = if (
+            icons != null && vfs != null && vfs.resolve(icons.imagePath) != null
+        ) {
+            PaletteData(IndexedPng.read(vfs.read(icons.imagePath)).palette)
+        } else {
+            defaultIconPalettes
+        }
         val overrides = if (vfs != null) {
             AssetRepo.resolveAllOverrides(vfs, portraits, standing, moving, icons)
         } else {
@@ -230,17 +258,30 @@ public object RomAssetRepoLoader {
 
     private fun readPortraits(rom: ByteArray): Array<PortraitDef?> {
         val table = arrayOfNulls<PortraitDef>(PORTRAIT_COUNT + 1)
+        val names = HashMap<Long, String>()
         val base = PORTRAIT_DATA_ADDR - ROM_BASE
         for (i in 0 until PORTRAIT_COUNT) {
             val e = base + i * PortraitsExtractor.ENTRY_SIZE
+            val img = u32(rom, e)
+            val chibi = u32(rom, e + 4)
+            val pal = u32(rom, e + 8)
+            val mouth = u32(rom, e + 12)
+            val card = u32(rom, e + 16)
             val fid = i + 1
             val pad = fid.toString().padStart(3, '0')
+            fun pathFor(kind: String, ptr: Int): String? {
+                if (ptr == 0) return null
+                // Match PortraitsExtractor.extract: deduplicate by (imgPtr, palPtr).
+                val key = (ptr.toLong() shl 32) or (pal.toLong() and 0xFFFFFFFFL)
+                names[key]?.let { return it }
+                return "portraits/$kind/$pad.png".also { names[key] = it }
+            }
             table[fid] = PortraitDef(
                 fid = fid,
-                sheetPath = if (u32(rom, e) != 0) "portraits/sheet/$pad.png" else null,
-                chibiPath = if (u32(rom, e + 4) != 0) "portraits/chibi/$pad.png" else null,
-                mouthPath = if (u32(rom, e + 12) != 0) "portraits/mouth/$pad.png" else null,
-                cardPath = if (u32(rom, e + 16) != 0) "portraits/card/$pad.png" else null,
+                sheetPath = pathFor("sheet", img),
+                chibiPath = pathFor("chibi", chibi),
+                mouthPath = pathFor("mouth", mouth),
+                cardPath = pathFor("card", card),
                 mouthX = u8(rom, e + 20),
                 mouthY = u8(rom, e + 21),
                 eyesX = u8(rom, e + 22),
@@ -272,22 +313,53 @@ public object RomAssetRepoLoader {
 
     private fun readMovingSprites(rom: ByteArray): Array<MovingSpriteDef?> {
         val table = arrayOfNulls<MovingSpriteDef>(MOVING_SPRITE_COUNT + 1)
+        val sheetPaths = HashMap<Int, String>()
         val base = MOVING_SPRITE_TABLE_ADDR - ROM_BASE
         for (i in 0 until MOVING_SPRITE_COUNT) {
             val e = base + i * MOVING_SPRITE_ENTRY_SIZE
             val classId = i + 1
-            val hasData = u32(rom, e) != 0 && u32(rom, e + 4) != 0
-            if (hasData) {
+            val img = u32(rom, e)
+            val anim = u32(rom, e + 4)
+            if (img != 0 && anim != 0) {
+                val imagePath = sheetPaths.getOrPut(img) {
+                    "mapsprites/moving/${i.toString().padStart(3, '0')}.png"
+                }
+                val (frameCount, animCount) = readApCounts(rom, anim - ROM_BASE)
                 table[classId] = MovingSpriteDef(
                     id = i,
                     classId = classId,
-                    imagePath = "mapsprites/moving/${i.toString().padStart(3, '0')}.png",
-                    frameCount = 0,
-                    animCount = 0,
+                    imagePath = imagePath,
+                    frameCount = frameCount,
+                    animCount = animCount,
                 )
             }
         }
         return table
+    }
+
+    /**
+     * Reads `(frameCount, animCount)` from an AP header at [base] matching
+     * `MapSpritesExtractor.readAp` without allocating frame/anim maps.
+     */
+    private fun readApCounts(rom: ByteArray, base: Int): Pair<Int, Int> {
+        val frameList = base + u16(rom, base)
+        val animList = base + u16(rom, base + 2)
+        require(animList > frameList) {
+            "AP at 0x${base.toString(16)}: anim list before frame list"
+        }
+        val frameCount = (animList - frameList) / 2
+        var limit = Int.MAX_VALUE
+        for (i in 0 until frameCount) {
+            val start = frameList + u16(rom, frameList + 2 * i)
+            if (start < limit) limit = start
+        }
+        var animCount = 0
+        while (animList + 2 * animCount < limit) {
+            val animStart = animList + u16(rom, animList + 2 * animCount)
+            animCount++
+            if (animStart < limit) limit = animStart
+        }
+        return frameCount to animCount
     }
 
     private fun u8(b: ByteArray, o: Int): Int = b[o].toInt() and 0xFF

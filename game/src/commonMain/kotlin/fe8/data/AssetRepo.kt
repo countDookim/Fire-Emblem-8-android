@@ -217,15 +217,23 @@ public class AssetRepo(
     public fun movingSprite(classId: Int): MovingSpriteDef? =
         if (classId in 1 until movingTable.size) movingTable[classId] else null
 
-    /** Returns the 16-color icon palette for [bank] (`0` or `1`), or `null` if absent. */
+    /**
+     * Returns the ARGB8888 icon palette color for [bank] (`0` or `1`) and [slot], or `0` if
+     * absent or out of range.
+     */
     public fun iconPaletteColor(bank: Int, slot: Int): Int {
         val pal = iconPalettes ?: return 0
+        if (bank !in 0 until pal.bankCount || slot !in 0 until pal.colorsPerBank) return 0
         return pal.color(bank, slot)
     }
 
-    /** Returns the faction map-sprite palette color for [factionIndex] (`0..3`) and [slot]. */
+    /**
+     * Returns the ARGB8888 faction map-sprite palette color for [factionIndex] (`0..3`) and
+     * [slot], or `0` if absent or out of range.
+     */
     public fun mapSpritePaletteColor(factionIndex: Int, slot: Int): Int {
         val pal = mapSpritePalettes ?: return 0
+        if (factionIndex !in 0 until pal.bankCount || slot !in 0 until pal.colorsPerBank) return 0
         return pal.color(factionIndex, slot)
     }
 
@@ -391,7 +399,7 @@ public class AssetRepo(
             return resolved
         }
 
-        private fun loadPortraits(vfs: VirtualFileSystem): Array<PortraitDef?> {
+        internal fun loadPortraits(vfs: VirtualFileSystem): Array<PortraitDef?> {
             if (vfs.resolve(PORTRAITS_PATH) == null) return emptyArray()
             val doc = JsonReader.parse(vfs.readText(PORTRAITS_PATH)).asObject()
             val entries = doc["entries"] as? List<*> ?: return emptyArray()
@@ -425,7 +433,7 @@ public class AssetRepo(
             return table
         }
 
-        private fun loadMapSprites(
+        internal fun loadMapSprites(
             vfs: VirtualFileSystem,
         ): Pair<Array<StandingSpriteDef?>, Array<MovingSpriteDef?>> {
             if (vfs.resolve(MAP_SPRITES_PATH) == null) {
@@ -477,7 +485,7 @@ public class AssetRepo(
             return standing to moving
         }
 
-        private fun loadIcons(vfs: VirtualFileSystem): IconSheetDef? {
+        internal fun loadIcons(vfs: VirtualFileSystem): IconSheetDef? {
             if (vfs.resolve(ICONS_PATH) == null) return null
             val obj = JsonReader.parse(vfs.readText(ICONS_PATH)).asObject()
             return IconSheetDef(

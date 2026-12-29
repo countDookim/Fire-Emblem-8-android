@@ -304,13 +304,7 @@ class AssetAndTextReposTest {
         for (fid in 1..fromRom.maxPortraitId) {
             val rp = checkNotNull(fromRom.portrait(fid))
             val vp = checkNotNull(fromVfs.portrait(fid))
-            assertEquals(vp.hasSheet, rp.hasSheet, "portrait $fid hasSheet")
-            assertEquals(vp.hasCard, rp.hasCard, "portrait $fid hasCard")
-            assertEquals(vp.mouthX, rp.mouthX, "portrait $fid mouthX")
-            assertEquals(vp.mouthY, rp.mouthY, "portrait $fid mouthY")
-            assertEquals(vp.eyesX, rp.eyesX, "portrait $fid eyesX")
-            assertEquals(vp.eyesY, rp.eyesY, "portrait $fid eyesY")
-            assertEquals(vp.blinkKind, rp.blinkKind, "portrait $fid blink")
+            assertEquals(vp, rp, "portrait $fid")
         }
 
         assertEquals(107, fromRom.standingSpriteCount)
@@ -318,14 +312,16 @@ class AssetAndTextReposTest {
         for (id in 0 until fromRom.standingSpriteCount) {
             val rs = checkNotNull(fromRom.standingSprite(id))
             val vs = checkNotNull(fromVfs.standingSprite(id))
-            assertEquals(vs.width, rs.width, "standing $id width")
-            assertEquals(vs.height, rs.height, "standing $id height")
-            assertEquals(vs.frames, rs.frames, "standing $id frames")
-            assertEquals(vs.pattern, rs.pattern, "standing $id pattern")
+            assertEquals(vs, rs, "standing $id")
         }
 
         assertEquals(127, fromRom.movingSpriteCount)
         assertEquals(fromVfs.movingSpriteCount, fromRom.movingSpriteCount)
+        for (classId in 1..fromRom.movingSpriteCount) {
+            val rm = checkNotNull(fromRom.movingSprite(classId))
+            val vm = checkNotNull(fromVfs.movingSprite(classId))
+            assertEquals(vm, rm, "moving class $classId")
+        }
         assertEquals(fromVfs.icons, fromRom.icons)
 
         // Icon palettes (2 x 16) match between ROM and extracted icons.png.
@@ -341,6 +337,16 @@ class AssetAndTextReposTest {
         assertEquals(4, romMsPal.bankCount)
         assertArrayEquals(vfsMsPal.copyBank(0), romMsPal.copyBank(0))
 
+        // Out-of-range bank/slot lookups safely return 0 instead of throwing.
+        assertEquals(0, fromVfs.mapSpritePaletteColor(1, 0))
+        assertEquals(0, fromVfs.mapSpritePaletteColor(-1, 0))
+        assertEquals(0, fromVfs.mapSpritePaletteColor(0, 16))
+        assertEquals(0, fromVfs.mapSpritePaletteColor(0, -1))
+        assertEquals(0, fromRom.iconPaletteColor(2, 0))
+        assertEquals(0, fromRom.iconPaletteColor(-1, 0))
+        assertEquals(0, fromRom.iconPaletteColor(0, 16))
+        assertEquals(0, fromRom.iconPaletteColor(0, -1))
+
         // Assembled 64x80 neutral face from VFS sheet PNG matches ROM decoder pixel-for-pixel.
         val romFace = checkNotNull(fromRom.decodePortraitFace(1))
         val vfsFace = checkNotNull(fromVfs.decodePortraitFace(1))
@@ -348,6 +354,76 @@ class AssetAndTextReposTest {
         assertEquals(AssetRepo.FACE_HEIGHT, vfsFace.image.height)
         assertArrayEquals(romFace.image.pixels, vfsFace.image.pixels)
         assertArrayEquals(romFace.palette.copyBank(0), vfsFace.palette.copyBank(0))
+    }
+
+    @Test
+    fun `asset repo rom loader merges vfs metadata and keeps rom fallbacks`() {
+        val rom = loadRomBytes()
+        val vanillaRom = RomAssetRepoLoader.load(rom)
+        val customIconsPalette = IntArray(PaletteData.COLORS_PER_BANK) { 0xFF000000.toInt() }
+        customIconsPalette[0] = 0xFF445566.toInt()
+        val customIconsPng = IndexedPng.write(
+            IndexedImage(1, 1).apply { this[0, 0] = 0 },
+            customIconsPalette,
+        )
+        val modVfs = VirtualFileSystem().apply {
+            mount(
+                MemoryLayer.text(
+                    "mod:custom-portraits@1.0.0",
+                    mapOf(
+                        "portraits/portraits.json" to """
+                            {
+                              "entries": [
+                                {
+                                  "fid": 173,
+                                  "sheet": "sheet/173.png",
+                                  "mouthPos": [2, 5],
+                                  "eyesPos": [2, 3],
+                                  "blink": 1
+                                }
+                              ]
+                            }
+                        """.trimIndent(),
+                    ),
+                ),
+            )
+            mount(
+                MemoryLayer(
+                    "mod:custom-art@1.0.0",
+                    mapOf(
+                        "portraits/sheet/173@2x.png" to fakePng(colorType = 6),
+                        "ui/icons.png" to customIconsPng,
+                    ),
+                ),
+            )
+        }
+
+        val merged = RomAssetRepoLoader.load(rom, modVfs)
+        assertEquals(1, merged.portraitCount)
+        assertNull(merged.portrait(1))
+        val p173 = checkNotNull(merged.portrait(173))
+        assertEquals("portraits/sheet/173.png", p173.sheetPath)
+        assertEquals(2, p173.mouthX)
+        assertEquals(5, p173.mouthY)
+        assertEquals(1, p173.blinkKind)
+        val p173Ov = checkNotNull(merged.portraitSheetOverride(173))
+        assertEquals(2, p173Ov.scale)
+        assertEquals("portraits/sheet/173@2x.png", p173Ov.path)
+        assertNull(merged.decodePortraitFace(173))
+
+        // Untouched sections keep ROM tables and all 4 faction map-sprite palette banks.
+        assertEquals(vanillaRom.standingSpriteCount, merged.standingSpriteCount)
+        assertEquals(vanillaRom.movingSpriteCount, merged.movingSpriteCount)
+        assertEquals(vanillaRom.icons, merged.icons)
+        val mergedMsPal = checkNotNull(merged.mapSpritePalettes)
+        assertEquals(4, mergedMsPal.bankCount)
+        assertArrayEquals(
+            checkNotNull(vanillaRom.mapSpritePalettes).copyBank(3),
+            mergedMsPal.copyBank(3),
+        )
+        // VFS-overridden ui/icons.png palette takes precedence over ROM icon palette.
+        assertEquals(0xFF445566.toInt(), merged.iconPaletteColor(0, 0))
+        assertEquals(0, merged.iconPaletteColor(1, 0))
     }
 
     @Test
@@ -419,7 +495,9 @@ class AssetAndTextReposTest {
                 assets.standingSprite(0)!!.width +
                 assets.movingSprite(1)!!.classId +
                 assets.iconPaletteColor(0, 1) +
+                assets.iconPaletteColor(9, 0) +
                 assets.mapSpritePaletteColor(0, 1) +
+                assets.mapSpritePaletteColor(9, 0) +
                 (assets.portraitSheetOverride(1)?.scale ?: 0) +
                 (assets.standingSpriteOverride(0)?.scale ?: 0) +
                 (assets.movingSpriteOverride(1)?.scale ?: 0) +
@@ -436,7 +514,9 @@ class AssetAndTextReposTest {
                 assets.standingSprite(0)!!.width +
                 assets.movingSprite(1)!!.classId +
                 assets.iconPaletteColor(0, 1) +
+                assets.iconPaletteColor(9, 0) +
                 assets.mapSpritePaletteColor(0, 1) +
+                assets.mapSpritePaletteColor(9, 0) +
                 (assets.portraitSheetOverride(1)?.scale ?: 0) +
                 (assets.standingSpriteOverride(0)?.scale ?: 0) +
                 (assets.movingSpriteOverride(1)?.scale ?: 0) +

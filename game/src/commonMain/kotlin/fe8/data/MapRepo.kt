@@ -68,7 +68,7 @@ public class MapDef(
     private val changeList: List<MapChangeDef> = changes.toList()
     private val changesById: Array<MapChangeDef?> = buildChangeLookup(changeList)
 
-    /** Number of map-change blocks defined on this map. */
+    /** Number of map-change blocks registered for this chapter map. */
     public val changeCount: Int get() = changeList.size
 
     /** Number of metatiles covered by this map's terrain lookup table. */

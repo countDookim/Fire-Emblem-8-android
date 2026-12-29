@@ -159,4 +159,6 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     "ram_trace_ch2_map_shop_ui2",
     "ram_trace_ch8_key",
     "ram_trace_ch8_steal",
+    // PW-prep-menu-cap: chapter6.sav slot 1 Battle Preparations AtMenu run.
+    "ram_trace_prep_main_menu",
 )

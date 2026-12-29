@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-29 14:29Z (Antigravity: **`M6-I` Battle Preparations `PrepUnitSelect` slice complete (`PW-prep-deploy-cap/inv/p1..p3`)** — `assets-05985ef` published with 7 assets/150 runs, **18/18 break-checks**, full verification suite + `serialTest` + Dokka + Python guards green; unpushed, ready for Neon review). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-29 16:49Z (Antigravity: **`M6-I` Battle Preparations `PrepItemScreen` & `PrepItemTrade` slice complete (`PW-prep-items-cap/inv/p1..p3`)** — `assets-aa00744` published with 7 assets/151 runs, **22/22 break-checks**, progress **29% (`2249 / 7732`)**, full verification suite + `serialTest` + Dokka + Python guards green; unpushed, ready for Neon review). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference
@@ -24,16 +24,17 @@ Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/RO
 
 ## Repo & next-milestone state
 
-- **Unpushed commits on `master` (ahead of `origin/master` `d220b62b` — do NOT push without Neon review):**
-  - **`M6-I` Battle Preparations `PrepUnitSelect` slice (`2026-12-29 14:29Z`):**
-    1. `Fire-Emblem-8-rom` `05985ef` (`assets-05985ef`, 7 assets, 150 runs, `reference.tar.xz` 73 MB via `--sort=name` + `xz -9 -T0`) — `PW-prep-deploy-cap`: `ram_trace_prep_unit_select` (`2307f`, `AtMenu` -> `PrepUnitSelect` -> forced reject -> `RIGHT` -> undeploy/re-deploy `[1]` -> scroll `DOWN`×6 -> `SELECT` `UnitListScreenPrepMenu` -> `A` toggle -> `B` return -> `B` `AtMenu`).
-    2. `420948ea` — `PW-prep-deploy-cap` registration in `M4aRuns.kt` & `PW-prep-deploy-inv`: `PrepUnitSelectInventoryTest` (zero `@VerifiesPort`), froze `PW-prep-deploy-p1..p3`.
-    3. `96df9286` — `PW-prep-deploy-p1`: `PrepUnitSelect.kt` (`ProcPrepUnit_OnInit`, `ProcPrepUnit_InitScreen`, `PrepUnit_InitTexts`, `PrepUnit_InitGfx`, `PrepUnit_InitSMS`, `PrepUnit_DrawUnitListNames`, `PrepUnit_DrawPickLeftBar`, `PrepUnit_DrawUnitItems`); `PrepUnitSelectDisplayDifferentialTest` (8/8 break-checks).
-    4. `a108698a` — `PW-prep-deploy-p2`: `PrepUnitSelect.kt` (`PrepCheckCanSelectUnit`, `PrepCheckCanUnselectUnit`, `PrepUnit_HandlePressA`, `ShouldPrepUnitMenuScroll`, `PrepUpdateMenuTsaScroll`, `PrepUnit_DrawSMSAndObjs`, `ProcPrepUnit_Idle`, `ProcPrepUnit_OnEnd`); `PrepUnitSelectInputDifferentialTest` (8/8 break-checks).
-    5. `549d0484` — `PW-prep-deploy-p3`: `PrepUnitListMode.kt` (`StartUnitListScreenPrepMenu`, `UnitList_TogglePrepDeployState`); `PrepUnitListModeDifferentialTest` (2/2 break-checks).
-    6. `docs/TASKS.md` summary updated (`M6-I`: `10/10/27/2/0 = 49`, `Total`: `47/50/122/16/1 = 236`). Next queued `M6-I` task: `PW-prep-items-cap`.
-- **Branch state:** `master` is ahead of `origin/master` (`d220b62b`).
-- **Recommended next step:** Ready for **Neon Reviewer (`neon-review`)** review of `origin/master..master`, then continue `M6-I` at `PW-prep-items-cap`.
+- **Unpushed commits on `master` (ahead of `origin/master` `2008bf6a` — do NOT push without Neon review):**
+  - **`M6-I` Battle Preparations `PrepItemScreen` & `PrepItemTrade` slice (`2026-12-29 16:49Z`):**
+    1. `Fire-Emblem-8-rom` `aa00744` (`assets-aa00744`, 7 assets, 151 runs, `reference.tar.xz` 73 MB via `--sort=name` + `xz -9 -T0`) — `PW-prep-items-cap`: `ram_trace_prep_items_trade` (`2353f`, `AtMenu` -> `Items` -> unit `[0]` popup -> `Trade` -> `RIGHT` -> `PrepItemTrade` -> swap `0x1601` slot 0->2 -> `B` return -> `AtMenu`).
+    2. `aed3d6e2` — `PW-prep-items-cap` registration in `M4aRuns.kt` & `PW-prep-items-inv`: `PrepItemsAndTradeInventoryTest` (zero `@VerifiesPort`), froze `PW-prep-items-p1..p3`.
+    3. `2a15938d` — `PW-prep-items-p1`: `PrepItemScreen.kt` (`StartPrepItemScreen`, `PrepItemScreen_Init`, `PrepItemScreen_SetupGfx`, `PrepItemScreen_OnHBlank`, `PrepItemScreen_DrawFunds`, `StartDrawPrepFundsSprite`, `StartDrawPrepUnitInfoBgSprites`, `UpdatePrepItemScreenFace`); `PrepItemScreenSetupDifferentialTest` (8/8 break-checks).
+    4. `421de513` — `PW-prep-items-p2`: `PrepItemScreen.kt` (`PrepItemScreen_DpadKeyHandler`, `PrepItemScreen_DrawSelectedUnitDetails`, `PrepItemScreen_DrawUnitItems`, `PutPrepItemScreenPromptText`, `PrepItemDrawPopupBox`, `PrepItemScreen_Loop_MainKeyHandler`, `StartPrepItemTradeScreen`, `PrepItemScreen_OnEnd`); `PrepItemScreenLoopDifferentialTest` (8/8 break-checks).
+    5. `88ead0dd` — CI skip, KDoc progress parsing, `calls.txt` audit guard, and Builder/Reviewer skills (pre-existing local commit).
+    6. `2aa154b6` — `PW-prep-items-p3`: `PrepItemTrade.kt` (`StartPrepItemTradeScreenProc`, `PrepItemTrade_Init`, `DrawPrepScreenItems`, `PrepItemTrade_ApplyItemSwap`, `PrepItemTrade_Loop_MainKeyHandler`, `PrepItemTrade_OnEnd`; `PrepItemTrade_DpadKeyHandler` & `DrawPrepScreenItemIcons` marked `Transcribed`); `PrepItemTradeDifferentialTest` (6/6 break-checks).
+    7. `docs/TASKS.md` summary updated (`M6-I`: `9/9/24/2/0 = 44`, `Total`: `46/49/119/16/1 = 231`). Next queued `M6-I` task: `PW-prep-supply-cap`.
+- **Branch state:** `master` is ahead of `origin/master` (`2008bf6a`).
+- **Recommended next step:** Ready for **Neon Reviewer (`neon-review`)** review of `origin/master..master`, then continue `M6-I` at `PW-prep-supply-cap`.
 - **Other unblocked options:** remaining 6 `M6-G` variant rows (`BA-cap2`..`BA-p5d`), `M6-P` (12 independent rows), or `M6-D2` (45 non-Prologue AI/hazard/map-anim rows).
 - **Superseded local WIP branches (safe for owner cleanup):** `wip/is-5d` (`91fcb414`), `wip/m6f-neon-fixes` (`a13bc58d`), and ROM-repo `wip/ep-29cap` / `wip/ep-23cap-crit`.
 

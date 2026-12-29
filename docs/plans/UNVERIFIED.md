@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 749 across 127 decomp files (missing reason: 0).
+Total entries: 756 across 132 decomp files (missing reason: 0).
 
 ## src/bmunit.c (33)
 
@@ -1158,6 +1158,20 @@ Total entries: 749 across 127 decomp files (missing reason: 0).
 | `PlayerPhase_CancelAction` | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | no capture reaches it; only the trade, supply, take, give and ballista actions of [playerPhasePrepareAction] do |
 | `TryMakeCantoUnit` | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | the capture's unit has no canto, and a bail at the first test is not observable: `US_HAS_MOVED` is set, so the second test bails too |
 
+## src/prep_itemtrade.c (2)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `DrawPrepScreenItemIcons` | `game/src/commonMain/kotlin/fe8/game/prep/PrepItemTrade.kt` | not called in `ram_trace_prep_items_trade` |
+| `PrepItemTrade_DpadKeyHandler` | `game/src/commonMain/kotlin/fe8/game/prep/PrepItemTrade.kt` | cursor already landed on right empty slot in `ram_trace_prep_items_trade` |
+
+## src/prepscreen.c (2)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `PrepGetDeployedUnitAmt` | `game/src/commonMain/kotlin/fe8/game/prep/PrepRoster.kt` | only called in `src/uiconfig.c` and `src/prep_sallycursor.c`, not in `ram_trace_prep_main_menu` |
+| `CalcForceDeployedUnitCounts` | `game/src/commonMain/kotlin/fe8/game/prep/PrepRoster.kt` | only called in `Prep_ShowDeployableTiles` and `InitPrepScreenCursorPosition` else-arm in `src/prep_sallycursor.c`, not in `ram_trace_prep_main_menu` |
+
 ## src/spline.c (2)
 
 | Function | Kotlin file | Reason |
@@ -1285,6 +1299,12 @@ Total entries: 749 across 127 decomp files (missing reason: 0).
 | --- | --- | --- |
 | `RenderMapForFogFadeIfUnitDied` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseAilments.kt` | unit.curHP is still 1 at f19764 when BeginUnitPoisonDamageAnim calls it, so RenderBmMapOnBg2 never executes in ram_trace_phase_poison_decay |
 
+## src/bmusort.c (1)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `LoadPlayerUnitsFromUnitStack` | `game/src/commonMain/kotlin/fe8/game/bm/UnitSort.kt` | not in `ram_trace_prep_main_menu` |
+
 ## src/bonusclaim_helpbox.c (1)
 
 | Function | Kotlin file | Reason |
@@ -1338,6 +1358,18 @@ Total entries: 749 across 127 decomp files (missing reason: 0).
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
 | `PhaseIntro_InitGraphics` | `game/src/commonMain/kotlin/fe8/game/bm/GreenPhase.kt` | returns banner index only; graphics decompression and palette setup not ported |
+
+## src/prep_atmenu.c (1)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `AtMenu_CtrlLoop` | `game/src/commonMain/kotlin/fe8/game/prep/PrepAtMenu.kt` | Support/Fortune submenu not entered in `ram_trace_prep_main_menu` |
+
+## src/prep_menuproc.c (1)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `DrawPrepScreenMenuFrameAt` | `game/src/commonMain/kotlin/fe8/game/prep/PrepMenuProc.kt` | only called by `PrepMapMenu` in `src/prep_sallycursor.c`, not in `ram_trace_prep_main_menu` |
 
 ## src/prep_menuscroll.c (1)
 

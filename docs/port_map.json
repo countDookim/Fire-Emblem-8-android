@@ -8,7 +8,7 @@
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 2202,
+    "verified": 2249,
     "implemented_unverified": 1
   },
   "functions": {
@@ -693,6 +693,16 @@
         "fe8.testing.AnimInterpretDifferentialTest#waiting loop f1499 to f1536"
       ]
     },
+    "AnimScrAdvance": {
+      "decomp_file": "src/banim-ekrmain.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleAisCommands.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.BattleAisExecCommandsDifferentialTest#waiting loop and rounds f1499 to f1630"
+      ]
+    },
     "AnimSort": {
       "decomp_file": "src/animedrv.c",
       "system": "presentation",
@@ -883,6 +893,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.UnitActionMenuDifferentialTest#unit menu build at f4181 evaluates usability A callbacks to NOTSHOWN"
+      ]
+    },
+    "AtMenuSetUnitStateAndEndFlag": {
+      "decomp_file": "src/prep_atmenu.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepAtMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepAtMenuDifferentialTest#matchesAtMenuLifecycleAndSubmenuDispatchAgainstCapture"
       ]
     },
     "AttackBallistaCommandUsability": {
@@ -1141,6 +1161,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.AnimDisplayDifferentialTest#matchesF1577AffineMatricesAndOamEmission"
+      ]
+    },
+    "BattleAIS_ExecCommands": {
+      "decomp_file": "src/banim-main.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleAisCommands.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.BattleAisExecCommandsDifferentialTest#waiting loop and rounds f1499 to f1630"
       ]
     },
     "BattleApplyExpGains": {
@@ -2377,6 +2407,26 @@
       "status": "verified",
       "tests": [
         "fe8.testing.ProcEngineDifferentialTest#intro proc runs frame by frame like the game"
+      ]
+    },
+    "CheckEkrHitDone": {
+      "decomp_file": "src/banim-efxhpbar.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxHpBar.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxHpBarDifferentialTest#three hp bars of the prologue attack"
+      ]
+    },
+    "CheckEkrHitNow": {
+      "decomp_file": "src/banim-efxhpbar.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxHpBar.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxHpBarDifferentialTest#three hp bars of the prologue attack"
       ]
     },
     "CheckEkrLvupDone": {
@@ -4287,6 +4337,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.EfxDeadDissolveDifferentialTest#matchesDeadBlinkAndAlphaFadeAgainstCapture"
+      ]
+    },
+    "EfxHpBar_WaitCameraMove": {
+      "decomp_file": "src/banim-efxhpbar.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxHpBar.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxHpBarDifferentialTest#three hp bars of the prologue attack"
       ]
     },
     "EfxPalBlackInOut": {
@@ -6608,6 +6668,16 @@
         "fe8.testing.EkrMissAndScriptDeamonDifferentialTest#matchesBattleGfxMissAvoidAndScriptDeamon"
       ]
     },
+    "GetAnimNextRoundType": {
+      "decomp_file": "src/banim-ekrmain.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleAisCommands.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.BattleAisExecCommandsDifferentialTest#waiting loop and rounds f1499 to f1630"
+      ]
+    },
     "GetAnimPosition": {
       "decomp_file": "src/banim-ekrmain.c",
       "system": "battle_anim",
@@ -8150,6 +8220,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.UnitTableDifferentialTest#GetUnitFromCharId finds Eirika where the player phase puts the cursor"
+      ]
+    },
+    "GetUnitFromPrepList": {
+      "decomp_file": "src/prepscreen.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepRoster.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepRosterInitDifferentialTest#matchesPrepUnitListAndAutoCapAgainstCapture"
       ]
     },
     "GetUnitItemHealAmount": {
@@ -10052,6 +10132,16 @@
         "fe8.testing.StatScreenLeftPanelDifferentialTest#initTexts configures all 35 text handles and clears VRAM matching r01331 and r02091"
       ]
     },
+    "InitUnitStack": {
+      "decomp_file": "src/bmusort.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitSort.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepUnitSortDifferentialTest#matchesPrepSortHelpersAndUnitStackAgainstCapture"
+      ]
+    },
     "InitUnits": {
       "decomp_file": "src/bmunit.c",
       "system": "battle_map",
@@ -10789,6 +10879,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.PoisonPhaseDifferentialTest#poison target list, anim setup, fog fade, and fatal tick match capture"
+      ]
+    },
+    "MakePrepUnitList": {
+      "decomp_file": "src/prepscreen.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepRoster.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepRosterInitDifferentialTest#matchesPrepUnitListAndAutoCapAgainstCapture"
       ]
     },
     "MakeRescueTargetList": {
@@ -12343,6 +12443,16 @@
         "fe8.testing.EfxQuakeAndFlashDifferentialTest#matchesQuakeAndFlashAgainstBaCap1"
       ]
     },
+    "NewEfxHpBar": {
+      "decomp_file": "src/banim-efxhpbar.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EfxHpBar.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.EfxHpBarDifferentialTest#three hp bars of the prologue attack"
+      ]
+    },
     "NewEfxHpBarColorChange": {
       "decomp_file": "src/banim-efxflashunit.c",
       "system": "battle_anim",
@@ -13686,6 +13796,196 @@
         "fe8.testing.TrapsDifferentialTest#PostTrapExecFlag checks game over and defeat all against capture state"
       ]
     },
+    "PrepAtMenu_OnInit": {
+      "decomp_file": "src/prep_atmenu.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepAtMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepAtMenuDifferentialTest#matchesAtMenuLifecycleAndSubmenuDispatchAgainstCapture"
+      ]
+    },
+    "PrepCheckCanUnselectUnit": {
+      "decomp_file": "src/prep_unitselect.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepUnitSelect.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepUnitSelectInputDifferentialTest#verifiesForcedRejectDeployToggleScrollAndEndAgainstCapture"
+      ]
+    },
+    "PrepGetUnitAmount": {
+      "decomp_file": "src/prepscreen.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepRoster.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepRosterInitDifferentialTest#matchesPrepUnitListAndAutoCapAgainstCapture"
+      ]
+    },
+    "PrepItemDrawPopupBox": {
+      "decomp_file": "src/prep_itemscreen.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepItemScreen.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepItemScreenLoopDifferentialTest#matchesUnitGridPopupAndTradeLaunch"
+      ]
+    },
+    "PrepItemScreen_DrawFunds": {
+      "decomp_file": "src/prep_itemscreen.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepItemScreen.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepItemScreenSetupDifferentialTest#matchesPrepItemScreenSetupAndSpriteProcs"
+      ]
+    },
+    "PrepItemScreen_DrawSelectedUnitDetails": {
+      "decomp_file": "src/prep_itemscreen.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepItemScreen.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepItemScreenLoopDifferentialTest#matchesUnitGridPopupAndTradeLaunch"
+      ]
+    },
+    "PrepItemScreen_Init": {
+      "decomp_file": "src/prep_itemscreen.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepItemScreen.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepItemScreenSetupDifferentialTest#matchesPrepItemScreenSetupAndSpriteProcs"
+      ]
+    },
+    "PrepItemScreen_OnEnd": {
+      "decomp_file": "src/prep_itemscreen.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepItemScreen.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepItemScreenLoopDifferentialTest#matchesUnitGridPopupAndTradeLaunch"
+      ]
+    },
+    "PrepItemScreen_OnHBlank": {
+      "decomp_file": "src/prep_itemscreen.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepItemScreen.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepItemScreenSetupDifferentialTest#matchesPrepItemScreenSetupAndSpriteProcs"
+      ]
+    },
+    "PrepItemTrade_ApplyItemSwap": {
+      "decomp_file": "src/prep_itemtrade.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepItemTrade.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepItemTradeDifferentialTest#matchesPrepItemTradeSwapAndExit"
+      ]
+    },
+    "PrepItemTrade_OnEnd": {
+      "decomp_file": "src/prep_itemtrade.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepItemTrade.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepItemTradeDifferentialTest#matchesPrepItemTradeSwapAndExit"
+      ]
+    },
+    "PrepMenu_OnEnd": {
+      "decomp_file": "src/prep_menuproc.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepMenuProc.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepMenuProcDifferentialTest#matchesPrepMenuProcCursorAndFrameAgainstCapture"
+      ]
+    },
+    "PrepMenu_OnInit": {
+      "decomp_file": "src/prep_menuproc.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepMenuProc.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepMenuProcDifferentialTest#matchesPrepMenuProcCursorAndFrameAgainstCapture"
+      ]
+    },
+    "PrepSetUnitAmount": {
+      "decomp_file": "src/prepscreen.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepRoster.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepRosterInitDifferentialTest#matchesPrepUnitListAndAutoCapAgainstCapture"
+      ]
+    },
+    "PrepUnit_DrawPickLeftBar": {
+      "decomp_file": "src/prep_unitselect.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepUnitSelect.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepUnitSelectDisplayDifferentialTest#verifiesInitScreenAndDisplayAgainstCapture"
+      ]
+    },
+    "PrepUnit_DrawUnitItems": {
+      "decomp_file": "src/prep_unitselect.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepUnitSelect.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepUnitSelectDisplayDifferentialTest#verifiesInitScreenAndDisplayAgainstCapture"
+      ]
+    },
+    "PrepUnit_InitSMS": {
+      "decomp_file": "src/prep_unitselect.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepUnitSelect.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepUnitSelectDisplayDifferentialTest#verifiesInitScreenAndDisplayAgainstCapture"
+      ]
+    },
+    "PrepUnit_InitTexts": {
+      "decomp_file": "src/prep_unitselect.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepUnitSelect.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepUnitSelectDisplayDifferentialTest#verifiesInitScreenAndDisplayAgainstCapture"
+      ]
+    },
+    "PrepUpdateMenuTsaScroll": {
+      "decomp_file": "src/prep_unitselect.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepUnitSelect.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepUnitSelectInputDifferentialTest#verifiesForcedRejectDeployToggleScrollAndEndAgainstCapture"
+      ]
+    },
     "PrepareBattleGraphicsMaybe": {
       "decomp_file": "src/banim-ekrbattleintro.c",
       "system": "battle_anim",
@@ -13816,6 +14116,26 @@
       "status": "verified",
       "tests": [
         "fe8.testing.MapAnimInfoBoxDifferentialTest#info box follows the capture from draw through shake, HP drain and end"
+      ]
+    },
+    "ProcPrepUnit_OnEnd": {
+      "decomp_file": "src/prep_unitselect.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepUnitSelect.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepUnitSelectInputDifferentialTest#verifiesForcedRejectDeployToggleScrollAndEndAgainstCapture"
+      ]
+    },
+    "ProcPrepUnit_OnInit": {
+      "decomp_file": "src/prep_unitselect.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepUnitSelect.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepUnitSelectDisplayDifferentialTest#verifiesInitScreenAndDisplayAgainstCapture"
       ]
     },
     "Proc_BlockEachMarked": {
@@ -14032,6 +14352,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.TitleScreenDifferentialTest#title screen start matches the per-frame RAM trace"
+      ]
+    },
+    "PushUnit": {
+      "decomp_file": "src/bmusort.c",
+      "system": "battle_map",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitSort.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepUnitSortDifferentialTest#matchesPrepSortHelpersAndUnitStackAgainstCapture"
       ]
     },
     "PutAppliedBitmap": {
@@ -14333,6 +14663,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.ChapterIntroMainPathTest#twin lights to title draw and light explosion match every frame"
+      ]
+    },
+    "PutPrepItemScreenPromptText": {
+      "decomp_file": "src/prep_itemscreen.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepItemScreen.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepItemScreenLoopDifferentialTest#matchesUnitGridPopupAndTradeLaunch"
       ]
     },
     "PutScreenFogEffect": {
@@ -14777,6 +15117,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.MapAnimFlowDifferentialTest#map animation battle runs rounds, death and exp bar through the end script f4275 to f4891"
+      ]
+    },
+    "RegisterPrepUnitList": {
+      "decomp_file": "src/prepscreen.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepRoster.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepRosterInitDifferentialTest#matchesPrepUnitListAndAutoCapAgainstCapture"
       ]
     },
     "RegisterShopState": {
@@ -15774,6 +16124,26 @@
         "fe8.testing.BattleQuoteDifferentialTest#defeat event at f4636 starts battle engine proc and sets boss defeat flag"
       ]
     },
+    "SetPrepScreenMenuPosition": {
+      "decomp_file": "src/prep_menuproc.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepMenuProc.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepMenuProcDifferentialTest#matchesPrepMenuProcCursorAndFrameAgainstCapture"
+      ]
+    },
+    "SetPrepScreenMenuSelectedItem": {
+      "decomp_file": "src/prep_menuproc.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepMenuProc.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepMenuProcDifferentialTest#matchesPrepMenuProcCursorAndFrameAgainstCapture"
+      ]
+    },
     "SetPrimaryHBlankHandler": {
       "decomp_file": "src/hardware.c",
       "system": "core",
@@ -16607,6 +16977,26 @@
         "fe8.testing.DifficultyMenuSpritesDifferentialTest#sprites proc state, palettes, sprite pool, and f1020 OAM match ram_trace_newgame"
       ]
     },
+    "StartDrawPrepFundsSprite": {
+      "decomp_file": "src/prep_itemscreen.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepItemScreen.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepItemScreenSetupDifferentialTest#matchesPrepItemScreenSetupAndSpriteProcs"
+      ]
+    },
+    "StartDrawPrepUnitInfoBgSprites": {
+      "decomp_file": "src/prep_itemscreen.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepItemScreen.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepItemScreenSetupDifferentialTest#matchesPrepItemScreenSetupAndSpriteProcs"
+      ]
+    },
     "StartEventFromInfo": {
       "decomp_file": "src/eventinfo.c",
       "system": "events",
@@ -17170,6 +17560,56 @@
         "fe8.testing.TerrainDisplayDifferentialTest#select_move windows start after the unit waits"
       ]
     },
+    "StartPrepAtMenu": {
+      "decomp_file": "src/prep_atmenu.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepAtMenu.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepAtMenuDifferentialTest#matchesAtMenuLifecycleAndSubmenuDispatchAgainstCapture"
+      ]
+    },
+    "StartPrepItemScreen": {
+      "decomp_file": "src/prep_itemscreen.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepItemScreen.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepItemScreenSetupDifferentialTest#matchesPrepItemScreenSetupAndSpriteProcs"
+      ]
+    },
+    "StartPrepItemTradeScreen": {
+      "decomp_file": "src/prep_itemscreen.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepItemScreen.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepItemScreenLoopDifferentialTest#matchesUnitGridPopupAndTradeLaunch"
+      ]
+    },
+    "StartPrepItemTradeScreenProc": {
+      "decomp_file": "src/prep_itemtrade.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepItemTrade.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepItemTradeDifferentialTest#matchesPrepItemTradeSwapAndExit"
+      ]
+    },
+    "StartPrepScreenMenu": {
+      "decomp_file": "src/prep_menuproc.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepMenuProc.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepMenuProcDifferentialTest#matchesPrepMenuProcCursorAndFrameAgainstCapture"
+      ]
+    },
     "StartSaveDraw": {
       "decomp_file": "src/savedraw.c",
       "system": "save",
@@ -17615,6 +18055,16 @@
       "status": "verified",
       "tests": [
         "fe8.testing.UnitActionMenuDifferentialTest#unit menu build at f4181 evaluates usability C callbacks to NOTSHOWN"
+      ]
+    },
+    "SwitchAISFrameDataFromBARoundType": {
+      "decomp_file": "src/banim-ekrmain.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleAisCommands.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.BattleAisExecCommandsDifferentialTest#waiting loop and rounds f1499 to f1630"
       ]
     },
     "SwitchPhases": {
@@ -19246,6 +19696,16 @@
         "fe8.testing.MenuScrollBarDifferentialTest#setup helpers configure proc fields, OBJ VRAM 0x06017200, and OBJ palette 1"
       ]
     },
+    "UpdatePrepItemScreenFace": {
+      "decomp_file": "src/prep_itemscreen.c",
+      "system": "prep_screen",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/prep/PrepItemScreen.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.PrepItemScreenSetupDifferentialTest#matchesPrepItemScreenSetupAndSpriteProcs"
+      ]
+    },
     "UpdateShopItemCounts": {
       "decomp_file": "src/bmshop.c",
       "system": "battle_logic",
@@ -20150,6 +20610,17 @@
       "status": "verified",
       "tests": [
         "fe8.testing.EkrBattleMainChainDifferentialTest#idle chain f1496 to f1506"
+      ]
+    },
+    "ekrBattleTriggerNewRoundStart": {
+      "decomp_file": "src/banim-ekrbattle.c",
+      "system": "battle_anim",
+      "in_scope": true,
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrBattleRound.kt",
+      "status": "verified",
+      "tests": [
+        "fe8.testing.BattleAisExecCommandsDifferentialTest#waiting loop and rounds f1499 to f1630",
+        "fe8.testing.EkrBattleRoundIdleDifferentialTest#idle chain f1506 to f1831"
       ]
     },
     "ekrBattleWaitExpBarIdle": {

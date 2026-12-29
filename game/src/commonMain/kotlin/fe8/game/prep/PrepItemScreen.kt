@@ -172,7 +172,14 @@ public interface PrepItemScreenHooks {
     public fun teardownScreenResources() {}
 }
 
-/** Mutable state for `DrawFundsSpriteProc` (`src/prep_itemscreen.c`). */
+/**
+ * Mutable state for `DrawFundsSpriteProc` (`src/prep_itemscreen.c`).
+ *
+ * @property x Screen X position in pixels.
+ * @property y Screen Y position in pixels.
+ * @property pal OBJ palette bank index.
+ * @property visible Whether the sprite is currently drawn.
+ */
 public class PrepFundsSpriteState(
     public var x: Int = 0,
     public var y: Int = 0,
@@ -180,7 +187,13 @@ public class PrepFundsSpriteState(
     public var visible: Boolean = false,
 )
 
-/** Mutable state for `DrawPrepUnitInfoBgProc` (`src/prep_itemscreen.c`). */
+/**
+ * Mutable state for `DrawPrepUnitInfoBgProc` (`src/prep_itemscreen.c`).
+ *
+ * @property x Screen X position in pixels.
+ * @property y Screen Y position in pixels.
+ * @property visible Whether the background sprite is currently drawn.
+ */
 public class PrepUnitInfoBgState(
     public var x: Int = 0,
     public var y: Int = 0,
@@ -240,6 +253,7 @@ public class PrepItemScreenState {
     /** Current `BG0VOFS` register value set by `PrepItemScreen_OnHBlank`. */
     public var bg0Vofs: Int = 0
 
+    /** Constants for [PrepItemScreenState]. */
     public companion object {
         /** Sentinel index representing `-1` stored as `u8` (`0xFF`). */
         public const val NONE_INDEX: Int = 0xFF

@@ -117,6 +117,7 @@ public class PrepItemTradeState {
     /** Whether the `PrepItemTrade` proc is active. */
     public var active: Boolean = false
 
+    /** Constants for [PrepItemTradeState]. */
     public companion object {
         /** Sentinel slot value representing `0xFF` (none selected). */
         public const val NONE_SLOT: Int = 0xFF

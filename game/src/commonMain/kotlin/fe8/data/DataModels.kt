@@ -263,7 +263,12 @@ public class ItemDef(
     public val crit: Int,
     /** Minimum attack or use range in tiles. */
     public val minRange: Int,
-    /** Maximum attack or use range in tiles (`0` means `Mag / 2`). */
+    /**
+     * Maximum attack or use range in tiles.
+     *
+     * A value of `0` with positive [minRange] indicates dynamic `max(mag / 2, 5)` range
+     * (Spec: `src/bmunit.c` `GetUnitMagBy2Range`).
+     */
     public val maxRange: Int,
     /** Gold cost per durability point. */
     public val costPerUse: Int,
@@ -341,8 +346,10 @@ public class ItemDef(
     public val isUnusable: Boolean get() = hasAttribute(ItemAttribute.UNUSABLE)
 
     /**
-     * True when the item's maximum range scales dynamically with `Mag / 2`
+     * True when the item's maximum range scales dynamically as `max(mag / 2, 5)`
      * (represented by a positive [minRange] paired with `maxRange == 0`).
+     *
+     * Spec: `src/bmunit.c` `GetUnitMagBy2Range`.
      */
     public val isDynamicMagRange: Boolean get() = minRange > 0 && maxRange == 0
 
@@ -351,13 +358,16 @@ public class ItemDef(
 
     /**
      * Returns true if [distance] falls within this item's usable range for a wielder with [mag].
-     * Total-map items match every non-negative distance.
+     *
+     * Total-map items match every non-negative distance. Dynamic `Mag / 2` items enforce a
+     * minimum maximum range of [MIN_DYNAMIC_MAG_RANGE] (`5`) tiles
+     * (Spec: `src/bmunit.c` `GetUnitMagBy2Range`).
      */
     public fun coversRange(distance: Int, mag: Int = 0): Boolean = when {
         distance < 0 -> false
         isTotalMapRange -> true
         isDynamicMagRange -> {
-            val effectiveMax = (mag / 2).coerceAtLeast(minRange)
+            val effectiveMax = maxOf(mag / 2, MIN_DYNAMIC_MAG_RANGE, minRange)
             distance in minRange..effectiveMax
         }
         else -> distance in minRange..maxRange
@@ -369,6 +379,16 @@ public class ItemDef(
 
     /** Returns a short debug label identifying this item definition. */
     override fun toString(): String = "ItemDef(index=$index, id=$id, type=$weaponType)"
+
+    /** Constants for [ItemDef] range semantics. */
+    public companion object {
+        /**
+         * Minimum maximum range (in tiles) for dynamic `Mag / 2` staves.
+         *
+         * Spec: `src/bmunit.c` `GetUnitMagBy2Range`.
+         */
+        public const val MIN_DYNAMIC_MAG_RANGE: Int = 5
+    }
 }
 
 /**

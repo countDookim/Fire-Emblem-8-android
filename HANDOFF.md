@@ -1,13 +1,13 @@
 # HANDOFF
 
-_Updated 2026-12-29 18:26Z — **`MOD-1a` Neon review fixes complete and ready for re-review.**
+_Updated 2026-12-29 18:52Z — **`MOD-1a` Neon re-review fix complete and ready for re-review.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
 - **Branch:** `master` (local commit for `MOD-1a`, **ready for Neon review** — not pushed).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Completed this slice:** **`MOD-1a`** — built modern `fe8.data.*` typed immutable models & `GameDatabase` (`GameEnums.kt`, `DataModels.kt`, `GameDatabase.kt`, `VfsGameDatabaseLoader.kt`) plus isolated `fe8.data.loader.RomGameDatabaseLoader` (`CharacterDef`, `ClassDef`, `ItemDef`, `TerrainDef`, `ChapterDef`, `WeaponTriangleTable`, `EffectivenessTable`), with VFS full-table and multi-layer partial `data/overrides/<table>.json` merging, ROM+VFS combined loading, `MapBgmSlot` + `ChapterDef.NO_BGM`, plain unmasked item IDs, sparse chapter indexing, and `0 B` steady-state reads. All 5 Neon review fix-list items (`052c973e`) resolved and `.cache/neon-fix-list.md` cleared.
+- **Completed this slice:** **`MOD-1a`** — built modern `fe8.data.*` typed immutable models & `GameDatabase` (`GameEnums.kt`, `DataModels.kt`, `GameDatabase.kt`, `VfsGameDatabaseLoader.kt`) plus isolated `fe8.data.loader.RomGameDatabaseLoader` (`CharacterDef`, `ClassDef`, `ItemDef`, `TerrainDef`, `ChapterDef`, `WeaponTriangleTable`, `EffectivenessTable`), with VFS full-table and multi-layer partial `data/overrides/<table>.json` merging, ROM+VFS combined loading, `MapBgmSlot` + `ChapterDef.NO_BGM`, plain unmasked item IDs, sparse chapter indexing, and `0 B` steady-state reads. All 5 initial Neon review items (`052c973e`) and the re-review `ItemDef.coversRange` `Mag / 2` minimum range floor of `5` (`703906da`, `Spec: src/bmunit.c GetUnitMagBy2Range`) are resolved and `.cache/neon-fix-list.md` is cleared.
 - **Next queued tasks for `helium-milestone`:** **`MOD-1b`** (`TextRepo`, `MapRepo`, `AssetRepo`) and **`MOD-2a`** (`fe8.domain.*` live game models — both now unblocked).
   - *Tip:* `MOD-1..MOD-3` define the core APIs every future screen and modder will use—optionally run High effort for their design or Neon review, then drop back to Medium/Medium.
 

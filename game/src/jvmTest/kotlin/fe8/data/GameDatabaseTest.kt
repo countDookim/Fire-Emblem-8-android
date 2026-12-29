@@ -161,9 +161,16 @@ class GameDatabaseTest {
         val magRange = checkNotNull(db.item(1))
         assertTrue(magRange.isDynamicMagRange)
         assertFalse(magRange.isTotalMapRange)
+        assertFalse(magRange.coversRange(0, mag = 10))
         assertTrue(magRange.coversRange(1, mag = 0))
+        assertTrue(magRange.coversRange(5, mag = 0))
+        assertFalse(magRange.coversRange(6, mag = 0))
+        assertTrue(magRange.coversRange(5, mag = 4))
+        assertFalse(magRange.coversRange(6, mag = 4))
         assertTrue(magRange.coversRange(5, mag = 10))
         assertFalse(magRange.coversRange(6, mag = 10))
+        assertTrue(magRange.coversRange(7, mag = 14))
+        assertFalse(magRange.coversRange(8, mag = 14))
 
         val totalRange = checkNotNull(db.item(2))
         assertTrue(totalRange.isTotalMapRange)
@@ -302,6 +309,14 @@ class GameDatabaseTest {
             vfsDb.effectiveness.monsterClassCount,
         )
         assertTrue(vfsDb.terrainTableNames.isNotEmpty())
+
+        val physic = checkNotNull(vfsDb.itemByName("STAFF_PHYSIC"))
+        assertTrue(physic.isDynamicMagRange)
+        assertTrue(physic.coversRange(5, mag = 4))
+        assertFalse(physic.coversRange(6, mag = 4))
+        assertTrue(physic.coversRange(7, mag = 14))
+        assertFalse(physic.coversRange(8, mag = 14))
+        assertFalse(physic.coversRange(0, mag = 10))
 
         for (i in 0 until romDb.itemCount) {
             val a = checkNotNull(romDb.item(i))

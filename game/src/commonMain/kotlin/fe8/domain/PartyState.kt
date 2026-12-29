@@ -20,7 +20,11 @@ public class GameOptions {
     /** Moves the cursor automatically to the Lord at the start of player phase when true. */
     public var autoCursor: Boolean = false
 
-    /** Dialogue text speed tier (0..2). */
+    /**
+     * Dialogue text speed tier (`0..3`: 0=slowest/8f, 1=normal/4f, 2=fast/1f, 3=instant/0f).
+     *
+     * Spec: `src/bmio.c:921` (`GetTextDisplaySpeed`).
+     */
     public var textSpeed: Int = 0
 
     /** Fast map movement/game speed when true. */
@@ -34,6 +38,13 @@ public class GameOptions {
 
     /** Window frame color theme index (0..3). */
     public var windowColor: Int = 0
+
+    /**
+     * First-playthrough override flag (`PlaySt::config.unk41_5`).
+     *
+     * Spec: `src/bmio.c:933` (`IsFirstPlaythrough`).
+     */
+    public var isFirstPlaythroughOverride: Boolean = false
 
     /** Disables automatic turn end when no player units remain able to move. */
     public var disableAutoEndTurns: Boolean = false
@@ -50,7 +61,10 @@ public class GameOptions {
     /** Battle forecast window detail level. */
     public var battleForecastType: BattleForecastType = BattleForecastType.NORMAL
 
-    /** Controller/input preference flag. */
+    /**
+     * `PlaySt::config.controller` flag: when `true`, disables Easy-mode gameplay tutorials
+     * (see `TUTORIAL_MODE()` in `include/eventinfo.h:107` and [PartyState.isEasyTutorialMode]).
+     */
     public var controllerFlag: Boolean = false
 
     /** Shows chapter ranking display when true. */
@@ -73,6 +87,7 @@ public class GameOptions {
         disableBgm = false
         disableSoundEffects = false
         windowColor = 0
+        isFirstPlaythroughOverride = false
         disableAutoEndTurns = false
         noSubtitleHelp = false
         disableGoalDisplay = false
@@ -95,6 +110,7 @@ public class GameOptions {
         disableBgm = other.disableBgm
         disableSoundEffects = other.disableSoundEffects
         windowColor = other.windowColor
+        isFirstPlaythroughOverride = other.isFirstPlaythroughOverride
         disableAutoEndTurns = other.disableAutoEndTurns
         noSubtitleHelp = other.noSubtitleHelp
         disableGoalDisplay = other.disableGoalDisplay
@@ -157,10 +173,10 @@ public class PartyState {
     /** Unique playthrough ID assigned when starting a new game. */
     public var playthroughId: Int = 0
 
-    /** Last viewed page index on the Unit List screen. */
+    /** Last viewed page index on the unit-list screen. */
     public var lastUnitListPage: Int = 0
 
-    /** Last sort configuration on the Unit List screen. */
+    /** Last sort configuration on the unit-list screen. */
     public var lastUnitSortType: Int = 0
 
     /** Current story route / chapter mode. */
@@ -174,6 +190,15 @@ public class PartyState {
 
     /** Legacy fixed-length player/tactician name buffer (11 bytes, used by Link Arena). */
     public val playerName: ByteArray = ByteArray(PLAYER_NAME_SIZE)
+
+    /** Bonus-claim tracking flag (`PlaySt::unk_2B_00`, `src/bonusclaim.c`). */
+    public var bonusClaimFlag: Boolean = false
+
+    /** Ranking bonus score (`PlaySt::unk_2C_04`, 9 bits, `src/gamerankings.c`). */
+    public var rankingBonusScore: Int = 0
+
+    /** Extra-map header value (`PlaySt::unk_2C_0D`, 10 bits, `src/bmsave-xmap.c`). */
+    public var extraMapHeaderValue: Int = 0
 
     /** Total gold valuation at the last chapter ranking snapshot. */
     public var lastRankingTotalGold: Int = 0
@@ -199,6 +224,12 @@ public class PartyState {
     /** Player options and preferences. */
     public val options: GameOptions = GameOptions()
 
+    /** Battles won counter for the current chapter (`PlaySt::unk48`, `src/bmsave-bwl.c:520`). */
+    public var chapterBattlesWon: Int = 0
+
+    /** Preserves prior deployment state across prep/map reload (`PlaySt::unk4A_1`). */
+    public var preserveDeployState: Boolean = false
+
     /** Save menu entry context (0..7). */
     public var saveMenuType: Int = 0
 
@@ -214,8 +245,14 @@ public class PartyState {
     /** True when inside Battle Preparations. */
     public val isPrepScreen: Boolean get() = hasFlag(PlayStateFlag.PREP_SCREEN)
 
-    /** True when Easy-mode tutorials are enabled. */
+    /** True when the demo/tutorial replay flag ([PlayStateFlag.TUTORIAL]) is set. */
     public val isTutorial: Boolean get() = hasFlag(PlayStateFlag.TUTORIAL)
+
+    /**
+     * True when Easy-mode gameplay tutorials are active (`!isHardMode && !options.controllerFlag`),
+     * matching `TUTORIAL_MODE()` in `include/eventinfo.h:107`.
+     */
+    public val isEasyTutorialMode: Boolean get() = !isHardMode && !options.controllerFlag
 
     /** True when in Creature Campaign / postgame. */
     public val isPostgame: Boolean get() = hasFlag(PlayStateFlag.POSTGAME)
@@ -280,6 +317,9 @@ public class PartyState {
         unsealedCharacterId0 = 0
         unsealedCharacterId1 = 0
         playerName.fill(0)
+        bonusClaimFlag = false
+        rankingBonusScore = 0
+        extraMapHeaderValue = 0
         lastRankingTotalGold = 0
         lastRankingTotalExp = 0
         combatRank = 0
@@ -288,6 +328,8 @@ public class PartyState {
         tacticsRank = 0
         survivalRank = 0
         options.clear()
+        chapterBattlesWon = 0
+        preserveDeployState = false
         saveMenuType = 0
         tutorialExecType = 0
         tutorialCounter = 0
@@ -315,6 +357,9 @@ public class PartyState {
         unsealedCharacterId0 = other.unsealedCharacterId0
         unsealedCharacterId1 = other.unsealedCharacterId1
         other.playerName.copyInto(playerName)
+        bonusClaimFlag = other.bonusClaimFlag
+        rankingBonusScore = other.rankingBonusScore
+        extraMapHeaderValue = other.extraMapHeaderValue
         lastRankingTotalGold = other.lastRankingTotalGold
         lastRankingTotalExp = other.lastRankingTotalExp
         combatRank = other.combatRank
@@ -323,6 +368,8 @@ public class PartyState {
         tacticsRank = other.tacticsRank
         survivalRank = other.survivalRank
         options.copyFrom(other.options)
+        chapterBattlesWon = other.chapterBattlesWon
+        preserveDeployState = other.preserveDeployState
         saveMenuType = other.saveMenuType
         tutorialExecType = other.tutorialExecType
         tutorialCounter = other.tutorialCounter

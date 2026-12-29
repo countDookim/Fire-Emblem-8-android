@@ -32,9 +32,17 @@ public value class ItemStack(
     public fun withUses(newUses: Int): ItemStack =
         if (isEmpty) EMPTY else of(itemId, newUses)
 
-    /** Returns a copy with 1 durability spent (clamped at 0). */
-    public fun decrementUses(): ItemStack =
-        if (uses <= 1) EMPTY else of(itemId, uses - 1)
+    /**
+     * Returns a copy with 1 durability spent, or [EMPTY] when [uses] is `<= 1` (breaking the
+     * item). Unbreakable items ([unbreakable] == `true`) and [EMPTY] stacks are returned
+     * unchanged.
+     *
+     * Spec: `src/bmitem.c` (`GetItemAfterUse`).
+     */
+    public fun decrementUses(unbreakable: Boolean = false): ItemStack {
+        if (isEmpty || unbreakable) return this
+        return if (uses <= 1) EMPTY else of(itemId, uses - 1)
+    }
 
     /** Formats item ID and remaining uses for diagnostics. */
     override fun toString(): String =
@@ -316,10 +324,10 @@ public class Convoy(
         /** Chapter 1 index (no convoy access). */
         public const val CHAPTER_1: Int = 0x01
 
-        /** Chapter 5x index (no convoy access outside the world map). */
+        /** `CHAPTER_L_5X` index (no convoy access outside the world map). */
         public const val CHAPTER_5X: Int = 0x05
 
-        /** Castle Frelia chapter index (no convoy access). */
+        /** `CHAPTER_CASTLE_FRELIA` index (no convoy access). */
         public const val CHAPTER_CASTLE_FRELIA: Int = 0x38
 
         /**

@@ -195,7 +195,7 @@ public enum class UnitStateFlag(
     /** Drops its last inventory item on defeat. */
     DROP_ITEM(12),
 
-    /** Receives boosted growth rates (Metis's Tome). */
+    /** Receives boosted growth rates (`ITEM_METISSTOME`). */
     GROWTH_BOOST(13),
 
     /** Solo battle animation override bit 1. */
@@ -206,18 +206,48 @@ public enum class UnitStateFlag(
 
     /** Reserved unavailable flag (`US_BIT16`). */
     AWAY(16),
+
+    /** Live reserved flag (`US_BIT20`; bits 17..19 hold [GameUnit.arenaLevel]). */
+    BIT_20(20),
+
+    /** Unit was not deployed in the previous map/prep snapshot (`US_BIT21`). */
+    PREV_NOT_DEPLOYED(21),
+
+    /** Cutscene-only actor flag (`US_BIT22`). */
+    CUTSCENE_UNIT(22),
+
+    /** Live reserved flag (`US_BIT23`). */
+    BIT_23(23),
+
+    /** Unit is currently selected for deployment in Battle Preparations (`US_BIT25`). */
+    PREP_SELECTED(25),
+
+    /** Unit was marked [AWAY] in the previous snapshot (`US_BIT26`). */
+    PREV_AWAY(26),
+
+    /** Live reserved flag (`US_BIT27`). */
+    BIT_27(27),
     ;
 
     /** Precomputed single-bit mask (`1 shl bit`). */
     public val mask: Int = 1 shl bit
 
-    /** Combined flag masks. */
+    /** Combined flag masks and bitfield constants. */
     public companion object {
         /** Mask of flags making a blue unit unavailable for deployment/action. */
         public val UNAVAILABLE_MASK: Int = DEAD.mask or NOT_DEPLOYED.mask or AWAY.mask
 
         /** Mask covering the two solo-animation override bits. */
         public val SOLO_ANIM_MASK: Int = SOLO_ANIM_1.mask or SOLO_ANIM_2.mask
+
+        /** Bit shift for [GameUnit.arenaLevel] inside [GameUnit.stateMask] (`UNIT_ARENA_LEVEL`). */
+        public const val ARENA_LEVEL_SHIFT: Int = 17
+
+        /** Unshifted 3-bit value mask (`0..7`) for [GameUnit.arenaLevel]. */
+        public const val ARENA_LEVEL_VALUE_MASK: Int = 0x7
+
+        /** Shifted mask covering bits 17..19 of [GameUnit.stateMask]. */
+        public const val ARENA_LEVEL_MASK: Int = ARENA_LEVEL_VALUE_MASK shl ARENA_LEVEL_SHIFT
     }
 }
 
@@ -227,9 +257,12 @@ public enum class UnitStateFlag(
  * Spec: `include/types.h`.
  */
 public enum class ChapterMode(
-    /** Numeric mode identifier (1..3). */
+    /** Numeric mode identifier (0..3). */
     public val id: Int,
 ) {
+    /** Initial unset route value (`0`) after `InitPlayConfig`. */
+    UNSET(0),
+
     /** Shared prologue/early chapters (Ch0..Ch8). */
     COMMON(1),
 
@@ -242,12 +275,13 @@ public enum class ChapterMode(
 
     /** Lookup helpers for [ChapterMode]. */
     public companion object {
-        /** Returns the [ChapterMode] for numeric [id], defaulting to [COMMON]. */
+        /** Returns the [ChapterMode] for numeric [id], defaulting to [UNSET]. */
         public fun fromId(id: Int): ChapterMode = when (id) {
+            0 -> UNSET
             1 -> COMMON
             2 -> EIRIKA
             3 -> EPHRAIM
-            else -> COMMON
+            else -> UNSET
         }
     }
 }
@@ -270,7 +304,12 @@ public enum class PlayStateFlag(
     /** Creature Campaign / postgame mode. */
     POSTGAME(2),
 
-    /** Easy-mode tutorial prompts enabled. */
+    /**
+     * Demo/tutorial replay flag (`PLAY_FLAG_TUTORIAL`): suppresses BWL records, saves, and
+     * supports. Easy-mode gameplay tutorials are governed by [PartyState.isEasyTutorialMode].
+     *
+     * Spec: `src/gamecontrol.c:521`, `src/bmsave-bwl.c:276`.
+     */
     TUTORIAL(3),
 
     /** Currently in the Battle Preparations screen. */

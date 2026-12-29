@@ -67,7 +67,7 @@ public class GameUnit(
     /** Luck stat before equipped-weapon bonuses. */
     public var lck: Int = 0
 
-    /** Permanent constitution bonus (Body Ring). */
+    /** Permanent constitution bonus (`ITEM_BOOSTER_CON`). */
     public var conBonus: Int = 0
 
     /** Permanent movement bonus (Boots). */
@@ -97,10 +97,10 @@ public class GameUnit(
     /** Remaining barrier resistance bonus turns/points. */
     public var barrierDuration: Int = 0
 
-    /** Support experience points for each support partner slot (0..6). */
+    /** Support points for each support partner slot (0..6). */
     public val supports: IntArray = IntArray(SUPPORT_SLOT_COUNT)
 
-    /** Bitmask tracking unlocked support conversation flags. */
+    /** Bitmask of support unlock flags. */
     public var supportBits: Int = 0
 
     /** Leader character ID for green/red/purple squad units (`0` for blue units). */
@@ -126,6 +126,22 @@ public class GameUnit(
 
     /** True when this slot holds a character (`characterId != 0`). */
     public val isValid: Boolean get() = characterId != 0
+
+    /**
+     * Arena opponent tier (`0..7`), stored in bits 17..19 of [stateMask] (`UNIT_ARENA_LEVEL`).
+     *
+     * Spec: `include/bmunit.h:501`.
+     */
+    public var arenaLevel: Int
+        get() = (stateMask ushr UnitStateFlag.ARENA_LEVEL_SHIFT) and
+            UnitStateFlag.ARENA_LEVEL_VALUE_MASK
+        set(value) {
+            require(value in 0..UnitStateFlag.ARENA_LEVEL_VALUE_MASK) {
+                "Arena level out of range: $value (0..${UnitStateFlag.ARENA_LEVEL_VALUE_MASK})"
+            }
+            stateMask = (stateMask and UnitStateFlag.ARENA_LEVEL_MASK.inv()) or
+                (value shl UnitStateFlag.ARENA_LEVEL_SHIFT)
+        }
 
     /** True when [UnitStateFlag.DEAD] is set. */
     public val isDead: Boolean get() = hasState(UnitStateFlag.DEAD)
@@ -177,16 +193,26 @@ public class GameUnit(
         this.y = y
     }
 
-    /** Sets [currentHp], clamped above by [maxHp]. */
-    public fun setHp(value: Int) {
-        currentHp = if (value > maxHp) maxHp else value
+    /**
+     * Sets [currentHp], clamped above by [effectiveMaxHp] (pass weapon-boosted `GetUnitMaxHp`
+     * when available).
+     *
+     * Spec: `src/bmunit.c:331` (`SetUnitHp`).
+     */
+    public fun setHp(value: Int, effectiveMaxHp: Int = maxHp) {
+        currentHp = if (value > effectiveMaxHp) effectiveMaxHp else value
     }
 
-    /** Adds [amount] to [currentHp], clamped to `0..maxHp`. */
-    public fun addHp(amount: Int) {
+    /**
+     * Adds [amount] to [currentHp], clamped to `0..effectiveMaxHp` (pass weapon-boosted
+     * `GetUnitMaxHp` when available).
+     *
+     * Spec: `src/bmunit.c:339` (`AddUnitHp`).
+     */
+    public fun addHp(amount: Int, effectiveMaxHp: Int = maxHp) {
         val next = currentHp + amount
         currentHp = when {
-            next > maxHp -> maxHp
+            next > effectiveMaxHp -> effectiveMaxHp
             next < 0 -> 0
             else -> next
         }
@@ -226,11 +252,14 @@ public class GameUnit(
     }
 
     /**
-     * Removes this unit from play matching `UnitKill`: permanent non-phantom player units are
+     * Updates this unit's own state/validity on defeat: permanent non-phantom player units are
      * marked `DEAD | HIDDEN` so they remain in the roster; all other units (and phantoms) are
      * cleared completely.
      *
-     * Spec: `src/bmunit.c` (`UnitKill`).
+     * Note: reciprocal support clearing (`InitUnitsupports`) for defeated non-phantom `BLUE`
+     * units requires roster access and must be performed by the support/roster layer.
+     *
+     * Spec: `src/bmunit.c:958` (`UnitKill`), `src/bmreliance.c:161` (`InitUnitsupports`).
      */
     public fun removeFromPlay(isPhantom: Boolean = false) {
         if (faction == Faction.BLUE && !isPhantom) {

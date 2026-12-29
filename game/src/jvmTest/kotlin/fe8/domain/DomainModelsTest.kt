@@ -58,6 +58,9 @@ class DomainModelsTest {
         assertEquals(349, modded.decrementUses().uses)
         assertEquals(ItemStack.EMPTY, ItemStack.of(1, 1).decrementUses())
         assertEquals(ItemStack.EMPTY, ItemStack.of(1, 0).decrementUses())
+        assertEquals(ItemStack.of(1, 0), ItemStack.of(1, 0).decrementUses(unbreakable = true))
+        assertEquals(modded, modded.decrementUses(unbreakable = true))
+        assertEquals(ItemStack.EMPTY, ItemStack.EMPTY.decrementUses(unbreakable = true))
         assertEquals(ItemStack.EMPTY, ItemStack.EMPTY.withUses(9))
 
         assertThrows(IllegalArgumentException::class.java) { ItemStack.of(-1, 1) }
@@ -152,10 +155,36 @@ class DomainModelsTest {
         blue.maxHp = 20
         blue.setHp(25)
         assertEquals(20, blue.currentHp)
-        blue.addHp(-30)
+        blue.setHp(25, effectiveMaxHp = 25)
+        assertEquals(25, blue.currentHp)
+        blue.addHp(3, effectiveMaxHp = 25)
+        assertEquals(25, blue.currentHp)
+        blue.addHp(-30, effectiveMaxHp = 25)
         assertEquals(0, blue.currentHp)
         blue.addHp(12)
         assertEquals(12, blue.currentHp)
+
+        blue.addState(UnitStateFlag.PREV_NOT_DEPLOYED)
+        blue.addState(UnitStateFlag.CUTSCENE_UNIT)
+        blue.addState(UnitStateFlag.PREP_SELECTED)
+        blue.addState(UnitStateFlag.PREV_AWAY)
+        blue.addState(UnitStateFlag.BIT_20)
+        blue.addState(UnitStateFlag.BIT_23)
+        blue.addState(UnitStateFlag.BIT_27)
+        blue.arenaLevel = 5
+        assertEquals(5, blue.arenaLevel)
+        assertTrue(blue.hasState(UnitStateFlag.PREV_NOT_DEPLOYED))
+        assertTrue(blue.hasState(UnitStateFlag.CUTSCENE_UNIT))
+        assertTrue(blue.hasState(UnitStateFlag.PREP_SELECTED))
+        assertTrue(blue.hasState(UnitStateFlag.PREV_AWAY))
+        assertTrue(blue.hasState(UnitStateFlag.BIT_20))
+        assertTrue(blue.hasState(UnitStateFlag.BIT_23))
+        assertTrue(blue.hasState(UnitStateFlag.BIT_27))
+        blue.arenaLevel = 0
+        assertEquals(0, blue.arenaLevel)
+        assertTrue(blue.hasState(UnitStateFlag.PREP_SELECTED))
+        assertThrows(IllegalArgumentException::class.java) { blue.arenaLevel = 8 }
+        assertThrows(IllegalArgumentException::class.java) { blue.arenaLevel = -1 }
 
         blue.applyStatus(UnitStatus.POISON)
         assertEquals(UnitStatus.POISON, blue.status)
@@ -264,10 +293,27 @@ class DomainModelsTest {
         session.party.addGold(-1_500_000)
         assertEquals(0, session.party.gold)
 
+        assertEquals(ChapterMode.UNSET, ChapterMode.fromId(0))
+        assertEquals(ChapterMode.COMMON, ChapterMode.fromId(1))
+        assertEquals(ChapterMode.EIRIKA, ChapterMode.fromId(2))
+        assertEquals(ChapterMode.EPHRAIM, ChapterMode.fromId(3))
+
+        assertTrue(session.party.isEasyTutorialMode)
+        session.party.options.controllerFlag = true
+        assertFalse(session.party.isEasyTutorialMode)
+        session.party.options.controllerFlag = false
+
         session.party.weather = WeatherType.RAIN
         session.party.chapterMode = ChapterMode.EIRIKA
         session.party.addFlag(PlayStateFlag.HARD)
+        assertFalse(session.party.isEasyTutorialMode)
         session.party.options.battleAnimMode = BattleAnimMode.SOLO
+        session.party.options.isFirstPlaythroughOverride = true
+        session.party.bonusClaimFlag = true
+        session.party.rankingBonusScore = 123
+        session.party.extraMapHeaderValue = 456
+        session.party.chapterBattlesWon = 7
+        session.party.preserveDeployState = true
         assertTrue(session.party.isHardMode)
 
         val partyCopy = PartyState()
@@ -275,7 +321,22 @@ class DomainModelsTest {
         assertEquals(WeatherType.RAIN, partyCopy.weather)
         assertEquals(ChapterMode.EIRIKA, partyCopy.chapterMode)
         assertEquals(BattleAnimMode.SOLO, partyCopy.options.battleAnimMode)
+        assertTrue(partyCopy.options.isFirstPlaythroughOverride)
+        assertTrue(partyCopy.bonusClaimFlag)
+        assertEquals(123, partyCopy.rankingBonusScore)
+        assertEquals(456, partyCopy.extraMapHeaderValue)
+        assertEquals(7, partyCopy.chapterBattlesWon)
+        assertTrue(partyCopy.preserveDeployState)
 
+        partyCopy.clear()
+        assertFalse(partyCopy.options.isFirstPlaythroughOverride)
+        assertFalse(partyCopy.bonusClaimFlag)
+        assertEquals(0, partyCopy.rankingBonusScore)
+        assertEquals(0, partyCopy.extraMapHeaderValue)
+        assertEquals(0, partyCopy.chapterBattlesWon)
+        assertFalse(partyCopy.preserveDeployState)
+
+        assertEquals(0, session.mapState.tradeStartSlot)
         session.mapState.lockGame()
         session.mapState.suspendGfx()
         session.mapState.markActionTaken(TakenActionFlag.TRADE)
@@ -286,7 +347,7 @@ class DomainModelsTest {
         assertFalse(session.mapState.isGfxSuspended)
         assertFalse(session.mapState.hasTakenAction(TakenActionFlag.TRADE))
         assertEquals(0, session.mapState.cursorX)
-        assertEquals(BattleMapState.NO_TRADE_SLOT, session.mapState.tradeStartSlot)
+        assertEquals(0, session.mapState.tradeStartSlot)
 
         val unit = checkNotNull(session.roster.allocate(Faction.BLUE))
         unit.characterId = 1

@@ -1,13 +1,13 @@
 # HANDOFF
 
-_Updated 2026-12-29 21:37Z — **`MOD-2a` complete; ready for Neon review.**
+_Updated 2026-12-29 22:21Z — **`MOD-2a` Neon review fixes complete; ready for Neon re-review.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (local commit for `MOD-2a`, **ready for Neon review** — not pushed).
+- **Branch:** `master` (local commits for `MOD-2a` + Neon review fixes, **ready for Neon re-review** — not pushed).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Completed this slice:** **`MOD-2a`** — built pure Kotlin live game models in `fe8.domain.*` (`DomainEnums.kt`, `ItemStack.kt`, `GameUnit.kt`, `UnitRoster.kt`, `PartyState.kt`, `BattleMapState.kt`, `GameSession.kt`) with pre-allocated pools (62 blue / 20 green / 50 red / 5 purple = 137 slots), `@JvmInline value class ItemStack` supporting modded IDs/uses up to 65,535 with zero boxing, dedicated `leaderCharId` (no support-slot aliasing), idiomatic enums/flags (`Faction`, `UnitStatus`, `UnitStateFlag`, `ChapterMode`, `PlayStateFlag`, `TakenActionFlag`, `BattleMapFlag`, `GameOptions`), and zero EWRAM/ROM/PPU leakage (ADR 0017 compliant). Verified by `DomainModelsTest` (`8/8`, `0 B` steady-state allocations via `AllocationMeter.measureMin`) and full verification suite (`1937` tests passed, `serialTest` green, Dokka clean, `54/54` Python tests, `4.3%` / `16` modern files).
+- **Completed this slice:** **`MOD-2a` Neon review fixes** — resolved all 5 blocking items (`.cache/neon-fix-list.md` deleted): KDoc game-text fixes, `BattleMapState.tradeStartSlot` reset to `0`, `ItemStack.decrementUses(unbreakable = false)`, `GameUnit.setHp`/`addHp` `effectiveMaxHp` + `removeFromPlay` KDoc, upper `UnitStateFlag` bits + `arenaLevel`, `ChapterMode.UNSET(0)`, `PartyState.isEasyTutorialMode`, corrected `TUTORIAL`/`textSpeed`/`controllerFlag` KDocs, and 6 `PlaySt` fields (`1937` passed, `serialTest` green, Dokka clean, `54/54` Python tests, `4.3%` / `16` modern files).
 - **Next queued tasks for `helium-milestone`:** **`MOD-2b`** (temporary `LegacyEwramBridge` + test-only `GbaStateCodec`) and **`MOD-3`** (`fe8.ui.*` semantic 2D UI & Scene Kit) — both are now unblocked `todo` tasks.
   - *Tip:* `MOD-1..MOD-3` define the core APIs every future screen and modder will use—optionally run High effort for their design or Neon review, then drop back to Medium/Medium.
 

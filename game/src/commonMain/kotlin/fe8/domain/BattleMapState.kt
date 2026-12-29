@@ -108,8 +108,13 @@ public class BattleMapState {
     /** Counter toggling which danger-zone overlay range is drawn. */
     public var dangerZoneSwapCount: Int = 0
 
-    /** Initial hovered item slot when opening Trade (`-1` for none). */
-    public var tradeStartSlot: Int = NO_TRADE_SLOT
+    /**
+     * Initial hovered item slot when opening Trade (`0` after [clearForChapterStart], or
+     * [NO_TRADE_SLOT] / `-1` once set by `UnitBeginAction`).
+     *
+     * Spec: `src/bmio.c:964` (`ClearBattleMapState`), `src/bmunit.c:1069` (`UnitBeginAction`).
+     */
+    public var tradeStartSlot: Int = 0
 
     /** True when [logicLockCount] is non-zero. */
     public val isLocked: Boolean get() = logicLockCount != 0
@@ -223,7 +228,7 @@ public class BattleMapState {
         justResumed = false
         takenActionMask = 0
         dangerZoneSwapCount = 0
-        tradeStartSlot = NO_TRADE_SLOT
+        tradeStartSlot = 0
     }
 
     /** Copies all fields from [other] without allocating. */

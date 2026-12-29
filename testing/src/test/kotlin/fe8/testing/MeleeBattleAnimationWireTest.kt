@@ -1,8 +1,15 @@
 package fe8.testing
 
+import fe8.game.Fe8Boot
+import fe8.game.RomView
 import fe8.game.bm.EkrBattleMainLoop
+import fe8.game.bm.MeleeBattleAnimPlayer
 import fe8.game.bm.MeleeBattleAnimationDispatcher
+import gba.core.sram.SaveStorage
 import gba.testkit.AllocationMeter
+import gba.testkit.ReferenceData
+import gbafe.core.rng.RngService
+import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.file.Files
@@ -10,6 +17,7 @@ import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
@@ -154,5 +162,107 @@ class MeleeBattleAnimationWireTest {
         repeat(20) { dispatcher.stepFrame() }
         val after = AllocationMeter.current()
         assertEquals(0L, after - before, "Steady battle frame allocated ${after - before} B")
+    }
+
+    @Test
+    @Tag("serial")
+    fun fe8BootPrologueCombatWithAnimOnRunsMultiFrameAndZeroSteadyAlloc() {
+        val ref = ReferenceData.fromEnvironment()
+        val romFile = assetsDir.resolve("baserom.gba").toFile()
+        assumeTrue(ref.available && romFile.isFile, "reference data / ROM not present")
+
+        val sramImage = ref.run("ram_trace_prologue_resume").sram("s01001")
+        val storage = object : SaveStorage {
+            override fun load(dest: ByteArray): Boolean {
+                sramImage.copyInto(dest)
+                return true
+            }
+            override fun store(src: ByteArray) {}
+        }
+        val pulse = arrayOf<Any>(0, 1)
+        var frame = 0
+        var idle = false
+        val keyFn = @Suppress("UNCHECKED_CAST") ({
+            if (!idle) pulse[if (frame % 20 in 5..8) 1 else 0] else 0
+        } as () -> Int)
+        val boot = Fe8Boot(
+            RomView.ofRom(romFile.readBytes()),
+            keyFn,
+            RngService(),
+            saveStorage = storage,
+        )
+        boot.gpuFrame
+        var guard = 0
+        while (boot.engine.find(boot.playerPhaseScript)?.scrCur != 16) {
+            check(guard++ < 10_000) { "did not reach PlayerPhase idle" }
+            boot.frame()
+            frame++
+        }
+        idle = true
+
+        // Enable PLAY_ANIMCONF_ON and launch real multi-frame battle animation via Fe8Boot.
+        boot.control.playSt.animationType = MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON
+        val mapAnim = checkNotNull(boot.mapAnim)
+        assertTrue(mapAnim.hooks.battleAnimationsOn())
+
+        val battle = boot.sharedBattle
+        battle.actor.bytes[0x00] = 0x02 // Eirika char pointer low byte stand-in
+        battle.actor.bytes[0x12] = 16
+        battle.actor.hpInitial = 16
+        battle.actor.bytes[0x13] = 14
+        battle.actor.battleEffectiveHitRate = 90
+        battle.actor.battleEffectiveCritRate = 0
+        battle.actor.expPrevious = 0
+        battle.actor.expGain = 30
+        battle.target.bytes[0x00] = 0x68 // O'Neill char pointer low byte stand-in
+        battle.target.bytes[0x12] = 24
+        battle.target.hpInitial = 24
+        battle.target.bytes[0x13] = 18
+        battle.target.battleEffectiveHitRate = 60
+        battle.target.battleEffectiveCritRate = 0
+
+        val hw = boot.ui.env.hardware
+        // Trigger battle animation through the real MapAnimApi hook wired in PlayerPhaseWiring.
+        mapAnim.hooks.startFullScreenBattleAnim()
+
+        // Verify it did NOT end in 0 frames — battle animation proc is live on PROC_TREE_3.
+        val activeProc = boot.engine.procs.firstOrNull { it.script?.name == "sProcScr_Fe8MeleeBattleAnim" }
+        assertTrue(activeProc != null, "Expected live multi-frame melee battle anim proc")
+
+        // Step entry frames and verify non-empty VRAM, BG0 gauge tilemap, palette, and OAM.
+        var sawNonEmptyBg0 = false
+        var sawNonEmptyVram = false
+        var sawNonEmptyPal = false
+        var sawNonEmptyOam = false
+        var battleFrames = 0
+        var steadyMeasured = false
+        var steadyDelta = -1L
+
+        while (boot.engine.procs.any { it.script?.name == "sProcScr_Fe8MeleeBattleAnim" }) {
+            if (!steadyMeasured && battleFrames == 10) {
+                val before = AllocationMeter.current()
+                boot.frame()
+                val after = AllocationMeter.current()
+                steadyDelta = after - before
+                steadyMeasured = true
+            } else {
+                boot.frame()
+            }
+            battleFrames++
+            if (hw.mapBuffer(0).any { it != 0.toShort() }) sawNonEmptyBg0 = true
+            if (hw.vram[0x13800] != 0.toByte()) sawNonEmptyVram = true
+            if (hw.palette.any { it != 0.toShort() }) sawNonEmptyPal = true
+            if (boot.loop.oam.oam.any { it != 0.toShort() } || boot.loop.oam.buffer.any { it != 0.toShort() }) {
+                sawNonEmptyOam = true
+            }
+            check(battleFrames < 250) { "Battle animation did not terminate cleanly" }
+        }
+
+        assertTrue(battleFrames >= 20, "Expected multi-frame battle anim, ran only $battleFrames frames")
+        assertTrue(sawNonEmptyBg0, "Expected non-empty battle BG0 gauge tilemap")
+        assertTrue(sawNonEmptyVram, "Expected non-empty battle OBJ VRAM")
+        assertTrue(sawNonEmptyPal, "Expected non-empty battle palette")
+        assertTrue(sawNonEmptyOam, "Expected non-empty battle OAM entries")
+        assertEquals(0L, steadyDelta, "Steady battle anim Fe8Boot.frame() allocated $steadyDelta B")
     }
 }

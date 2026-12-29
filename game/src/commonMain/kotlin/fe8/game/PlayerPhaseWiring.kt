@@ -20,7 +20,6 @@ import fe8.game.bm.ChapterMapGfx
 import fe8.game.bm.ChapterTitle
 import fe8.game.bm.CombatAction
 import fe8.game.bm.DoorAndChestKey
-import fe8.game.bm.EkrBattleMainLoop
 import fe8.game.bm.EntityBmMaps
 import fe8.game.bm.HealStaff
 import fe8.game.bm.ItemInfo
@@ -35,6 +34,7 @@ import fe8.game.bm.MapLevelUpFrame
 import fe8.game.bm.MapLevelUpStats
 import fe8.game.bm.MapMenu
 import fe8.game.bm.MapShop
+import fe8.game.bm.MeleeBattleAnimPlayer
 import fe8.game.bm.MeleeBattleAnimationDispatcher
 import fe8.game.bm.MenuItemPanel
 import fe8.game.bm.MenuTargets
@@ -1746,8 +1746,27 @@ internal class PlayerPhaseWiring(
         forecast.hooks.tutorialPending = { infos.checkBattleForecastTutorialEvent() }
         forecast.hooks.startTutorialEvent = { infos.startBattleForecastTutorialEvent() }
         val combat = CombatAction(engine, battle, battleGenerate, units, active)
+        val meleeBattleAnimPlayer = MeleeBattleAnimPlayer(
+            engine = engine,
+            rom = rom,
+            hw = hw,
+            sprites = loop.sprites,
+            oam = loop.oam,
+            keys = keys,
+            sound = sound,
+            clock = { clock() },
+            battle = battle,
+            onRestoreMapGraphics = {
+                mapGfx.initBmBgLayers()
+                UiFrame.loadUiFrameGraphics(hw, rom, playSt.windowColor)
+                mapGfx.loadObjUiGfx()
+                render.renderBmMap()
+            },
+            checkBattleDefeatTalk = { pid -> infos.checkBattleDefeatTalk(pid) },
+            displayDefeatTalkForPid = { pid -> infos.displayDefeatTalkForPid(pid) },
+        )
         combat.hooks.doesBmxFadeExist = gbafe.proc.ProcBoolFunc { p ->
-            h.doesBmxFadeExist.invoke(p)
+            meleeBattleAnimPlayer.isActive || h.doesBmxFadeExist.invoke(p)
         }
         // Shared AP proc player for map battle effects (EP-24) and level-up labels (MC-18).
         val apHost = WorldMapApHost(rom, hw, loop.oam)
@@ -1837,43 +1856,6 @@ internal class PlayerPhaseWiring(
         mapAnim.hooks.loadObjUiGfx = { mapGfx.loadObjUiGfx() }
         mapAnim.hooks.checkBattleDefeatTalk = { pid -> infos.checkBattleDefeatTalk(pid) }
         mapAnim.hooks.displayDefeatTalkForPid = { pid -> infos.displayDefeatTalkForPid(pid) }
-        /** Pre-allocated battle animation dispatcher wired from `playSt.animationType`. */
-        val battleMainLoop = EkrBattleMainLoop(
-            object : EkrBattleMainLoop.Env {
-                override val isArenaBattle: Boolean = false
-                override val isHensei: Boolean = false
-                override val debugMode: Int = 0
-                override val gameLock: Int = 0
-                override fun banimInitPosReal(): Int = 0
-                override fun startBattleDeamonProc() {}
-                override fun endBattleDeamonProc() {}
-                override fun startEkrBattleStarting() {}
-                override fun startEkrBattleEnding() {}
-                override fun startEkrBattleProc() {}
-                override fun endEkrBattleProc() {}
-                override fun animClearAll() {}
-                override fun setMainUpdateRoutine(routine: EkrBattleMainLoop.MainUpdate) {}
-                override fun clearPrimaryHBlankHandler() {}
-                override fun clearEkrEfxStatus() {}
-                override fun playMainBgm() {}
-                override fun lockGame() {}
-                override fun unlockGame() {}
-                override fun updateKeyStatus() {}
-                override fun clearSprites() {}
-                override fun unregisterEfxSoundSeExist() {}
-                override fun runProcTree(tree: Int) {}
-                override fun pushSpriteLayerObjects(layer: Int) {}
-                override fun animUpdateAll() {}
-                override fun execBattleAisCommands() {}
-                override fun waitVBlank() {}
-            },
-        )
-        val meleeDispatcher = MeleeBattleAnimationDispatcher(
-            mainLoop = battleMainLoop,
-            onMapFallback = {},
-            onUniqueBgRequested = {},
-            onLevelUpStarted = {},
-        )
         combat.hooks.getBattleAnimPreconfType =
             CombatAction.PreconfType { playSt.animationType }
         mapAnim.hooks.battleAnimationsOn = {
@@ -1882,8 +1864,7 @@ internal class PlayerPhaseWiring(
                 mode == MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON_UNIQUE_BG
         }
         mapAnim.hooks.startFullScreenBattleAnim = {
-            meleeDispatcher.beginBattle(playSt.animationType)
-            meleeDispatcher.endBattle()
+            meleeBattleAnimPlayer.start(playSt.animationType)
         }
         combat.hooks.beginBattleAnimations = ProcFunc { mapAnim.beginBattleAnimations() }
         h.actionCombat = gbafe.proc.ProcBoolFunc { combat.actionCombat(it) }

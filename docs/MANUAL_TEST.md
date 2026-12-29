@@ -101,11 +101,11 @@ Retest these only when a change to them is announced.
   - Map `START` (minimap), `L` unit cycling, `R` stat screen (`IS-1`), `R` help boxes (`IS-2`), map-menu `Suspend` (`IS-4`), map-menu `Unit` (`IS-5`), map-menu `Status` (`IS-6`), map-menu `Options` (`IS-7`), and map-menu `Guide` (`IS-8`) are wired (pending device confirmation above).
 - **Chapter 1 and saves:**
   - Selecting a unit and opening its menu crashes ("EvCheck05_LOCA is not ported yet", EP-35b).
-  - Battle animations in the Chapter 1 opening are skipped (M6-G).
+  - Full-screen melee battle animation player (`BA-w2`, `MeleeBattleAnimPlayer`) is now wired multi-frame through `PlayerPhaseWiring` and `Fe8Boot.frame()` when `PLAY_ANIMCONF_ON` / `PLAY_ANIMCONF_ON_UNIQUE_BG` is active (loads battle BG/gauge VRAM, BG0 HP bar tiles, OBJ palettes/OAM, hit flash, screen quake, SFX, and BGM override/restore; returns cleanly to the map). Honest stand-ins: spells, dragons, arena, hensei, skill/triangle variants, and full ROM sheet-streamed fighter animation frames remain unported.
 - **Map events and rules:** no staff range, traps, dialogue during the enemy phase, or records
   (M6-C, M6-E, M6-H; Easy Prologue tutorial events are wired for `PC-10` / `PC-easy-w`). The enemy and green phase banners are missing (D12-2).
 - **Opening and title:**
-  - Title-screen idle Class Reel hook is wired (`BA-reel-w`); full visual showcase rendering continues in later work.
+  - Title-screen idle Class Reel (`BA-reel-w2`, `ClassReelPlayer`) is now wired multi-frame through `GameControl` (`call2` wait polarity fixed) with real ROM `gClassReelOrderedLut` / `ClassReelEnt` lookups, BG/VRAM/palette/OAM rendering, and clean `A`/`B`/`START` exit with fast BGM fade-out. Honest stand-in: Class Reel spell/magic FX sub-animations (`gClassReelSpellAnimFuncLut`) remain unported.
   - The chapter intro's closing sound-effect fade is missing.
   - World-map node icons are missing.
   - Difficulty selection opens on New Game: `D-26` (save-menu graphics reload), `D-27` (Hard startup into Prologue), `PC-9` (Easy/Normal/Hard persistence, `B` cancel, `Start` confirm, and suspend-overwrite prompt), `PC-10y` (Easy tutorial popup rendering), `PC-10` (Easy tutorial Prologue end-to-end), and `PC-easy-w` (Easy + Normal coexistence into Chapter 1) now have fixes/verification pending confirmation above; Hard enemy autoleveling (`PORT-hard1`) remains open.

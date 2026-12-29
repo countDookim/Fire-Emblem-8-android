@@ -1,10 +1,13 @@
 package fe8.testing
 
+import fe8.game.Fe8Boot
+import fe8.game.RomView
 import fe8.game.opinfo.ClassInfoDisplay
 import fe8.game.opinfo.ClassNameIntro
 import fe8.game.opinfo.ClassReel
 import fe8.game.opinfo.ClassReelWire
 import gba.testkit.AllocationMeter
+import gbafe.core.rng.RngService
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.file.Files
@@ -12,6 +15,7 @@ import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
@@ -120,5 +124,61 @@ class ClassReelWireTest {
         repeat(20) { wire.stepFrame() }
         val after = AllocationMeter.current()
         assertEquals(0L, after - before, "Steady ClassReel frame allocated ${after - before} B")
+    }
+
+    @Test
+    @Tag("serial")
+    fun fe8BootClassReelRendersVramOamAndExitsCleanlyOnButtonPress() {
+        val romPath = runDir.parent.parent.parent.resolve("baserom.gba")
+        assumeTrue(Files.isRegularFile(romPath), "ROM not present")
+
+        var keysToSend = 0
+        val boot = Fe8Boot(
+            RomView.ofRom(Files.readAllBytes(romPath)),
+            { keysToSend },
+            RngService(),
+        )
+        val player = boot.classReelPlayer
+        val hw = boot.ui.env.hardware
+
+        player.startFromTitleIdle(classSet = 0)
+        assertTrue(player.isActive, "ClassReelPlayer should be active after title idle launch")
+        assertTrue(player.isAnimeDrvActive, "EfxAnimeDrv should be active during Class Reel")
+
+        // Step frame 1: mode 2 reads real ROM gClassReelOrderedLut entry and launches intro.
+        player.stepFrame()
+        assertTrue(player.currentClassId != 0, "Expected non-zero ROM ClassReelEnt.classId")
+
+        var sawNonEmptyBg1 = false
+        var sawNonEmptyVram = false
+        var sawNonEmptyPal = false
+        var sawNonEmptyOam = false
+        repeat(10) {
+            player.stepFrame()
+            if (hw.mapBuffer(1).any { it != 0.toShort() }) sawNonEmptyBg1 = true
+            if (hw.vram[0x4001] != 0.toByte()) sawNonEmptyVram = true
+            if (hw.palette.any { it != 0.toShort() }) sawNonEmptyPal = true
+            if (boot.loop.oam.oam.any { it != 0.toShort() } || boot.loop.oam.buffer.any { it != 0.toShort() }) {
+                sawNonEmptyOam = true
+            }
+        }
+        assertTrue(sawNonEmptyBg1, "Expected non-empty Class Reel intro BG1 tilemap")
+        assertTrue(sawNonEmptyVram, "Expected non-empty Class Reel VRAM tiles")
+        assertTrue(sawNonEmptyPal, "Expected non-empty Class Reel palette")
+        assertTrue(sawNonEmptyOam, "Expected non-empty Class Reel OAM entries")
+
+        // Measure steady-state allocation across 20 Class Reel frames.
+        val before = AllocationMeter.current()
+        repeat(20) { player.stepFrame() }
+        val after = AllocationMeter.current()
+        assertEquals(0L, after - before, "Steady ClassReelPlayer frame allocated ${after - before} B")
+
+        // Press A (bit 0) and confirm clean exit + BGM fade-out + EfxAnimeDrv teardown.
+        keysToSend = 1
+        boot.keys.heldKeys = 1
+        player.stepFrame()
+        assertFalse(player.isActive, "ClassReelPlayer should exit on A button press")
+        assertFalse(player.isAnimeDrvActive, "EfxAnimeDrv should stop on Class Reel exit")
+        assertEquals(1, player.lastFadeSpeed, "Expected fast BGM fade-out speed 1 on button exit")
     }
 }

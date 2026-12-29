@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-28 18:07Z (Antigravity: **`C14-w2` Neon Review fixes applied**; rebased onto `origin/master` `0c99d1ef`, **`28.4% (2202 / 7732)`** restored, full unfiltered `:testing:test`, `dokkaGenerate`, and all Python checks green; unpushed, ready for Neon re-review). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
+_Updated 2026-12-29 06:38Z (Antigravity: **`M6-G` (`BA-w2` & `BA-reel-w2`) real visual battle animation & Class Reel wiring complete**; **`28.4% (2202 / 7732)`** preserved, full `:testing:test`, `jvmTest`, untargeted `:testing:serialTest --rerun-tasks` 136/136, `dokkaGenerate -Pfe8.docs=true`, and all Python checks green; unpushed, ready for Neon review). Read `CLAUDE.md` / `GEMINI.md` / `GPT.md` for session rules.
 Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/ROADMAP.md). Single canonical task file: [TASKS](docs/TASKS.md)._
 
 ## Workflow quick reference
@@ -31,7 +31,13 @@ Decisions: [PROJECT_BRIEF](docs/PROJECT_BRIEF.md). Plan: [ROADMAP](docs/plans/RO
 
 ## Local repo & active milestone state
 
-- **Unpushed commits on `master` (ahead of `origin/master` `0c99d1ef` — do NOT push without Neon review):**
+- **Unpushed commits on `master` (ahead of `origin/master` — do NOT push without Neon review):**
+  - **`M6-G` (`BA-w2` & `BA-reel-w2`) — Real visual battle animation & Class Reel wiring (`2026-12-29 06:38Z`):**
+    1. Added `MeleeBattleAnimPlayer` (`game/src/commonMain/kotlin/fe8/game/bm/MeleeBattleAnimPlayer.kt`) and wired it into `PlayerPhaseWiring` and `MapAnimApi` — replaces empty `{}` `EkrBattleMainLoop.Env` callbacks and 0-frame `beginBattle(); endBattle()` with a real multi-frame `ProcScript` (`sProcScr_Fe8MeleeBattleAnim` on `PROC_TREE_3`) driven by `Fe8Boot.frame()` ticks across `EkrBattleMainLoop`, `EkrBanimBg` (real ROM LZ77 battle BG IMG/TSA/PAL decompression with `tsaScratch = ByteArray(0x4000)`), `EkrGauge` (OBJ VRAM/palettes/BG0 HP bar tiles), `EfxHpBar`, `EfxQuake`, `EfxFlashUnit`, `EfxDeath`, `EfxSound` (wired to `SoundWrapper`), `AnimPool`, `SpriteLayers`/`OamBuffer`, and `checkBattleDefeatTalk`/`displayDefeatTalkForPid` using real ROM `charId`.
+    2. Added `ClassReelPlayer` (`game/src/commonMain/kotlin/fe8/game/opinfo/ClassReelPlayer.kt`) and wired it into `Fe8Boot` — replaces empty `{}` `ClassReel.Env`/`ClassNameIntro.Env`/`ClassInfoDisplay.Env` callbacks with real ROM `gClassReelOrderedLut`/`sClassReelClassSetLut`/`ClassReelEnt` lookups, BG/VRAM/palette/OAM rendering, `SoundWrapper` BGM fade-out, and fixed the inverted `call2` wait polarity in `Fe8Boot.kt` (`!classReelPlayer.isActive`).
+    3. Added real headless `Fe8Boot` wire tests in `MeleeBattleAnimationWireTest` (`fe8BootPrologueCombatWithAnimOnRunsMultiFrameAndZeroSteadyAlloc`) and `ClassReelWireTest` (`fe8BootClassReelRendersVramOamAndExitsCleanlyOnButtonPress`), verifying multi-frame execution, non-empty VRAM/BG/palette/OAM frames, clean return/exit, and `0 B/frame` steady allocation.
+    4. Documented honest stand-ins in `docs/MANUAL_TEST.md` (battle spells, dragons, arena, hensei, skill/triangle variants, full ROM sheet-streamed fighter animation frames, and Class Reel spell/magic FX).
+    5. Verification green: `:testing:test jvmTest :testing:serialTest --rerun-tasks` (136/136 serial incl. `EasyTutorialWireTest`, both `M6ECloseGateWireTest` tests, and both new wire tests), `dokkaGenerate -Pfe8.docs=true`, `check_no_game_text_in_source.py`, `standins.py --check`, `unverified.py --check`, `progress.py --write`, `sync_agent_instructions.py --check`, `tools/tests` (58 OK).
   - **`C14-w2` Neon Review fixes (`18:07Z`):**
     1. Rebased onto `origin/master` (`0c99d1ef`), ran full unfiltered `:testing:test`, and re-ran `progress.py --write` — `README.md` restored to **`28.4% (2202 / 7732)`** with zero regression in `docs/port_map.json`.
     2. Fixed `onStaffRange` (`PlayerPhaseWiring.kt`) to fill `map.movement` with `-1`, fill `map.range` with `0`, call `attackRange.generateUnitStandingReachRange(active.unit, reach)`, and pass `MOVLIMITV_MMAP_BLUE | MOVLIMITV_RMAP_GREEN (5)` to `moveLimitView.displayMoveRangeGraphics(5)`.

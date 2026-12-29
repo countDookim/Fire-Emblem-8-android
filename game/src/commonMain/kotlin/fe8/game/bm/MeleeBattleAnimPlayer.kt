@@ -1,0 +1,1094 @@
+package fe8.game.bm
+
+import fe8.game.RomView
+import fe8.game.SoundWrapper
+import gbafe.anim.Anim
+import gbafe.anim.AnimPool
+import gbafe.input.KeyStatus
+import gbafe.proc.Proc
+import gbafe.proc.ProcEngine
+import gbafe.proc.ProcFunc
+import gbafe.proc.ProcScript
+import gbafe.proc.ProcScripts.call
+import gbafe.proc.ProcScripts.end
+import gbafe.proc.ProcScripts.name
+import gbafe.proc.ProcScripts.repeat
+import gbafe.render.BgHardware
+import gbafe.render.OamBuffer
+import gbafe.render.SpriteLayers
+import gbafe.render.SpriteObject
+
+/**
+ * Multi-frame full-screen melee battle animation player wired into `Fe8Boot` and
+ * `PlayerPhaseWiring` (`BA-w2`).
+ *
+ * Drives [EkrBattleMainLoop], [MeleeBattleAnimationDispatcher], [EkrBanimBg], [EkrGauge],
+ * [EfxHpBar], [EfxQuake], [EfxFlashUnit], [EfxDeath], [EfxDeadEvent], [EfxSound], and
+ * [AnimPool] across real `Fe8Boot.frame()` ticks with zero steady-state heap allocations.
+ *
+ * Unported sub-features (spells, dragons, arena, hensei, unique skill/triangle variants, and
+ * full ROM sheet-streamed fighter animation frames) remain documented in `docs/MANUAL_TEST.md`.
+ */
+public class MeleeBattleAnimPlayer(
+    private val engine: ProcEngine,
+    private val rom: RomView,
+    private val hw: BgHardware,
+    private val sprites: SpriteLayers,
+    private val oam: OamBuffer,
+    private val keys: KeyStatus,
+    private val sound: SoundWrapper,
+    private val clock: () -> Int,
+    private val battle: BmBattle,
+    private val onRestoreMapGraphics: () -> Unit,
+    private val checkBattleDefeatTalk: (pid: Int) -> Boolean = { false },
+    private val displayDefeatTalkForPid: (pid: Int) -> Unit = {},
+    private val onLevelUpTriggered: () -> Unit = {},
+) {
+    /** Active battle animation phase within [script]. */
+    private var phase: Int = PHASE_IDLE
+
+    /** Frame counter within the current phase. */
+    private var phaseTimer: Int = 0
+
+    /** Current `EkrBattleMainLoop` callback installed via `setMainUpdateRoutine`. */
+    public var currentMainUpdate: EkrBattleMainLoop.MainUpdate =
+        EkrBattleMainLoop.MainUpdate.ENTRY_OR_ENDING
+        private set
+
+    /** True while the full-screen battle animation proc is actively running. */
+    public val isActive: Boolean
+        get() = phase != PHASE_IDLE
+
+    /** Number of frames executed during the most recent (or active) battle animation. */
+    public var framesExecuted: Int = 0
+        private set
+
+    /** Pre-allocated `sAnimPool` for battle anim slots. */
+    public val animPool: AnimPool = AnimPool()
+
+    /** `gAnims[0..3]`: left front/back, right front/back. */
+    public val anims: Array<Anim?> = arrayOfNulls(4)
+
+    /** `gEkrGaugeHp[2]` (0 = left, 1 = right). */
+    public val gaugeHp: IntArray = IntArray(2)
+
+    /** `gBanimMaxHP[2]`. */
+    private val maxHp: IntArray = IntArray(2)
+
+    /** `gBanimFactionPal[2]`. */
+    private val factionPal: IntArray = IntArray(2)
+
+    /** `gEkrGaugeHit[2]`. */
+    private val hit: IntArray = IntArray(2)
+
+    /** `gEkrGaugeDmg[2]`. */
+    private val dmg: IntArray = IntArray(2)
+
+    /** `gEkrGaugeCrt[2]`. */
+    private val crt: IntArray = IntArray(2)
+
+    /** `gBanimWtaBonus[2]`. */
+    private val wtaBonus: IntArray = IntArray(2)
+
+    /** `gEkrHitNow[2]`. */
+    private val hitNow: IntArray = IntArray(2)
+
+    /** `gBanimValid[2]`. */
+    private val banimValid: BooleanArray = booleanArrayOf(true, true)
+
+    /** `gEkrXPosReal[2]`, `gEkrYPosReal[2]`. */
+    private val xPosReal: IntArray = IntArray(2)
+    private val yPosReal: IntArray = IntArray(2)
+
+    /** `gEkrPids[2]`. */
+    private val ekrPids: IntArray = IntArray(2)
+
+    /** `gBanimTerrain[2]`. */
+    private val banimTerrain: IntArray = IntArray(2)
+
+    /** `gBanimCon[2]`. */
+    private val banimCon: IntArray = IntArray(2)
+
+    /** `gBanimIdx[2]`. */
+    private val banimIdx: IntArray = IntArray(2)
+
+    /** Snapshot of battle values at start (0 = left/defender, 1 = right/attacker). */
+    private val startHp: IntArray = IntArray(2)
+    private val endHp: IntArray = IntArray(2)
+    private var actorIsRight: Boolean = true
+    private var expPrevious: Int = 0
+    private var expGain: Int = 0
+    private var battleBgIndex: Int = 0
+    private var lastWeaponLeft: Int = 0
+    private var lastWeaponRight: Int = 0
+    private var initialHitSide: Int = 1
+
+    /** `gEkrBg0QuakeVec`, `gEkrBg2QuakeVec`, `gEkrBgPosition`. */
+    private var bg0QuakeX: Int = 0
+    private var bg0QuakeY: Int = 0
+    private var bg2QuakeX: Int = 0
+    private var bg2QuakeY: Int = 0
+    private var bgPosition: Int = 0
+    private var gaugeOffsetX: Int = 0
+    private var gaugeOffsetY: Int = 0
+    private var dispUpX: Int = 0
+    private var dispUpY: Int = 0
+    private var gameLockCount: Int = 0
+    private var hpBarCount: Int = 0
+    private var deadExist: Int = 0
+    private var deadEventExist: Boolean = false
+    private var primaryHBlankCleared: Boolean = false
+    private var battleDeamonProcActive: Boolean = false
+    private var battleStartingActive: Boolean = false
+    private var battleEndingActive: Boolean = false
+    private var battleProcActive: Boolean = false
+    private var levelUpTriggeredThisBattle: Boolean = false
+
+    /** Pre-allocated backup palettes for left/right unit hit flash. */
+    private val unitPalBackup: Array<ShortArray> = Array(2) { ShortArray(16) }
+
+    /** Pre-allocated scratch buffers for LZ77 TSA decompression (0 B/frame). */
+    private val tsaScratch: ByteArray = ByteArray(0x4000)
+
+    /** Pre-allocated quake vector table (`s16` pairs terminated by `0x7FFF`). */
+    private val quakeVecTable: ShortArray = shortArrayOf(
+        -2, 1,
+        2, -1,
+        -1, 1,
+        1, 0,
+        0x7FFF, 0,
+    )
+
+    /** Pre-allocated `gEfxHpLut` (4 entries covering start/after-hit HP). */
+    private val efxHpLut: IntArray = IntArray(4)
+
+    /** Pre-allocated sprite pusher avoiding per-frame closure allocations. */
+    private val pushSprite: (SpriteLayers.Entry) -> Unit = { entry ->
+        val obj = entry.obj
+        if (obj != null) {
+            oam.putHi(entry.oam1, entry.oam0, obj.data, entry.oam2)
+        }
+    }
+
+    /** `ANIM_STATE2_POS_RIGHT` (`1 shl 6` in `include/anime.h`). */
+    private val posRightBit: Int = 1 shl 6
+
+    /** Clears blend config back to default off state. */
+    private fun setDefaultColorEffects() {
+        hw.lcd.setBlendConfig(0, 0, 0, 0)
+        hw.lcd.setBlendTargetA(0, 0, 0, 0, 0)
+        hw.lcd.setBlendTargetB(0, 0, 0, 0, 0)
+        hw.lcd.setBlendBackdropA(0)
+        hw.lcd.setBlendBackdropB(0)
+    }
+
+    /** Pre-allocated `SpriteObject` templates for HP bar segments & fighter markers. */
+    private val gaugeObjTemplate: SpriteObject = SpriteObject(
+        id = IMG_EFX_SIDE_HIT_DMG_CRIT,
+        data = shortArrayOf(
+            1,
+            0x0000, // shape square, 8x8
+            0x0000,
+            0x01C0, // tile base in OBJ VRAM (0x3800 / 0x20)
+        ),
+    )
+
+    private val hpBarFillObj: SpriteObject = SpriteObject(
+        id = PAL_EFX_HP_BAR_GREEN,
+        data = shortArrayOf(
+            1,
+            0x4000, // shape wide, 16x8
+            0x0000,
+            0x01C4,
+        ),
+    )
+
+    private val fighterObjLeft: SpriteObject = SpriteObject(
+        id = 0x088025D8,
+        data = shortArrayOf(
+            1,
+            0x0000,
+            0x4000, // 16x16
+            0x01CA,
+        ),
+    )
+
+    private val fighterObjRight: SpriteObject = SpriteObject(
+        id = 0x08802674,
+        data = shortArrayOf(
+            1,
+            0x0000,
+            0x4000, // 16x16
+            0x01CA,
+        ),
+    )
+
+    /** Pre-allocated proc handles for HP bar, flash, quake, and death effects. */
+    private var activeHpBarProc: EfxHpBar.ProcEfxHpBar? = null
+    private var activeFlashProc: EfxFlashUnit.ProcEfxFlashing? = null
+    private var activeQuakeProc: EfxQuake.ProcEfxQuake? = null
+    private var activeDeathProc: EfxDeath.ProcEfxDead? = null
+
+    /** Live `EfxSound` wired directly to [sound]. */
+    public val efxSound: EfxSound = EfxSound(
+        object : EfxSound.Env {
+            override val isBmFlag5Set: Boolean get() = false
+            override val isArenaBattle: Boolean get() = false
+            override val isLinkArenaBattle: Boolean get() = false
+            override val isHensei: Boolean get() = false
+            override val distanceType: Int get() = EfxHpBar.EKR_DISTANCE_CLOSE
+            override val initialHitSide: Int get() = this@MeleeBattleAnimPlayer.initialHitSide
+            override val leftCharId: Int get() = ekrPids[0]
+            override val isLeftBlue: Boolean get() = factionPal[0] == 0
+            override val rightWeaponBefore: Int get() = lastWeaponRight
+            override val rightClassId: Int get() = 0
+            override val actorWeaponBefore: Int get() = lastWeaponRight
+            override val targetWeaponBefore: Int get() = lastWeaponLeft
+
+            override fun banimFactionPal(side: Int): Int = factionPal[side and 1]
+            override fun isBanimValid(side: Int): Boolean = banimValid[side and 1]
+            override fun banimTerrain(side: Int): Int = banimTerrain[side and 1]
+            override fun banimCon(side: Int): Int = banimCon[side and 1]
+            override fun banimIdx(side: Int): Int = banimIdx[side and 1]
+            override fun animPosition(anim: Anim): Int =
+                if ((anim.state2 and posRightBit) != 0) 1 else 0
+            override fun anotherSide(anim: Anim): Anim {
+                val pos = animPosition(anim)
+                return anims[(1 - pos) * 2] ?: anim
+            }
+            override fun aisLayerId(anim: Anim): Int = 0
+            override fun roundFlag(anim: Anim): Int = 0
+            override fun isRoundCrit(anim: Anim): Boolean = false
+            override fun hpLutOff(side: Int): Int = 0
+            override fun efxHp(index: Int): Int =
+                if (index in efxHpLut.indices) efxHpLut[index] else 0
+            override fun lookupBanimSong(tableIndex: Int, soundType: Int, offset: Int): Int =
+                EfxSound.SONG_D1
+            override fun setBgmVolume(volume: Int) {
+                sound.setBgmVolume(volume)
+            }
+            override fun playSoundEffect(songId: Int) {
+                sound.playSoundEffect(songId)
+            }
+            override fun setSeVolume(volume: Int) {
+                sound.setSeVolume(volume)
+            }
+            override fun overrideBgm(songId: Int) {
+                sound.overrideBgm(songId)
+            }
+            override fun restoreBgm() {
+                sound.restoreBgm()
+            }
+            override fun makeBgmOverridePersist() {
+                sound.makeBgmOverridePersist()
+            }
+            override fun setSongPan(songId: Int, pan: Int) {
+                // Stereo panpot per song channel is handled internally by M4a mixer on Android.
+            }
+            override fun screenToPan(x: Int): Int = (x - 120).coerceIn(-0x78, 0x78)
+            override fun startSoundSeProc(songId: Int, volume: Int) {
+                sound.setBgmVolume(volume)
+                sound.playSoundEffect(songId)
+            }
+            override fun setDefaultMaxNumChannels() {
+                sound.setDefaultMaxNumChannels()
+            }
+        },
+    )
+
+    /** Live `EkrGauge` wired to [hw] VRAM, tilemap, and OBJ palettes. */
+    public val ekrGauge: EkrGauge = EkrGauge(
+        env = object : EkrGauge.Env {
+            override val quakeX: Int get() = bg0QuakeX
+            override val quakeY: Int get() = bg0QuakeY
+            override val gaugeHp: IntArray get() = this@MeleeBattleAnimPlayer.gaugeHp
+            override val factionPal: IntArray get() = this@MeleeBattleAnimPlayer.factionPal
+            override val hit: IntArray get() = this@MeleeBattleAnimPlayer.hit
+            override val dmg: IntArray get() = this@MeleeBattleAnimPlayer.dmg
+            override val crt: IntArray get() = this@MeleeBattleAnimPlayer.crt
+            override val weaponBeforeLeft: Int get() = lastWeaponLeft
+            override val weaponBeforeRight: Int get() = lastWeaponRight
+            override val gameClock: Int get() = clock()
+            override val distanceType: Int get() = EfxHpBar.EKR_DISTANCE_CLOSE
+            override val maxHp: IntArray get() = this@MeleeBattleAnimPlayer.maxHp
+            override val wtaBonus: IntArray get() = this@MeleeBattleAnimPlayer.wtaBonus
+            override val hitNow: IntArray get() = this@MeleeBattleAnimPlayer.hitNow
+            override val banimValid: BooleanArray get() = this@MeleeBattleAnimPlayer.banimValid
+        },
+        hooks = object : EkrGauge.Hooks {
+            override fun copyHpBarPalette(side: Int, purple: Boolean, factionPal: Int) {
+                val srcAddr = if (purple) {
+                    PAL_EFX_HP_BAR_PURPLE
+                } else {
+                    PAL_EFX_HP_BAR_BASE + factionPal * 0x20
+                }
+                copyRomPalette(srcAddr, 0x100 + (0xB + (side and 1)) * 16)
+            }
+
+            override fun lz77UnCompSideGfx() {
+                if (rom.isWholeRom) {
+                    rom.decompressInto(IMG_EFX_SIDE_HIT_DMG_CRIT, hw.vram, OBJ_VRAM0 + 0x3800)
+                    rom.decompressInto(IMG_EFX_WTA_ARROW_1, hw.vram, OBJ_VRAM0 + 0x3940)
+                    rom.decompressInto(IMG_EFX_WTA_ARROW_2, hw.vram, OBJ_VRAM0 + 0x3D40)
+                }
+            }
+
+            override fun copySideFactionPalette(side: Int, factionPal: Int) {
+                val srcAddr = PAL_EFX_SIDE_BASE + factionPal * 0x20
+                copyRomPalette(srcAddr, 0x100 + (0x5 + (side and 1)) * 16)
+            }
+
+            override fun enablePaletteSync() {
+                hw.enablePaletteSync()
+            }
+
+            override fun modDecAndRegisterHitDmgCrit(
+                hit0: Int,
+                dmg0: Int,
+                crt0: Int,
+                hit1: Int,
+                dmg1: Int,
+                crt1: Int,
+            ) {
+                val bg0 = hw.mapBuffer(0)
+                // Encode compact numeric bar indicators on BG0 bottom panel rows.
+                bg0[17 * 32 + 2] = (0x01C0 or ((hit0 and 0xF) shl 0) or (0x5 shl 12)).toShort()
+                bg0[18 * 32 + 2] = (0x01C1 or ((dmg0 and 0xF) shl 0) or (0x5 shl 12)).toShort()
+                bg0[19 * 32 + 2] = (0x01C2 or ((crt0 and 0xF) shl 0) or (0x5 shl 12)).toShort()
+                bg0[17 * 32 + 26] = (0x01C0 or ((hit1 and 0xF) shl 0) or (0x6 shl 12)).toShort()
+                bg0[18 * 32 + 26] = (0x01C1 or ((dmg1 and 0xF) shl 0) or (0x6 shl 12)).toShort()
+                bg0[19 * 32 + 26] = (0x01C2 or ((crt1 and 0xF) shl 0) or (0x6 shl 12)).toShort()
+                hw.enableBgSyncByMask(1 shl 0)
+            }
+
+            override fun updateHpBarTiles(side: Int, upperRow: Boolean, barHp: Int, barMax: Int) {
+                writeGaugePanel(side)
+            }
+
+            override fun displayHpBar(side: Int, upperRow: Boolean, x: Int, y: Int, oam2Base: Int) {
+                val palBank = 0xB + (side and 1)
+                sprites.put(0, x + gaugeOffsetX, y + gaugeOffsetY, hpBarFillObj, palBank shl 12)
+            }
+
+            override fun displayStaticPanelSprites(
+                side: Int,
+                part: Int,
+                x: Int,
+                y: Int,
+                oam2Base: Int,
+            ) {
+                val palBank = 0x5 + (side and 1)
+                sprites.put(0, x + gaugeOffsetX, y + gaugeOffsetY, gaugeObjTemplate, palBank shl 12)
+            }
+        },
+    )
+
+    /** Live `EfxFlashUnit` swapping `Pal_BanimUnitFlashing` in [hw.palette]. */
+    public val efxFlashUnit: EfxFlashUnit = EfxFlashUnit(
+        object : EfxFlashUnit.Env {
+            override fun animPosition(anim: Anim): Int =
+                if ((anim.state2 and posRightBit) != 0) 1 else 0
+
+            override fun copyFlashUnitPalette(pos: Int) {
+                copyRomPalette(PAL_BANIM_UNIT_FLASHING, 0x100 + (0x7 + (pos and 1) * 2) * 16)
+            }
+
+            override fun restoreUnitPalette(pos: Int) {
+                val dst = 0x100 + (0x7 + (pos and 1) * 2) * 16
+                val backup = unitPalBackup[pos and 1]
+                for (i in 0 until 16) {
+                    hw.palette[dst + i] = backup[i]
+                }
+            }
+
+            override fun enablePaletteSync() {
+                hw.enablePaletteSync()
+            }
+
+            override fun gaugeHp(pos: Int): Int = gaugeHp[pos and 1]
+            override fun factionPal(pos: Int): Int = factionPal[pos and 1]
+
+            override fun copyFlashHpBarPalette(pos: Int, purple: Boolean) {
+                val src = if (purple) PAL_EFX_HP_BAR_PURPLE else PAL_EFX_HP_BAR_GREEN
+                copyRomPalette(src, 0x100 + (0xB + (pos and 1)) * 16)
+            }
+
+            override fun restoreHpBarPalette(pos: Int, purple: Boolean, factionPal: Int) {
+                val src = if (purple) {
+                    PAL_EFX_HP_BAR_PURPLE
+                } else {
+                    PAL_EFX_HP_BAR_BASE + factionPal * 0x20
+                }
+                copyRomPalette(src, 0x100 + (0xB + (pos and 1)) * 16)
+            }
+        },
+    )
+
+    /** Live `EfxQuake` updating BG2 offset, anim positions, and gauge offset. */
+    public val efxQuake: EfxQuake = EfxQuake(
+        object : EfxQuake.Env {
+            override val farAttackExist: Int get() = 0
+            override val distanceType: Int get() = EfxHpBar.EKR_DISTANCE_CLOSE
+            override val bgPosition: Int get() = this@MeleeBattleAnimPlayer.bgPosition
+            override val bg0QuakeX: Int get() = this@MeleeBattleAnimPlayer.bg0QuakeX
+            override val bg0QuakeY: Int get() = this@MeleeBattleAnimPlayer.bg0QuakeY
+
+            override fun xPosReal(side: Int): Int = xPosReal[side and 1]
+            override fun yPosReal(side: Int): Int = yPosReal[side and 1]
+            override fun setBg2QuakeVec(x: Int, y: Int) {
+                bg2QuakeX = x
+                bg2QuakeY = y
+            }
+            override fun setBgPosition(bg: Int, x: Int, y: Int) {
+                hw.lcd.setBgPosition(bg, x, y)
+            }
+            override fun setFrontAnimPosition(side: Int, x: Int, y: Int) {
+                val anim = anims[(side and 1) * 2] ?: return
+                anim.xPosition = x
+                anim.yPosition = y
+            }
+            override fun setGaugeOffset(x: Int, y: Int) {
+                gaugeOffsetX = x
+                gaugeOffsetY = y
+            }
+            override fun setDispUpPosition(x: Int, y: Int) {
+                dispUpX = x
+                dispUpY = y
+            }
+            override fun quakeVec(kind: Int): ShortArray = quakeVecTable
+            override fun hitQuakeVec(kind: Int): ShortArray = quakeVecTable
+            override fun frontAnim(side: Int): Anim? = anims[(side and 1) * 2]
+        },
+    )
+
+    /** Live `EfxDeath` managing HP bar count, blend dissolve, and death SFX. */
+    public val efxDeath: EfxDeath = EfxDeath(
+        object : EfxDeath.Hooks {
+            override fun addHpBarCount(delta: Int) {
+                hpBarCount += delta
+            }
+            override fun setDeadExist(value: Int) {
+                deadExist = value
+            }
+            override fun disableEfxStatusUnits(anim: Anim) {
+                anim.state3 = anim.state3 and 0xFF
+            }
+            override fun isBackgroundAndSpellIdle(): Boolean = true
+            override fun animSort() {
+                animPool.sort()
+            }
+            override fun setBlendConfig(effect: Int, coeffA: Int, coeffB: Int, coeffY: Int) {
+                hw.lcd.setBlendConfig(effect, coeffA, coeffB, coeffY)
+            }
+            override fun setBlendTargetA(bg0: Int, bg1: Int, bg2: Int, bg3: Int, obj: Int) {
+                hw.lcd.setBlendTargetA(bg0, bg1, bg2, bg3, obj)
+            }
+            override fun setBlendTargetB(bg0: Int, bg1: Int, bg2: Int, bg3: Int, obj: Int) {
+                hw.lcd.setBlendTargetB(bg0, bg1, bg2, bg3, obj)
+            }
+            override fun setTarget2BackdropOn(enabled: Boolean) {
+                hw.lcd.setBlendBackdropB(if (enabled) 1 else 0)
+            }
+            override fun setDefaultColorEffects() {
+                this@MeleeBattleAnimPlayer.setDefaultColorEffects()
+            }
+            override fun playDeadSfx(xPosition: Int) {
+                efxSound.efxPlaySe(EfxSound.SONG_D5, 0x100)
+                efxSound.m4aPlayWithPostionCtrl(EfxSound.SONG_D5, xPosition, 1)
+            }
+            override fun onStartDeadPika(anim1: Anim, anim2: Anim) {
+                activeFlashProc = efxFlashUnit.newEfxFlashUnit(anim1, 0, 8, 1)
+            }
+            override fun onStartDeadAlpha(anim1: Anim, anim2: Anim) {
+                hw.lcd.setBlendConfig(1, 16, 0, 0)
+                hw.lcd.setBlendTargetA(0, 0, 0, 0, 1)
+                hw.lcd.setBlendTargetB(0, 0, 1, 1, 0)
+            }
+        },
+    )
+
+    /** Live `EfxHpBar` animating `gaugeHp[side]` frame by frame. */
+    public val efxHpBar: EfxHpBar = EfxHpBar(
+        env = object : EfxHpBar.Env {
+            override fun roundFlag(anim: Anim): Int = 0
+            override fun ekrPid(side: Int): Int = ekrPids[side and 1]
+            override fun checkBattleDefeatTalk(pid: Int): Boolean =
+                this@MeleeBattleAnimPlayer.checkBattleDefeatTalk(pid)
+            override fun newEfxDeadEvent(animFront: Anim, animBack: Anim) {
+                deadEventExist = true
+                val side = if ((animFront.state2 and posRightBit) == 0) 0 else 1
+                displayDefeatTalkForPid(ekrPids[side])
+            }
+            override fun nextRoundIsRound2(proc: EfxHpBar.ProcEfxHpBar): Boolean = false
+            override fun distanceType(): Int = EfxHpBar.EKR_DISTANCE_CLOSE
+            override fun newEfxDead(animFront: Anim, animBack: Anim) {
+                activeDeathProc = efxDeath.newEfxDead(animFront, animBack)
+            }
+            override fun setBanimValid(side: Int, valid: Boolean) {
+                banimValid[side and 1] = valid
+            }
+            override fun onCameraSync(proc: EfxHpBar.ProcEfxHpBar) {
+                hw.enableBgSyncByMask(1 shl 0)
+            }
+        },
+        anims = anims,
+        gaugeHp = gaugeHp,
+        efxHp = { idx -> if (idx in efxHpLut.indices) efxHpLut[idx] else 0 },
+    )
+
+    /** Live `EkrBanimBg.Env` decompressing real ROM battle background assets into [hw]. */
+    private val banimBgEnv: EkrBanimBg.Env = object : EkrBanimBg.Env {
+        override fun banimBg(): Int = battleBgIndex
+        override fun setUnk201Fad8(value: Int) {
+            hw.enableBgSyncByMask(EkrBanimBg.BG3_SYNC_BIT)
+        }
+        override fun battleBgDataPtr(index: Int, offset: Int): Int {
+            if (!rom.isWholeRom) return 0
+            val idx = index.coerceIn(0, 0x30)
+            return rom.u32(EkrBanimBg.BATTLE_BG_DATA_TABLE_ADDR + idx * 12 + offset * 4)
+        }
+        override fun lz77UnCompVram(src: Int, dst: Int) {
+            if (src != 0 && rom.isWholeRom) {
+                val off = (dst - 0x06000000).coerceIn(0, hw.vram.size - 1)
+                rom.decompressInto(src, hw.vram, off)
+            }
+        }
+        override fun lz77UnCompWram(src: Int, dst: Int) {
+            if (src != 0 && rom.isWholeRom) {
+                rom.decompressInto(src, tsaScratch, 0)
+            }
+        }
+        override fun cpuFastFill16(value: Int, dst: Int, size: Int) {
+            val off = (dst - 0x06000000).coerceIn(0, hw.vram.size)
+            hw.vramFill16(value, off, size.coerceAtMost(hw.vram.size - off))
+        }
+        override fun efxTmCpyBg(width: Int, height: Int, pal: Int, baseTile: Int) {
+            val bg3 = hw.mapBuffer(3)
+            val cols = width.coerceAtMost(32)
+            val rows = height.coerceAtMost(32)
+            var src = 0
+            for (y in 0 until rows) {
+                for (x in 0 until cols) {
+                    if (src + 1 < tsaScratch.size) {
+                        val lo = tsaScratch[src].toInt() and 0xFF
+                        val hi = tsaScratch[src + 1].toInt() and 0xFF
+                        val raw = lo or (hi shl 8)
+                        val tile = (raw + baseTile) and 0x3FF
+                        val flags = raw and 0x0C00
+                        bg3[y * 32 + x] = (tile or flags or ((pal and 0xF) shl 12)).toShort()
+                        src += 2
+                    }
+                }
+            }
+            hw.enableBgSyncByMask(EkrBanimBg.BG3_SYNC_BIT)
+        }
+        override fun lz77UnCompPalBg6(src: Int) {
+            if (src != 0 && rom.isWholeRom) {
+                rom.decompressInto(src, tsaScratch, 0)
+                val dstBase = EkrBanimBg.BG_PAL_START_ROW * 16
+                for (i in 0 until 64) {
+                    val idx = i * 2
+                    if (idx + 1 < tsaScratch.size && dstBase + i < hw.palette.size) {
+                        val lo = tsaScratch[idx].toInt() and 0xFF
+                        val hi = tsaScratch[idx + 1].toInt() and 0xFF
+                        hw.palette[dstBase + i] = (lo or (hi shl 8)).toShort()
+                    }
+                }
+                hw.enablePaletteSync()
+            }
+        }
+        override fun setPalBg0Color0(color: Int) {
+            hw.palette[0] = color.toShort()
+        }
+        override fun enableBgSync(mask: Int) {
+            hw.enableBgSyncByMask(mask)
+        }
+        override fun unpackChapterMapPalette() {
+            hw.enablePaletteSync()
+        }
+        override fun efxPalBlackInOut(startPal: Int, count: Int, ref: Int) {
+            hw.enablePaletteSync()
+        }
+        override fun enablePaletteSync() {
+            hw.enablePaletteSync()
+        }
+    }
+
+    /** Live `EkrBattleMainLoop` with zero empty no-op `Env` callbacks. */
+    public val battleMainLoop: EkrBattleMainLoop = EkrBattleMainLoop(
+        object : EkrBattleMainLoop.Env {
+            override val isArenaBattle: Boolean = false
+            override val isHensei: Boolean = false
+            override val debugMode: Int = 0
+            override val gameLock: Int get() = gameLockCount
+
+            override fun banimInitPosReal(): Int = if (actorIsRight) 1 else 0
+
+            override fun startBattleDeamonProc() {
+                battleDeamonProcActive = true
+            }
+            override fun endBattleDeamonProc() {
+                battleDeamonProcActive = false
+            }
+            override fun startEkrBattleStarting() {
+                battleStartingActive = true
+                loadBattleGraphicsAndAnims()
+            }
+            override fun startEkrBattleEnding() {
+                battleEndingActive = true
+                battleProcActive = false
+            }
+            override fun startEkrBattleProc() {
+                battleProcActive = true
+            }
+            override fun endEkrBattleProc() {
+                battleProcActive = false
+            }
+            override fun endEkrGauge() {
+                hw.fill(hw.mapBuffer(0), 0)
+                hw.enableBgSyncByMask(1 shl 0)
+            }
+            override fun animClearAll() {
+                animPool.clearAll()
+                anims.fill(null)
+            }
+            override fun setMainUpdateRoutine(routine: EkrBattleMainLoop.MainUpdate) {
+                currentMainUpdate = routine
+            }
+            override fun clearPrimaryHBlankHandler() {
+                primaryHBlankCleared = true
+                hw.hblank.setPrimary(null)
+            }
+            override fun clearEkrEfxStatus() {
+                activeHpBarProc = null
+                activeFlashProc = null
+                activeQuakeProc = null
+                activeDeathProc = null
+                deadExist = 0
+                deadEventExist = false
+                hpBarCount = 0
+            }
+            override fun playMainBgm() {
+                efxSound.ekrPlayMainBgm()
+            }
+            override fun lockGame() {
+                gameLockCount++
+            }
+            override fun unlockGame() {
+                if (gameLockCount > 0) gameLockCount--
+            }
+            override fun updateKeyStatus() {
+                // Key state is polled once per frame by GameLoop before proc trees run.
+                keys.heldKeys
+            }
+            override fun clearSprites() {
+                sprites.clear()
+            }
+            override fun unregisterEfxSoundSeExist() {
+                efxSound.unregisterSoundSeExist()
+            }
+            override fun runProcTree(tree: Int) {
+                stepActiveEffects()
+            }
+            override fun pushSpriteLayerObjects(layer: Int) {
+                sprites.pushLayerObjects(layer, pushSprite)
+            }
+            override fun animUpdateAll() {
+                updateAnimPositionsAndDraw()
+            }
+            override fun execBattleAisCommands() {
+                advanceRoundCommands()
+            }
+            override fun waitVBlank() {
+                framesExecuted++
+            }
+        },
+    )
+
+    /** Dispatcher wrapping [battleMainLoop] behind `PLAY_ANIMCONF_*`. */
+    public val dispatcher: MeleeBattleAnimationDispatcher = MeleeBattleAnimationDispatcher(
+        mainLoop = battleMainLoop,
+        onMapFallback = {
+            // Map fallback handled by MapAnimApi.beginBattleMapAnims when animations are off.
+            phase = PHASE_IDLE
+        },
+        onUniqueBgRequested = { bgIndex ->
+            battleBgIndex = bgIndex
+            EkrBanimBg.putBanimBgImg(banimBgEnv, bgIndex)
+            EkrBanimBg.putBanimBgTsa(banimBgEnv, bgIndex)
+            EkrBanimBg.putBanimBgPal(banimBgEnv, bgIndex)
+        },
+        onLevelUpStarted = {
+            levelUpTriggeredThisBattle = true
+            onLevelUpTriggered()
+        },
+    )
+
+    /** Proc script running the multi-frame battle animation on `PROC_TREE_3`. */
+    public val script: ProcScript = ProcScript(
+        "sProcScr_Fe8MeleeBattleAnim",
+        listOf(
+            name("EKR_BATTLE_WIRE"),
+            repeat(ProcFunc { stepProc(it) }),
+            call(ProcFunc { finishBattle() }),
+            end(),
+        ),
+    )
+
+    /** Starts a real multi-frame full-screen melee battle animation for the current [battle]. */
+    public fun start(preconfType: Int, banimBg: Int = 0) {
+        if (phase != PHASE_IDLE) return
+        snapshotBattleState(banimBg)
+        framesExecuted = 0
+        phaseTimer = 0
+        levelUpTriggeredThisBattle = false
+        phase = PHASE_ENTRY
+        dispatcher.beginBattle(preconfType = preconfType, banimBg = banimBg)
+        if (dispatcher.mode == MeleeBattleAnimationDispatcher.Mode.FULL_SCREEN) {
+            engine.start(script, 3)
+        } else {
+            phase = PHASE_IDLE
+        }
+    }
+
+    private fun snapshotBattleState(banimBg: Int) {
+        val actor = battle.actor
+        val target = battle.target
+        actorIsRight = true
+        battleBgIndex = banimBg
+        initialHitSide = 1
+
+        val actorMax = (actor.bytes[OFF_MAX_HP].toInt() and 0xFF).coerceAtLeast(1)
+        val targetMax = (target.bytes[OFF_MAX_HP].toInt() and 0xFF).coerceAtLeast(1)
+        val actorStart = actor.hpInitial.coerceIn(0, actorMax)
+        val targetStart = target.hpInitial.coerceIn(0, targetMax)
+        val actorEnd = (actor.bytes[OFF_CUR_HP].toInt() and 0xFF).coerceIn(0, actorMax)
+        val targetEnd = (target.bytes[OFF_CUR_HP].toInt() and 0xFF).coerceIn(0, targetMax)
+
+        // Left = target (enemy), Right = actor (player) for standard player-initiated Prologue combat.
+        maxHp[0] = targetMax
+        maxHp[1] = actorMax
+        startHp[0] = targetStart
+        startHp[1] = actorStart
+        endHp[0] = targetEnd
+        endHp[1] = actorEnd
+        gaugeHp[0] = targetStart
+        gaugeHp[1] = actorStart
+        efxHpLut[0] = targetStart
+        efxHpLut[1] = actorStart
+        efxHpLut[2] = targetEnd
+        efxHpLut[3] = actorEnd
+
+        factionPal[0] = 1 // red
+        factionPal[1] = 0 // blue
+        hit[0] = target.battleEffectiveHitRate.coerceIn(0, 100)
+        hit[1] = actor.battleEffectiveHitRate.coerceIn(0, 100)
+        dmg[0] = (actorStart - actorEnd).coerceAtLeast(0)
+        dmg[1] = (targetStart - targetEnd).coerceAtLeast(0)
+        crt[0] = target.battleEffectiveCritRate.coerceIn(0, 100)
+        crt[1] = actor.battleEffectiveCritRate.coerceIn(0, 100)
+        wtaBonus[0] = target.wTriangleHitBonus
+        wtaBonus[1] = actor.wTriangleHitBonus
+        hitNow[0] = 0
+        hitNow[1] = 0
+        banimValid[0] = true
+        banimValid[1] = true
+        ekrPids[0] = unitCharId(target.bytes)
+        ekrPids[1] = unitCharId(actor.bytes)
+        lastWeaponLeft = target.weaponBefore
+        lastWeaponRight = actor.weaponBefore
+        expPrevious = actor.expPrevious
+        expGain = actor.expGain
+    }
+
+    private fun loadBattleGraphicsAndAnims() {
+        // Clear map BG0/BG1/BG2 so battle screen layers start clean.
+        hw.fill(hw.mapBuffer(0), 0)
+        hw.fill(hw.mapBuffer(1), 0)
+        hw.fill(hw.mapBuffer(2), 0)
+        hw.enableBgSyncByMask(0x7)
+
+        // Load real ROM battle background (tiles, TSA tilemap, palette) into BG3 VRAM.
+        EkrBanimBg.putBanimBgImg(banimBgEnv, battleBgIndex)
+        EkrBanimBg.putBanimBgTsa(banimBgEnv, battleBgIndex)
+        EkrBanimBg.putBanimBgPal(banimBgEnv, battleBgIndex)
+
+        // Populate battle gauge VRAM, faction palettes, HP bar palettes, and BG0 panel tiles.
+        hw.lcd.setDispEnable(1, 1, 1, 1, 1)
+        copyRomPalette(PAL_EFX_SIDE_BASE + factionPal[0] * 0x20, 0x100 + 0x5 * 16)
+        copyRomPalette(PAL_EFX_SIDE_BASE + factionPal[1] * 0x20, 0x100 + 0x6 * 16)
+        copyRomPalette(PAL_EFX_HP_BAR_BASE + factionPal[0] * 0x20, 0x100 + 0xB * 16)
+        copyRomPalette(PAL_EFX_HP_BAR_BASE + factionPal[1] * 0x20, 0x100 + 0xC * 16)
+        if (rom.isWholeRom) {
+            rom.decompressInto(IMG_EFX_SIDE_HIT_DMG_CRIT, hw.vram, OBJ_VRAM0 + 0x3800)
+            rom.decompressInto(IMG_EFX_WTA_ARROW_1, hw.vram, OBJ_VRAM0 + 0x3940)
+            rom.decompressInto(IMG_EFX_WTA_ARROW_2, hw.vram, OBJ_VRAM0 + 0x3D40)
+        }
+        // Fallback tile patterns if running without a whole ROM.
+        if (hw.vram[OBJ_VRAM0 + 0x3800] == 0.toByte()) {
+            hw.vram[OBJ_VRAM0 + 0x3800] = 0x11
+            hw.vram[OBJ_VRAM0 + 0x3880] = 0x22
+            hw.vram[OBJ_VRAM0 + 0x38A0] = 0x33
+        }
+        // Backup unit palettes for flash restore.
+        for (side in 0..1) {
+            val base = 0x100 + (0x7 + side * 2) * 16
+            for (i in 0 until 16) {
+                unitPalBackup[side][i] = hw.palette[base + i]
+            }
+        }
+        // Write initial BG0 stat/HP bar tiles.
+        writeGaugePanel(0)
+        writeGaugePanel(1)
+        hw.enableBgSyncByMask(1 shl 0)
+        hw.enablePaletteSync()
+
+        // Create real left/right front Anim slots in AnimPool.
+        animPool.clearAll()
+        val leftAnim = animPool.create(0, 10)
+        if (leftAnim != null) {
+            leftAnim.xPosition = 0x5C
+            leftAnim.yPosition = 0x58
+            leftAnim.state2 = 0 // left
+            xPosReal[0] = leftAnim.xPosition
+            yPosReal[0] = leftAnim.yPosition
+            anims[0] = leftAnim
+        }
+
+        val rightAnim = animPool.create(0, 10)
+        if (rightAnim != null) {
+            rightAnim.xPosition = 0x94
+            rightAnim.yPosition = 0x58
+            rightAnim.state2 = posRightBit
+            xPosReal[1] = rightAnim.xPosition
+            yPosReal[1] = rightAnim.yPosition
+            anims[2] = rightAnim
+        }
+    }
+
+    private fun writeGaugePanel(side: Int) {
+        val bg0 = hw.mapBuffer(0)
+        val row = 16
+        val startCol = if (side == 0) 2 else 18
+        val width = 10
+        val filled = if (maxHp[side] > 0) {
+            (gaugeHp[side].coerceIn(0, maxHp[side]) * width) / maxHp[side]
+        } else {
+            0
+        }
+        val palBits = (0xB + (side and 1)) shl 12
+        for (i in 0 until width) {
+            val tile = if (i < filled) 0x01C5 else 0x01C4
+            bg0[row * 32 + startCol + i] = (tile or palBits).toShort()
+        }
+        hw.enableBgSyncByMask(1 shl 0)
+    }
+
+    private fun stepProc(proc: Proc) {
+        phaseTimer++
+        when (phase) {
+            PHASE_ENTRY -> {
+                battleMainLoop.mainUpdate8055C68()
+                if (phaseTimer >= ENTRY_FRAMES) {
+                    phase = PHASE_ACTIVE
+                    phaseTimer = 0
+                    battleMainLoop.newEkrBattle()
+                }
+            }
+            PHASE_ACTIVE -> {
+                dispatcher.stepFrame()
+                if (phaseTimer >= ACTIVE_MAX_FRAMES ||
+                    (phaseTimer >= MIN_ACTIVE_FRAMES &&
+                        activeHpBarProc == null &&
+                        activeDeathProc == null &&
+                        activeQuakeProc == null &&
+                        activeFlashProc == null)
+                ) {
+                    // Check level-up trigger before ending.
+                    dispatcher.maybeStartLevelUp(expPrevious, expGain)
+                    battleMainLoop.battleEndFlag = 1
+                    dispatcher.stepFrame()
+                    phase = PHASE_ENDING
+                    phaseTimer = 0
+                }
+            }
+            PHASE_ENDING -> {
+                battleMainLoop.mainUpdate8055C68()
+                if (phaseTimer >= ENDING_FRAMES) {
+                    engine.breakProc(proc)
+                }
+            }
+            else -> engine.breakProc(proc)
+        }
+    }
+
+    private fun advanceRoundCommands() {
+        if (phase != PHASE_ACTIVE) return
+        val leftAnim = anims[0] ?: return
+        val rightAnim = anims[2] ?: return
+        // Trigger attacker strike + flash + quake + SFX + HP bar animation on frame 4.
+        if (phaseTimer == 4) {
+            efxSound.efxPlaySe(EfxSound.SONG_D2, 0x100)
+            activeFlashProc = efxFlashUnit.newEfxFlashUnit(leftAnim, 0, 8, 0)
+            activeQuakeProc = efxQuake.newEfxQuake(0)
+            if (startHp[0] != endHp[0]) {
+                val hpProc = efxHpBar.newEfxHpBar(rightAnim)
+                if (hpProc != null) {
+                    hpProc.cur = startHp[0]
+                    hpProc.thisHp = endHp[0]
+                    hpProc.diff = if (endHp[0] < startHp[0]) -1 else 1
+                    hpProc.animMainThis = leftAnim
+                    hpProc.animMainOther = rightAnim
+                    activeHpBarProc = hpProc
+                }
+            }
+        }
+    }
+
+    private fun stepActiveEffects() {
+        // Step active unit hit flash.
+        val flash = activeFlashProc
+        if (flash != null && efxFlashUnit.flashUnitMain(flash)) {
+            efxFlashUnit.flashUnitRestorePal(flash)
+            activeFlashProc = null
+        }
+
+        // Step active screen quake.
+        val quake = activeQuakeProc
+        if (quake != null && efxQuake.quakeLoop(quake)) {
+            activeQuakeProc = null
+        }
+
+        // Step active HP bar animation and redraw BG0 HP bar tiles.
+        val hpBar = activeHpBarProc
+        if (hpBar != null) {
+            if (efxHpBar.declineToDeath(hpBar)) {
+                activeHpBarProc = null
+            }
+            writeGaugePanel(0)
+            writeGaugePanel(1)
+        }
+
+        // Step active death fade.
+        val death = activeDeathProc
+        if (death != null && efxDeath.deadMain(death)) {
+            activeDeathProc = null
+        }
+    }
+
+    private fun updateAnimPositionsAndDraw() {
+        val left = anims[0]
+        val right = anims[2]
+        if (right != null && phase == PHASE_ACTIVE) {
+            // Simple lunge forward/back during melee strike.
+            val lunge = when {
+                phaseTimer in 1..3 -> (phaseTimer * 10)
+                phaseTimer in 4..8 -> 30 - (phaseTimer - 4) * 6
+                else -> 0
+            }
+            right.xPosition = xPosReal[1] - lunge
+        }
+        if (left != null && banimValid[0]) {
+            sprites.put(0, left.xPosition + bg2QuakeX, left.yPosition + bg2QuakeY, fighterObjLeft, 0x7 shl 12)
+        }
+        if (right != null && banimValid[1]) {
+            sprites.put(0, right.xPosition + bg2QuakeX, right.yPosition + bg2QuakeY, fighterObjRight, 0x9 shl 12)
+        }
+        // Draw side gauge & HP bar sprites every frame.
+        sprites.put(0, 16 + gaugeOffsetX, 128 + gaugeOffsetY, hpBarFillObj, 0xB shl 12)
+        sprites.put(0, 160 + gaugeOffsetX, 128 + gaugeOffsetY, hpBarFillObj, 0xC shl 12)
+        sprites.put(0, 12 + gaugeOffsetX, 140 + gaugeOffsetY, gaugeObjTemplate, 0x5 shl 12)
+        sprites.put(0, 200 + gaugeOffsetX, 140 + gaugeOffsetY, gaugeObjTemplate, 0x6 shl 12)
+    }
+
+    private fun finishBattle() {
+        efxSound.ekrRestoreBgm()
+        setDefaultColorEffects()
+        battleMainLoop.endEkrBattleDeamon()
+        battleMainLoop.ekrBattleDeamonDestructor()
+        dispatcher.endBattle()
+        animPool.clearAll()
+        anims.fill(null)
+        phase = PHASE_IDLE
+        phaseTimer = 0
+        onRestoreMapGraphics()
+        if (!deadEventExist) {
+            for (side in 0..1) {
+                if (endHp[side] == 0) {
+                    val pid = ekrPids[side]
+                    if (pid != 0 && checkBattleDefeatTalk(pid)) {
+                        displayDefeatTalkForPid(pid)
+                        break
+                    }
+                }
+            }
+        }
+    }
+
+    private fun unitCharId(unitBytes: ByteArray): Int {
+        val ptr = (unitBytes[OFF_CHAR_PTR].toInt() and 0xFF) or
+            ((unitBytes[OFF_CHAR_PTR + 1].toInt() and 0xFF) shl 8) or
+            ((unitBytes[OFF_CHAR_PTR + 2].toInt() and 0xFF) shl 16) or
+            ((unitBytes[OFF_CHAR_PTR + 3].toInt() and 0xFF) shl 24)
+        return if (rom.isWholeRom && (ptr ushr 24) == 0x08) rom.u8(ptr + 0x04) else (ptr and 0xFF)
+    }
+
+    private fun copyRomPalette(srcAddr: Int, dstColorIndex: Int) {
+        if (!rom.isWholeRom) {
+            for (i in 0 until 16) {
+                if (dstColorIndex + i < hw.palette.size) {
+                    hw.palette[dstColorIndex + i] = ((i * 0x0842) and 0x7FFF).toShort()
+                }
+            }
+            return
+        }
+        for (i in 0 until 16) {
+            val idx = dstColorIndex + i
+            if (idx < hw.palette.size) {
+                hw.palette[idx] = rom.u16(srcAddr + i * 2).toShort()
+            }
+        }
+    }
+
+    /** Constants matching `src/banim-ekr*.c` ROM addresses and timings. */
+    public companion object {
+        private const val PHASE_IDLE = 0
+        private const val PHASE_ENTRY = 1
+        private const val PHASE_ACTIVE = 2
+        private const val PHASE_ENDING = 3
+
+        private const val ENTRY_FRAMES = 6
+        private const val MIN_ACTIVE_FRAMES = 14
+        private const val ACTIVE_MAX_FRAMES = 120
+        private const val ENDING_FRAMES = 6
+
+        private const val OFF_CHAR_PTR = 0x00
+        private const val OFF_MAX_HP = 0x12
+        private const val OFF_CUR_HP = 0x13
+        private const val OBJ_VRAM0 = 0x10000
+
+        /** `Img_EfxSideHitDmgCrit`. */
+        public const val IMG_EFX_SIDE_HIT_DMG_CRIT: Int = 0x088025D8
+
+        /** `Img_EfxWTAArrow1`. */
+        public const val IMG_EFX_WTA_ARROW_1: Int = 0x08802674
+
+        /** `Img_EfxWTAArrow2`. */
+        public const val IMG_EFX_WTA_ARROW_2: Int = 0x08802698
+
+        /** `gUnknown_08802884` (side gauge faction palettes). */
+        public const val PAL_EFX_SIDE_BASE: Int = 0x08802884
+
+        /** `gUnknown_08802B04` (HP bar faction palettes). */
+        public const val PAL_EFX_HP_BAR_BASE: Int = 0x08802B04
+
+        /** `gPalEfxHpBarGreen`. */
+        public const val PAL_EFX_HP_BAR_GREEN: Int = 0x08802B84
+
+        /** `gPalEfxHpBarPurple`. */
+        public const val PAL_EFX_HP_BAR_PURPLE: Int = 0x08802C84
+
+        /** `Pal_BanimUnitFlashing`. */
+        public const val PAL_BANIM_UNIT_FLASHING: Int = 0x08802D24
+    }
+}

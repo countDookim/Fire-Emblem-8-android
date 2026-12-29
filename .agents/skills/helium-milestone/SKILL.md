@@ -1,16 +1,15 @@
 ---
 name: helium-milestone
 description: >-
-  Run or resume a Fire Emblem 8 Android Builder milestone session (Helium Medium)
-  from the single canonical task file docs/TASKS.md, apply a Neon Reviewer fix list,
-  or execute the "wrap up" stop-and-save checkpoint protocol. Activate when the user
-  asks to build, continue, fix, or wrap up a milestone (M6-F, M6-D2, M6-G, M6-H,
-  M6-I, M6-J, M6-P, or M7).
+  Run or resume a Fire Emblem 8 Android Builder session (Helium Medium; High optional for
+  MOD-1..MOD-3 API design). Automatically chooses what to do next (Neon fix list, WIP resume,
+  CI/user-report, or top ready task in docs/TASKS.md), builds/migrates modern idiomatic Kotlin
+  per ADR 0017, or executes the "wrap up" stop-and-save checkpoint protocol.
 ---
 
-# FE8 Builder Milestone Skill (`Helium Medium`)
+# FE8 Builder Skill (`helium-milestone`)
 
-Execute **one milestone** sequentially and directly in `/home/dookim/FE8/Fire-Emblem-8-android` (referencing C decomp `/home/dookim/FE8/fireemblem8u/` and ROM capture repo `/home/dookim/FE8/Fire-Emblem-8-rom`), committing locally on `master` and **never pushing** to `origin/master`.
+Execute work sequentially and directly in `/home/dookim/FE8/Fire-Emblem-8-android` (C decomp behavioral spec at `/home/dookim/FE8/fireemblem8u/`, ROM capture repo at `/home/dookim/FE8/Fire-Emblem-8-rom`), committing locally on `master` and **never pushing** to `origin/master`.
 
 ---
 
@@ -18,93 +17,72 @@ Execute **one milestone** sequentially and directly in `/home/dookim/FE8/Fire-Em
 
 **Trigger phrases (case-insensitive):** `"wrap up"`, `"stop and save"`, or `"pause milestone"`.
 
-Whenever the user sends a message containing the stop trigger, **halt immediately** and execute this exact sequence instead of continuing milestone work:
-
-1. **Stop Active Work Cleanly:**
-   - Do **not** start any new task, sub-step, capture, or full test suite.
-   - If a temporary `@VerifiesPort` break-check mutation is currently applied to production code, **revert that mutation immediately** (`git diff` check) so broken logic is never saved.
-2. **Save Changes Without Polluting `master` With Unverified Claims:**
-   - **Already-verified work:** If the current task already passed its differential test, break-checks, and Rule 3 game-text guard, move its row from `docs/TASKS.md` to `docs/plans/TASKS-done-archive.md` and commit it normally on `master`.
-   - **Mid-task / unverified edits (`<ID>`):** Never leave unverified `@VerifiesPort` or `Ported from` claims on `master`. Instead:
-     1. Switch to a local WIP branch: `git checkout -B wip/<id-lowercase>`
-     2. Stage and commit all in-flight edits: `git add -A && git commit -m "WIP: <ID> (unverified, wrapped up at user request)"`
-     3. Return to `master`: `git checkout master`
-     *(If `/home/dookim/FE8/Fire-Emblem-8-rom` also has uncommitted capture changes, save them on a local `wip/<id-lowercase>` branch there and record its commit SHA.)*
-3. **Document Where You Left Off (Committed on `master`):**
-   - Update `<ID>`'s `Status` cell in `docs/TASKS.md` (e.g. `wip: saved on local branch wip/<id-lowercase> (<sha>) — <concise remaining work>`).
-   - Update `HANDOFF.md` (`_Updated YYYY-MM-DD HH:MMZ` using UTC `date -u +"%Y-%m-%d %H:%MZ"` and `## Local repo & active milestone state`) noting:
-     - Tasks completed & verified on `master` in this session (with commit SHAs).
-     - Preserved WIP branch name + commit SHA (if mid-task) and what remains inside `<ID>`.
-     - Exact next task ID in `docs/TASKS.md` to resume.
-   - Run `FE8_ASSETS=/home/dookim/FE8/Fire-Emblem-8-android/.assets python3 tools/check_no_game_text_in_source.py`.
-   - Stage and commit the checkpoint docs on `master`:
-     `git add docs/TASKS.md docs/plans/TASKS-done-archive.md HANDOFF.md && git commit -m "Wrap up <milestone> at <ID> (unpushed checkpoint, HH:MMZ)"`
-   - **Do NOT push** (`git push` is forbidden in Builder runs).
-4. **Output a Short Checkpoint Summary (4–6 bullets max):**
-   - Completed tasks on `master` (commit SHAs).
-   - Saved WIP branch/commit (if any) and what is left in that task.
-   - Exact one-line prompt the user can send later to resume.
+Halt immediately when triggered:
+1. **Revert any temporary break-check mutation** (`git diff`) so broken logic is never saved.
+2. **Save clean vs. in-flight work:**
+   - Already verified work: archive its row to `docs/plans/TASKS-done-archive.md` and commit on `master`.
+   - Mid-task / unverified work (`<ID>`): save on local branch `wip/<id-lowercase>` (`git checkout -B wip/<id-lowercase> && git add -A && git commit -m "WIP: <ID> (wrapped up at user request)" && git checkout master`).
+3. **Checkpoint on `master`:** Mark `<ID>` as `wip: saved on wip/<id-lowercase> (<sha>) — <remaining>` in `docs/TASKS.md`, update `HANDOFF.md` (`_Updated YYYY-MM-DD HH:MMZ`), run `python3 tools/check_no_game_text_in_source.py`, and commit `docs/TASKS.md`, `docs/plans/TASKS-done-archive.md`, and `HANDOFF.md` locally on `master` (**do NOT push**).
+4. **Short summary (4–6 bullets):** completed commits, saved `wip/*` branch (if any), and next task ID.
 
 ---
 
-## Normal Milestone Run Procedure
+## Automatic Next-Task Selection (Zero-Prompt Startup)
 
-### 1. Startup & Resume Check
-1. `cd /home/dookim/FE8/Fire-Emblem-8-android` and inspect `git status -sb` and `git branch -v`.
-2. Read:
-   - `GEMINI.md` (or `CLAUDE.md`) for non-negotiable repo rules (Rules 3, 4, 6, 8, 11, 12, 13, 14, 15).
-   - `HANDOFF.md` for preserved `wip/*` branches and open owner decisions.
-   - `docs/TASKS.md`: read the top **Builder & Reviewer Execution Contract** and **only the target milestone section** (do not read unrelated milestone tables).
-3. **Mode selection:**
-   - **Applying a Neon Reviewer fix list:** Address every cited `file:line` + rule item in order, re-run affected tests & break-checks, then run **Step 3 (End-of-Milestone Verification)**.
-   - **Resuming after a `"wrap up"` / `wip/<id>` branch:** Inspect `git log -n 3 wip/<id>` and `git diff master...wip/<id>`, bring valid changes onto `master` (`git checkout wip/<id> -- <paths>` or cherry-pick without deleting `wip/<id>` until `<ID>` is verified on `master`), finish verification & break-checks, then continue down the milestone table.
-   - **Fresh milestone run:** Start at the first non-done row (`todo` or `wip`) in the milestone table whose `Deps` are satisfied.
+When the user says `"go"`, `"continue"`, or opens a session without naming a specific task, inspect repo state and pick **automatically** in strict priority order:
 
-### 2. Sequential Task Loop (Strictly Direct — No Subagents, No Worktrees, No Claim Locks)
-Execute tasks **one by one in `docs/TASKS.md` row order (`#1, #2, ...`)**. Never invoke subagents, never create `.claude/worktrees/`, and never add claim locks to `HANDOFF.md`.
+1. `cd /home/dookim/FE8/Fire-Emblem-8-android`, run `git status -sb`, `git branch -v`, and `git rev-list --count origin/master..master`. Read `GEMINI.md` and `HANDOFF.md`.
+2. **Priority 1 — Auto-apply Neon fix list:** Check `.cache/neon-fix-list.md`. If present, address every cited `file:line` + rule item in order, re-run affected tests & break-checks, delete `.cache/neon-fix-list.md`, and run **End-of-Slice Verification**.
+3. **Priority 2 — Resume active `wip/*` task:** If `HANDOFF.md` or `docs/TASKS.md` marks a task `wip:` with a local `wip/<id>` branch, restore valid edits from `wip/<id>`, finish verification, commit on `master`, and delete the merged `wip/<id>` branch.
+4. **Priority 3 — Failing CI or new `user-report` issue:** Check `gh run list --branch master --limit 1 --json conclusion` and recent `user-report` issues updated after `HANDOFF.md`'s `_Updated` timestamp; fix broken CI or triage/fix new user bugs first.
+5. **Priority 4 — Prevent unreviewed pile-up:** If `origin/master..master` already has a verified slice marked `"ready for Neon review"` in `HANDOFF.md` (and the user did not explicitly say `"keep going"`), stop in 1–2 lines and report: *"Local `master` is ahead by N commits and ready for `neon-review`. Run Neon now, or reply `keep going` to stack the next slice."*
+6. **Priority 5 — Top ready slice in `docs/TASKS.md`:** Read the **Active Queue** in `docs/TASKS.md` top-to-bottom, pick the **first unblocked `todo` task** (or logical 1–3 task slice of ~300–600 changed lines), announce what you picked in 1 line, and start immediately.
+   - *Model hint:* If picking a foundational API design task (`MOD-1`, `MOD-2`, or `MOD-3`), note that owner may optionally run High effort for the interface design/review; proceed normally unless asked to pause.
 
-- **`CAP` (ROM Capture in `/home/dookim/FE8/Fire-Emblem-8-rom`):**
-  1. Never combine `CAP` and `PORT` in the same task.
-  2. Start from a reachable retail `.sav` fixture with natural key inputs (never patch RAM to manufacture unreachable states); preserve all existing capture runs byte-identically.
-  3. Record required RAM/VRAM/OAM/palette/`tracecall` watches, rebuild `dist/reference.tar.xz` and `dist/MANIFEST.sha1`, and commit/push in `Fire-Emblem-8-rom`.
-  4. Because `publish-assets.yml` is `disabled_manually`, publish the release explicitly with **all 7 assets**:
+---
+
+## Execution Rules by Task Kind (Direct — No Subagents, No Worktrees)
+
+Work directly in `/home/dookim/FE8/Fire-Emblem-8-android`. Keep diffs clean, focused (~300–600 lines per reviewable slice), and zero-allocation in steady state.
+
+- **`ARCH` (Modern Foundation — `fe8.data.*`, `fe8.domain.*`, `fe8.ui.*`):**
+  1. Design clean, idiomatic, Android-developer-friendly Kotlin APIs with `explicitApi()` and clear KDocs.
+  2. Enforce [ADR 0017](../../docs/decisions/0017-modern-architecture-incremental-migration.md) boundaries: **zero** `0x08xxxxxx` ROM literals, `RomView`, `StructCodec`/EWRAM offsets, `BgHardware`, `OamBuffer`, or monolithic `*Hooks` inside `fe8.{data,domain,ui}.*`.
+  3. Structural performance built in: decode ROM/VFS tables **once at load** into compact arrays/pools, O(1) lookups, and `0 B/frame` steady-state allocations. Never sacrifice readability for GBA bit-packing.
+  4. Write unit + round-trip tests (and `GbaStateCodec` / `LegacyEwramBridge` parity tests where applicable). Run targeted tests (`./tools/test.sh <TestClass>`) and `python3 -m unittest discover -s tools/tests`, archive row, commit on `master`.
+
+- **`CAP` (mGBA Behavioral Capture in `/home/dookim/FE8/Fire-Emblem-8-rom`):**
+  1. Keep `CAP` separate from implementation commits. Start from a reachable retail `.sav` with natural key inputs; preserve all prior capture runs byte-identically.
+  2. Record RAM/VRAM/OAM/palette watches, rebuild `dist/reference.tar.xz` and `dist/MANIFEST.sha1`, commit & push in `Fire-Emblem-8-rom`.
+  3. Publish all **7 release assets** explicitly (`publish-assets.yml` is disabled):
      `gh release create assets-<short-sha> baserom.gba mgba-harness dist/reference.tar.xz dist/MANIFEST.sha1 dist/extracted.tar.xz fireemblem8.nm.txt fireemblem8.map --repo countDookim/Fire-Emblem-8-rom --title "assets-<short-sha>" --latest`
-  5. In `Fire-Emblem-8-android`, run `./tools/setup.sh`, register new runs in `M4aRuns.kt`, verify `:testing:test --tests "*M4a*"`, archive the `CAP` row to `docs/plans/TASKS-done-archive.md`, and commit locally on `master`.
+  4. Sync `.assets/` via `./tools/setup.sh`, register run in `M4aRuns.kt`, archive row, commit on `master`.
 
-- **`INV` (Capture Window Inventory — Zero Port Credit):**
-  1. Write the proposed `*InventoryTest.kt` over the captured run (`calls.txt`, `procs`, RAM/VRAM/OAM/palette boundary dumps) and compare against `/home/dookim/FE8/fireemblem8u/src/`.
-  2. Attach **zero** `@VerifiesPort` tags to `INV` tests.
-  3. **Freeze downstream `Candidate` `PORT` rows in `docs/TASKS.md`:** replace `Candidate (...)` with `Frozen (<INV>, N fns): ...`, remove functions that never ran, and split into `<= 8`-fn sub-rows (`p1`, `p2`, ...) before coding if more than 8 functions ran. Add a new `CAP` row if required evidence is missing.
-  4. Run the inventory test, archive the `INV` row, and commit locally on `master`.
+- **`BUILD` (New Feature / Screen in Modern Kotlin):**
+  1. Read the relevant C decomp files in `/home/dookim/FE8/fireemblem8u/src/` and the mGBA capture **as a behavioral specification** — understand exact game rules, math, edge cases, RNG draw order, audio/SFX cues, and 59.73 Hz feel.
+  2. Implement cleanly in `fe8.{data,domain,ui}.*` using `GameDatabase`, `GameUnit`/`GameSession`, and `UiKit`/`SceneRenderer` (sealed states, enums, clean strategy/mod interfaces — **never** 1:1 C transliteration, `unkXX`, bit-packed slots, or 30-method `*Hooks`).
+  3. Cite the decomp behavioral spec in class/function KDoc (`Spec: src/<file>.c`).
+  4. Write a behavioral differential test against the mGBA capture via `GbaStateCodec` (asserting real domain state, RNG state, edge cases, and visual/layout output).
+  5. **Behavioral break-checks:** Mutate 1–3 core behavioral invariants (e.g., formula, swap/usability rule, cursor wrap, RNG order), confirm the test fails, revert, and re-run green.
+  6. Archive row to `docs/plans/TASKS-done-archive.md` and commit locally on `master`.
 
-- **`PORT` (`<= 8` Decomp Functions, Differential Test + Individual Break-Checks):**
-  1. Read every target C function in `/home/dookim/FE8/fireemblem8u/src/` line by line (check signedness, 8/16/32-bit truncation, struct offsets, proc sleep/yield timing, and `RngService` draw order).
-  2. **Calls-trace & branch-coverage gate (Rule 4 — zero over-claiming):**
-     - **Verify every target ran in the capture:** Confirm every function you plan to tag `@VerifiesPort` appears in the cited capture's `calls.txt` (verified automatically by `tools/check_verifies_in_calls.py`). If a static/inlined callee does not appear directly in `calls.txt`, document the observed caller with `// calls-audit: <FuncName> — <reason>` in the test. Never port sibling functions from the same C file that never executed in the capture as `Ported from` — either defer them or mark them `Transcribed from src/foo.c: Bar (not verified: not in <run>)` from line 1.
-     - **Audit every branch before writing `Ported from`:** Inspect every `if`/`else`/`switch`/early-return arm in the C function against the capture. If **any** arm was not executed in the capture (e.g. world-map flag, Link Arena guard, unpressed button, update-existing path), mark it `Partially ported from src/foo.c: Bar (unexercised: <arm>)` immediately — **never** `Ported from`.
-  3. Port **only** functions and branches exercised in the capture window:
-     - `gbafe.*` must never import `fe8.*` (`gba.*` imports neither); maintain `explicitApi()` and `0 B/frame` steady-state allocations (Rule 6).
-     - Never embed ROM bytes or multi-word game text in Kotlin, tests, or KDocs — use decomp constants / hex IDs (Rule 3).
-     - **Canonical KDoc attribution (no backticks around `src/...: Func`, always include `src/` or `asm/`):** `Ported from src/foo.c: Bar` (all branches verified), `Partially ported from src/foo.c: Bar (unexercised: <branch>)`, or `Transcribed from src/foo.c: Baz (not verified: <reason>)` (zero `@VerifiesPort` tag on transcribed helpers).
-     - Never use `assumeTrue` on paths outside `FE8_ASSETS` (e.g. local `/home/dookim/FE8/Fire-Emblem-8-rom` checkouts) — CI fails if any test is skipped while `FE8_ASSETS` is present.
-  4. Write the differential test with `@VerifiesPort("ExactDecompName", ...)` and run:
-     `FE8_ASSETS=/home/dookim/FE8/Fire-Emblem-8-android/.assets ./gradlew :testing:test --tests "fe8.testing.<TestClass>"`
-     and `FE8_ASSETS=/home/dookim/FE8/Fire-Emblem-8-android/.assets python3 tools/check_verifies_in_calls.py testing/src/test/kotlin/fe8/testing/<TestClass>.kt`.
-  5. **Mandatory individual break-check (Rule 4):** For **every** function name in `@VerifiesPort`, mutate each exercised branch/behavior in its production Kotlin body, re-run the test to confirm it **fails**, and revert the mutation immediately (`N/N` break-checks). Re-run once clean to confirm green.
-  6. Run `python3 tools/progress.py --check` and confirm the verified count increased by the exact number of newly fully-ported functions (`malformed-kdocs: 0`), archive the finished `PORT` row to `docs/plans/TASKS-done-archive.md` (recording commit/test/break-check count), and commit locally on `master`.
-  - *Slice hygiene:* Prefer handing off to Neon Reviewer per capture window (~10–20 functions) rather than bundling 30–40 functions into a single review batch.
+- **`MIGRATE` (Strangler-Fig Replacement of a Legacy `fe8.game.*` Subsystem):**
+  1. Re-implement the target subsystem cleanly in `fe8.{data,domain,ui}.*` with clean moddable interfaces (`CombatRules`, `AiStrategy`, `CameraPolicy`, `InputIntent`, etc.).
+  2. Wire it in place of the legacy `fe8.game.*` implementation (via `LegacyEwramBridge` if neighboring legacy callers still exist) and verify **all existing differential tests + new behavioral tests pass** with `0 B/frame`.
+  3. **Delete the superseded legacy files/code** in the same slice so dead code never lingers, update `docs/READABILITY.md` if needed, archive row, and commit locally on `master`.
 
-- **`WIRE` / `APP` (End-to-End Integration, `0 B/frame`, Readability & `MANUAL_TEST.md`):**
-  1. Connect ported components into `Fe8Boot` / `WorldMapBoot` / `GameControl` (for `APP`, build original non-ROM UI/vector assets in `:app`).
-  2. Add an end-to-end headless replay test plus a `@Tag("serial")` steady-state `0 B/frame` allocation assertion, and verify via untargeted `:testing:serialTest --rerun-tasks`.
-  3. Complete a Rule 11 readability pass across touched packages and update `docs/READABILITY.md`.
-  4. Update `docs/MANUAL_TEST.md` with concrete device verification steps (Rule 12).
-  5. Archive the row to `docs/plans/TASKS-done-archive.md` and commit locally on `master`.
+- **`WIRE` / `APP` (End-to-End Integration & Android Shell):**
+  1. Connect modern screens/systems into `Fe8Boot` / `GameControl` (or build zero-ROM Android UI in `:app`).
+  2. Add an end-to-end headless replay test + `@Tag("serial")` `0 B/frame` steady-allocation check (`./gradlew :testing:serialTest --rerun-tasks`).
+  3. Update `docs/MANUAL_TEST.md` with concrete phone-test steps and commit locally on `master`.
 
-*Note on `M7` blocked rows:* Never invent answers to open owner decisions (`D2`, `D4`, `D5`, `D6`, `D8`, `D9`, `D10`). Execute all unblocked rows in the requested `M7` stage and stop cleanly at decision-blocked rows, listing the exact decisions needed.
+*Blocked owner decisions (`D2`, `D4`..`D10` for advanced M7 stages):* Never invent answers; skip decision-blocked rows and pick the next unblocked row (or report the decision needed if nothing unblocked remains).
 
-### 3. End-of-Milestone Verification Suite (Required Before Handing Off to Neon)
-Once all ready tasks in the milestone are complete (or all Neon fix-list items are resolved), run every gate below in `/home/dookim/FE8/Fire-Emblem-8-android` and fix any failure:
+---
+
+## End-of-Slice Verification Suite (Required Before Handing Off to Neon)
+
+Before finishing a slice or resolving a Neon fix list, run all gates in `/home/dookim/FE8/Fire-Emblem-8-android` and fix every failure:
 
 ```bash
 export FE8_ASSETS=/home/dookim/FE8/Fire-Emblem-8-android/.assets
@@ -115,14 +93,12 @@ python3 tools/check_no_game_text_in_source.py
 python3 tools/standins.py --write && python3 tools/standins.py --check
 python3 tools/unverified.py --write && python3 tools/unverified.py --check
 python3 tools/progress.py --write --check
-python3 tools/check_verifies_in_calls.py --diff origin/master..master
 python3 tools/ci_summary.py true
-python3 tools/sync_agent_instructions.py --check
 python3 -m unittest discover -s tools/tests
 ```
 
 Then:
-1. Update `HANDOFF.md` (`_Updated` UTC timestamp via `date -u +"%Y-%m-%d %H:%MZ"`, milestone completion summary, and next recommended milestone) and re-run `python3 tools/check_no_game_text_in_source.py`.
-2. Commit tracking updates (`README.md`, `docs/STANDINS.md`, `docs/UNVERIFIED.md`, `docs/MANUAL_TEST.md`, `docs/READABILITY.md`, `docs/TASKS.md`, `docs/plans/TASKS-done-archive.md`, `HANDOFF.md`) locally on `master`.
-3. Verify `git status` is clean and **DO NOT PUSH** (`master` stays ahead of `origin/master` for the `neon-review` chat).
-4. Report the commit range (`origin/master..master`), completed task count, verification results, and tell the owner the milestone is ready for **Neon Reviewer (`neon-review`)**.
+1. Update `HANDOFF.md` (`_Updated YYYY-MM-DD HH:MMZ` in UTC, concise summary of commits, mark `"ready for Neon review"`, and note next queued task). Re-run `python3 tools/check_no_game_text_in_source.py`.
+2. Commit tracking updates (`README.md`, `docs/TASKS.md`, `docs/plans/TASKS-done-archive.md`, `docs/MANUAL_TEST.md`, `HANDOFF.md`) locally on `master`.
+3. Confirm `git status -sb` is clean and **DO NOT PUSH**.
+4. Report in 4–6 lines: what was built/migrated, commit range (`origin/master..master`), verification summary, and that it is ready for `neon-review`.

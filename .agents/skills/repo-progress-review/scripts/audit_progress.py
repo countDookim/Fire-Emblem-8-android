@@ -326,7 +326,7 @@ def run_health_checks(root: Path, check_ci: bool, recent_days: int) -> dict:
     env = dict(os.environ)
     env.setdefault("FE8_ASSETS", str(root / ".assets"))
     guards = [
-        ("sync_agent_instructions", [sys.executable, "tools/sync_agent_instructions.py", "--check"]),
+        ("layering_tests", [sys.executable, "-m", "unittest", "discover", "-s", "tools/tests"]),
         ("progress_check", [sys.executable, "tools/progress.py", "--check"]),
         ("unverified_check", [sys.executable, "tools/unverified.py", "--check"]),
         ("standins_check", [sys.executable, "tools/standins.py", "--check"]),

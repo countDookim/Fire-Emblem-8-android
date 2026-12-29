@@ -1,15 +1,16 @@
 ---
 name: neon-review
 description: >-
-  Run or resume a Fire Emblem 8 Android Reviewer session (Neon Medium) auditing
-  unpushed milestone commits (origin/master..master) against all repo rules and the
-  C decomp, outputting an actionable fix list for Helium or pushing verified commits
-  to origin/master, and handling the "wrap up" stop-and-save checkpoint protocol.
+  Run or resume a Fire Emblem 8 Android Reviewer session (Neon Medium; High optional for
+  MOD-1..MOD-3 foundation reviews). Automatically inspects checkpoints, audits unpushed
+  master commits for behavioral parity, modern Kotlin/moddability (ADR 0017), 0 B/frame
+  allocations, and CI guards, writes .cache/neon-fix-list.md on issues, or pushes to
+  origin/master and watches CI once clean.
 ---
 
-# FE8 Milestone Reviewer Skill (`Neon Medium`)
+# FE8 Reviewer Skill (`neon-review`)
 
-Audit all unpushed Builder commits (`origin/master..master`) in `/home/dookim/FE8/Fire-Emblem-8-android` against the C decomp (`/home/dookim/FE8/fireemblem8u/`) and every repository rule. Either emit a concrete `file:line` fix list for the Builder (`helium-milestone`) **without pushing**, or — once 100% clean and verified — **push `master` to `origin/master`** and check CI.
+Audit all unpushed Builder commits (`origin/master..master`) in `/home/dookim/FE8/Fire-Emblem-8-android` against `GEMINI.md`, [ADR 0017](../../docs/decisions/0017-modern-architecture-incremental-migration.md), and `/home/dookim/FE8/fireemblem8u/` (behavioral spec). Either write an actionable fix list to `.cache/neon-fix-list.md` **without pushing**, or — once 100% clean and verified — **push `master` to `origin/master`** and confirm CI succeeds.
 
 ---
 
@@ -17,79 +18,66 @@ Audit all unpushed Builder commits (`origin/master..master`) in `/home/dookim/FE
 
 **Trigger phrases (case-insensitive):** `"wrap up"`, `"stop and save"`, or `"pause review"`.
 
-Whenever the user sends a message containing the stop trigger, **halt immediately** and execute this exact sequence:
-
-1. **Stop & Restore Clean Working Tree:**
-   - Do **not** audit further files, start new Gradle tasks, or push to `origin/master`.
-   - Run `git status -sb` and `git diff` in `/home/dookim/FE8/Fire-Emblem-8-android`: if you applied a temporary spot break-check mutation while testing an assertion, **revert that mutation immediately** (`git checkout -- <file>`) so `master` remains completely clean and unmodified.
-2. **Save Persistent Review Checkpoint on Disk:**
-   - Write `/home/dookim/FE8/Fire-Emblem-8-android/.cache/neon-review-checkpoint.md` (inside gitignored `.cache/` so `master` history is not dirtied with throwaway commits) containing:
-     - UTC timestamp (`date -u +"%Y-%m-%d %H:%MZ"`), target milestone, and `HEAD` SHA + `origin/master..master` commit list.
-     - **Completed audit stages & files checked** (exact paths already verified against decomp/rules).
-     - **Findings recorded so far** (`file:line`, violated rule / decomp line, required fix).
-     - **Remaining files & verification gates** still left to audit on resume.
-3. **Output a Short Checkpoint Summary (4–6 bullets max):**
-   - Which commits/files and audit gates were completed.
-   - Count of issues found so far (list any `Blocking` items found already).
-   - Where the checkpoint was saved (`.cache/neon-review-checkpoint.md`) and what remains to audit when resumed.
+Halt immediately when triggered:
+1. Revert any temporary spot break-check mutation (`git status -sb`, `git checkout -- <file>`) so `master` stays clean. Do not push.
+2. Save checkpoint to `/home/dookim/FE8/Fire-Emblem-8-android/.cache/neon-review-checkpoint.md` (UTC timestamp, `HEAD` SHA, commits audited, findings so far, remaining files/gates).
+3. Output a 4–6 bullet checkpoint summary.
 
 ---
 
-## Normal Reviewer Run Procedure
+## Automatic Next-Action Selection (Zero-Prompt Startup)
 
-### 1. Startup, Checkpoint Check & Diff Inventory
-1. `cd /home/dookim/FE8/Fire-Emblem-8-android` and check:
-   - `git status -sb`, `git branch -v`, `git log --oneline origin/master..master`, and `git diff --stat origin/master..master`.
-   - Check whether `/home/dookim/FE8/Fire-Emblem-8-android/.cache/neon-review-checkpoint.md` is present from a prior `"wrap up"`: when `HEAD` matches the recorded SHA, resume from the remaining files/gates; when `HEAD` has new Helium fix commits, re-audit all newly modified files and prior findings first.
-2. Read `GEMINI.md` (or `CLAUDE.md`), `HANDOFF.md`, the milestone section in `docs/TASKS.md`, and the new entries in `docs/plans/TASKS-done-archive.md`.
-3. **Role boundary:** Neon reviews and verifies; **do not silently rewrite gameplay code** on Helium's behalf. Report all defects in a structured fix list for Helium so fixes go through Helium's full break-check loop.
+When the user says `"go"`, `"review"`, or opens a chat without extra instructions:
+1. `cd /home/dookim/FE8/Fire-Emblem-8-android`, run `git fetch origin`, `git status -sb`, `git log --oneline origin/master..master`, and `git diff --stat origin/master..master`. Read `GEMINI.md` and `HANDOFF.md`.
+2. **Case A — Checkpoint exists (`.cache/neon-review-checkpoint.md`):**
+   - If `HEAD` matches the checkpoint SHA, resume from the remaining files/gates.
+   - If `HEAD` advanced (Helium applied fixes), re-audit every prior finding and all newly changed files first.
+3. **Case B — Unpushed commits exist (`origin/master..master` non-empty):**
+   - Run the **Four-Stage Audit** below automatically.
+4. **Case C — Nothing unpushed (`origin/master..master` empty):**
+   - Check the latest GitHub Actions CI run (`gh run list --repo countDookim/Fire-Emblem-8-android --branch master --limit 1 --json databaseId,conclusion,url`).
+   - If CI failed, diagnose the failing step (`tail -n 80`) and write the fix item to `.cache/neon-fix-list.md`.
+   - If CI is green, reply in 2 lines: *"Nothing unpushed and CI is green. Next ready task for `helium-milestone` is `<ID>` (`<short title>`)."*
 
-### 2. Four-Stage Audit Checklist
+**Role boundary:** Never silently rewrite gameplay code during review; write actionable findings to `.cache/neon-fix-list.md` so Helium fixes and verifies them cleanly.
 
-#### Stage A — Fast Static & Policy Guards
-Run all fast guards first:
+---
+
+## Four-Stage Audit Checklist
+
+### Stage A — Fast Static, Layering & Policy Guards
 ```bash
 export FE8_ASSETS=/home/dookim/FE8/Fire-Emblem-8-android/.assets
-python3 tools/sync_agent_instructions.py --check
 python3 tools/check_no_game_text_in_source.py
 python3 tools/standins.py --check
 python3 tools/unverified.py --check
 python3 tools/progress.py --check
-python3 tools/check_verifies_in_calls.py --diff origin/master..master
 python3 -m unittest discover -s tools/tests
 ```
 Also verify:
-- `python3 tools/progress.py --write` produces zero uncommitted diff in `README.md` and reflects the exact expected delta of newly fully-ported functions.
-- No changed test introduces `assumeTrue` on paths outside `FE8_ASSETS` or hardcodes `/home/dookim/` (`git diff origin/master..master -- '*/src/test/*' | grep -E 'assumeTrue|/home/dookim/'`).
+- `tools/tests/test_layering.py` passes (enforces `gba.*`, `gbafe.*`, AND modern `fe8.{data,domain,ui}.*` boundaries).
+- `python3 tools/progress.py --write` produces zero uncommitted diff in `README.md`.
+- No changed test introduces `assumeTrue` outside `FE8_ASSETS` or hardcodes `/home/dookim/`.
 
-#### Stage B — C Decomp Fidelity, `@VerifiesPort` Honesty & Readability (Rules 3, 4, 11, 14)
-Inspect every changed Kotlin source and test file in `git diff origin/master..master`:
-- **1:1 C Decomp Accuracy:** Open each cited C function in `/home/dookim/FE8/fireemblem8u/src/` and check:
-  - Signed vs. unsigned byte/short loads (`u8`/`s8`/`u16`/`s16`), bitmasks, shifts, and integer division/overflow.
-  - Struct/RAM field offsets, array bounds, proc script instruction order (`SLEEP`/`YIELD`/`CALL`/`REPEAT`), and `RngService` consumption order.
-  - Early-return conditions and default/fallback arms.
-- **Port & KDoc Honesty (Rule 4 & Rule 14):**
-  - Every `@VerifiesPort("FuncName")` symbol must be a real decomp symbol (`<= ~8` functions per `PORT` task) actually entered in the cited mGBA capture (`calls.txt` / watch window).
-  - Zero `@VerifiesPort` tags on `*InventoryTest.kt` (`INV` tasks), `Transcribed` helpers, or `M7` modding infrastructure (ADR 0016).
-  - Untaken branches inside an exercised function must say `Partially ported from src/foo.c: Func (unexercised: ...)` rather than claiming full `Ported from`.
-  - Unexercised helpers must say `Transcribed from src/foo.c: Func (not verified: <concrete reason>)`.
-  - **Spot break-checks:** For any weak-looking differential assertion (e.g. checking only proc completion without state/VRAM/OAM/palette assertions), temporarily mutate one line of production logic, run `:testing:test --tests <TestClass>` to verify it fails, and **immediately revert** the mutation.
-- **Rule 3 & Rule 11 (`docs/READABILITY.md`):**
-  - Zero hardcoded ROM bytes, asset blobs, or quoted multi-word game text anywhere in Kotlin, tests, KDocs, or `.md` docs.
-  - Clear parameter/local/helper names, magic numbers/offsets documented or named as constants, accurate `explicitApi()` KDocs, and `docs/READABILITY.md` updated for newly wired packages.
+### Stage B — Modern Android/Kotlin Architecture & Moddability Gate (ADR 0017 — Blocking!)
+Inspect every new or migrated file in `git diff origin/master..master` through the eyes of an **Android/Kotlin developer trying to read or mod the game**:
+- **Zero C/GBA transliteration in new/migrated code (BLOCKING):**
+  - Reject raw `0x08xxxxxx`/`0x09xxxxxx` ROM addresses, `RomView`, `StructCodec`, EWRAM byte offsets, `unkXX` names, or GBA bit-packed slots (`slot + 8`, `0xFF` sentinels where nullable/sealed types fit, `ICON_OAM2_PAL4`, `FACE_DISP_LEFT`) in `fe8.{data,domain,ui}.*`.
+  - Reject GBA PPU/Proc leaks (`BgHardware`, `OamBuffer`, `BG_EnableSyncByMask`, `TileMap_FillRect`, `Proc_Goto`) and monolithic `*Hooks` callback interfaces in gameplay or UI code.
+  - Reject new C-shaped screens added to legacy `fe8.game.*` when they should live in `fe8.{data,domain,ui}.*`.
+- **Clean, scalable, moddable design:**
+  - Data comes from typed repositories (`GameDatabase`) with VFS override support—not hardcoded tables or ROM pointers.
+  - Screens use clear sealed states, enums, and shared `UiKit` primitives; gameplay rules expose clean strategy/policy interfaces where appropriate.
+  - Public APIs respect `explicitApi()`, Kotlin style guide (4-space indent, 100 cols, no wildcard imports), and meaningful game-level KDocs (no multi-word game text per Rule 3).
+- **Strangler-Fig cleanup:** For `MIGRATE` tasks, verify that superseded legacy files/code were actually removed or cleanly bridged—no duplicate dead code left behind.
 
-#### Stage C — Architecture, `0 B/frame` Allocations & Tracking Docs (Rules 6, 8, 12)
-- **Rule 6 Layering & API:** `gbafe.*` never imports `fe8.*`; `gba.*` imports neither; `explicitApi()` visibility/types clean; vanilla fidelity preserved when mods/flags are off.
-- **Rule 6 `0 B/frame` Steady Allocations:** Audit per-frame callbacks (`onLoop`, `Main`, VSync/HBlank, sprite/OAM loops, input handlers) for hidden allocations (capturing lambdas, boxed primitives/`Int?`, `Pair`, collection `.map`/`.filter`, `String` concatenation, per-frame array construction).
-- **Rule 8:** Android Kotlin style guide compliance.
-- **Rule 12 & Task Hygiene:**
-  - Every `WIRE` and `APP` change has clear, reproducible steps in `docs/MANUAL_TEST.md`.
-  - Finished rows were removed from `docs/TASKS.md` and recorded in `docs/plans/TASKS-done-archive.md`; downstream `Candidate` `PORT` rows whose `INV` ran are properly frozen.
-  - Check `git branch -v`: ensure no required task was accidentally left stranded on an unmerged `wip/*` branch while marked done.
-  - `HANDOFF.md` is concise, accurate, and uses UTC timestamps (`HH:MMZ`).
+### Stage C — Behavioral & Feel Parity + `0 B/frame` Performance Gate
+- **Behavioral accuracy vs. decomp & mGBA:** Check key game rules, formulas, signedness/clamps, edge cases, `RngService` consumption order, and 59.73 Hz frame timing against `/home/dookim/FE8/fireemblem8u/src/` and the mGBA capture.
+- **Test rigor & spot break-check:** Ensure behavioral tests assert real domain outcomes (stats, inventories, positions, RNG, UI state/frames via `GbaStateCodec`), not trivial mock calls. Spot-mutate one key rule in production code, verify the test fails, and **immediately revert** (`git checkout -- <file>`).
+- **Structural performance (`0 B/frame`):** Audit per-frame update/render loops for hidden allocations (capturing lambdas, boxed primitives/`Int?`, `Pair`, `.map`/`.filter`, `String` concat, per-frame array/list creation) and check that ROM/VFS tables are decoded once at load, never per tick.
+- **Tracking docs:** `docs/TASKS.md` archived cleanly to `docs/plans/TASKS-done-archive.md`, `docs/MANUAL_TEST.md` updated for player-visible changes, `HANDOFF.md` concise with UTC `HH:MMZ` timestamp, no stale `wip/*` strands.
 
-#### Stage D — Full Build, Test, Serial Allocation & Dokka Verification
-Before approving a push, run the full verification suite cleanly:
+### Stage D — Full Build, Test, Serial Allocation & Dokka Verification
 ```bash
 export FE8_ASSETS=/home/dookim/FE8/Fire-Emblem-8-android/.assets
 ./gradlew :testing:test jvmTest
@@ -97,32 +85,26 @@ export FE8_ASSETS=/home/dookim/FE8/Fire-Emblem-8-android/.assets
 ./gradlew dokkaGenerate -Pfe8.docs=true
 python3 tools/ci_summary.py true
 ```
-`ci_summary.py true` enforces zero skipped tests when `FE8_ASSETS` is available — matching the CI `Summary` gate so a local-only test skip never breaks the rolling `latest` APK release.
 
 ---
 
-### 3. Verdict & Closeout
+## Verdict & Handoff
 
-#### Case 1 — Issues Found (`CHANGES REQUESTED` — Do NOT Push)
-1. Confirm `git status` is clean (zero leftover spot-check mutations) and **do NOT push**.
-2. Save or update `.cache/neon-review-checkpoint.md` with the findings so the next review pass can diff directly against them.
-3. Output a copy-pasteable **`Helium Fix List`** block for the owner to paste into the Helium chat:
-   - Number each finding `1..N`.
-   - For every item include: **Exact `path/to/File.kt:line`**, **Rule / C decomp reference (`src/file.c:line`)**, **What is wrong**, and **Exact fix + test/break-check required**.
+### Case 1 — Issues Found (`CHANGES REQUESTED` — Do NOT Push)
+1. Confirm `git status -sb` is clean (zero leftover spot-check mutations) and **do NOT push**.
+2. Write the numbered fix list to `/home/dookim/FE8/Fire-Emblem-8-android/.cache/neon-fix-list.md` (and update `.cache/neon-review-checkpoint.md`). Every item must include: **exact `file:line`**, **rule / ADR / spec citation**, **what is wrong**, and **exact fix + test required**.
+3. Give the owner a concise summary and tell them to run `helium-milestone` (`"go"` — Helium will auto-load `.cache/neon-fix-list.md`).
 
-#### Case 2 — Clean & Verified (`APPROVED` — Push & Check CI)
-1. Confirm `git status -sb` is completely clean.
-2. Remove `/home/dookim/FE8/Fire-Emblem-8-android/.cache/neon-review-checkpoint.md` if present (`rm -f .cache/neon-review-checkpoint.md`).
-3. Push `master` to `origin/master`:
+### Case 2 — Clean & Verified (`APPROVED` — Push & Watch CI)
+1. Confirm `git status -sb` is clean and remove `.cache/neon-fix-list.md` and `.cache/neon-review-checkpoint.md`.
+2. Push `master` to `origin/master`:
    ```bash
    git push origin master
    ```
-4. **Wait for GitHub Actions CI to finish and verify it succeeds** (do not sign off while a run is still `in_progress`):
+3. Watch GitHub Actions CI until completion:
    ```bash
    RUN_ID=$(gh run list --repo countDookim/Fire-Emblem-8-android --branch master --limit 1 --json databaseId --jq '.[0].databaseId')
    gh run watch "$RUN_ID" --repo countDookim/Fire-Emblem-8-android --exit-status
    ```
-   If CI fails, check step conclusions first (`gh run view "$RUN_ID" --repo countDookim/Fire-Emblem-8-android --json jobs --jq '.jobs[].steps[] | select(.conclusion=="failure") | .name'`) and `gh run view "$RUN_ID" --repo countDookim/Fire-Emblem-8-android --log-failed | tail -n 80`, then report the exact failure to the owner instead of calling the push clean. Enforce Rule 15 artifact retention if needed (`python3 tools/prune_artifacts.py --repo countDookim/Fire-Emblem-8-android`).
-5. Report:
-   - Pushed commit range (`<old-sha>..<new-sha>`) and completed CI run status/URL.
-   - Concise **Manual Device Test Checklist** from `docs/MANUAL_TEST.md` for the owner to verify on device (especially after any `WIRE` milestone).
+   If CI fails, inspect failing step names and `gh run view "$RUN_ID" --repo countDookim/Fire-Emblem-8-android --log-failed | tail -n 80`, write the CI fix item to `.cache/neon-fix-list.md`, and report to the owner.
+4. Report: pushed commit range, CI run status/URL, any new `docs/MANUAL_TEST.md` phone-test items, and the **exact next ready task** queued for `helium-milestone`.

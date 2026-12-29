@@ -19,3 +19,4 @@ new record; owner amendments are folded in with their date.
 - [0014](0014-roadmap-scope-capture-first.md) Roadmap: scope exclusion, milestones, capture-first tasks
 - [0015](0015-rom-base-mod-overrides.md) Game data: ROM is the vanilla source; mods override per table
 - [0016](0016-faithful-vanilla-extensive-mods.md) Faithful vanilla; extensive executable AI, camera, control and rule mods
+- [0017](0017-modern-architecture-incremental-migration.md) Modern Kotlin architecture, Strangler-Fig incremental migration, and behavioral verification

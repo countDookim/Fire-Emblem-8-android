@@ -36,7 +36,7 @@ The script computes everything with **one consistent rule across all commits** (
 - Grades every session (`A+` >= 75 net, `A` 30–74, `B` 10–29, `C` 1–9, `G` 0 net & >= 400 Kotlin lines added, `D` otherwise), computes velocity (`fns/hr`) and admin-commit %, and outputs period breakdowns + recent-window metrics.
 - Runs live repo health checks:
   - `README.md` counter vs. recalculated verified count & `tools/progress.py --check` (`malformed-kdocs`, `ported-without-tag`, `unknown-verifies-names`).
-  - Static policy guards (`sync_agent_instructions.py --check`, `unverified.py --check`, `standins.py --check`, `check_no_game_text_in_source.py`, and `check_verifies_in_calls.py` on recent commits).
+  - Static policy guards (`test_layering.py`, `unverified.py --check`, `standins.py --check`, `check_no_game_text_in_source.py`, and `progress.py --check`).
   - Latest GitHub Actions CI runs (`gh run list` + failing step names and tail of any failed log).
   - Device testing backlog from `HANDOFF.md` and `docs/MANUAL_TEST.md`.
   - Branch hygiene (`origin/master..master`, stale local `wip/*` branches, lingering `.claude/worktrees/`).
@@ -46,7 +46,7 @@ For every anomaly the script flags, verify the exact cause before reporting it:
 - **Withdrawn verified claims:** Run `git show --stat <sha>` and inspect the KDoc/`@VerifiesPort` diff on the top withdrawal commits from the recent window to classify *why* claims were withdrawn (e.g. untaken C branches claimed as `Ported from` instead of `Partially ported from`, sibling functions not in `calls.txt`, decomp fidelity bugs, or weak tests).
 - **CI failures:** Read the failing step name and `tail -n 60` of the failed log (`gh run view <id> --log-failed | tail -n 60`) and locate the exact file/line causing it (e.g. skipped tests under `ci_summary.py`, stale generated docs, or test regressions).
 - **Counter drift:** Check whether `README.md` lags behind `HEAD` (e.g. CI skipped the `Commit progress` step, or KDoc syntax wasn't matched by `tools/progress.py`).
-- **Workflow / skill drift:** If recurring first-pass issues appear in review-fix commits, inspect `.agents/skills/helium-milestone/SKILL.md`, `.agents/skills/neon-review/SKILL.md`, and `docs/AGENT_INSTRUCTIONS.template.md` to see which gate is missing or too loose.
+- **Workflow / skill drift:** If recurring first-pass issues appear in review-fix commits, inspect `.agents/skills/helium-milestone/SKILL.md`, `.agents/skills/neon-review/SKILL.md`, and `GEMINI.md` to see which gate is missing or too loose.
 
 ### 3. Present the Structured Review Report
 Output a concise, high-signal report with these sections:

@@ -1,6 +1,6 @@
 # 0006 — What counts as "ported"
 
-**Status.** Accepted.
+**Status.** Superseded for modern modules by [0017](0017-modern-architecture-incremental-migration.md) (legacy `@VerifiesPort` tests remain valid until migrated).
 
 **Context.** Progress must never be inflated: "ported" means proven equal to the original.
 

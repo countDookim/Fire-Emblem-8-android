@@ -1,6 +1,6 @@
 # 0015 — Game data: the ROM is the vanilla source; mods override per table
 
-**Status.** Accepted (owner, 2026-11-11). Amends the brief's "Data" bullet and ARCHITECTURE principle 6.
+**Status.** Superseded for modern modules by [0017](0017-modern-architecture-incremental-migration.md) (ROM remains the vanilla base source, decoded once at load into `fe8.data.*` typed repositories with VFS overrides; gameplay code no longer reads ROM addresses).
 
 **Context.** The brief asked for all game data in versioned, schema-validated JSON with none hardcoded. The
 audit [M7-modding](../plans/M7-modding.md) found the opposite in practice: the app keeps the imported ROM

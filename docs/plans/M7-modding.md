@@ -1,5 +1,7 @@
 # M7 extensive modding plan and historical audit
 
+> **Historical reference (2026-12-29):** [ADR 0017](../decisions/0017-modern-architecture-incremental-migration.md) moves typed ROM+VFS data repositories (`GameDatabase`), domain models (`GameUnit`), and pluggable `CombatRules`/`AiStrategy`/`CameraPolicy`/`InputIntent` boundaries directly into the core `MOD` and `MIG` milestones in [docs/TASKS.md](../TASKS.md). Keep this document as the historical ROM-read audit and `M7-24` boundary analysis.
+
 Audited 2026-11-11 at `74c9fa2`, read-only. Method: grep and reading of the classes named below. "Not checked"
 means I did not read it. Statuses: `in place` (works in production code), `partial`, `missing`, `contradicted`
 (code or another doc says the opposite of the brief). Test-only means a unit/differential test exercises it

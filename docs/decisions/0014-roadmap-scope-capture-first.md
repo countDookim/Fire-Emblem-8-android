@@ -1,6 +1,6 @@
 # 0014 — Roadmap: scope exclusion, player-visible milestones, capture-first tasks
 
-**Status.** Accepted (owner, 2026-11-11).
+**Status.** Superseded for modern tasks by [0017](0017-modern-architecture-incremental-migration.md) (captures remain the behavioral oracle; `<= 8` C-function `PORT` slicing is retired for new work).
 
 **Context.** A review of the forward plan found: nothing planned past the Prologue opening; tasks scoped by source
 file, so whole files were ported that no capture runs (written, unverified, uncounted); verified work not reaching

@@ -114,13 +114,13 @@ public fun checkOutsideCodeRepo(out: File, codeRepo: File) {
 /**
  * Finds the code repository root: the `extract.codeRepo` system property (set by the Gradle run
  * task) or the nearest ancestor of the working directory holding both `settings.gradle.kts` and
- * `CLAUDE.md`; null if neither, in which case [main] skips the outside-the-repo check.
+ * `GEMINI.md`; null if neither, in which case [main] skips the outside-the-repo check.
  */
 public fun locateCodeRepo(): File? {
     System.getProperty("extract.codeRepo")?.let { return File(it) }
     var currentDir: File? = File("").absoluteFile
     while (currentDir != null) {
-        if (File(currentDir, "settings.gradle.kts").isFile && File(currentDir, "CLAUDE.md").isFile) {
+        if (File(currentDir, "settings.gradle.kts").isFile && File(currentDir, "GEMINI.md").isFile) {
             return currentDir
         }
         currentDir = currentDir.parentFile

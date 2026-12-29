@@ -128,8 +128,7 @@ class DecompCallGraph:
                 break
         body = COMMENT_RX.sub(" ", self._extract_brace_block(lines, start_idx))
         idents = set(IDENT_RX.findall(body))
-        # Also expand any ProcCmd tables referenced by name in this function (same file),
-        # or any ProcCmd table in the same file that contains this function as a callback.
+        # Expand local ProcCmd tables referenced by sym or listing sym as a callback.
         proc_names = [i for i in idents if "ProcScr" in i]
         proc_decl_rx = re.compile(r"\bstruct\s+ProcCmd\s+(\w+)\s*\[")
         for idx, line in enumerate(lines):

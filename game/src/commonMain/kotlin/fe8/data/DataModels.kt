@@ -327,7 +327,7 @@ public class ItemDef(
     /** True if carrying this item negates flier effectiveness. */
     public val negatesFlyingEffectiveness: Boolean get() = hasAttribute(ItemAttribute.NEGATE_FLYING)
 
-    /** True if carrying this item negates enemy critical hits. */
+    /** True if carrying this item prevents incoming critical strikes. */
     public val negatesCrit: Boolean get() = hasAttribute(ItemAttribute.NEGATE_CRIT)
 
     /** True if this weapon ignores target defense/resistance. */

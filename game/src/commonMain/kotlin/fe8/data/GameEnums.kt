@@ -174,7 +174,7 @@ public enum class ItemAttribute(
     /** Negates flier effectiveness while carried. */
     NEGATE_FLYING(14, "negate_flying"),
 
-    /** Negates enemy critical hits while carried. */
+    /** Prevents incoming critical strikes while held. */
     NEGATE_CRIT(15, "negate_crit"),
 
     /** Sealed/unusable unless unsealed for the wielding character. */

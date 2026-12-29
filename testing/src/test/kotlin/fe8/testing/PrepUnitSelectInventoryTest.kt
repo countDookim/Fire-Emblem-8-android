@@ -63,7 +63,7 @@ class PrepUnitSelectInventoryTest {
                     it.contains(" 00000001 ")
             },
         )
-        // SELECT opens UnitListScreenPrepMenu, A triggers UnitList_TogglePrepDeployState, B returns.
+        // SELECT opens UnitListScreenPrepMenu, A calls UnitList_TogglePrepDeployState, B returns.
         assertTrue(calls.any { it.startsWith("call_StartUnitListScreenPrepMenu_1_entry 2100 ") })
         assertTrue(calls.any { it.startsWith("call_UnitList_TogglePrepDeployState_1_entry 2152 ") })
         assertTrue(calls.any { it.startsWith("call_ProcPrepUnit_InitScreen_2_entry 2205 ") })

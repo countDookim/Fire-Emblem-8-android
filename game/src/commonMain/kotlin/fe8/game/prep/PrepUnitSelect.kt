@@ -165,7 +165,11 @@ public interface PrepUnitSelectHooks {
     public fun syncUnitSpriteSheet() {}
 
     /** Draws the chapter goal / Start / Select button sprites (`PutSpriteExt`). */
-    public fun drawPrepUnitOverlaySprites(buttonBlank: Int, curCounter: Int, inLinkArena: Boolean) {}
+    public fun drawPrepUnitOverlaySprites(
+        buttonBlank: Int,
+        curCounter: Int,
+        inLinkArena: Boolean,
+    ) {}
 
     /** Jumps `ProcPrepUnit` to a proc label (`Proc_Goto`). */
     public fun onGotoLabel(label: Int) {}
@@ -448,7 +452,8 @@ public class PrepUnitSelect(
     }
 
     /**
-     * Ported from `src/prep_unitselect.c: PrepCheckCanSelectUnit`.
+     * Partially ported from `src/prep_unitselect.c: PrepCheckCanSelectUnit`
+     * (unexercised: `max_counter <= cur_counter` full-deploy reject arm).
      *
      * Deploys [unitId] when `curCounter < maxCounter`, clearing `US_UNSELECTABLE` and
      * `US_NOT_DEPLOYED`, registering SIO PID, playing select SFX, and redrawing the row.
@@ -521,7 +526,8 @@ public class PrepUnitSelect(
     }
 
     /**
-     * Ported from `src/prep_unitselect.c: ShouldPrepUnitMenuScroll`.
+     * Partially ported from `src/prep_unitselect.c: ShouldPrepUnitMenuScroll`
+     * (unexercised: upward-scroll `topRow > 0 && curRow <= topRow` arm).
      *
      * Returns `true` when `state.listNumCur` is on the top or bottom scroll boundary row.
      */

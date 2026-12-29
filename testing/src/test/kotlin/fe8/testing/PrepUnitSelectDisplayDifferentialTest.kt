@@ -239,7 +239,7 @@ class PrepUnitSelectDisplayDifferentialTest {
         assertTrue(events.contains("unitName:0,16,0,4,1"))
         assertTrue(events.contains("unitName:1,23,0,0,2"))
 
-        // PrepUnit_DrawPickLeftBar: 10/10 full -> remaining 0 (gray), cur 10 (green), max 10 (green).
+        // PrepUnit_DrawPickLeftBar: 10/10 full -> remaining 0 (gray), cur/max 10 (green).
         assertTrue(events.contains("str:21,1441"))
         assertTrue(events.contains("str:21,1442"))
         assertTrue(events.contains("num:17,1,1,0"))

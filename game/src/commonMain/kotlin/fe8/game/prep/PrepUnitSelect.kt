@@ -133,6 +133,51 @@ public interface PrepUnitSelectHooks {
 
     /** Restarts the sliding mural background (`RestartMuralBackground`). */
     public fun restartMuralBackground() {}
+
+    /** Ends the sliding mural background (`EndMuralBackground_`). */
+    public fun endMuralBackground() {}
+
+    /** Registers a character ID for link arena (`RegisterSioPid`). */
+    public fun registerSioPid(charId: Int) {}
+
+    /** Removes a character ID from link arena (`RemoveSioPid`). */
+    public fun removeSioPid(charId: Int) {}
+
+    /** Plays a sound effect by song ID (`PlaySoundEffect`). */
+    public fun playSoundEffect(songId: Int) {}
+
+    /** Opens a prep error help box (`StartPrepErrorHelpbox`). */
+    public fun startPrepErrorHelpbox(x: Int, y: Int, msgId: Int) {}
+
+    /** Returns whether a unit may be deployed in link arena (`CanUnitBeDeployedLinkArena`). */
+    public fun canUnitBeDeployedLinkArena(unitId: Int): Boolean = true
+
+    /** Returns whether a unit has usable weapons in link arena (`sub_8097E38`). */
+    public fun hasUsableWeaponLinkArena(unitId: Int): Boolean = true
+
+    /** Draws a standing map sprite on layer 0 (`PutUnitSprite`). */
+    public fun putUnitSprite(layer: Int, x: Int, y: Int, unitId: Int) {}
+
+    /** Enables or disables hardware windows (`SetWinEnable`). */
+    public fun setWinEnable(win0: Boolean, win1: Boolean, objWin: Boolean) {}
+
+    /** Syncs unit sprite sheets (`SyncUnitSpriteSheet`). */
+    public fun syncUnitSpriteSheet() {}
+
+    /** Draws the chapter goal / Start / Select button sprites (`PutSpriteExt`). */
+    public fun drawPrepUnitOverlaySprites(buttonBlank: Int, curCounter: Int, inLinkArena: Boolean) {}
+
+    /** Jumps `ProcPrepUnit` to a proc label (`Proc_Goto`). */
+    public fun onGotoLabel(label: Int) {}
+
+    /** Sets the horizontal position of the hand cursor (`SetSysHandCursorXPos`). */
+    public fun setSysHandCursorXPos(x: Int) {}
+
+    /** Schedules `PrepUnit_DrawLeftUnitNameCur` via `StartParallelFiniteLoop`. */
+    public fun scheduleLeftUnitNameDraw(unitId: Int) {}
+
+    /** Updates spinning scroll arrows (`SetUiSpinningArrowConfig`). */
+    public fun setUiSpinningArrowConfig(mask: Int) {}
 }
 
 /**
@@ -402,6 +447,285 @@ public class PrepUnitSelect(
         hooks.enableBgSyncByMask(BG0_SYNC_BIT)
     }
 
+    /**
+     * Ported from `src/prep_unitselect.c: PrepCheckCanSelectUnit`.
+     *
+     * Deploys [unitId] when `curCounter < maxCounter`, clearing `US_UNSELECTABLE` and
+     * `US_NOT_DEPLOYED`, registering SIO PID, playing select SFX, and redrawing the row.
+     */
+    public fun checkCanSelectUnit(state: PrepUnitSelectState, unitId: Int): Boolean {
+        if (state.maxCounter > state.curCounter) {
+            state.curCounter++
+            val clearMask = US_UNSELECTABLE or PrepRoster.US_NOT_DEPLOYED
+            units.setState(unitId, units.state(unitId) and clearMask.inv())
+            hooks.registerSioPid(units.charId(unitId))
+            hooks.playSoundEffect(SONG_SE_SYS_WINDOW_SELECT1)
+            drawUnitListNames(state.listNumCur / 2)
+            return true
+        }
+        hooks.playSoundEffect(SONG_6C)
+        return false
+    }
+
+    /**
+     * Ported from `src/prep_unitselect.c: PrepCheckCanUnselectUnit`.
+     *
+     * Undeploys [unitId] when it is not force-deployed, setting `US_UNSELECTABLE` and
+     * `US_NOT_DEPLOYED`, removing SIO PID, playing cancel SFX, and redrawing the row.
+     */
+    public fun checkCanUnselectUnit(state: PrepUnitSelectState, unitId: Int): Boolean {
+        val charId = units.charId(unitId)
+        if (!roster.isCharacterForceDeployed(charId)) {
+            state.curCounter--
+            val setMask = US_UNSELECTABLE or PrepRoster.US_NOT_DEPLOYED
+            units.setState(unitId, units.state(unitId) or setMask)
+            hooks.removeSioPid(charId)
+            hooks.playSoundEffect(SONG_SE_SYS_WINDOW_CANSEL1)
+            drawUnitListNames(state.listNumCur / 2)
+            return true
+        }
+        hooks.playSoundEffect(SONG_6C)
+        return false
+    }
+
+    /**
+     * Partially ported from `src/prep_unitselect.c: PrepUnit_HandlePressA`
+     * (unexercised: `US_BIT25` and `CheckInLinkArena()` error help-box arms).
+     *
+     * Toggles the deployment state of the unit at `state.listNumCur`. Returns `true` when
+     * the counter changed and the top bar must be redrawn.
+     */
+    public fun handlePressA(state: PrepUnitSelectState): Boolean {
+        val unitId = roster.getUnitFromPrepList(state.listNumCur)
+        val unitState = units.state(unitId)
+        val cursorX = (state.listNumCur and 1) * 56 + 0x70
+        val cursorY = (state.listNumCur / 2) * 16 - state.yDiffCur + 0x18
+
+        if ((unitState and US_BIT25) != 0) {
+            hooks.startPrepErrorHelpbox(cursorX, cursorY, 0xC52)
+            return false
+        }
+
+        if ((unitState and PrepRoster.US_NOT_DEPLOYED) != 0) {
+            if (hooks.checkInLinkArena() && !hooks.canUnitBeDeployedLinkArena(unitId)) {
+                hooks.startPrepErrorHelpbox(cursorX, cursorY, 0x88A)
+                return false
+            }
+            if (hooks.checkInLinkArena() && !hooks.hasUsableWeaponLinkArena(unitId)) {
+                hooks.startPrepErrorHelpbox(cursorX, cursorY, 0x889)
+                return false
+            }
+            return checkCanSelectUnit(state, unitId)
+        }
+        return checkCanUnselectUnit(state, unitId)
+    }
+
+    /**
+     * Ported from `src/prep_unitselect.c: ShouldPrepUnitMenuScroll`.
+     *
+     * Returns `true` when `state.listNumCur` is on the top or bottom scroll boundary row.
+     */
+    public fun shouldScroll(state: PrepUnitSelectState): Boolean {
+        val topRow = state.yDiffCur / 16
+        val curRow = state.listNumCur / 2
+        if (topRow > 0 && curRow <= topRow) return true
+
+        val bottomRow = topRow + 5
+        val maxRow = (roster.prepGetUnitAmount() - 1) ushr 1
+        return bottomRow < maxRow && curRow >= bottomRow
+    }
+
+    /**
+     * Ported from `src/prep_unitselect.c: PrepUpdateMenuTsaScroll`.
+     *
+     * Clears one BG2 tilemap row at `(0x10, (row * 2) % 0x20)` width `0x0D` and requests BG2 sync.
+     */
+    public fun updateMenuTsaScroll(row: Int) {
+        val tileY = (row * 2) and 0x1F
+        hooks.fillBgTileRect(bg = 2, x = 0x10, y = tileY, w = 0x0D, h = 1, tile = 0)
+        hooks.enableBgSyncByMask(BG2_SYNC_BIT)
+    }
+
+    /**
+     * Partially ported from `src/prep_unitselect.c: PrepUnit_DrawSMSAndObjs`
+     * (window register configuration and overlay OAM sprites delegated to [hooks]).
+     *
+     * Emits standing map sprites for all visible roster rows, configures scroll clipping windows
+     * when `yDiffCur` is not 16-pixel aligned, increments `buttonBlank` if active, and syncs SMS.
+     */
+    public fun drawSmsAndObjs(state: PrepUnitSelectState) {
+        val amount = roster.prepGetUnitAmount()
+        for (i in 0 until amount) {
+            val yOff = ((i ushr 1) shl 4) - state.yDiffCur
+            if ((yOff + 0x0F) in 0 until 0x60) {
+                hooks.putUnitSprite(
+                    layer = 0,
+                    x = (i and 1) * 56 + 0x70,
+                    y = yOff + 0x18,
+                    unitId = roster.getUnitFromPrepList(i),
+                )
+            }
+        }
+        hooks.setWinEnable(
+            win0 = (state.yDiffCur and 0x0F) != 0,
+            win1 = (state.yDiffCur and 0x0F) != 0,
+            objWin = false,
+        )
+        if (state.buttonBlank != 0) {
+            state.buttonBlank = (state.buttonBlank + 1) and 0xFF
+        }
+        hooks.drawPrepUnitOverlaySprites(
+            buttonBlank = state.buttonBlank,
+            curCounter = state.curCounter,
+            inLinkArena = hooks.checkInLinkArena(),
+        )
+        hooks.syncUnitSpriteSheet()
+    }
+
+    /**
+     * Partially ported from `src/prep_unitselect.c: ProcPrepUnit_Idle`
+     * (unexercised: `START_BUTTON`, `R_BUTTON`, and `L_BUTTON` fast-scroll arms).
+     *
+     * Processes one idle frame of input or scroll animation on `ProcPrepUnit`.
+     */
+    public fun idle(
+        state: PrepUnitSelectState,
+        newKeys: Int,
+        heldKeys: Int,
+        repeatedKeys: Int,
+    ) {
+        if (state.listNumPre == state.listNumCur) {
+            var keyPre = repeatedKeys
+            state.scrollVal = 4
+            if ((heldKeys and L_BUTTON) != 0) {
+                keyPre = heldKeys
+                state.scrollVal = 8
+            }
+
+            if ((newKeys and START_BUTTON) != 0) {
+                if (state.curCounter == 0) {
+                    hooks.playSoundEffect(SONG_6C)
+                } else {
+                    hooks.playSoundEffect(SONG_SE_SYS_WINDOW_SELECT1)
+                    hooks.onGotoLabel(PROC_LABEL_PREPUNIT_GAME_START)
+                }
+                return
+            }
+
+            if ((newKeys and SELECT_BUTTON) != 0) {
+                hooks.playSoundEffect(SONG_SE_SYS_WINDOW_SELECT1)
+                hooks.onGotoLabel(PROC_LABEL_PREPUNIT_PRESS_SELECT)
+                return
+            }
+
+            if ((newKeys and R_BUTTON) != 0) {
+                hooks.onGotoLabel(PROC_LABEL_PREPUNIT_PRESS_R)
+                return
+            }
+
+            if ((newKeys and A_BUTTON) != 0) {
+                if (handlePressA(state)) {
+                    drawPickLeftBar(state, redrawHeader = false)
+                }
+                return
+            }
+
+            if ((newKeys and B_BUTTON) != 0) {
+                hooks.playSoundEffect(SONG_SE_SYS_WINDOW_CANSEL1)
+                hooks.onGotoLabel(PROC_LABEL_PREPUNIT_PRESS_B)
+                return
+            }
+
+            val unitAmount = roster.prepGetUnitAmount()
+            if ((keyPre and DPAD_LEFT) != 0 && (state.listNumCur and 1) != 0) {
+                state.listNumCur--
+            }
+            if ((keyPre and DPAD_RIGHT) != 0 &&
+                (state.listNumCur and 1) == 0 &&
+                state.listNumCur < unitAmount - 1
+            ) {
+                state.listNumCur++
+            }
+            if ((keyPre and DPAD_UP) != 0 && state.listNumCur - 2 >= 0) {
+                state.listNumCur -= 2
+            }
+            if ((keyPre and DPAD_DOWN) != 0 && state.listNumCur + 2 <= unitAmount - 1) {
+                state.listNumCur += 2
+            }
+
+            if (state.listNumPre == state.listNumCur) return
+
+            val curUnitId = roster.getUnitFromPrepList(state.listNumCur)
+            drawUnitItems(curUnitId)
+            hooks.scheduleLeftUnitNameDraw(curUnitId)
+            hooks.playSoundEffect(SONG_65)
+
+            if (shouldScroll(state)) {
+                if (state.listNumCur < state.listNumPre) {
+                    drawUnitListNames(state.yDiffCur / 16 - 1)
+                }
+                if (state.listNumCur > state.listNumPre) {
+                    drawUnitListNames(state.yDiffCur / 16 + 6)
+                }
+                hooks.setSysHandCursorXPos((state.listNumCur and 1) * 56 + 0x70)
+            } else {
+                state.listNumPre = state.listNumCur
+                hooks.showSysHandCursor(
+                    x = (state.listNumPre and 1) * 56 + 0x70,
+                    y = (state.listNumPre ushr 1) * 16 + 0x18 - state.yDiffCur,
+                    shadowType = 7,
+                    oamTileOffset = 0x800,
+                )
+            }
+
+            if (state.listNumPre == state.listNumCur) return
+        }
+
+        if (state.listNumCur < state.listNumPre) {
+            state.yDiffCur -= state.scrollVal
+        }
+        if (state.listNumCur > state.listNumPre) {
+            state.yDiffCur += state.scrollVal
+        }
+
+        if (state.yDiffCur % 0x10 == 0) {
+            updateMenuTsaScroll(state.yDiffCur / 16 - 1)
+            updateMenuTsaScroll(state.yDiffCur / 16 + 6)
+            updateSpinningArrows(state)
+            state.listNumPre = state.listNumCur
+        }
+
+        hooks.setBgPosition(bg = 2, x = 0, y = state.yDiffCur - 0x18)
+        hooks.updateMenuScrollBarConfig(
+            segmentHeight = 0x0A,
+            yOffset = state.yDiffCur,
+            totalRows = (roster.prepGetUnitAmount() - 1) / 2 + 1,
+            visibleRows = 6,
+        )
+    }
+
+    /**
+     * Ported from `src/prep_unitselect.c: ProcPrepUnit_OnEnd`.
+     *
+     * Copies `yDiffCur` and `curCounter` back to [parent], records the selected character ID
+     * as `gPrepUnitList.latest_pid`, and ends the mural background.
+     */
+    public fun onEnd(state: PrepUnitSelectState, parent: PrepAtMenuState) {
+        parent.yDiff = state.yDiffCur
+        parent.curCounter = state.curCounter
+        roster.prepSetLatestCharId(units.charId(roster.getUnitFromPrepList(state.listNumCur)))
+        hooks.endMuralBackground()
+    }
+
+    private fun updateSpinningArrows(state: PrepUnitSelectState) {
+        var mask = 0
+        val dif = state.yDiffCur / 16
+        val amt = (roster.prepGetUnitAmount() - 1) ushr 1
+        if (dif > 0) mask = 1
+        if (dif + 5 < amt) mask = mask or 2
+        hooks.setUiSpinningArrowConfig(mask)
+    }
+
     private fun unitGetIndexInPrepList(charId: Int): Int {
         val amount = roster.prepGetUnitAmount()
         for (i in 0 until amount) {
@@ -443,5 +767,45 @@ public class PrepUnitSelect(
         public const val TEXT_COLOR_SYSTEM_GREEN: Int = 4
         /** Special glyph ID for slash (`TEXT_SPECIAL_SLASH`). */
         public const val TEXT_SPECIAL_SLASH: Int = 0x16
+        /** Unit state bit `US_UNSELECTABLE`. */
+        public const val US_UNSELECTABLE: Int = 0x02
+        /** Unit state bit `US_BIT25` (cannot take part in chapter). */
+        public const val US_BIT25: Int = 1 shl 25
+        /** Sound effect `SONG_65` (cursor move). */
+        public const val SONG_65: Int = 0x65
+        /** Sound effect `SONG_SE_SYS_WINDOW_SELECT1` (`0x6A`). */
+        public const val SONG_SE_SYS_WINDOW_SELECT1: Int = 0x6A
+        /** Sound effect `SONG_SE_SYS_WINDOW_CANSEL1` (`0x6B`). */
+        public const val SONG_SE_SYS_WINDOW_CANSEL1: Int = 0x6B
+        /** Sound effect `SONG_6C` (error beep). */
+        public const val SONG_6C: Int = 0x6C
+        /** Key bit `A_BUTTON`. */
+        public const val A_BUTTON: Int = 0x0001
+        /** Key bit `B_BUTTON`. */
+        public const val B_BUTTON: Int = 0x0002
+        /** Key bit `SELECT_BUTTON`. */
+        public const val SELECT_BUTTON: Int = 0x0004
+        /** Key bit `START_BUTTON`. */
+        public const val START_BUTTON: Int = 0x0008
+        /** Key bit `DPAD_RIGHT`. */
+        public const val DPAD_RIGHT: Int = 0x0010
+        /** Key bit `DPAD_LEFT`. */
+        public const val DPAD_LEFT: Int = 0x0020
+        /** Key bit `DPAD_UP`. */
+        public const val DPAD_UP: Int = 0x0040
+        /** Key bit `DPAD_DOWN`. */
+        public const val DPAD_DOWN: Int = 0x0080
+        /** Key bit `R_BUTTON`. */
+        public const val R_BUTTON: Int = 0x0100
+        /** Key bit `L_BUTTON`. */
+        public const val L_BUTTON: Int = 0x0200
+        /** Label `PROC_LABEL_PREPUNIT_PRESS_SELECT`. */
+        public const val PROC_LABEL_PREPUNIT_PRESS_SELECT: Int = 3
+        /** Label `PROC_LABEL_PREPUNIT_PRESS_R`. */
+        public const val PROC_LABEL_PREPUNIT_PRESS_R: Int = 4
+        /** Label `PROC_LABEL_PREPUNIT_PRESS_B`. */
+        public const val PROC_LABEL_PREPUNIT_PRESS_B: Int = 0x0A
+        /** Label `PROC_LABEL_PREPUNIT_GAME_START`. */
+        public const val PROC_LABEL_PREPUNIT_GAME_START: Int = 0x63
     }
 }

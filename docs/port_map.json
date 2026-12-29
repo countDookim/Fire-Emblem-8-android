@@ -5,19 +5,19 @@
     "04d1edb163d14bd10777a065697e1a9f17be65f2"
   ],
   "migration": {
-    "modern_files": 0,
+    "modern_files": 5,
     "legacy_files": 355,
     "rom_addr_reads": 931,
     "hooks_interfaces": 27,
-    "total_game_files": 355,
-    "passing_tests": 1906
+    "total_game_files": 360,
+    "passing_tests": 1822
   },
   "summary": {
     "total": 8352,
     "in_scope_total": 7732,
     "out_of_scope": 620,
-    "verified": 2247,
-    "implemented_unverified": 1
+    "verified": 2230,
+    "implemented_unverified": 18
   },
   "functions": {
     "APProc_Create": {
@@ -866,7 +866,7 @@
       "decomp_file": "src/bmphase.c",
       "system": "battle_map",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/GreenPhase.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BmPhase.kt",
       "status": "verified",
       "tests": [
         "fe8.testing.AttackTargetListDifferentialTest#weapon target list matches the game",
@@ -1688,7 +1688,7 @@
       "decomp_file": "src/bm.c",
       "system": "battle_map",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/GreenPhase.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BMapMain.kt",
       "status": "verified",
       "tests": [
         "fe8.testing.BMapMainDifferentialTest#ch6 phase start scrolls the camera before the player phase",
@@ -1756,16 +1756,14 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/scene/BrownTextBox.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.game.BrownTextBoxReferenceTest#the Prologue box hold frame equals the reference OAM entries"
-      ]
+      "status": "implemented",
+      "tests": []
     },
     "BuildAiUnitList": {
       "decomp_file": "src/cp_order.c",
       "system": "ai",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/GreenPhase.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/CpPhase.kt",
       "status": "verified",
       "tests": [
         "fe8.testing.CpOrderDifferentialTest#the first frame of the enemy phase builds the unit list and starts CpDecide",
@@ -4102,10 +4100,8 @@
       "system": "text_face",
       "in_scope": true,
       "kotlin_file": "engine/text/src/commonMain/kotlin/gbafe/text/TextSystem.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.game.BrownTextBoxReferenceTest#the Prologue box hold frame equals the reference OAM entries"
-      ]
+      "status": "implemented",
+      "tests": []
     },
     "DrawStatBarGfx": {
       "decomp_file": "src/statbar.c",
@@ -5361,20 +5357,16 @@
       "system": "events",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventBgm.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.game.event.EventBgmTest#event12StartBgm starts song and matches reference sound state at r09540"
-      ]
+      "status": "implemented",
+      "tests": []
     },
     "Event15_BgmVolume": {
       "decomp_file": "src/eventscr.c",
       "system": "events",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventBgm.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.game.event.EventBgmTest#event15BgmVolume duck matches the prologue proc array"
-      ]
+      "status": "implemented",
+      "tests": []
     },
     "Event17_Fade": {
       "decomp_file": "src/eventscr.c",
@@ -5530,10 +5522,8 @@
       "system": "events",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventPopup.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.game.event.EventPopupTest#event3aDisplayPopup matches reference popup state at r09540"
-      ]
+      "status": "implemented",
+      "tests": []
     },
     "Event3B_DisplayCursor": {
       "decomp_file": "src/eventscr.c",
@@ -6594,7 +6584,7 @@
       "decomp_file": "src/eventscr.c",
       "system": "events",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventScriptBattle.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt",
       "status": "verified",
       "tests": [
         "fe8.testing.BattleScriptedDifferentialTest#scripted battle hits and stats match the dumped structs",
@@ -7067,10 +7057,8 @@
       "system": "battle_map",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/MapMusic.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.game.bm.MapMusicReferenceTest#blue and green phase songs equal the song playing in the reference"
-      ]
+      "status": "implemented",
+      "tests": []
     },
     "GetCurrentPromotedLevelBonus": {
       "decomp_file": "src/bmdifficulty.c",
@@ -7981,16 +7969,14 @@
       "system": "text_face",
       "in_scope": true,
       "kotlin_file": "engine/text/src/commonMain/kotlin/gbafe/text/TextSystem.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.game.BrownTextBoxReferenceTest#the Prologue box hold frame equals the reference OAM entries"
-      ]
+      "status": "implemented",
+      "tests": []
     },
     "GetStatIncrease": {
       "decomp_file": "src/bmbattle.c",
       "system": "battle_logic",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt",
       "status": "verified",
       "tests": [
         "fe8.testing.LevelUpDifferentialTest#the growth rolls from the state before them give the dumped gains and RNG state",
@@ -8540,10 +8526,8 @@
       "system": "worldmap",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/worldmap/GmData.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.game.worldmap.GmDataTest#gmDataInit from garbage matches gGMData in the first trace dump"
-      ]
+      "status": "implemented",
+      "tests": []
     },
     "GmHideMuUnit": {
       "decomp_file": "src/worldmap_mapmu.c",
@@ -11105,7 +11089,7 @@
       "decomp_file": "src/mapanim_spellassoc.c",
       "system": "map_anim",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/ItemUse.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/mapanim/MapSpellAssocFx.kt",
       "status": "verified",
       "tests": [
         "fe8.testing.ConsumableItemUseDifferentialTest#execVulneraryClampsHpAndMatchesCapturedEndState",
@@ -15696,7 +15680,7 @@
       "decomp_file": "src/eventscr.c",
       "system": "events",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/event/EventScriptBattle.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/EkrMissRound.kt",
       "status": "verified",
       "tests": [
         "fe8.testing.EasyTutorialONeillBattleDifferentialTest#FIGHT with MissedAttack runs Event3F_ScriptBattle BattleUnwindScripted and ScriptBattleDeamon f25176 to f25731",
@@ -16879,20 +16863,16 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/scene/BrownTextBox.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.game.BrownTextBoxReferenceTest#the Prologue box lifecycle and blend match reference trace r09541 to r09675"
-      ]
+      "status": "implemented",
+      "tests": []
     },
     "StartBrownTextBoxCore": {
       "decomp_file": "src/popup.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/scene/BrownTextBox.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.game.BrownTextBoxReferenceTest#the Prologue box hold frame equals the reference OAM entries"
-      ]
+      "status": "implemented",
+      "tests": []
     },
     "StartChapterStatusHelpBox": {
       "decomp_file": "src/uichapterstatus.c",
@@ -17339,10 +17319,8 @@
       "system": "battle_map",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/MapMusic.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.game.bm.MapMusicReferenceTest#starting the map song leaves the sound state of the reference"
-      ]
+      "status": "implemented",
+      "tests": []
     },
     "StartMenuAt": {
       "decomp_file": "src/uimenu.c",
@@ -18069,7 +18047,7 @@
       "decomp_file": "src/bm.c",
       "system": "battle_map",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/GreenPhase.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BMapMain.kt",
       "status": "verified",
       "tests": [
         "fe8.testing.BMapMainDifferentialTest#ch6 phase start scrolls the camera before the player phase",
@@ -19176,7 +19154,7 @@
       "decomp_file": "src/bmmenu.c",
       "system": "menus",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/SeizeAction.kt",
       "status": "verified",
       "tests": [
         "fe8.testing.SeizeActionDifferentialTest#seizeUsabilityAndExecutionMatchChapter1GateCapture",
@@ -21164,60 +21142,48 @@
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/scene/BrownTextBox.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.game.BrownTextBoxReferenceTest#the Prologue box lifecycle and blend match reference trace r09541 to r09675"
-      ]
+      "status": "implemented",
+      "tests": []
     },
     "sub_8011A48": {
       "decomp_file": "src/popup.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/scene/BrownTextBox.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.game.BrownTextBoxReferenceTest#the Prologue box lifecycle and blend match reference trace r09541 to r09675"
-      ]
+      "status": "implemented",
+      "tests": []
     },
     "sub_8011AA0": {
       "decomp_file": "src/popup.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/scene/BrownTextBox.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.game.BrownTextBoxReferenceTest#the Prologue box lifecycle and blend match reference trace r09541 to r09675"
-      ]
+      "status": "implemented",
+      "tests": []
     },
     "sub_8011AF4": {
       "decomp_file": "src/popup.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/scene/BrownTextBox.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.game.BrownTextBoxReferenceTest#the Prologue box lifecycle and blend match reference trace r09541 to r09675"
-      ]
+      "status": "implemented",
+      "tests": []
     },
     "sub_8011B4C": {
       "decomp_file": "src/popup.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/scene/BrownTextBox.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.game.BrownTextBoxReferenceTest#the Prologue box lifecycle and blend match reference trace r09541 to r09675"
-      ]
+      "status": "implemented",
+      "tests": []
     },
     "sub_8011B90": {
       "decomp_file": "src/popup.c",
       "system": "menus",
       "in_scope": true,
       "kotlin_file": "game/src/commonMain/kotlin/fe8/game/scene/BrownTextBox.kt",
-      "status": "verified",
-      "tests": [
-        "fe8.game.BrownTextBoxReferenceTest#the Prologue box lifecycle and blend match reference trace r09541 to r09675"
-      ]
+      "status": "implemented",
+      "tests": []
     },
     "sub_8013168": {
       "decomp_file": "src/bmlib.c",

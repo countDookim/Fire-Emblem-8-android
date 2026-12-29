@@ -1,14 +1,14 @@
 # HANDOFF
 
-_Updated 2026-12-29 22:21Z — **`MOD-2a` Neon review fixes complete; ready for Neon re-review.**
+_Updated 2026-12-29 23:06Z — **`MOD-2b` complete; ready for Neon review.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (local commits for `MOD-2a` + Neon review fixes, **ready for Neon re-review** — not pushed).
+- **Branch:** `master` (local commit for `MOD-2b`, **ready for Neon review** — not pushed).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Completed this slice:** **`MOD-2a` Neon review fixes** — resolved all 5 blocking items (`.cache/neon-fix-list.md` deleted): KDoc game-text fixes, `BattleMapState.tradeStartSlot` reset to `0`, `ItemStack.decrementUses(unbreakable = false)`, `GameUnit.setHp`/`addHp` `effectiveMaxHp` + `removeFromPlay` KDoc, upper `UnitStateFlag` bits + `arenaLevel`, `ChapterMode.UNSET(0)`, `PartyState.isEasyTutorialMode`, corrected `TUTORIAL`/`textSpeed`/`controllerFlag` KDocs, and 6 `PlaySt` fields (`1937` passed, `serialTest` green, Dokka clean, `54/54` Python tests, `4.3%` / `16` modern files).
-- **Next queued tasks for `helium-milestone`:** **`MOD-2b`** (temporary `LegacyEwramBridge` + test-only `GbaStateCodec`) and **`MOD-3`** (`fe8.ui.*` semantic 2D UI & Scene Kit) — both are now unblocked `todo` tasks.
+- **Completed this slice:** **`MOD-2b` (`LegacyEwramBridge` + `GbaStateCodec`)** — added temporary `fe8.game.bridge.LegacyEwramBridge` (zero-allocation bidirectional sync between `fe8.domain.*` and legacy `UnitTable`/`BmContainer`/`PlaySt`/`BmSt`, mapping non-blue `leaderCharId` ↔ `supports[6]`, skipping empty `pCharacterData == 0` slots while propagating valid→invalid clears, preserving `pMapSpriteHandle` and unmapped `unk*` bytes) and test-only `fe8.testing.GbaStateCodec`. Verified on 7 real mGBA EWRAM dumps (`ram_trace_prep_items_trade` + 5 Prologue dumps), `RamSymbols` checks, synthetic edge cases, and `0 B` serial alloc (`1943` passed, `serialTest` green, Dokka clean, `54/54` Python tests, `4.3%` / `16` modern files).
+- **Next queued tasks for `helium-milestone`:** **`MOD-3`** (`fe8.ui.*` semantic 2D UI & Scene Kit) and **`MIG-1`** (Combat, Items & Level-Up migration) — both are now unblocked `todo` tasks.
   - *Tip:* `MOD-1..MOD-3` define the core APIs every future screen and modder will use—optionally run High effort for their design or Neon review, then drop back to Medium/Medium.
 
 ## Pending Owner Device Confirmation (on latest CI APK)
@@ -22,7 +22,8 @@ Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [
 
 ## Recent Milestones
 
-- **2026-12-29 (`MOD-2a`, ready for Neon review):** Built `fe8.domain.*` pure Kotlin live game models (`GameUnit`, `Inventory`, `ItemStack`, `UnitRoster`, `PartyState`, `Convoy`, `BattleMapState`, `GameSession`) with `0 B` steady-state mutations (`1937` tests passed, `serialTest` green, Dokka clean, `54/54` Python tests, `4.3%` / `16` modern files).
+- **2026-12-29 (`MOD-2b`, ready for Neon review):** Built temporary `fe8.game.bridge.LegacyEwramBridge` and test-only `fe8.testing.GbaStateCodec` with lossless round-trip parity on `ram_trace_prep_items_trade` and Prologue EWRAM dumps plus `0 B` serial sync (`1943` passed, `serialTest` green, Dokka clean, `54/54` Python tests).
+- **2026-12-29 (`MOD-2a`, pushed):** Built `fe8.domain.*` pure Kotlin live game models (`GameUnit`, `Inventory`, `ItemStack`, `UnitRoster`, `PartyState`, `Convoy`, `BattleMapState`, `GameSession`) plus Neon review fixes (`deac744d` CI green).
 - **2026-12-29 (`MOD-1b`, pushed):** Added `TextRepo`, `MapRepo`, `AssetRepo`, and isolated `fe8.data.loader.RomAssetLoaders`, plus all 6 Neon review fixes (`df009370` CI green).
 - **2026-12-29 (`MOD-1a`, pushed):** Built `fe8.data.*` typed `GameDatabase`, `RomGameDatabaseLoader`, and VFS override support (`9e29e723` CI green).
 - **2026-12-29 (ADR 0017):** Adopted Strangler-Fig modern Kotlin architecture (`fe8.{data,domain,ui}.*`), System / Feature & Migration progress tracking, single `GEMINI.md`, CI modern-boundary guard, and zero-prompt auto-selecting Builder/Reviewer skills.

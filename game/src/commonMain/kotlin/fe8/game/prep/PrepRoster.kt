@@ -1,0 +1,185 @@
+package fe8.game.prep
+
+/**
+ * Minimal unit-table access surface used by Battle Preparations roster management.
+ * Keeps `PrepRoster` zero-allocation and decoupled from raw EWRAM layout.
+ */
+public interface PrepUnitAccess {
+    /** Returns `true` if `unitId` (1..63) refers to a valid unit (`UNIT_IS_VALID`). */
+    public fun isValid(unitId: Int): Boolean
+
+    /** Returns `unit->state` bitfield for `unitId`. */
+    public fun state(unitId: Int): Int
+
+    /** Sets `unit->state` bitfield for `unitId`. */
+    public fun setState(unitId: Int, value: Int)
+
+    /** Returns `UNIT_CHAR_ID(unit)` for `unitId`. */
+    public fun charId(unitId: Int): Int
+
+    /** Returns `UNIT_CATTRIBUTES(unit)` for `unitId`. */
+    public fun attributes(unitId: Int): Int
+}
+
+/**
+ * Mutable counter state corresponding to the `cur_counter` / `max_counter` / `unit_count`
+ * fields of `struct ProcAtMenu` updated by [PrepRoster.prepAutoCapDeployUnits].
+ */
+public class PrepAutoCapState(
+    public var curCounter: Int = 0,
+    public var maxCounter: Int = 0,
+    public var unitCount: Int = 0,
+)
+
+/**
+ * Battle Preparations unit roster list and deployment cap logic.
+ *
+ * Mirrors `gPrepUnitList` (`0x020121CC`) and the roster functions in `src/prepscreen.c`.
+ * Uses unit indices (`1..63`) instead of raw pointers (`0` denotes an empty slot).
+ */
+public class PrepRoster(
+    public val checkInLinkArena: () -> Boolean = { false },
+    public val isStoryBattleMap: () -> Boolean = { true },
+    public val isForceDeployedChar: (Int) -> Boolean = { false },
+) {
+    private val unitIds: IntArray = IntArray(MAX_PREP_UNITS)
+    private var maxNum: Int = 0
+
+    /** Latest character ID selected on the preparations unit screen (`gPrepUnitList.latest_pid`). */
+    public var latestPid: Int = 0
+
+    /**
+     * Ported from `src/prepscreen.c: GetUnitFromPrepList`.
+     *
+     * Returns the unit index stored at [index] in `gPrepUnitList.units`.
+     */
+    public fun getUnitFromPrepList(index: Int): Int = unitIds[index]
+
+    /**
+     * Ported from `src/prepscreen.c: RegisterPrepUnitList`.
+     *
+     * Writes [unitId] into `gPrepUnitList.units[index]`.
+     */
+    public fun registerPrepUnitList(index: Int, unitId: Int) {
+        unitIds[index] = unitId
+    }
+
+    /**
+     * Ported from `src/prepscreen.c: PrepGetUnitAmount`.
+     *
+     * Returns `gPrepUnitList.max_num`.
+     */
+    public fun prepGetUnitAmount(): Int = maxNum
+
+    /**
+     * Ported from `src/prepscreen.c: PrepSetUnitAmount`.
+     *
+     * Sets `gPrepUnitList.max_num` to [value].
+     */
+    public fun prepSetUnitAmount(value: Int) {
+        maxNum = value
+    }
+
+    /**
+     * Ported from `src/prepscreen.c: IsCharacterForceDeployed`.
+     *
+     * Returns `false` in Link Arena or non-story battle maps; otherwise delegates to
+     * `IsCharacterForceDeployed_(charId)`.
+     */
+    public fun isCharacterForceDeployed(charId: Int): Boolean {
+        if (checkInLinkArena()) return false
+        if (!isStoryBattleMap()) return false
+        return isForceDeployedChar(charId)
+    }
+
+    /**
+     * Ported from `src/prepscreen.c: CalcForceDeployedUnitCounts`.
+     *
+     * Counts valid player units (`1..0x3F`) that are not dead (`US_DEAD`), not `US_BIT16`,
+     * and force-deployed per [isCharacterForceDeployed].
+     */
+    public fun calcForceDeployedUnitCounts(units: PrepUnitAccess): Int {
+        var count = 0
+        for (i in 1 until 0x40) {
+            if (!units.isValid(i)) continue
+            if ((units.state(i) and (US_DEAD or US_BIT16)) != 0) continue
+            if (isCharacterForceDeployed(units.charId(i))) count++
+        }
+        return count
+    }
+
+    /**
+     * Transcribed from `src/prepscreen.c: IsUnitInCurrentRoster` (not verified: verified in `PW-prep-menu-p2`).
+     */
+    public fun isUnitInCurrentRoster(units: PrepUnitAccess, unitId: Int): Boolean {
+        if ((units.state(unitId) and (US_DEAD or US_BIT16)) != 0) return false
+        if ((units.attributes(unitId) and CA_SUPPLY) != 0) {
+            units.setState(unitId, US_NOT_DEPLOYED)
+            return false
+        }
+        return true
+    }
+
+    /**
+     * Ported from `src/prepscreen.c: MakePrepUnitList`.
+     *
+     * Populates `gPrepUnitList` with valid player units (`1..63`) passing [isUnitInCurrentRoster]
+     * and updates `gPrepUnitList.max_num`.
+     */
+    public fun makePrepUnitList(units: PrepUnitAccess) {
+        var cur = 0
+        for (i in 1 until 64) {
+            if (!units.isValid(i)) continue
+            if (isUnitInCurrentRoster(units, i)) {
+                registerPrepUnitList(cur, i)
+                cur++
+            }
+        }
+        prepSetUnitAmount(cur)
+    }
+
+    /**
+     * Ported from `src/prepscreen.c: PrepAutoCapDeployUnits`.
+     *
+     * Counts deployed units in `gPrepUnitList` up to [PrepAutoCapState.maxCounter], capping any
+     * excess by assigning `unit->state = US_NOT_DEPLOYED` (matching vanilla's exact `=` write).
+     * Clamps `maxCounter` down to `unitCount` when fewer units are available.
+     */
+    public fun prepAutoCapDeployUnits(units: PrepUnitAccess, state: PrepAutoCapState) {
+        state.curCounter = 0
+        state.unitCount = 0
+        val amount = prepGetUnitAmount()
+        for (i in 0 until amount) {
+            val unitId = getUnitFromPrepList(i)
+            val unitState = units.state(unitId)
+            if ((unitState and US_NOT_DEPLOYED) == 0) {
+                if (state.curCounter >= state.maxCounter) {
+                    units.setState(unitId, US_NOT_DEPLOYED)
+                } else {
+                    state.curCounter++
+                }
+            }
+            state.unitCount++
+        }
+        if (state.unitCount < state.maxCounter) {
+            state.maxCounter = state.unitCount
+        }
+    }
+
+    public companion object {
+        /** Maximum number of unit slots in `gPrepUnitList.units`. */
+        public const val MAX_PREP_UNITS: Int = 0x40
+
+        /** `US_DEAD` bit of `Unit.state`. */
+        public const val US_DEAD: Int = 1 shl 2
+
+        /** `US_NOT_DEPLOYED` bit of `Unit.state`. */
+        public const val US_NOT_DEPLOYED: Int = 1 shl 3
+
+        /** `US_BIT16` (unit hidden/out-of-party) bit of `Unit.state`. */
+        public const val US_BIT16: Int = 1 shl 16
+
+        /** `CA_SUPPLY` bit (`0x200`) of unit character/class attributes. */
+        public const val CA_SUPPLY: Int = 0x200
+    }
+}

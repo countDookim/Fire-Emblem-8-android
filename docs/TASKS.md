@@ -41,11 +41,11 @@
 | [`M6-D2`](#m6-d2) | Non-Prologue AI (`EP12-*`), Ch1 menu events (`EP-35b`), phase hazards & map-anim branches | In progress (29 done; late-game fixtures needed for remaining rows) | 14 | 9 | 21 | 1 | 0 | **45** |
 | [`M6-G`](#m6-g) | Full-screen melee battle animations (`banim-*.c`) & title-idle Class Reel (`opinfo.c`) | Wired & pushed (`BA-w`/`BA-w2`, `BA-reel-w`/`BA-reel-w2`); 6 variant rows remain | 1 | 1 | 4 | 0 | 0 | **6** |
 | [`M6-H`](#m6-h) | Chapters 1–4 systems (`C14-*`: item, trade, rescue, visit, seize, heal, shop, fog, ...) | Done (71/71 archived; `C14-w2` wired & pushed) | 0 | 0 | 0 | 0 | 0 | **0** |
-| [`M6-I`](#m6-i) | Battle Preparations (`prep_*.c`) & Free-Roam WorldMap (`worldmap_*.c`, skirmish, Tower) | Ready (`PW-fixtures` unblocked; recommended next) | 12 | 13 | 34 | 2 | 0 | **61** |
+| [`M6-I`](#m6-i) | Battle Preparations (`prep_*.c`) & Free-Roam WorldMap (`worldmap_*.c`, skirmish, Tower) | In progress (7 done: `PW-fixtures`, `PW-prep-menu-cap/inv/p1..p4`; next: `PW-prep-deploy-cap`) | 11 | 11 | 30 | 2 | 0 | **54** |
 | [`M6-J`](#m6-j) | Late game & extras (promote, arena, support, route, dance, summon, spells, dragons, ending) | Scoped (waits on `PW-fixtures`/`PW-w`) | 17 | 20 | 44 | 1 | 0 | **82** |
 | [`M6-P`](#m6-p) | Cross-chapter verification (`Hard` autolevel, collision, gold, popups, rankings) & `APP-icon3` | Ready (independent `CAP`/`APP` rows) | 5 | 0 | 6 | 0 | 1 | **12** |
 | [`M7`](#m7) | Extensive modding (`M7-S0` inventories + `M7-S1..S4` VFS/data/audio/AI/camera/input/rules/saves) | Design + S1 ready; `D2/D4..D10` open | 0 | 10 | 20 | 12 | 0 | **42** |
-| **Total** | **All open tasks across active milestones** | — | **49** | **53** | **129** | **16** | **1** | **248** |
+| **Total** | **All open tasks across active milestones** | — | **48** | **51** | **125** | **16** | **1** | **241** |
 
 ### Completed Prerequisite IDs & Decided/Open Owner Decisions
 

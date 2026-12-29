@@ -27,7 +27,6 @@ class PrepRosterInitDifferentialTest {
         "PrepGetUnitAmount",
         "PrepSetUnitAmount",
         "IsCharacterForceDeployed",
-        "CalcForceDeployedUnitCounts",
         "PrepAutoCapDeployUnits",
     )
     @Test

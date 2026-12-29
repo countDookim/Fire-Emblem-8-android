@@ -12,7 +12,9 @@ public interface PrepAtMenuHooks {
     public fun canPrepScreenCheckMap(): Boolean = true
     /** Returns `true` if saving from preparations is allowed (`CanPrepScreenSave`). */
     public fun canPrepScreenSave(): Boolean = true
-    /** Adds the Support/Fortune menu item when available (`AtMenu_AddPrepScreenSupportMenuItem`). */
+    /**
+     * Adds the Support/Fortune menu item when available (`AtMenu_AddPrepScreenSupportMenuItem`).
+     */
     public fun addSupportMenuItem(menu: PrepMenuProc, state: PrepAtMenuState) {}
     /** Reorders player units by deployment state (`ReorderPlayerUnitsBasedOnDeployment`). */
     public fun reorderPlayerUnitsBasedOnDeployment() {}
@@ -30,10 +32,22 @@ public interface PrepAtMenuHooks {
     public fun startPrepItemScreen() {}
     /** Opens the Prep Unit Select screen (`ProcScr_PrepUnitScreen`). */
     public fun startPrepUnitScreen() {}
-    /** Opens the Support/Fortune submenu (`StartFortuneSubMenu`). */
+    /**
+     * Opens the Support/Fortune submenu (`StartFortuneSubMenu`).
+     */
     public fun startFortuneSubMenu() {}
     /** Opens the Prep Save screen (`StartPrepSaveScreen`). */
     public fun startPrepSaveScreen() {}
+    /** Clears BG0/BG1 tilemap rect `(0, 0, 0xC, 0x13)` in `InitPrepScreenMainMenu`. */
+    public fun clearPrepMenuTilemaps() {}
+    /** Blinks the Start button sprite (`PrepSpriteDraw_BlinkButtonStart`). */
+    public fun blinkButtonStart() {}
+    /** Blinks the B button sprite (`PrepSpriteDraw_BlinkButtonB`). */
+    public fun blinkButtonB() {}
+    /** Cleans up Support submenu and restores main menu BG1 tiles (`AtMenu_CtrlLoop` B arm). */
+    public fun cleanupAndRestoreMainMenu() {}
+    /** Breaks the active repeat loop (`Proc_Break`). */
+    public fun onBreakProc() {}
     /** Smoothly changes BGM volume (`StartBgmVolumeChange`). */
     public fun startBgmVolumeChange(from: Int, to: Int, duration: Int) {}
     /** Changes active BGM track (`ChangeBgm`). */
@@ -76,7 +90,9 @@ public class PrepAtMenuState(
     public var unk31: Int = 0,
     /** Auxiliary byte `proc->unk_32`. */
     public var unk32: Int = 0,
-    /** Active submenu dispatch ID (`proc->state`: 1=unit, 2=item, 3=save, 4=support, 5=status). */
+    /**
+     * Active submenu dispatch ID (`proc->state`: 1=unit, 2=item, 3=save, 4=support, 5=status).
+     */
     public var state: Int = 0,
     /** Whether the R-button help box is open (`proc->do_help`). */
     public var doHelp: Boolean = false,
@@ -142,7 +158,8 @@ public class PrepAtMenu(
     }
 
     /**
-     * Ported from `src/prep_atmenu.c: AtMenu_Reinitialize`.
+     * Partially ported from `src/prep_atmenu.c: AtMenu_Reinitialize`
+     * (unexercised: Link Arena BG1 layout; graphics, BG, and description setup delegated to hooks).
      *
      * Rebuilds `gPrepUnitList`, auto-caps deployed units, reorders player units, initializes the
      * main menu via [initPrepScreenMainMenu], and refreshes prep visuals.
@@ -165,77 +182,159 @@ public class PrepAtMenu(
     }
 
     /**
-     * Ported from `src/prepscreen.c: InitPrepScreenMainMenu`.
+     * Partially ported from `src/prepscreen.c: InitPrepScreenMainMenu`
+     * (unexercised: Link Arena and disabled CheckMap/Save arms).
      *
-     * Starts `ProcPrepMenu`, populates the standard or Link Arena items, sets position `(1, 6)`
-     * (or `(1, 5)` in Link Arena), and selects `state.curCmd`.
+     * Starts `ProcPrepMenu`, populates the standard or Link Arena items with exact callbacks
+     * (`src/prepscreen.c:167-235`), registers `onPressB`/`onPressStart`, clears the BG0/BG1
+     * tilemap rect `(0, 0, 0xC, 0x13)`, sets position `(1, 6)` (or `(1, 5)` in Link Arena),
+     * and selects `state.curCmd`.
      */
     public fun initPrepScreenMainMenu() {
         menu.startPrepScreenMenu()
         if (!hooks.checkInLinkArena()) {
-            menu.setPrepScreenMenuItem(PREP_MAINMENU_UNIT, { state.state = 1 }, COLOR_WHITE, MSG_UNIT, 0)
-            menu.setPrepScreenMenuItem(PREP_MAINMENU_ITEM, { state.state = 2 }, COLOR_WHITE, MSG_ITEM, 0)
+            menu.setPrepScreenMenuItem(
+                PREP_MAINMENU_UNIT,
+                {
+                    state.state = 1
+                    gotoLabel(0xA)
+                },
+                COLOR_WHITE,
+                MSG_UNIT,
+                0,
+            )
+            menu.setPrepScreenMenuItem(
+                PREP_MAINMENU_ITEM,
+                {
+                    state.state = 2
+                    gotoLabel(0xA)
+                },
+                COLOR_WHITE,
+                MSG_ITEM,
+                0,
+            )
             hooks.addSupportMenuItem(menu, state)
             val checkMapColor = if (hooks.canPrepScreenCheckMap()) COLOR_WHITE else COLOR_GRAY
-            menu.setPrepScreenMenuItem(PREP_MAINMENU_CHECKMAP, { state.state = 5 }, checkMapColor, MSG_CHECKMAP, 0)
+            menu.setPrepScreenMenuItem(
+                PREP_MAINMENU_CHECKMAP,
+                { gotoLabel(0x5) },
+                checkMapColor,
+                MSG_CHECKMAP,
+                0,
+            )
             val saveColor = if (hooks.canPrepScreenSave()) COLOR_WHITE else COLOR_GRAY
-            menu.setPrepScreenMenuItem(PREP_MAINMENU_SAVE, { state.state = 3 }, saveColor, MSG_SAVE, 0)
+            menu.setPrepScreenMenuItem(
+                PREP_MAINMENU_SAVE,
+                {
+                    hooks.playSoundEffect(PrepMenuProc.SONG_SELECT)
+                    state.state = 3
+                    gotoLabel(0x8)
+                },
+                saveColor,
+                MSG_SAVE,
+                0,
+            )
         } else {
-            menu.setPrepScreenMenuItem(PREP_MAINMENU_UNIT, { state.state = 1 }, COLOR_WHITE, MSG_UNIT, 0)
-            menu.setPrepScreenMenuItem(PREP_MAINMENU_ITEM, { state.state = 2 }, COLOR_WHITE, MSG_ITEM, 0)
-            menu.setPrepScreenMenuItem(PREP_MAINMENU_UNK3, null, COLOR_WHITE, MSG_LINK_ARENA_UNK3, 0)
+            menu.setPrepScreenMenuItem(
+                PREP_MAINMENU_UNIT,
+                {
+                    state.state = 1
+                    gotoLabel(0xA)
+                },
+                COLOR_WHITE,
+                MSG_UNIT,
+                0,
+            )
+            menu.setPrepScreenMenuItem(
+                PREP_MAINMENU_ITEM,
+                {
+                    state.state = 2
+                    gotoLabel(0xA)
+                },
+                COLOR_WHITE,
+                MSG_ITEM,
+                0,
+            )
+            menu.setPrepScreenMenuItem(
+                PREP_MAINMENU_UNK3,
+                { gotoLabel(0x5) },
+                COLOR_WHITE,
+                MSG_LINK_ARENA_UNK3,
+                0,
+            )
         }
+        menu.onPressB = ::onPressB
+        menu.onPressStart = ::onPressStart
+        hooks.clearPrepMenuTilemaps()
         val x = 1
         val y = if (hooks.checkInLinkArena()) 5 else 6
         menu.setPrepScreenMenuPosition(x, y)
         menu.setPrepScreenMenuSelectedItem(state.curCmd)
     }
 
+    private fun onPressB(): Boolean {
+        if (hooks.checkInLinkArena()) {
+            gotoLabel(0x5)
+            return true
+        }
+        if (!hooks.canPrepScreenCheckMap()) {
+            return false
+        }
+        hooks.blinkButtonB()
+        gotoLabel(0x5)
+        return true
+    }
+
+    private fun onPressStart(): Boolean {
+        if (state.curCounter == 0) {
+            return false
+        }
+        hooks.blinkButtonStart()
+        gotoLabel(0xB)
+        return true
+    }
+
     /**
-     * Ported from `src/prep_atmenu.c: AtMenu_CtrlLoop`.
+     * Transcribed from `src/prep_atmenu.c: AtMenu_CtrlLoop`
+     * (not verified: Support/Fortune submenu not entered in `ram_trace_prep_main_menu`).
      *
      * Processes one frame of the Support/Fortune submenu cursor loop inside `ProcScr_AtMenu`.
      */
     public fun atMenuCtrlLoop(newKeys: Int, repeatedKeys: Int) {
         val prevHand = state.handPos
         val xPos = 0x1C
-        val yPos = state.handPos * 16 + 0x30
+        var yPos = state.handPos * 16 + 0x30
 
         if (state.doHelp) {
             if (((PrepMenuProc.R_BUTTON or PrepMenuProc.B_BUTTON) and newKeys) != 0) {
                 hooks.closeHelpBox()
                 state.doHelp = false
+                return
             }
-            return
-        }
-
-        if ((PrepMenuProc.A_BUTTON and newKeys) != 0) {
-            hooks.playSoundEffect(PrepMenuProc.SONG_SELECT)
-            if (hooks.resolveSupportSubmenuItem(state.handPos, state.unk2F) == 2) {
-                hooks.changeBgm(SONG_BONDS)
+        } else {
+            if ((PrepMenuProc.A_BUTTON and newKeys) != 0) {
+                hooks.playSoundEffect(PrepMenuProc.SONG_SELECT)
+                if (hooks.resolveSupportSubmenuItem(state.handPos, state.unk2F) == 2) {
+                    hooks.changeBgm(SONG_BONDS)
+                }
+                state.state = 4
+                gotoLabel(8)
+                return
             }
-            state.state = 4
-            gotoLabel(8)
-            return
-        }
 
-        if ((PrepMenuProc.R_BUTTON and newKeys) != 0) {
-            state.doHelp = true
-            val item = hooks.resolveSupportSubmenuItem(state.handPos, state.unk2F)
-            val msgId = when (item) {
-                0 -> MSG_SUPPORT_HELP_0
-                1 -> MSG_SUPPORT_HELP_1
-                2 -> MSG_SUPPORT_HELP_2
-                else -> MSG_SUPPORT_HELP_3
+            if ((PrepMenuProc.R_BUTTON and newKeys) != 0) {
+                state.doHelp = true
+                hooks.startHelpBox(xPos, yPos, supportHelpMsgId(state.handPos))
+                return
             }
-            hooks.startHelpBox(xPos, yPos, msgId)
-            return
-        }
 
-        if ((PrepMenuProc.B_BUTTON and newKeys) != 0) {
-            hooks.playSoundEffect(PrepMenuProc.SONG_CANCEL)
-            gotoLabel(1)
-            return
+            if ((PrepMenuProc.B_BUTTON and newKeys) != 0) {
+                hooks.cleanupAndRestoreMainMenu()
+                menu.setPrepScreenMenuPosition(1, 6)
+                hooks.playSoundEffect(PrepMenuProc.SONG_CANCEL)
+                hooks.onBreakProc()
+                return
+            }
         }
 
         val count = hooks.countSupportSubmenuItems(state.unk2F)
@@ -254,7 +353,23 @@ public class PrepAtMenu(
             }
         }
         if (prevHand != state.handPos) {
+            yPos = state.handPos * 16 + 0x30
+            if (state.doHelp) {
+                hooks.startHelpBox(xPos, yPos, supportHelpMsgId(state.handPos))
+            }
+            menu.handX = xPos
+            menu.handY = yPos
             hooks.playSoundEffect(PrepMenuProc.SONG_CURSOR_UD)
+        }
+    }
+
+    private fun supportHelpMsgId(handPos: Int): Int {
+        val item = hooks.resolveSupportSubmenuItem(handPos, state.unk2F)
+        return when (item) {
+            0 -> MSG_SUPPORT_HELP_0
+            1 -> MSG_SUPPORT_HELP_1
+            2 -> MSG_SUPPORT_HELP_2
+            else -> MSG_SUPPORT_HELP_3
         }
     }
 
@@ -272,9 +387,11 @@ public class PrepAtMenu(
     }
 
     /**
-     * Ported from `src/prep_atmenu.c: AtMenu_StartSubmenu`.
+     * Partially ported from `src/prep_atmenu.c: AtMenu_StartSubmenu`
+     * (unexercised: `state == 2/3/4/5` arms).
      *
-     * Ends any active description handler and dispatches the submenu matching [PrepAtMenuState.state].
+     * Ends any active description handler and dispatches the submenu matching
+     * [PrepAtMenuState.state].
      */
     public fun atMenuStartSubmenu() {
         hooks.onEndDescHandler()
@@ -288,7 +405,8 @@ public class PrepAtMenu(
     }
 
     /**
-     * Ported from `src/prep_atmenu.c: AtMenu_OnSubmenuEnd`.
+     * Partially ported from `src/prep_atmenu.c: AtMenu_OnSubmenuEnd`
+     * (unexercised: `state == 2/3/4/5` arms).
      *
      * Restores BGM volume after Save (`state == 3`), routes back to label 7 (Save) or label 9
      * (all other submenus), and resets `proc->state = 0`.

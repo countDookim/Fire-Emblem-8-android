@@ -32,14 +32,18 @@ public class UnitSort {
     /**
      * Ported from `src/bmusort.c: PushUnit`.
      *
-     * Copies the unit struct at [unitOffset] inside [source] to the top of the stack, sets the
-     * copied unit's `index` (`+0x0B`) to `sUnitStackSize`, clears the source unit's `pCharacterData`
-     * (`maxHP = 0` after zeroing destination pointer first, matching C semantics), and advances
-     * `sUnitStackSize` and `sUnitStackTop`.
+     * Clears destination `sUnitStackTop->pCharacterData = 0`, copies the unit struct at
+     * [unitOffset] inside [source] to the top of the stack, sets the copied unit's `index`
+     * (`+0x0B`) to `sUnitStackSize`, clears the source unit's `maxHP` (`+0x12`) to `0`, and
+     * advances `sUnitStackSize` and `sUnitStackTop`.
      */
     public fun pushUnit(source: ByteArray, unitOffset: Int) {
         val dstOff = stackCount * UNIT_STRUCT_SIZE
-        // sUnitStackTop->pCharacterData = 0; CopyUnit(unit, sUnitStackTop);
+        // sUnitStackTop->pCharacterData = 0;
+        for (i in 0 until 4) {
+            stackBuffer[dstOff + i] = 0
+        }
+        // CopyUnit(unit, sUnitStackTop);
         source.copyInto(
             destination = stackBuffer,
             destinationOffset = dstOff,
@@ -55,7 +59,8 @@ public class UnitSort {
     }
 
     /**
-     * Transcribed from `src/bmusort.c: LoadPlayerUnitsFromUnitStack` (not verified: not in `ram_trace_prep_main_menu`).
+     * Transcribed from `src/bmusort.c: LoadPlayerUnitsFromUnitStack`
+     * (not verified: not in `ram_trace_prep_main_menu`).
      */
     public fun loadPlayerUnitsFromUnitStack(blueUnits: ByteArray, blueUnitsOffset: Int = 0) {
         val totalBlueBytes = BLUE_UNIT_COUNT * UNIT_STRUCT_SIZE

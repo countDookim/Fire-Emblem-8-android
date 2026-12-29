@@ -1,7 +1,8 @@
 package fe8.game.prep
 
 /**
- * Single command entry in `ProcPrepMenu`, mirroring `struct ProcPrepMenuItem` (`src/prep_menuproc.c`).
+ * Single command entry in `ProcPrepMenu`, mirroring `struct ProcPrepMenuItem`
+ * (`src/prep_menuproc.c`).
  */
 public class PrepMenuItem(
     /** Stable command ID (`PREP_MAINMENU_*`). */
@@ -119,7 +120,8 @@ public class PrepMenuProc(
     }
 
     /**
-     * Ported from `src/prep_menuproc.c: SetPrepScreenMenuItem`.
+     * Partially ported from `src/prep_menuproc.c: SetPrepScreenMenuItem`
+     * (unexercised: update-existing-index branch).
      *
      * Updates an existing item matching [index], or appends a new item if none matches.
      */
@@ -166,7 +168,9 @@ public class PrepMenuProc(
     }
 
     /**
-     * Ported from `src/prep_menuproc.c: DrawPrepScreenMenuFrameAt`.
+     * Transcribed from `src/prep_menuproc.c: DrawPrepScreenMenuFrameAt`
+     * (not verified: only called by `PrepMapMenu` in `src/prep_sallycursor.c`,
+     * not in `ram_trace_prep_main_menu`).
      *
      * Stores `(x, y)`, draws the UI frame, writes item labels when `maxIndex > 1`, and enables
      * BG0/BG1 sync.
@@ -204,7 +208,8 @@ public class PrepMenuProc(
     }
 
     /**
-     * Ported from `src/prep_menuproc.c: PrepMenu_CtrlLoop`.
+     * Partially ported from `src/prep_menuproc.c: PrepMenu_CtrlLoop`
+     * (unexercised: `R_BUTTON`/`do_help`, `B_BUTTON`, `DPAD_UP`, and disabled/error SFX arms).
      *
      * Processes one frame of help-box, `A`/`B`/`START`, and `DPAD_UP`/`DPAD_DOWN` input.
      */

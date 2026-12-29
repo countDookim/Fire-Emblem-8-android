@@ -29,7 +29,6 @@ class PrepMenuProcDifferentialTest {
         "PrepMenu_OnEnd",
         "SetPrepScreenMenuItem",
         "SetPrepScreenMenuSelectedItem",
-        "DrawPrepScreenMenuFrameAt",
         "SetPrepScreenMenuPosition",
     )
     @Test

@@ -57,11 +57,14 @@ public class PrepRoster(
     private val unitIds: IntArray = IntArray(MAX_PREP_UNITS)
     private var maxNum: Int = 0
 
-    /** Latest character ID selected on the preparations unit screen (`gPrepUnitList.latest_pid`). */
+    /**
+     * Latest character ID selected on the preparations unit screen (`gPrepUnitList.latest_pid`).
+     */
     public var latestPid: Int = 0
 
     /**
-     * Ported from `src/prepscreen.c: PrepGetLatestCharId`.
+     * Partially ported from `src/prepscreen.c: PrepGetLatestCharId`
+     * (unexercised: `gGMData.state.bits.state_0 != 0` arm).
      *
      * Returns `GetGMapBaseMenuPid()` when `gGMData.state.bits.state_0` is set, otherwise
      * `gPrepUnitList.latest_pid`.
@@ -70,7 +73,8 @@ public class PrepRoster(
         if (isWorldMapBaseMenu()) getGMapBaseMenuPid() else latestPid
 
     /**
-     * Ported from `src/prepscreen.c: PrepSetLatestCharId`.
+     * Partially ported from `src/prepscreen.c: PrepSetLatestCharId`
+     * (unexercised: `gGMData.state.bits.state_0 != 0` arm).
      *
      * Sets `GetGMapBaseMenuPid()` target when `gGMData.state.bits.state_0` is set, otherwise
      * updates `gPrepUnitList.latest_pid`.
@@ -84,7 +88,9 @@ public class PrepRoster(
     }
 
     /**
-     * Ported from `src/prepscreen.c: PrepGetDeployedUnitAmt`.
+     * Transcribed from `src/prepscreen.c: PrepGetDeployedUnitAmt`
+     * (not verified: only called in `src/uiconfig.c` and `src/prep_sallycursor.c`,
+     * not in `ram_trace_prep_main_menu`).
      *
      * Counts deployed units in `gPrepUnitList` up to [maxDeployCount], setting `US_NOT_DEPLOYED`
      * on any excess deployed units. Returns the signed 8-bit deployed count.
@@ -138,7 +144,8 @@ public class PrepRoster(
     }
 
     /**
-     * Ported from `src/prepscreen.c: IsCharacterForceDeployed`.
+     * Partially ported from `src/prepscreen.c: IsCharacterForceDeployed`
+     * (unexercised: Link Arena and non-story battle map arms).
      *
      * Returns `false` in Link Arena or non-story battle maps; otherwise delegates to
      * `IsCharacterForceDeployed_(charId)`.
@@ -150,7 +157,10 @@ public class PrepRoster(
     }
 
     /**
-     * Ported from `src/prepscreen.c: CalcForceDeployedUnitCounts`.
+     * Transcribed from `src/prepscreen.c: CalcForceDeployedUnitCounts`
+     * (not verified: only called in `Prep_ShowDeployableTiles` and
+     * `InitPrepScreenCursorPosition` else-arm in `src/prep_sallycursor.c`,
+     * not in `ram_trace_prep_main_menu`).
      *
      * Counts valid player units (`1..0x3F`) that are not dead (`US_DEAD`), not `US_BIT16`,
      * and force-deployed per [isCharacterForceDeployed].
@@ -166,7 +176,8 @@ public class PrepRoster(
     }
 
     /**
-     * Ported from `src/prepscreen.c: IsUnitInCurrentRoster`.
+     * Partially ported from `src/prepscreen.c: IsUnitInCurrentRoster`
+     * (unexercised: `CA_SUPPLY` arm).
      *
      * Returns `false` if the unit is dead (`US_DEAD`), hidden/out-of-party (`US_BIT16`), or a
      * supply convoy unit (`CA_SUPPLY`, also writing `US_NOT_DEPLOYED`); otherwise returns `true`.
@@ -199,7 +210,8 @@ public class PrepRoster(
     }
 
     /**
-     * Ported from `src/prepscreen.c: PrepAutoCapDeployUnits`.
+     * Partially ported from `src/prepscreen.c: PrepAutoCapDeployUnits`
+     * (unexercised: over-cap `state = US_NOT_DEPLOYED` write and `unitCount < maxCounter` clamp).
      *
      * Counts deployed units in `gPrepUnitList` up to [PrepAutoCapState.maxCounter], capping any
      * excess by assigning `unit->state = US_NOT_DEPLOYED` (matching vanilla's exact `=` write).

@@ -13,6 +13,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -28,7 +29,6 @@ class PrepAtMenuDifferentialTest {
         "StartPrepAtMenu",
         "PrepAtMenu_OnInit",
         "AtMenu_Reinitialize",
-        "AtMenu_CtrlLoop",
         "AtMenu_StartSubmenu",
         "AtMenu_OnSubmenuEnd",
         "AtMenuSetUnitStateAndEndFlag",
@@ -41,18 +41,26 @@ class PrepAtMenuDifferentialTest {
         val beforeRam = Files.readAllBytes(runDir.resolve("f01707.ewram.bin"))
         val afterRam = ByteBuffer.wrap(Files.readAllBytes(runDir.resolve("f01797.ewram.bin")))
             .order(ByteOrder.LITTLE_ENDIAN)
+        val preStartRam = Files.readAllBytes(runDir.resolve("f02081.ewram.bin"))
+        val postStartRam = ByteBuffer.wrap(Files.readAllBytes(runDir.resolve("f02173.ewram.bin")))
+            .order(ByteOrder.LITTLE_ENDIAN)
 
         var startedUnitScreen = 0
-        var startedSaveScreen = 0
-        var bgmRestored = 0
         var lastLabel = -1
         var descEnded = 0
+        var clearedTilemaps = 0
+        var blinkedStart = 0
+        var blinkedB = 0
+        var lastSfx = 0
         val hooks = object : PrepAtMenuHooks {
             override fun getChapterAllyUnitCount(): Int = 10
             override fun addSupportMenuItem(menu: PrepMenuProc, state: PrepAtMenuState) {
                 menu.setPrepScreenMenuItem(
                     PrepAtMenu.PREP_MAINMENU_SUPPORT,
-                    { state.state = 4 },
+                    {
+                        state.state = 4
+                        lastLabel = 0xA
+                    },
                     PrepAtMenu.COLOR_GRAY,
                     PrepAtMenu.MSG_SUPPORT,
                     0,
@@ -61,14 +69,18 @@ class PrepAtMenuDifferentialTest {
             override fun startPrepUnitScreen() {
                 startedUnitScreen++
             }
-            override fun startPrepSaveScreen() {
-                startedSaveScreen++
+            override fun clearPrepMenuTilemaps() {
+                clearedTilemaps++
             }
-            override fun startBgmVolumeChange(from: Int, to: Int, duration: Int) {
-                bgmRestored++
+            override fun blinkButtonStart() {
+                blinkedStart++
             }
-            override fun countSupportSubmenuItems(mask: Int): Int = 3
-            override fun resolveSupportSubmenuItem(handPos: Int, mask: Int): Int = handPos
+            override fun blinkButtonB() {
+                blinkedB++
+            }
+            override fun playSoundEffect(songId: Int) {
+                lastSfx = songId
+            }
             override fun onGotoLabel(label: Int) {
                 lastLabel = label
             }
@@ -99,15 +111,38 @@ class PrepAtMenuDifferentialTest {
         assertEquals(5, menu.maxIndex)
         assertEquals(1, menu.xPos)
         assertEquals(6, menu.yPos)
+        assertEquals(1, clearedTilemaps)
+        assertNotNull(menu.onPressB)
+        assertNotNull(menu.onPressStart)
 
-        // AtMenu_CtrlLoop: DOWN moves handPos 0 -> 1, A selects Support item & jumps to label 8.
-        atMenu.atMenuCtrlLoop(PrepMenuProc.DPAD_DOWN, PrepMenuProc.DPAD_DOWN)
-        assertEquals(1, atMenu.state.handPos)
-        atMenu.atMenuCtrlLoop(PrepMenuProc.A_BUTTON, 0)
-        assertEquals(4, atMenu.state.state)
-        assertEquals(8, lastLabel)
+        // Verify InitPrepScreenMainMenu exact command callbacks against src/prepscreen.c:167-235.
+        menu.cmds[0]!!.effect!!.invoke() // PREP_MAINMENU_UNIT -> state=1, gotoLabel(0xA)
+        assertEquals(1, atMenu.state.state)
+        assertEquals(0xA, lastLabel)
 
-        // AtMenu_StartSubmenu / AtMenu_OnSubmenuEnd for PrepUnitSelect (state=1) and Save (state=3).
+        menu.cmds[1]!!.effect!!.invoke() // Items -> state=2, gotoLabel(0xA)
+        assertEquals(2, atMenu.state.state)
+        assertEquals(0xA, lastLabel)
+
+        atMenu.state.state = 0
+        menu.cmds[3]!!.effect!!.invoke() // CheckMap -> gotoLabel(0x5), does NOT touch state
+        assertEquals(0, atMenu.state.state)
+        assertEquals(0x5, lastLabel)
+
+        menu.cmds[4]!!.effect!!.invoke() // Save -> sfx, state=3, gotoLabel(0x8)
+        assertEquals(PrepMenuProc.SONG_SELECT, lastSfx)
+        assertEquals(3, atMenu.state.state)
+        assertEquals(0x8, lastLabel)
+
+        assertTrue(menu.onPressB!!.invoke())
+        assertEquals(1, blinkedB)
+        assertEquals(0x5, lastLabel)
+
+        assertTrue(menu.onPressStart!!.invoke())
+        assertEquals(1, blinkedStart)
+        assertEquals(0xB, lastLabel)
+
+        // AtMenu_StartSubmenu / AtMenu_OnSubmenuEnd for PrepUnitSelect (state=1, exercised in capture).
         atMenu.state.state = 1
         atMenu.atMenuStartSubmenu()
         assertEquals(1, descEnded)
@@ -116,18 +151,15 @@ class PrepAtMenuDifferentialTest {
         assertEquals(9, lastLabel)
         assertEquals(0, atMenu.state.state)
 
-        atMenu.state.state = 3
-        atMenu.atMenuStartSubmenu()
-        assertEquals(1, startedSaveScreen)
-        atMenu.atMenuOnSubmenuEnd()
-        assertEquals(1, bgmRestored)
-        assertEquals(7, lastLabel)
-
-        // AtMenuSetUnitStateAndEndFlag clears US_BIT25 and sets endPrep = true.
-        units.setState(1, units.state(1) or PrepAtMenu.US_BIT25)
-        atMenu.atMenuSetUnitStateAndEndFlag(units)
-        assertEquals(0, units.state(1) and PrepAtMenu.US_BIT25)
+        // Verify AtMenuSetUnitStateAndEndFlag against real pre-START (f02081) -> post-START (f02173) EWRAM.
+        val startUnits = EwramUnitAccess(preStartRam, rom)
+        atMenu.atMenuSetUnitStateAndEndFlag(startUnits)
         assertTrue(atMenu.state.endPrep)
+        for (i in 1..17) {
+            val expectedBit25 = postStartRam.getInt(0x02BE4C + (i - 1) * 0x48 + 0x0C) and PrepAtMenu.US_BIT25
+            assertEquals(expectedBit25, startUnits.state(i) and PrepAtMenu.US_BIT25, "Unit $i US_BIT25 mismatch")
+            assertEquals(0, startUnits.state(i) and PrepAtMenu.US_BIT25)
+        }
     }
 
     private class EwramUnitAccess(

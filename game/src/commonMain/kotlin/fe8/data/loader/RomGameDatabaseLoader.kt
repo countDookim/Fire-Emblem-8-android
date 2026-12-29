@@ -15,12 +15,14 @@ import fe8.data.SupportEntry
 import fe8.data.TerrainDef
 import fe8.data.TerrainTable
 import fe8.data.UnitStats
+import fe8.data.VfsGameDatabaseLoader
 import fe8.data.WeaponEffect
 import fe8.data.WeaponRanks
 import fe8.data.WeaponTriangleRule
 import fe8.data.WeaponTriangleTable
 import fe8.data.WeaponType
 import fe8.data.WeatherType
+import gba.vfs.VirtualFileSystem
 
 /**
  * Direct ROM loader that compiles a [GameDatabase] straight from a Fire Emblem 8 USA ROM image
@@ -59,28 +61,34 @@ public object RomGameDatabaseLoader {
     private const val EFFECTIVENESS_MONSTERS_ADDR = 0x088ADF39
 
     /**
-     * Decodes all core Fire Emblem 8 tables from [rom] into an immutable [GameDatabase].
+     * Decodes all core Fire Emblem 8 tables from [rom] into an immutable [GameDatabase],
+     * optionally applying VFS JSON tables and/or mod overrides from [vfs].
+     *
+     * When [vfs] provides all base `data/<table>.json` files, they are loaded with ROM-decoded
+     * [WeaponTriangleTable] and [EffectivenessTable] defaults plus any `data/overrides/` patches.
+     * When [vfs] carries only override layers (no extracted base JSON tables), patches are
+     * applied directly on top of the ROM-decoded database.
      *
      * Optional name maps supply symbolic decomp IDs (without `ITEM_`, `CLASS_`, `CHARACTER_`,
      * or `TERRAIN_` prefixes); when omitted, stable hex fallback IDs are assigned.
      */
     public fun load(
         rom: ByteArray,
+        vfs: VirtualFileSystem? = null,
         itemNames: Map<Int, String> = emptyMap(),
         classNames: Map<Int, String> = emptyMap(),
         characterNames: Map<Int, String> = emptyMap(),
         terrainNames: Map<Int, String> = emptyMap(),
     ): GameDatabase {
-        val flierList = readByteList(rom, EFFECTIVENESS_FLIER_ADDR)
-        val flierAndMonstersList = readByteList(rom, EFFECTIVENESS_FLIER_AND_MONSTERS_ADDR)
-        val monsterList = readByteList(rom, EFFECTIVENESS_MONSTERS_ADDR)
-        val effectiveness = EffectivenessTable(
-            monsterClasses = monsterList,
-            flierClasses = flierList,
-            flierAndMonsterClasses = flierAndMonstersList,
-            maxClassId = CLASS_COUNT.coerceAtLeast(255),
-        )
+        val effectiveness = readEffectiveness(rom)
         val weaponTriangle = readWeaponTriangle(rom)
+        if (vfs != null && VfsGameDatabaseLoader.hasAllBaseTables(vfs)) {
+            return GameDatabase.load(
+                vfs = vfs,
+                defaultWeaponTriangle = weaponTriangle,
+                defaultEffectiveness = effectiveness,
+            )
+        }
 
         val items = Array(ITEM_COUNT) { i ->
             readItem(rom, i, itemNames)
@@ -94,17 +102,33 @@ public object RomGameDatabaseLoader {
             charactersById[i + 1] = readCharacter(rom, i + 1, characterNames, classNames)
         }
         val terrains = readTerrains(rom, terrainNames)
-        val chapters = Array(CHAPTER_COUNT) { i -> readChapter(rom, i) }
+        val chaptersByIndex = arrayOfNulls<ChapterDef>(CHAPTER_COUNT)
+        for (i in 0 until CHAPTER_COUNT) {
+            chaptersByIndex[i] = readChapter(rom, i)
+        }
 
-        return GameDatabase(
+        val romDb = GameDatabase(
             items = items,
             classesById = classesById,
             charactersById = charactersById,
             terrains = terrains,
             namedTerrainTables = emptyMap(),
-            chapters = chapters,
+            chaptersByIndex = chaptersByIndex,
             weaponTriangle = weaponTriangle,
             effectiveness = effectiveness,
+        )
+        return if (vfs != null) VfsGameDatabaseLoader.applyOverrides(romDb, vfs) else romDb
+    }
+
+    private fun readEffectiveness(rom: ByteArray): EffectivenessTable {
+        val flierList = readByteList(rom, EFFECTIVENESS_FLIER_ADDR)
+        val flierAndMonstersList = readByteList(rom, EFFECTIVENESS_FLIER_AND_MONSTERS_ADDR)
+        val monsterList = readByteList(rom, EFFECTIVENESS_MONSTERS_ADDR)
+        return EffectivenessTable(
+            monsterClasses = monsterList,
+            flierClasses = flierList,
+            flierAndMonsterClasses = flierAndMonstersList,
+            maxClassId = CLASS_COUNT.coerceAtLeast(255),
         )
     }
 
@@ -179,7 +203,11 @@ public object RomGameDatabaseLoader {
             id = classNames[classId] ?: "CLASS_${hex2(classId)}",
             nameTextId = u16(rom, o + 0x00),
             descTextId = u16(rom, o + 0x02),
-            promotionName = if (promotionId == 0) null else (classNames[promotionId] ?: "CLASS_${hex2(promotionId)}"),
+            promotionName = if (promotionId == 0) {
+                null
+            } else {
+                classNames[promotionId] ?: "CLASS_${hex2(promotionId)}"
+            },
             promotionClassId = promotionId,
             mapSpriteId = u8(rom, o + 0x06),
             slowWalking = u8(rom, o + 0x07) != 0,
@@ -215,15 +243,17 @@ public object RomGameDatabaseLoader {
                 lck = s8(rom, o + 0x21),
             ),
             promotionGains = UnitStats(
-                hp = s8(rom, o + 0x22),
-                pow = s8(rom, o + 0x23),
-                skl = s8(rom, o + 0x24),
-                spd = s8(rom, o + 0x25),
-                def = s8(rom, o + 0x26),
-                res = s8(rom, o + 0x27),
+                hp = u8(rom, o + 0x22),
+                pow = u8(rom, o + 0x23),
+                skl = u8(rom, o + 0x24),
+                spd = u8(rom, o + 0x25),
+                def = u8(rom, o + 0x26),
+                res = u8(rom, o + 0x27),
             ),
             attributeMask = u32(rom, o + 0x28),
-            baseRanks = WeaponRanks(IntArray(WeaponType.RANK_SLOT_COUNT) { k -> u8(rom, o + 0x2C + k) }),
+            baseRanks = WeaponRanks(
+                IntArray(WeaponType.RANK_SLOT_COUNT) { k -> u8(rom, o + 0x2C + k) },
+            ),
             battleAnims = readBattleAnims(rom, u32(rom, o + 0x34), itemNames),
             moveCostNormal = readTerrainTable(rom, u32(rom, o + 0x38)),
             moveCostRain = readTerrainTable(rom, u32(rom, o + 0x3C)),
@@ -270,7 +300,9 @@ public object RomGameDatabaseLoader {
                 lck = s8(rom, o + 0x12),
                 con = s8(rom, o + 0x13),
             ),
-            baseRanks = WeaponRanks(IntArray(WeaponType.RANK_SLOT_COUNT) { k -> u8(rom, o + 0x14 + k) }),
+            baseRanks = WeaponRanks(
+                IntArray(WeaponType.RANK_SLOT_COUNT) { k -> u8(rom, o + 0x14 + k) },
+            ),
             growths = GrowthRates(
                 hp = u8(rom, o + 0x1C),
                 pow = u8(rom, o + 0x1D),
@@ -303,7 +335,10 @@ public object RomGameDatabaseLoader {
         val o = offset(CHAPTER_DATA_ADDR) + index * CHAPTER_ENTRY_SIZE
         val namePtr = u32(rom, o + 0x00)
         val levels = u16(rom, o + 0x14)
-        val bgmIds = IntArray(ChapterDef.BGM_SLOTS) { slot -> u16(rom, o + 0x16 + 2 * slot) }
+        val bgmIds = IntArray(ChapterDef.BGM_SLOTS) { slot ->
+            val raw = u16(rom, o + 0x16 + 2 * slot)
+            if (raw == 0xFFFF) ChapterDef.NO_BGM else raw
+        }
         // Tactics ranks in ROM order: A (0x2D), B (0x31), C (0x35), D (0x39).
         val tacticsOffsets = intArrayOf(0x39, 0x35, 0x31, 0x2D)
         val expOffsets = intArrayOf(0x56, 0x4E, 0x46, 0x3E)
@@ -446,11 +481,14 @@ public object RomGameDatabaseLoader {
     private fun readCString(rom: ByteArray, start: Int): String {
         var end = start
         while (rom[end].toInt() != 0) end++
-        return CharArray(end - start) { (rom[start + it].toInt() and 0xFF).toChar() }.concatToString()
+        val chars = CharArray(end - start) { (rom[start + it].toInt() and 0xFF).toChar() }
+        return chars.concatToString()
     }
 
     private fun offset(addr: Int): Int {
-        require(addr ushr 25 == ROM_BASE ushr 25) { "Not a ROM address: 0x${addr.toUInt().toString(16)}" }
+        require(addr ushr 25 == ROM_BASE ushr 25) {
+            "Not a ROM address: 0x${addr.toUInt().toString(16)}"
+        }
         return addr - ROM_BASE
     }
 

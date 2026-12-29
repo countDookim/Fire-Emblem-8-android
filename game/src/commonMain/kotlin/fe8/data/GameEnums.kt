@@ -499,4 +499,69 @@ public enum class EffectivenessKind {
     /** True when carrying an item with [ItemAttribute.NEGATE_FLYING] cancels this effectiveness. */
     public val negatedByFlyingShield: Boolean
         get() = this == FLIER || this == FLIER_AND_MONSTERS
+
+    /** Lookup helpers for [EffectivenessKind]. */
+    public companion object {
+        private val byName: Map<String, EffectivenessKind> = entries.associateBy { it.name }
+
+        /** Returns the [EffectivenessKind] matching JSON [name], throwing if unknown. */
+        public fun fromName(name: String): EffectivenessKind =
+            byName[name] ?: throw IllegalArgumentException("Unknown effectiveness kind: $name")
+    }
+}
+
+/**
+ * Chapter map music slots (`MAP_BGM_*`).
+ *
+ * Spec: `include/chapterdata.h`.
+ */
+public enum class MapBgmSlot(
+    /** Numeric slot index matching the vanilla chapter table order (0..10). */
+    public val index: Int,
+) {
+    /** Player phase theme (`MAP_BGM_BLUE`). */
+    BLUE(0),
+
+    /** Enemy phase theme (`MAP_BGM_RED`). */
+    RED(1),
+
+    /** Ally/NPC phase theme (`MAP_BGM_GREEN`). */
+    GREEN(2),
+
+    /** Alternate player phase slot (`MAP_BGM_BLUE_HECTOR`). */
+    BLUE_HECTOR(3),
+
+    /** Alternate enemy phase slot (`MAP_BGM_RED_HECTOR`). */
+    RED_HECTOR(4),
+
+    /** Alternate ally/NPC phase slot (`MAP_BGM_GREEN_HECTOR`). */
+    GREEN_HECTOR(5),
+
+    /** Victory/late-chapter player and ally theme (`MAP_BGM_BLUE_GREEN_ALT`). */
+    BLUE_GREEN_ALT(6),
+
+    /** Victory/late-chapter enemy theme (`MAP_BGM_RED_ALT`). */
+    RED_ALT(7),
+
+    /** Alternate prologue theme slot (`MAP_BGM_PROLOGUE_LYN`). */
+    PROLOGUE_LYN(8),
+
+    /** Opening/prologue map theme (`MAP_BGM_PROLOGUE`). */
+    PROLOGUE(9),
+
+    /** Alternate opening theme slot (`MAP_BGM_PROLOGUE_HECTOR`). */
+    PROLOGUE_HECTOR(10),
+    ;
+
+    /** Lookup helpers for [MapBgmSlot]. */
+    public companion object {
+        /** Total number of [MapBgmSlot] entries. */
+        public const val COUNT: Int = 11
+
+        private val byIndex: Array<MapBgmSlot> = entries.toTypedArray()
+
+        /** Returns the [MapBgmSlot] for numeric [index], or `null` if out of range. */
+        public fun fromIndex(index: Int): MapBgmSlot? =
+            if (index in byIndex.indices) byIndex[index] else null
+    }
 }

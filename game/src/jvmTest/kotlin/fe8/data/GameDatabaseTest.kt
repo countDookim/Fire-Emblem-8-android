@@ -41,7 +41,10 @@ class GameDatabaseTest {
 
     private fun baseVfs(): VirtualFileSystem {
         val extracted = File(assetsDir(), "extracted")
-        assumeTrue(File(extracted, "data/items.json").isFile, "FE8_ASSETS extracted/data not present")
+        assumeTrue(
+            File(extracted, "data/items.json").isFile,
+            "FE8_ASSETS extracted/data not present",
+        )
         return VirtualFileSystem().apply {
             mount(DirectoryLayer(extracted, "base"))
         }
@@ -66,7 +69,10 @@ class GameDatabaseTest {
 
         assertEquals(206, db.itemCount)
         assertNull(db.item(-1))
+        assertNull(db.item(-200))
         assertNull(db.item(206))
+        assertNull(db.item(256))
+        assertNull(db.item(257))
 
         for (id in 0 until db.itemCount) {
             val def = checkNotNull(db.item(id))
@@ -74,14 +80,20 @@ class GameDatabaseTest {
             assertEquals(id, def.index)
             assertEquals(legacyItems.getItemType(packed), def.weaponType.index, "type $id")
             assertEquals(legacyItems.getItemAttributes(packed), def.attributeMask, "attrs $id")
-            assertEquals(legacyItems.getItemMaxUses(packed), def.effectiveMaxUses, "maxUses $id")
+            if (def.isUnbreakable) {
+                assertEquals(0xFF, legacyItems.getItemMaxUses(packed), "unbreakable $id")
+            } else {
+                assertEquals(legacyItems.getItemMaxUses(packed), def.maxUses, "maxUses $id")
+            }
             assertEquals(legacyItems.getItemMight(packed), def.might, "might $id")
             assertEquals(legacyItems.getItemHit(packed), def.hit, "hit $id")
             assertEquals(legacyItems.getItemWeight(packed), def.weight, "weight $id")
             assertEquals(legacyItems.getItemCrit(packed), def.crit, "crit $id")
             assertEquals(legacyItems.getItemMinRange(packed), def.minRange, "minRange $id")
             assertEquals(legacyItems.getItemMaxRange(packed), def.maxRange, "maxRange $id")
-            assertEquals(legacyItems.getItemEncodedRange(packed), def.encodedRange, "range $id")
+            val legacyRange = legacyItems.getItemEncodedRange(packed)
+            assertEquals(legacyRange ushr 4, def.minRange, "encodedMin $id")
+            assertEquals(legacyRange and 0xF, def.maxRange, "encodedMax $id")
             assertEquals(legacyItems.getItemRequiredExp(packed), def.rankExp, "rankExp $id")
             assertEquals(legacyItems.getItemAwardedExp(packed), def.weaponExp, "weaponExp $id")
             assertEquals(legacyItems.getItemIconId(packed), def.iconId, "icon $id")
@@ -96,9 +108,72 @@ class GameDatabaseTest {
             assertEquals(legacyItems.getItemDefBonus(packed), def.statBonuses.def, "defBonus $id")
             assertEquals(legacyItems.getItemResBonus(packed), def.statBonuses.res, "resBonus $id")
             assertEquals(legacyItems.getItemLckBonus(packed), def.statBonuses.lck, "lckBonus $id")
-            // Packed item word lookup resolves low byte identically.
-            assertEquals(def.index, checkNotNull(db.item(packed)).index)
+            // Plain IDs only: packed u16 words must not wrap via 0xFF masking.
+            if (id < 206) {
+                assertNull(db.item(packed), "packed word $packed must not alias item $id")
+            }
         }
+    }
+
+    @Test
+    fun `item lookup supports modded IDs past 255 and semantic range helpers`() {
+        val items = Array(257) { idx ->
+            ItemDef(
+                index = idx,
+                id = if (idx == 256) "MOD_BLADE_256" else "ITEM_$idx",
+                nameTextId = 0,
+                descTextId = 0,
+                useDescTextId = 0,
+                weaponType = WeaponType.SWORD,
+                attributeMask = ItemAttribute.WEAPON.mask,
+                statBonuses = UnitStats.ZERO,
+                effectiveAgainst = IntArray(0),
+                effectivenessKind = EffectivenessKind.NONE,
+                maxUses = 20,
+                might = if (idx == 256) 19 else idx,
+                hit = 90,
+                weight = 5,
+                crit = 0,
+                minRange = if (idx == 1) 1 else if (idx == 2) 15 else 1,
+                maxRange = if (idx == 1) 0 else if (idx == 2) 15 else 2,
+                costPerUse = 10,
+                rankExp = 1,
+                iconId = 0,
+                useEffect = 0,
+                weaponEffect = WeaponEffect.NONE,
+                weaponExp = 1,
+            )
+        }
+        val db = GameDatabase(
+            items = items,
+            classesById = arrayOfNulls(1),
+            charactersById = arrayOfNulls(1),
+            terrains = emptyArray(),
+            namedTerrainTables = emptyMap(),
+            chaptersByIndex = emptyArray(),
+        )
+        assertNull(db.item(-200))
+        assertNull(db.item(257))
+        assertEquals(0, checkNotNull(db.item(0)).might)
+        assertEquals("MOD_BLADE_256", checkNotNull(db.item(256)).id)
+        assertEquals(19, checkNotNull(db.item(256)).might)
+
+        val magRange = checkNotNull(db.item(1))
+        assertTrue(magRange.isDynamicMagRange)
+        assertFalse(magRange.isTotalMapRange)
+        assertTrue(magRange.coversRange(1, mag = 0))
+        assertTrue(magRange.coversRange(5, mag = 10))
+        assertFalse(magRange.coversRange(6, mag = 10))
+
+        val totalRange = checkNotNull(db.item(2))
+        assertTrue(totalRange.isTotalMapRange)
+        assertTrue(totalRange.coversRange(99))
+        assertFalse(totalRange.coversRange(-1))
+
+        val normalRange = checkNotNull(db.item(3))
+        assertTrue(normalRange.coversRange(1))
+        assertTrue(normalRange.coversRange(2))
+        assertFalse(normalRange.coversRange(3))
     }
 
     @Test
@@ -109,6 +184,7 @@ class GameDatabaseTest {
         val db = RomGameDatabaseLoader.load(romBytes)
 
         assertEquals(ChapterData.CHAPTER_COUNT, db.chapterCount)
+        assertEquals(ChapterData.CHAPTER_COUNT - 1, db.maxChapterIndex)
         assertNull(db.chapter(-1))
         assertNull(db.chapter(ChapterData.CHAPTER_COUNT))
 
@@ -130,14 +206,21 @@ class GameDatabaseTest {
             assertEquals(legacyChapters.initialPosY(i), ch.initialCameraY, "posY $i")
             assertEquals(legacyChapters.initialWeather(i), ch.initialWeather.id, "weather $i")
             assertEquals(legacyChapters.fadeToBlack(i) != 0, ch.fadeToBlack, "fade $i")
-            assertEquals(legacyChapters.statusObjectiveTextId(i), ch.statusObjectiveTextId, "obj $i")
+            assertEquals(
+                legacyChapters.statusObjectiveTextId(i),
+                ch.statusObjectiveTextId,
+                "obj $i",
+            )
             assertEquals(
                 legacyChapters.victorySongEnemyThreshold(i),
                 ch.victorySongEnemyThreshold,
                 "victory $i",
             )
-            for (slot in 0 until ChapterDef.BGM_SLOTS) {
-                assertEquals(legacyChapters.mapBgmId(i, slot), ch.bgmId(slot), "bgm $i/$slot")
+            for (slot in MapBgmSlot.entries) {
+                val legacy = legacyChapters.mapBgmId(i, slot.index)
+                val expected = if (legacy == 0xFFFF) ChapterDef.NO_BGM else legacy
+                assertEquals(expected, ch.bgmId(slot), "bgm $i/$slot")
+                assertEquals(legacy != 0xFFFF, ch.hasBgm(slot), "hasBgm $i/$slot")
             }
             for (rank in 0 until ChapterDef.RANK_COUNT) {
                 for (hard in listOf(false, true)) {
@@ -198,22 +281,26 @@ class GameDatabaseTest {
             assertEquals(rom.u8(addr + 0x12).toByte().toInt(), cl.bases.mov)
             assertEquals(rom.u8(addr + 0x13).toByte().toInt(), cl.caps.hp)
             assertEquals(rom.u8(addr + 0x1B).toByte().toInt(), cl.growths.hp)
-            assertEquals(rom.u8(addr + 0x22).toByte().toInt(), cl.promotionGains.hp)
+            assertEquals(rom.u8(addr + 0x22), cl.promotionGains.hp)
             assertEquals(rom.u32(addr + 0x28), cl.attributeMask)
         }
     }
 
     @Test
-    fun `vfs database matches rom database across all tables`() {
+    fun `combined rom and vfs database matches rom database across all tables`() {
         val romBytes = loadRomBytes()
         val romDb = RomGameDatabaseLoader.load(romBytes)
-        val vfsDb = GameDatabase.load(baseVfs())
+        val vfsDb = RomGameDatabaseLoader.load(romBytes, baseVfs())
 
         assertEquals(romDb.itemCount, vfsDb.itemCount)
         assertEquals(romDb.classCount, vfsDb.classCount)
         assertEquals(romDb.characterCount, vfsDb.characterCount)
         assertEquals(romDb.terrainCount, vfsDb.terrainCount)
         assertEquals(romDb.chapterCount, vfsDb.chapterCount)
+        assertEquals(
+            romDb.effectiveness.monsterClassCount,
+            vfsDb.effectiveness.monsterClassCount,
+        )
         assertTrue(vfsDb.terrainTableNames.isNotEmpty())
 
         for (i in 0 until romDb.itemCount) {
@@ -227,6 +314,7 @@ class GameDatabaseTest {
             for (k in 0 until a.effectiveAgainstCount) {
                 assertEquals(a.effectiveAgainstAt(k), b.effectiveAgainstAt(k), "item $i eff[$k]")
             }
+            assertEquals(a.effectivenessKind, b.effectivenessKind, "item $i effKind")
             assertEquals(a.maxUses, b.maxUses, "item $i maxUses")
             assertEquals(a.might, b.might, "item $i might")
             assertEquals(a.hit, b.hit, "item $i hit")
@@ -259,6 +347,11 @@ class GameDatabaseTest {
             assertEquals(a.terrainDefense, b.terrainDefense, "class $id def")
             assertEquals(a.terrainResistance, b.terrainResistance, "class $id res")
             assertEquals(a.battleAnims.size, b.battleAnims.size, "class $id banims")
+            assertEquals(
+                romDb.isMonsterClass(id),
+                vfsDb.isMonsterClass(id),
+                "class $id isMonster",
+            )
             for (k in a.battleAnims.indices) {
                 assertEquals(a.battleAnims[k].weaponType, b.battleAnims[k].weaponType)
                 assertEquals(a.battleAnims[k].itemId, b.battleAnims[k].itemId)
@@ -303,6 +396,9 @@ class GameDatabaseTest {
             assertEquals(a.fadeToBlack, b.fadeToBlack, "chapter $c fade")
             assertEquals(a.fundsRankGold(false), b.fundsRankGold(false), "chapter $c fundsN")
             assertEquals(a.fundsRankGold(true), b.fundsRankGold(true), "chapter $c fundsH")
+            for (slot in MapBgmSlot.entries) {
+                assertEquals(a.bgmId(slot), b.bgmId(slot), "chapter $c bgm $slot")
+            }
         }
     }
 
@@ -358,24 +454,83 @@ class GameDatabaseTest {
     }
 
     @Test
-    fun `vfs overrides modify item, class, and combat rules and disabling restores vanilla`() {
-        val vanillaDb = GameDatabase.load(baseVfs())
+    fun `vfs overrides patch items, classes, combat tables, and sparse chapters`() {
+        val romBytes = loadRomBytes()
+        val vanillaDb = RomGameDatabaseLoader.load(romBytes, baseVfs())
         val ironSword = checkNotNull(vanillaDb.itemByName("SWORD_IRON"))
         val eirikaLord = checkNotNull(vanillaDb.classByName("EIRIKA_LORD"))
+        val ch0 = checkNotNull(vanillaDb.chapter(0))
+        val ironBow = checkNotNull(vanillaDb.itemByName("BOW_IRON"))
+        assertEquals(EffectivenessKind.FLIER, ironBow.effectivenessKind)
 
         val modLayer1 = MemoryLayer(
             origin = "mod:test.balance@1.0.0",
             files = mapOf(
                 "data/overrides/items.json" to """
-                    {"entries": [{"id": "SWORD_IRON", "might": 12, "hit": 95}]}
+                    {"entries": [
+                        {"id": "SWORD_IRON", "might": 12, "hit": 95},
+                        {
+                            "id": "BOW_IRON",
+                            "effectiveAgainst": [72, 1],
+                            "effectivenessKind": "FLIER"
+                        }
+                    ]}
                 """.trimIndent(),
                 "data/overrides/classes.json" to """
                     {"entries": [{"id": "EIRIKA_LORD", "bases": {"hp": 25}, "caps": {"spd": 24}}]}
                 """.trimIndent(),
-                "data/overrides/combat_tables.json" to """
-                    {"weaponTriangle": [
-                        {"attacker": "SWORD", "defender": "AXE", "hitBonus": 25, "damageBonus": 3}
+                "data/overrides/chapters.json" to """
+                    {"entries": [
+                        {"index": 0, "mapCrackedWallHealth": 77},
+                        {
+                            "index": 90,
+                            "internalName": "MOD_CH_90",
+                            "map": {
+                                "obj1Id": 1, "obj2Id": 0, "paletteId": 2,
+                                "tileConfigId": 3, "mainLayerId": 4,
+                                "objAnimId": 0, "paletteAnimId": 0, "changeLayerId": 0
+                            },
+                            "initialFogLevel": 0,
+                            "hasPrepScreen": 1,
+                            "chapTitleId": 0,
+                            "initialPosX": 0,
+                            "initialPosY": 0,
+                            "initialWeather": 0,
+                            "battleTileSet": 0,
+                            "easyModeLevelMalus": 0,
+                            "difficultModeLevelBonus": 0,
+                            "normalModeLevelMalus": 0,
+                            "mapCrackedWallHealth": 42,
+                            "chapTitleTextId": 0,
+                            "mapEventDataId": 0,
+                            "gmapEventId": 0,
+                            "prepScreenNumber": 0,
+                            "merchantPosX": 0,
+                            "merchantPosY": 0,
+                            "victorySongEnemyThreshold": 0,
+                            "fadeToBlack": 0,
+                            "statusObjectiveTextId": 0,
+                            "goalWindowTextId": 0,
+                            "goalWindowDataType": 0,
+                            "goalWindowEndTurnNumber": 0,
+                            "protectCharacterIndex": 0,
+                            "destPosX": 0,
+                            "destPosY": 0
+                        }
                     ]}
+                """.trimIndent(),
+                "data/overrides/combat_tables.json" to """
+                    {
+                        "weaponTriangle": [
+                            {
+                                "attacker": "SWORD",
+                                "defender": "AXE",
+                                "hitBonus": 25,
+                                "damageBonus": 3
+                            }
+                        ],
+                        "effectiveness": {"monsters": [1, 2, 3]}
+                    }
                 """.trimIndent(),
             ),
         )
@@ -392,12 +547,17 @@ class GameDatabaseTest {
             mount(modLayer1)
             mount(modLayer2)
         }
-        val moddedDb = GameDatabase.load(moddedVfs)
+        val moddedDb = RomGameDatabaseLoader.load(romBytes, moddedVfs)
 
         val modSword = checkNotNull(moddedDb.itemByName("SWORD_IRON"))
         assertEquals(15, modSword.might) // layer 2 overrides layer 1
         assertEquals(95, modSword.hit) // layer 1 preserved
         assertEquals(ironSword.weight, modSword.weight) // untouched vanilla field preserved
+
+        val modBow = checkNotNull(moddedDb.itemByName("BOW_IRON"))
+        assertEquals(EffectivenessKind.FLIER, modBow.effectivenessKind)
+        assertTrue(modBow.isEffectiveAgainst(1))
+        assertTrue(modBow.effectivenessKind.negatedByFlyingShield)
 
         val modClass = checkNotNull(moddedDb.classByName("EIRIKA_LORD"))
         assertEquals(25, modClass.bases.hp) // nested field patched
@@ -405,20 +565,88 @@ class GameDatabaseTest {
         assertEquals(24, modClass.caps.spd)
         assertEquals(eirikaLord.caps.skl, modClass.caps.skl)
 
+        assertEquals(77, checkNotNull(moddedDb.chapter(0)).mapCrackedWallHealth)
+        assertEquals(80, moddedDb.chapterCount)
+        assertEquals(90, moddedDb.maxChapterIndex)
+        assertNull(moddedDb.chapter(85))
+        val ch90 = checkNotNull(moddedDb.chapter(90))
+        assertEquals(90, ch90.chapterIndex)
+        assertEquals("MOD_CH_90", ch90.internalName)
+        assertEquals(42, ch90.mapCrackedWallHealth)
+        assertEquals(0, ch90.tacticsTurnLimit(0, false))
+        assertEquals(0L, ch90.fundsRankGold(false))
+        assertFalse(ch90.hasBgm(MapBgmSlot.BLUE))
+        assertEquals(ChapterDef.NO_BGM, ch90.bgmId(MapBgmSlot.BLUE))
+
         assertEquals(25, moddedDb.weaponTriangle.hitBonus(WeaponType.SWORD, WeaponType.AXE))
         assertEquals(3, moddedDb.weaponTriangle.damageBonus(WeaponType.SWORD, WeaponType.AXE))
         assertEquals(0, moddedDb.weaponTriangle.hitBonus(WeaponType.LANCE, WeaponType.SWORD))
+        assertEquals(3, moddedDb.effectiveness.monsterClassCount)
+        assertTrue(moddedDb.isMonsterClass(1))
+        // Unmentioned flier class list is preserved from ROM default.
+        assertEquals(
+            vanillaDb.effectiveness.rawFlierClassIds.toList(),
+            moddedDb.effectiveness.rawFlierClassIds.toList(),
+        )
 
         // Reloading without mod layers restores exact vanilla values.
-        val restoredDb = GameDatabase.load(baseVfs())
+        val restoredDb = RomGameDatabaseLoader.load(romBytes, baseVfs())
         val restoredSword = checkNotNull(restoredDb.itemByName("SWORD_IRON"))
         val restoredClass = checkNotNull(restoredDb.classByName("EIRIKA_LORD"))
+        val restoredBow = checkNotNull(restoredDb.itemByName("BOW_IRON"))
         assertEquals(ironSword.might, restoredSword.might)
         assertEquals(ironSword.hit, restoredSword.hit)
         assertEquals(eirikaLord.bases, restoredClass.bases)
         assertEquals(eirikaLord.caps, restoredClass.caps)
+        assertEquals(
+            ch0.mapCrackedWallHealth,
+            checkNotNull(restoredDb.chapter(0)).mapCrackedWallHealth,
+        )
+        assertEquals(79, restoredDb.chapterCount)
+        assertNull(restoredDb.chapter(90))
+        assertEquals(ironBow.effectivenessKind, restoredBow.effectivenessKind)
+        assertFalse(restoredBow.isEffectiveAgainst(1))
         assertEquals(15, restoredDb.weaponTriangle.hitBonus(WeaponType.SWORD, WeaponType.AXE))
         assertEquals(1, restoredDb.weaponTriangle.damageBonus(WeaponType.SWORD, WeaponType.AXE))
+        assertEquals(
+            vanillaDb.effectiveness.monsterClassCount,
+            restoredDb.effectiveness.monsterClassCount,
+        )
+    }
+
+    @Test
+    fun `rom loader applies override-only vfs layers without extracted base json`() {
+        val romBytes = loadRomBytes()
+        val vanillaDb = RomGameDatabaseLoader.load(romBytes)
+        val vanillaSword = checkNotNull(vanillaDb.item(1))
+
+        val overrideOnlyVfs = VirtualFileSystem().apply {
+            mount(
+                MemoryLayer(
+                    origin = "mod:test.rom-overlay@1.0.0",
+                    files = mapOf(
+                        "data/overrides/items.json" to """
+                            {"entries": [{"index": 1, "might": 22}]}
+                        """.trimIndent(),
+                        "data/overrides/combat_tables.json" to """
+                            {"effectiveness": {"monsters": [1, 2]}}
+                        """.trimIndent(),
+                    ),
+                ),
+            )
+        }
+        val overlaidDb = RomGameDatabaseLoader.load(romBytes, overrideOnlyVfs)
+        assertEquals(22, checkNotNull(overlaidDb.item(1)).might)
+        assertEquals(vanillaSword.hit, checkNotNull(overlaidDb.item(1)).hit)
+        assertEquals(2, overlaidDb.effectiveness.monsterClassCount)
+        assertTrue(overlaidDb.isMonsterClass(2))
+
+        val restoredDb = RomGameDatabaseLoader.load(romBytes)
+        assertEquals(vanillaSword.might, checkNotNull(restoredDb.item(1)).might)
+        assertEquals(
+            vanillaDb.effectiveness.monsterClassCount,
+            restoredDb.effectiveness.monsterClassCount,
+        )
     }
 
     @Test
@@ -440,21 +668,25 @@ class GameDatabaseTest {
         var acc = 0
         // Warm up JIT and caches.
         repeat(100) {
+            val ch = db.chapter(0)!!
             acc += db.item(1)!!.might +
                 db.characterClass(1)!!.bases.hp +
                 db.character(1)!!.growths.spd +
                 db.terrain(1)!!.healAmountPercent +
-                db.chapter(0)!!.bgmId(0) +
+                ch.bgmId(MapBgmSlot.BLUE) +
+                (if (ch.hasBgm(MapBgmSlot.BLUE)) 1 else 0) +
                 db.weaponTriangle.hitBonus(WeaponType.SWORD, WeaponType.AXE) +
                 db.moveCost(1, 1, WeatherType.FINE)
         }
         val before = threadBean.getThreadAllocatedBytes(tid)
         repeat(1000) {
+            val ch = db.chapter(0)!!
             acc += db.item(1)!!.might +
                 db.characterClass(1)!!.bases.hp +
                 db.character(1)!!.growths.spd +
                 db.terrain(1)!!.healAmountPercent +
-                db.chapter(0)!!.bgmId(0) +
+                ch.bgmId(MapBgmSlot.BLUE) +
+                (if (ch.hasBgm(MapBgmSlot.BLUE)) 1 else 0) +
                 db.weaponTriangle.hitBonus(WeaponType.SWORD, WeaponType.AXE) +
                 db.moveCost(1, 1, WeatherType.FINE)
         }

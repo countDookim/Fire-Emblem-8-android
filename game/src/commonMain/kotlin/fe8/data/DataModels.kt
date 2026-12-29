@@ -60,7 +60,8 @@ public class UnitStats(
 
     /** Formats all nine stat values for debugging. */
     override fun toString(): String =
-        "UnitStats(hp=$hp, pow=$pow, skl=$skl, spd=$spd, def=$def, res=$res, lck=$lck, con=$con, mov=$mov)"
+        "UnitStats(hp=$hp, pow=$pow, skl=$skl, spd=$spd, def=$def, res=$res, " +
+            "lck=$lck, con=$con, mov=$mov)"
 
     /** Shared defaults. */
     public companion object {
@@ -279,6 +280,9 @@ public class ItemDef(
 ) {
     private val effectiveClassIds: IntArray = effectiveAgainst.copyOf()
 
+    /** Internal raw backing array used by same-module loaders when patching overrides. */
+    internal val rawEffectiveClassIds: IntArray get() = effectiveClassIds
+
     /** Number of class IDs this item is effective against. */
     public val effectiveAgainstCount: Int get() = effectiveClassIds.size
 
@@ -337,13 +341,27 @@ public class ItemDef(
     public val isUnusable: Boolean get() = hasAttribute(ItemAttribute.UNUSABLE)
 
     /**
-     * Effective maximum uses matching gameplay rules (`0xFF` for unbreakable items,
-     * otherwise [maxUses]).
+     * True when the item's maximum range scales dynamically with `Mag / 2`
+     * (represented by a positive [minRange] paired with `maxRange == 0`).
      */
-    public val effectiveMaxUses: Int get() = if (isUnbreakable) 0xFF else maxUses
+    public val isDynamicMagRange: Boolean get() = minRange > 0 && maxRange == 0
 
-    /** Packed range byte (`minRange` in the high nibble, `maxRange` in the low nibble). */
-    public val encodedRange: Int get() = (minRange shl 4) or (maxRange and 0xF)
+    /** True when the item affects the entire map (`minRange == 15 && maxRange == 15`). */
+    public val isTotalMapRange: Boolean get() = minRange == 15 && maxRange == 15
+
+    /**
+     * Returns true if [distance] falls within this item's usable range for a wielder with [mag].
+     * Total-map items match every non-negative distance.
+     */
+    public fun coversRange(distance: Int, mag: Int = 0): Boolean = when {
+        distance < 0 -> false
+        isTotalMapRange -> true
+        isDynamicMagRange -> {
+            val effectiveMax = (mag / 2).coerceAtLeast(minRange)
+            distance in minRange..effectiveMax
+        }
+        else -> distance in minRange..maxRange
+    }
 
     /** Total gold value for an item with [usesLeft] durability remaining. */
     public fun costForUses(usesLeft: Int): Int =
@@ -613,11 +631,20 @@ public class ChapterDef(
     private val expThresholdsNormal: IntArray = expNormal.copyOf(RANK_COUNT)
     private val expThresholdsHard: IntArray = expHard.copyOf(RANK_COUNT)
 
-    /** Returns the song ID configured for `MAP_BGM_*` [slot] (0..10; `0xFFFF` = none). */
-    public fun bgmId(slot: Int): Int {
-        require(slot in 0 until BGM_SLOTS) { "BGM slot out of range: $slot" }
-        return bgmTable[slot]
-    }
+    /** Internal raw backing arrays used by same-module loaders when applying overrides. */
+    internal val rawBgmIds: IntArray get() = bgmTable
+    internal val rawTacticsNormal: IntArray get() = tacticsTurnsNormal
+    internal val rawTacticsHard: IntArray get() = tacticsTurnsHard
+    internal val rawExpNormal: IntArray get() = expThresholdsNormal
+    internal val rawExpHard: IntArray get() = expThresholdsHard
+    internal val rawFundsGoldNormal: Long get() = fundsGoldNormal
+    internal val rawFundsGoldHard: Long get() = fundsGoldHard
+
+    /** Returns the song ID configured for [slot], or [NO_BGM] if no song is assigned. */
+    public fun bgmId(slot: MapBgmSlot): Int = bgmTable[slot.index]
+
+    /** Returns true if a song is assigned for [slot]. */
+    public fun hasBgm(slot: MapBgmSlot): Boolean = bgmTable[slot.index] != NO_BGM
 
     /**
      * Returns the turn limit for tactics [rank] (`0 = D .. 3 = A`).
@@ -642,10 +669,13 @@ public class ChapterDef(
     /** Returns a short debug label identifying this chapter definition. */
     override fun toString(): String = "ChapterDef(index=$chapterIndex, name=$internalName)"
 
-    /** Table dimension constants for [ChapterDef]. */
+    /** Table dimension and sentinel constants for [ChapterDef]. */
     public companion object {
         /** Number of `MAP_BGM_*` music slots per chapter. */
-        public const val BGM_SLOTS: Int = 11
+        public const val BGM_SLOTS: Int = MapBgmSlot.COUNT
+
+        /** Primitive sentinel returned by [bgmId] when no song is configured for a slot. */
+        public const val NO_BGM: Int = -1
 
         /** Number of ranking tiers (`D`, `C`, `B`, `A`). */
         public const val RANK_COUNT: Int = 4
@@ -694,7 +724,9 @@ public class WeaponTriangleTable(
 
     /** Hit bonus for raw weapon type indices [attackerIndex] vs [defenderIndex] (0 if neutral). */
     public fun hitBonus(attackerIndex: Int, defenderIndex: Int): Int {
-        if (attackerIndex !in 0 until WeaponType.COUNT || defenderIndex !in 0 until WeaponType.COUNT) {
+        if (attackerIndex !in 0 until WeaponType.COUNT ||
+            defenderIndex !in 0 until WeaponType.COUNT
+        ) {
             return 0
         }
         return hitMatrix[attackerIndex * WeaponType.COUNT + defenderIndex]
@@ -704,9 +736,11 @@ public class WeaponTriangleTable(
     public fun damageBonus(attacker: WeaponType, defender: WeaponType): Int =
         damageBonus(attacker.index, defender.index)
 
-    /** Damage bonus for raw weapon type indices [attackerIndex] vs [defenderIndex] (0 if neutral). */
+    /** Damage bonus for weapon indices [attackerIndex] vs [defenderIndex] (0 if neutral). */
     public fun damageBonus(attackerIndex: Int, defenderIndex: Int): Int {
-        if (attackerIndex !in 0 until WeaponType.COUNT || defenderIndex !in 0 until WeaponType.COUNT) {
+        if (attackerIndex !in 0 until WeaponType.COUNT ||
+            defenderIndex !in 0 until WeaponType.COUNT
+        ) {
             return 0
         }
         return dmgMatrix[attackerIndex * WeaponType.COUNT + defenderIndex]
@@ -714,7 +748,7 @@ public class WeaponTriangleTable(
 
     /** Standard Fire Emblem weapon and magic triangle defaults. */
     public companion object {
-        /** Vanilla Fire Emblem 8 physical and magic weapon triangle rules (±15 hit, ±1 damage). */
+        /** Vanilla Fire Emblem 8 physical and magic triangle rules (±15 hit, ±1 damage). */
         public val VANILLA: WeaponTriangleTable = WeaponTriangleTable(
             listOf(
                 WeaponTriangleRule(WeaponType.SWORD, WeaponType.LANCE, -15, -1),
@@ -753,6 +787,12 @@ public class EffectivenessTable(
     private val flierClassIds: IntArray = flierClasses.copyOf()
     private val flierAndMonsterClassIds: IntArray = flierAndMonsterClasses.copyOf()
 
+    /** Internal raw backing arrays used by same-module loaders when merging overrides. */
+    internal val rawMonsterClassIds: IntArray get() = monsterClassIds
+    internal val rawFlierClassIds: IntArray get() = flierClassIds
+    internal val rawFlierAndMonsterClassIds: IntArray get() = flierAndMonsterClassIds
+    internal val maxTrackedClassId: Int get() = monsterFlags.size - 1
+
     /** Number of monster class IDs registered (used for Bishop Slayer). */
     public val monsterClassCount: Int get() = monsterClassIds.size
 
@@ -777,7 +817,7 @@ public class EffectivenessTable(
 
     /** Shared defaults. */
     public companion object {
-        /** Empty effectiveness metadata instance (used when no combat-table metadata is loaded). */
+        /** Empty effectiveness metadata instance (used when no combat metadata is loaded). */
         public val EMPTY: EffectivenessTable = EffectivenessTable(IntArray(0))
     }
 }

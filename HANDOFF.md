@@ -1,13 +1,13 @@
 # HANDOFF
 
-_Updated 2026-12-30 22:00Z — **`BUG-dev1c` complete on local `master` (ready for Neon review).**
+_Updated 2026-12-30 22:11Z — **`BUG-dev1c` reviewed & pushed to `origin/master`.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (ahead of `origin/master` — **ready for Neon review**; next queued: **`PW-prep-supply-cap`** or **`MIG-1c`**).
+- **Branch:** `master` (synced with `origin/master` — **`PW-prep-supply-cap`** or **`MIG-1c`** next).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Completed this slice:** **`BUG-dev1c`** (local `master`, ready for Neon review) — wired Class Reel showcase `EkrUnitMainMini` (`banim_data` + `character_battle_animation_palette_table`, `oam_r`, `chr=0x180`, `pal=2`), `EkrTerrainfx` close-distance OBJ platforms (`battle_terrain_table`, `chr=0x380/0x3C0`, `pal=10/11`, `AnimSprite_EkrMainMini_{L,R}_Close`), ROM `ClassReelEnt.script` parsing (mapping `include/opinfo.h` opcodes `5..8`), and 2-line `StartTalkMsg(2, 15, descTextId)` class description text onto BG0 in `ClassReelPlayer` & `Fe8Boot`. Added `BUG-dev1c` regression test in `DeviceBugRegressionsTest`.
+- **Completed this slice:** **`BUG-dev1c`** (pushed) — wired Class Reel showcase `EkrUnitMainMini` (`banim_data` + `character_battle_animation_palette_table`, `oam_r`, `chr=0x180`, `pal=2`), `EkrTerrainfx` close-distance OBJ platforms (`battle_terrain_table`, `chr=0x380/0x3C0`, `pal=10/11`, `AnimSprite_EkrMainMini_{L,R}_Close`), ROM `ClassReelEnt.script` parsing (mapping `include/opinfo.h` opcodes `5..8`), and 2-line `StartTalkMsg(2, 15, descTextId)` class description text onto BG0 in `ClassReelPlayer` & `Fe8Boot` (`2000` passed, `serialTest` green, Dokka clean, `66/66` Python tests).
 - **Next queued tasks:** **`PW-prep-supply-cap`** (`CAP`), **`MIG-1c`** (combat/item ROM reads), or **`PW-prep-map-cap`**.
 
 ## Pending Owner Device Confirmation (on latest CI APK)

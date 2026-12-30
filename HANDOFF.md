@@ -1,14 +1,14 @@
 # HANDOFF
 
-_Updated 2026-12-30 21:43Z — **`BUG-dev2b` reviewed & pushed to `origin/master`.**
+_Updated 2026-12-30 22:00Z — **`BUG-dev1c` complete on local `master` (ready for Neon review).**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (synced with `origin/master` — **`BUG-dev1c`** next).
+- **Branch:** `master` (ahead of `origin/master` — **ready for Neon review**; next queued: **`PW-prep-supply-cap`** or **`MIG-1c`**).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Completed this slice:** **`BUG-dev2b`** + Neon review fixes (pushed) — restored full-screen melee battle animations (`ON` / `ON_UNIQUE_BG`) in `PlayerPhaseWiring`, fixed `EkrBanimBg.BATTLE_BG_DATA_TABLE_ADDR` (`0x0875A79C` → `0x0875A794`), added `DISPCNT`/`BG0..BG3` save/restore & bounded 10-row BG palette copy, decoded real ROM `banim_data` scripts/OAM/palettes/sheets into `0x14000` & `0x16000` (`0 B/frame`), fixed `putBanimOam` affine header skip / `header == 1` terminator / signed coord clip+mask / `a2 and 0xF3FF`, wrapped `DeviceBugRegressionsTest:166`, and regenerated `README.md` (`1999` passed, `serialTest` green, Dokka clean, `66/66` Python tests).
-- **Next queued tasks:** **`BUG-dev1c`** (Class Reel showcase mini-anims/desc), **`MIG-1c`** (combat/item ROM reads), or **`PW-prep-supply-cap`**.
+- **Completed this slice:** **`BUG-dev1c`** (local `master`, ready for Neon review) — wired Class Reel showcase `EkrUnitMainMini` (`banim_data` + `character_battle_animation_palette_table`, `oam_r`, `chr=0x180`, `pal=2`), `EkrTerrainfx` close-distance OBJ platforms (`battle_terrain_table`, `chr=0x380/0x3C0`, `pal=10/11`, `AnimSprite_EkrMainMini_{L,R}_Close`), ROM `ClassReelEnt.script` parsing (mapping `include/opinfo.h` opcodes `5..8`), and 2-line `StartTalkMsg(2, 15, descTextId)` class description text onto BG0 in `ClassReelPlayer` & `Fe8Boot`. Added `BUG-dev1c` regression test in `DeviceBugRegressionsTest`.
+- **Next queued tasks:** **`PW-prep-supply-cap`** (`CAP`), **`MIG-1c`** (combat/item ROM reads), or **`PW-prep-map-cap`**.
 
 ## Pending Owner Device Confirmation (on latest CI APK)
 

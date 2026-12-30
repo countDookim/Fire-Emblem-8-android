@@ -28,8 +28,9 @@ import gbafe.render.SpriteObject
  *   (layer 4).
  *
  * Pre-allocates all buffers and proc states so steady-state frames allocate `0 B/frame`.
- * Showcase unit/terrain mini-anims (`EkrUnitMainMini`/`EkrTerrainfx`) and spell FX remain
- * documented in `docs/MANUAL_TEST.md`.
+ * Showcase unit/terrain mini-anims (`EkrUnitMainMini`/`EkrTerrainfx`) and class description text
+ * are wired directly from ROM tables (`BUG-dev1c`); spell FX remain documented in
+ * `docs/MANUAL_TEST.md`.
  */
 public class ClassReelPlayer(
     private val rom: RomView,
@@ -41,6 +42,7 @@ public class ClassReelPlayer(
     private val onSetNextGameAction: (actionId: Int) -> Unit,
     private val getMsgString: (textId: Int) -> ByteArray = { EMPTY_BYTES },
     private val drawShowcaseStats: (stats: IntArray, hasMagicRank: Boolean) -> Unit = { _, _ -> },
+    private val drawShowcaseDesc: (textId: Int) -> Unit = { _ -> },
 ) {
     /** `sSprite_08A2EF48`: 16x32 tall affine double-size letter sprite (`OAM2_LAYER(1)`). */
     private val letterObj: SpriteObject = SpriteObject(
@@ -106,6 +108,27 @@ public class ClassReelPlayer(
     private var burstScaleIdx1: Int = 0
     private var burstScaleIdx2: Int = 0
 
+    /** Pre-allocated showcase mini battle-anim & terrain buffers. */
+    private val miniScrBuf: ByteArray = ByteArray(0x4000)
+    private val miniOamBuf: ByteArray = ByteArray(0x6000)
+    private val miniPalBuf: ByteArray = ByteArray(0x100)
+    private val terrainImgBuf: ByteArray = ByteArray(0x2000)
+    private val singleOamBuf: ShortArray = ShortArray(4)
+    private val parsedScript: ArrayList<ClassInfoDisplay.ScriptStep> = ArrayList(16)
+    private var miniHasBanim: Boolean = false
+    private var miniStandSheet: Int = 0
+    private var miniStandOam: Int = 0
+    private var miniAtkSheet: Int = 0
+    private var miniAtkOam: Int = 0
+    private var miniFarSheet: Int = 0
+    private var miniFarOam: Int = 0
+    private var miniLastSheet: Int = 0
+    private var miniActiveOam: Int = 0
+    private var miniTerrainL: Int = -1
+    private var miniTerrainR: Int = -1
+    private var lastEntPtr: Int = 0
+    private var lastDescTextId: Int = 0
+
     private val showcaseStats: IntArray = IntArray(6)
     private val fallbackScript: List<ClassInfoDisplay.ScriptStep> = listOf(
         ClassInfoDisplay.ScriptStep(ClassInfoDisplay.OP_WAIT_FRAMES, 120),
@@ -133,6 +156,21 @@ public class ClassReelPlayer(
 
     /** Last BGM fade speed passed to [SoundWrapper.fadeOutBgm]. */
     public val lastFadeSpeed: Int get() = lastSoundFadeSpeed
+
+    /** Current showcase description message ID from ROM `ClassReelEnt.descTextId`. */
+    public val currentDescTextId: Int get() = lastDescTextId
+
+    /** True when the active showcase loaded real ROM `banim_data` frames for `EkrUnitMainMini`. */
+    public val hasMiniBanimLoaded: Boolean get() = miniHasBanim
+
+    /** Current horizontal X anchor for the showcase mini battle animation and terrain platforms. */
+    public val currentShowcaseX: Int get() = showcaseX
+
+    /** Left terrain platform index for the active showcase (`-1` if none). */
+    public val miniTerrainLeft: Int get() = miniTerrainL
+
+    /** Right terrain platform index for the active showcase (`-1` if none). */
+    public val miniTerrainRight: Int get() = miniTerrainR
 
     /** Copies [palCount] 16-color palettes (32 bytes each) from ROM into `hw.palette`. */
     private fun applyRomPalettes(srcAddr: Int, dstBank: Int, palCount: Int = 1) {
@@ -336,10 +374,13 @@ public class ClassReelPlayer(
         override fun startClassAnimDisplay(proc: ClassReel.ProcState, entPtr: Int) {
             val classId = if (rom.isWholeRom && entPtr != 0) rom.u8(entPtr + OFF_CLASS_ID) else 1
             lastClassId = classId
+            lastEntPtr = entPtr
+            lastDescTextId = if (rom.isWholeRom && entPtr != 0) rom.u32(entPtr) else 0
             readClassStats(classId)
+            val script = loadShowcaseScript(entPtr)
             val disp = ClassInfoDisplay.startClassAnimDisplay(
                 classReelEnt = entPtr,
-                script = fallbackScript,
+                script = script,
                 stats = showcaseStats,
             )
             activeDisplay = disp
@@ -651,6 +692,12 @@ public class ClassReelPlayer(
                 }
                 loadShowcaseNameGlyphs(classId)
                 drawShowcaseStats(showcaseStats, hasMagic)
+                if (lastDescTextId != 0) {
+                    drawShowcaseDesc(lastDescTextId)
+                }
+                if (lastEntPtr != 0) {
+                    loadMiniBanimAndTerrain(lastEntPtr)
+                }
             }
 
             showcaseNameSlideX = 100
@@ -677,12 +724,22 @@ public class ClassReelPlayer(
         override fun updateMiniAnimRound(roundType: Int) {
             miniAnimBlocking = true
             miniAnimTimer = 10
+            if (miniHasBanim) {
+                if (roundType == ClassInfoDisplay.ANIM_ROUND_NONCRIT_FAR) {
+                    ensureMiniSheetLoaded(miniFarSheet, miniFarOam)
+                } else {
+                    ensureMiniSheetLoaded(miniAtkSheet, miniAtkOam)
+                }
+            }
             sound.playSoundEffect(0xD1)
         }
 
         override fun endMiniAnimBlock() {
             miniAnimBlocking = false
             miniAnimTimer = 0
+            if (miniHasBanim) {
+                ensureMiniSheetLoaded(miniStandSheet, miniStandOam)
+            }
         }
 
         override fun isMiniAnimBlocking(): Boolean = miniAnimBlocking
@@ -741,6 +798,10 @@ public class ClassReelPlayer(
         introHoldTimer = 0
         displayPhase = DISPLAY_NONE
         displayHoldTimer = 0
+        miniHasBanim = false
+        miniLastSheet = 0
+        miniTerrainL = -1
+        miniTerrainR = -1
         activeLetters.fill(false)
         iconActive = false
         iconPhase = ICON_NONE
@@ -973,6 +1034,7 @@ public class ClassReelPlayer(
 
     private fun drawShowcaseNameAndStats() {
         activeStats?.let { ClassInfoDisplay.statsDisplayLoop(infoEnv, it) }
+        drawMiniAndTerrain()
         var x = ((120 - showcaseNameTotalWidth) / 2) + showcaseNameSlideX
         for (i in 0 until showcaseGlyphCount) {
             val obj = showcaseGlyphObjs[i]
@@ -985,6 +1047,225 @@ public class ClassReelPlayer(
             } else {
                 x += 4
             }
+        }
+    }
+
+    private fun readU32(bytes: ByteArray, offset: Int): Int =
+        (bytes[offset].toInt() and 0xFF) or
+            ((bytes[offset + 1].toInt() and 0xFF) shl 8) or
+            ((bytes[offset + 2].toInt() and 0xFF) shl 16) or
+            ((bytes[offset + 3].toInt() and 0xFF) shl 24)
+
+    /**
+     * Parses `ClassReelEnt.script` from ROM into [parsedScript], mapping `include/opinfo.h`
+     * opcodes (`5=WAIT`, `6=DODGE`, `7=RETURN_ALT`, `8=ROUND_END`) to [ClassInfoDisplay.OP_*].
+     */
+    private fun loadShowcaseScript(entPtr: Int): List<ClassInfoDisplay.ScriptStep> {
+        if (!rom.isWholeRom || entPtr == 0) return fallbackScript
+        val scriptPtr = rom.u32(entPtr + OFF_SCRIPT)
+        if ((scriptPtr ushr 24) != 0x08) return fallbackScript
+        parsedScript.clear()
+        for (i in 0 until 16) {
+            val word = rom.u16(scriptPtr + i * 2)
+            val romOp = word and 0xFF
+            val extra = (word ushr 8) and 0xFF
+            val op = when (romOp) {
+                0 -> ClassInfoDisplay.OP_END
+                1 -> ClassInfoDisplay.OP_HIT_CLOSE
+                2 -> ClassInfoDisplay.OP_CRIT_CLOSE
+                3 -> ClassInfoDisplay.OP_RETURN_TO_STANDING
+                4 -> ClassInfoDisplay.OP_HIT_FAR
+                5 -> ClassInfoDisplay.OP_WAIT_FRAMES
+                6 -> ClassInfoDisplay.OP_DODGE
+                7 -> ClassInfoDisplay.OP_RETURN_TO_STANDING_ALT
+                8 -> ClassInfoDisplay.OP_ROUND_END
+                else -> ClassInfoDisplay.OP_END
+            }
+            parsedScript.add(ClassInfoDisplay.ScriptStep(op, extra))
+            if (op == ClassInfoDisplay.OP_END) break
+        }
+        return if (parsedScript.isEmpty()) fallbackScript else parsedScript
+    }
+
+    /**
+     * Loads the showcase unit's `EkrUnitMainMini` animation (`banim_data[bid]`, optional
+     * `character_battle_animation_palette_table[paletteId]`) and `EkrTerrainfx` close-distance
+     * platform graphics (`battle_terrain_table[terrainL/terrainR]`).
+     *
+     * Spec: `src/opinfo.c` (`ClassInfoDisplay_Init`), `src/banim-ekrmainmini.c`.
+     */
+    private fun loadMiniBanimAndTerrain(entPtr: Int) {
+        miniHasBanim = false
+        miniLastSheet = 0
+        miniStandSheet = 0
+        miniStandOam = 0
+        miniAtkSheet = 0
+        miniAtkOam = 0
+        miniFarSheet = 0
+        miniFarOam = 0
+        miniActiveOam = 0
+        miniTerrainL = -1
+        miniTerrainR = -1
+
+        val paletteId = rom.u8(entPtr + OFF_PALETTE_ID).toByte().toInt()
+        val factionPal = rom.u8(entPtr + OFF_FACTION_PAL)
+        val banimId = rom.u8(entPtr + OFF_BANIM_ID)
+        val terrainL = rom.u8(entPtr + OFF_TERRAIN_L).toByte().toInt()
+        val terrainR = rom.u8(entPtr + OFF_TERRAIN_R).toByte().toInt()
+
+        // EkrUnitMainMini: banim_data[bid], pos = 1 (oam_r), chr = 0x180, pal = 2.
+        val entry = BANIM_DATA_ADDR + banimId * BANIM_ENTRY_STRIDE
+        val modesAddr = rom.u32(entry + 12)
+        val scrAddr = rom.u32(entry + 16)
+        val oamAddr = rom.u32(entry + 20)
+        val palAddr = rom.u32(entry + 28)
+        if ((modesAddr ushr 24) == 0x08 && (scrAddr ushr 24) == 0x08 &&
+            (oamAddr ushr 24) == 0x08 && (palAddr ushr 24) == 0x08
+        ) {
+            rom.decompressInto(scrAddr, miniScrBuf, 0)
+            rom.decompressInto(oamAddr, miniOamBuf, 0)
+            rom.decompressInto(palAddr, miniPalBuf, 0)
+            if (paletteId >= 0) {
+                val cbapPal = rom.u32(CHAR_PAL_TABLE_ADDR + paletteId * CHAR_PAL_STRIDE + 12)
+                if ((cbapPal ushr 24) == 0x08) {
+                    rom.decompressInto(cbapPal, miniPalBuf, 0)
+                }
+            }
+            val palSrcOff = (factionPal and 0x3) * 32
+            val palDst = 0x100 + MINI_OAM2_PAL * 16
+            for (i in 0 until 16) {
+                val s = palSrcOff + i * 2
+                if (s + 1 < miniPalBuf.size && palDst + i < hw.palette.size) {
+                    val lo = miniPalBuf[s].toInt() and 0xFF
+                    val hi = miniPalBuf[s + 1].toInt() and 0xFF
+                    hw.palette[palDst + i] = (lo or (hi shl 8)).toShort()
+                }
+            }
+
+            val standModeOff = rom.u32(modesAddr + 9 * 4)
+            val atkModeOff = rom.u32(modesAddr)
+            val farModeOff = rom.u32(modesAddr + 5 * 4)
+            val stand = extractMiniFirstFrame(standModeOff)
+            if (stand != null) {
+                miniStandSheet = stand.first
+                miniStandOam = stand.second
+                val atk = extractMiniFirstFrame(atkModeOff) ?: stand
+                miniAtkSheet = atk.first
+                miniAtkOam = atk.second
+                val far = extractMiniFirstFrame(farModeOff) ?: atk
+                miniFarSheet = far.first
+                miniFarOam = far.second
+                miniHasBanim = true
+                ensureMiniSheetLoaded(miniStandSheet, miniStandOam)
+            }
+        }
+
+        // EkrTerrainfx: close-distance OBJ platforms at chr_l=0x380/pal_l=10, chr_r=0x3C0/pal_r=11.
+        if (loadTerrainPlatform(terrainL, TERRAIN_CHR_L, TERRAIN_PAL_L)) {
+            miniTerrainL = terrainL
+        }
+        if (loadTerrainPlatform(terrainR, TERRAIN_CHR_R, TERRAIN_PAL_R)) {
+            miniTerrainR = terrainR
+        }
+    }
+
+    private fun loadTerrainPlatform(terrainId: Int, chrBase: Int, palBank: Int): Boolean {
+        if (terrainId < 0) return false
+        val entry = BATTLE_TERRAIN_TABLE_ADDR + terrainId * TERRAIN_ENTRY_STRIDE
+        val tilesetPtr = rom.u32(entry + 12)
+        val palPtr = rom.u32(entry + 16)
+        if ((tilesetPtr ushr 24) != 0x08 || (palPtr ushr 24) != 0x08) return false
+        rom.decompressInto(tilesetPtr, terrainImgBuf, 0)
+        val vramOff = OBJ_VRAM0 + chrBase * TILE_BYTES
+        if (vramOff + TERRAIN_TILE_BYTES <= hw.vram.size) {
+            terrainImgBuf.copyInto(hw.vram, vramOff, 0, TERRAIN_TILE_BYTES)
+        }
+        applyRomPalettes(palPtr, 0x10 + palBank, 1)
+        return true
+    }
+
+    private fun extractMiniFirstFrame(startOff: Int): Pair<Int, Int>? {
+        var pos = startOff
+        for (guard in 0 until 16) {
+            if (pos + 4 > miniScrBuf.size) return null
+            val w0 = readU32(miniScrBuf, pos)
+            when (w0 ushr 24) {
+                0x86 -> {
+                    if (pos + 12 > miniScrBuf.size) return null
+                    val sheet = readU32(miniScrBuf, pos + 4)
+                    val oamOff = readU32(miniScrBuf, pos + 8)
+                    if ((sheet ushr 24) == 0x08) {
+                        return sheet to oamOff
+                    }
+                    pos += 12
+                }
+                0x85 -> pos += 4
+                0x80 -> return null
+                else -> pos += 4
+            }
+        }
+        return null
+    }
+
+    private fun ensureMiniSheetLoaded(sheetAddr: Int, oamOff: Int) {
+        miniActiveOam = oamOff
+        if (sheetAddr == 0 || sheetAddr == miniLastSheet || !rom.isWholeRom) return
+        if ((sheetAddr ushr 24) != 0x08) return
+        rom.decompressInto(sheetAddr, hw.vram, OBJ_VRAM0 + MINI_OAM2_CHR * TILE_BYTES)
+        miniLastSheet = sheetAddr
+    }
+
+    private fun drawMiniAndTerrain() {
+        if (miniHasBanim) {
+            fe8.game.bm.MeleeBattleAnimPlayer.putBanimOam(
+                oam = oam,
+                oamBytes = miniOamBuf,
+                oamOff = miniActiveOam,
+                x = showcaseX,
+                y = MINI_UNIT_Y,
+                chrBase = MINI_OAM2_CHR,
+                palBank = MINI_OAM2_PAL,
+                scratch = singleOamBuf,
+            )
+        }
+        if (miniTerrainL >= 0) {
+            drawTerrainClose(showcaseX - 48, TERRAIN_Y, TERRAIN_CHR_L, TERRAIN_PAL_L, xFlip = true)
+        }
+        if (miniTerrainR >= 0) {
+            drawTerrainClose(showcaseX + 48, TERRAIN_Y, TERRAIN_CHR_R, TERRAIN_PAL_R, xFlip = false)
+        }
+    }
+
+    /**
+     * Emits `AnimSprite_EkrMainMini_L_Close` / `AnimSprite_EkrMainMini_R_Close` platform sprites.
+     *
+     * Spec: `data/banim-ekrmainminifx.s`.
+     */
+    private fun drawTerrainClose(
+        baseX: Int,
+        baseY: Int,
+        chrBase: Int,
+        palBank: Int,
+        xFlip: Boolean,
+    ) {
+        val table = if (xFlip) TERRAIN_R_CLOSE else TERRAIN_L_CLOSE
+        val oam2Base = chrBase or (palBank shl 12) or (3 shl 10)
+        var i = 0
+        while (i < table.size) {
+            val a0 = table[i]
+            val a1 = table[i + 1]
+            val tile = table[i + 2]
+            val ox = table[i + 3]
+            val oy = table[i + 4]
+            var sx = baseX + ox
+            val sy = baseY + oy
+            if (sx > 0x100 || sx < -0x40 || sy > 0xA0 || sy < -0x40) sx = 0x180
+            singleOamBuf[0] = 1
+            singleOamBuf[1] = a0.toShort()
+            singleOamBuf[2] = a1.toShort()
+            singleOamBuf[3] = tile.toShort()
+            oam.putHi(sx and 0x1FF, sy and 0xFF, singleOamBuf, oam2Base)
+            i += 5
         }
     }
 
@@ -1021,13 +1302,62 @@ public class ClassReelPlayer(
         private const val DISPLAY_HOLD = 4
 
         private const val CLASS_SET_COUNT = 12
+        private const val OFF_PALETTE_ID = 0x04
         private const val OFF_CLASS_ID = 0x05
+        private const val OFF_FACTION_PAL = 0x06
+        private const val OFF_BANIM_ID = 0x07
+        private const val OFF_TERRAIN_L = 0x0D
+        private const val OFF_TERRAIN_R = 0x0E
+        private const val OFF_SCRIPT = 0x10
         private const val OFF_BASE_RANKS = 0x2C
         private const val MAX_SHOWCASE_NAME_CHARS = 14
 
         private const val OBJ_VRAM0 = 0x10000
         private const val TILE_BYTES = 0x20
         private const val VRAM_ROW_BYTES = 0x400
+        private const val TERRAIN_TILE_BYTES = 0x800
+
+        private const val MINI_UNIT_Y = 88
+        private const val MINI_OAM2_CHR = 0x180
+        private const val MINI_OAM2_PAL = 2
+        private const val TERRAIN_Y = 104
+        private const val TERRAIN_CHR_L = 0x380
+        private const val TERRAIN_CHR_R = 0x3C0
+        private const val TERRAIN_PAL_L = 10
+        private const val TERRAIN_PAL_R = 11
+
+        private const val BANIM_DATA_ADDR = 0x08C00008
+        private const val BANIM_ENTRY_STRIDE = 0x20
+        private const val BATTLE_TERRAIN_TABLE_ADDR = 0x08EE0008
+        private const val TERRAIN_ENTRY_STRIDE = 0x18
+        private const val CHAR_PAL_TABLE_ADDR = 0x08EF8008
+        private const val CHAR_PAL_STRIDE = 0x10
+
+        /** `AnimSprite_EkrMainMini_L_Close` (`data/banim-ekrmainminifx.s`): a0, a1, tile, x, y. */
+        private val TERRAIN_L_CLOSE = intArrayOf(
+            0x4000, 0x8000, 0x0000, -48, 8,
+            0x4000, 0x8000, 0x0004, -16, 8,
+            0x0000, 0x4000, 0x0008, 16, 8,
+            0x8000, 0x0000, 0x000A, 32, 8,
+            0x4000, 0x8000, 0x000B, -48, -8,
+            0x4000, 0x8000, 0x000F, -16, -8,
+            0x0000, 0x4000, 0x0013, 16, -8,
+            0x4000, 0x4000, 0x0015, -48, -16,
+            0x4000, 0x4000, 0x0019, -16, -16,
+        )
+
+        /** `AnimSprite_EkrMainMini_R_Close` (`data/banim-ekrmainminifx.s`): a0, a1, tile, x, y. */
+        private val TERRAIN_R_CLOSE = intArrayOf(
+            0x4000, 0x9000, 0x0000, 16, 8,
+            0x4000, 0x9000, 0x0004, -16, 8,
+            0x0000, 0x5000, 0x0008, -32, 8,
+            0x8000, 0x1000, 0x000A, -40, 8,
+            0x4000, 0x9000, 0x000B, 16, -8,
+            0x4000, 0x9000, 0x000F, -16, -8,
+            0x0000, 0x5000, 0x0013, -32, -8,
+            0x4000, 0x5000, 0x0015, 16, -16,
+            0x4000, 0x5000, 0x0019, -16, -16,
+        )
 
         private val EMPTY_BYTES = ByteArray(0)
         private val KNIGHT_BYTES = byteArrayOf(

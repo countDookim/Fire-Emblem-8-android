@@ -152,6 +152,74 @@ class DeviceBugRegressionsTest {
     }
 
     @Test
+    fun `BUG-dev1c class reel showcase renders mini anim terrain platforms and description text`() {
+        assumeInputs()
+        val keysRef = intArrayOf(0)
+        val boot = Fe8Boot(
+            RomView.ofRom(romBytes()),
+            { keysRef[0] },
+            RngService(),
+        )
+        val hw = boot.ui.env.hardware
+        val reel = boot.classReelPlayer
+        val controlProc = boot.engine.find(boot.control.script)!!
+        boot.control.hooks.startClassReel!!.invoke(controlProc)
+
+        // Advance through the class-name intro until ClassInfoDisplay initializes.
+        var frames = 0
+        while (!reel.hasMiniBanimLoaded && frames < 400) {
+            boot.frame()
+            frames++
+        }
+        assertTrue(reel.hasMiniBanimLoaded, "Showcase must load real EkrUnitMainMini banim")
+        assertEquals(0x06F6, reel.currentDescTextId, "First entry descTextId is MSG_6F6")
+        assertEquals(0x14, reel.miniTerrainLeft, "Left terrain matches gClassReelData[0]")
+        assertEquals(0x14, reel.miniTerrainRight, "Right terrain matches gClassReelData[0]")
+
+        // Verify class description text was written onto BG0 row 15.
+        val bg0 = hw.mapBuffer(0)
+        var descTiles = 0
+        for (col in 2 until 28) {
+            if (bg0[15 * 32 + col].toInt() != 0) descTiles++
+        }
+        assertTrue(descTiles > 0, "Class description text must populate BG0 row 15")
+
+        // Verify OBJ VRAM regions for mini unit (0x180) and terrain platforms (0x380, 0x3C0).
+        val miniVram = 0x10000 + 0x180 * 0x20
+        val terrainLVram = 0x10000 + 0x380 * 0x20
+        val terrainRVram = 0x10000 + 0x3C0 * 0x20
+        assertTrue(
+            hw.vram.copyOfRange(miniVram, miniVram + 0x400).any { it.toInt() != 0 },
+            "EkrUnitMainMini sheet VRAM (0x180) must be populated",
+        )
+        assertTrue(
+            hw.vram.copyOfRange(terrainLVram, terrainLVram + 0x800).any { it.toInt() != 0 },
+            "EkrTerrainfx left platform VRAM (0x380) must be populated",
+        )
+        assertTrue(
+            hw.vram.copyOfRange(terrainRVram, terrainRVram + 0x800).any { it.toInt() != 0 },
+            "EkrTerrainfx right platform VRAM (0x3C0) must be populated",
+        )
+
+        // Verify OBJ palettes 2 (mini unit), 10 (left terrain), and 11 (right terrain) are loaded.
+        for ((name, bank) in listOf("mini" to 2, "terrainL" to 10, "terrainR" to 11)) {
+            val base = 0x100 + bank * 16
+            var nonZero = 0
+            for (i in 0 until 16) {
+                if (hw.palette[base + i].toInt() != 0) nonZero++
+            }
+            assertTrue(nonZero > 0, "OBJ palette bank $bank ($name) must be populated")
+        }
+
+        // Advance through WIN0 window-in and confirm unit X slides to 180 and renders non-blank.
+        repeat(30) { boot.frame() }
+        assertEquals(180, reel.currentShowcaseX, "Showcase mini-anim X must clamp at 180")
+        boot.render()
+        val nonBlank = boot.screen.pixels.count { (it and 0xFFFFFF) != 0 }
+        assertTrue(nonBlank > 1000, "Showcase frame must render substantial non-blank pixels")
+    }
+
+    @Test
     fun `BUG-dev2 live battle animations fall back safely and EvCheck0B_AREA handles Ch1 misc list`() {
         assumeInputs()
         val keysRef = intArrayOf(0)

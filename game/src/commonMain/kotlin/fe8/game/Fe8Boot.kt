@@ -330,6 +330,47 @@ public class Fe8Boot(
                     txt.putNumber(bg0, (i * 2 + 1) * 32 + 5, 0, stats[i]) // TEXT_COLOR_SYSTEM_WHITE
                 }
             },
+            drawShowcaseDesc = { textId ->
+                // Spec: src/opinfo.c (StartTalkMsg(2, 15, proc->classReelEnt->descTextId))
+                val txt = talkScene.text
+                val raw = talkScene.messages.getStringFromIndex(textId)
+                val bg0 = hw.mapBuffer(0)
+                val lineBuf = ByteArray(128)
+                var pos = 0
+                for (line in 0 until 2) {
+                    var len = 0
+                    while (pos < raw.size && len < lineBuf.size - 1) {
+                        val b = raw[pos].toInt() and 0xFF
+                        if (b == 0 || b == 0x02) {
+                            pos = raw.size
+                            break
+                        }
+                        if (b == 0x01) {
+                            pos++
+                            break
+                        }
+                        if (b == 0x80 && pos + 1 < raw.size) {
+                            pos += 2
+                            continue
+                        }
+                        if (b < 0x20) {
+                            pos++
+                            continue
+                        }
+                        lineBuf[len++] = raw[pos++]
+                    }
+                    if (len > 0) {
+                        lineBuf[len] = 0
+                        val slot = gbafe.text.Text()
+                        txt.initText(slot, 26)
+                        txt.clearText(slot)
+                        txt.setColor(slot, 0) // TEXT_COLOR_SYSTEM_WHITE
+                        txt.setCursor(slot, 0)
+                        txt.drawString(slot, lineBuf)
+                        txt.putText(slot, bg0, (15 + line * 2) * 32 + 2)
+                    }
+                }
+            },
         )
     }
 

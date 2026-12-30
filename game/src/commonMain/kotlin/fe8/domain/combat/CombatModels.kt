@@ -420,8 +420,14 @@ public class CombatContext(
     /** True during forecast simulation (does not consume RNG). */
     public var isSimulating: Boolean = false
 
-    /** True during arena battles (suppresses support bonuses). */
+    /**
+     * True during arena battles (suppresses support bonuses unless [hasWeather], and Triangle
+     * Attack).
+     */
     public var isArena: Boolean = false
+
+    /** True when chapter weather is active (re-enables support bonuses inside arena battles). */
+    public var hasWeather: Boolean = false
 
     /** True during stat-screen / forecast UI previews (`BATTLE_CONFIG_BIT2`). */
     public var isUiPreview: Boolean = false

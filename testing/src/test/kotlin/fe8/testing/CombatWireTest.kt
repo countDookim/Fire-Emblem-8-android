@@ -121,6 +121,49 @@ class CombatWireTest {
             assertNotNull(def, "Missing class symbol $name")
             assertEquals(id, def!!.classId, "Class ID mismatch for $name")
         }
+        // Every character with a non-zero defaultClassId must match its ClassDef.id.
+        for (cid in 1..0xFF) {
+            val c = db.character(cid) ?: continue
+            if (c.defaultClassId != 0) {
+                val cls = db.characterClass(c.defaultClassId)
+                assertNotNull(cls, "Missing default class ${c.defaultClassId} for ${c.id}")
+                assertEquals(
+                    cls!!.id,
+                    c.defaultClassName,
+                    "defaultClassName mismatch for character ${c.id}",
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `follow-up order stays true after simulation breaks a 2-use weapon`() {
+        assumeTrue(ref.available && romFile.isFile, "reference data or ROM not present")
+        val rom = RomView.ofRom(romFile.readBytes())
+        val run = ref.run("ram_trace_prologue_attack_noanim")
+        val names = run.dumps.entries.associate { it.value to it.key }
+        val before = run.region(names.getValue(1823), "ewram")
+        val beforeIw = run.region(names.getValue(1823), "iwram")
+        val rig = Rig(rom, before, beforeIw)
+        // Give actor a 2-use weapon so it breaks on the follow-up hit during simulation.
+        val itemSlotOffset = rig.actorOff + 0x1E
+        val ironSwordId = rig.table.bytes.rdU8(itemSlotOffset)
+        rig.table.bytes[itemSlotOffset] = ironSwordId.toByte()
+        rig.table.bytes[itemSlotOffset + 1] = 2.toByte()
+        // Ensure actor doubles target and target survives the opening hit.
+        rig.table.bytes[rig.actorOff + 0x16] = 15.toByte() // spd
+        rig.table.bytes[rig.targetOff + 0x16] = 5.toByte() // spd
+        rig.table.bytes[rig.targetOff + 0x12] = 60.toByte() // maxHp
+        rig.table.bytes[rig.targetOff + 0x13] = 60.toByte() // curHp
+
+        rig.gen.battleGenerateSimulation(rig.table.bytes, rig.actorOff, rig.targetOff, -1, -1, 0)
+        assertEquals(0, rig.battle.actor.weapon, "2-use weapon should break during sim")
+        assertEquals(1, rig.battle.actor.weaponBroke, "weaponBroke flag should be set")
+        assertTrue(
+            rig.gen.battleGetFollowUpOrder(),
+            "follow-up order must remain true after weapon breaks in simulation",
+        )
+        assertTrue(rig.gen.firstStriker === rig.battle.actor, "actor must be follow-up striker")
     }
 
     @Test

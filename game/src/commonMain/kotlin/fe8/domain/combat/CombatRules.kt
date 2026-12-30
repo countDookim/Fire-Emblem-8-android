@@ -188,7 +188,7 @@ public class VanillaBattleFormula(
         computeAvoidRate(attacker)
         computeCritRate(attacker)
         computeDodgeRate(attacker)
-        if (!ctx.isArena) {
+        if (!ctx.isArena || ctx.hasWeather) {
             attacker.battleAttack += attacker.supportAttack
             attacker.battleDefense += attacker.supportDefense
             attacker.battleHitRate += attacker.supportHit
@@ -273,7 +273,6 @@ public class VanillaBattleFormula(
         if (target.battleSpeed > MAX_TARGET_SPEED_FOR_FOLLOWUP) return false
         if (abs(actor.battleSpeed - target.battleSpeed) < FOLLOWUP_SPEED_THRESHOLD) return false
         val followAttacker = if (actor.battleSpeed > target.battleSpeed) actor else target
-        if (followAttacker.weapon.isEmpty) return false
         val wDefBefore = followAttacker.weaponBeforeDef
         if (wDefBefore != null && wDefBefore.weaponEffect == WeaponEffect.HP_HALVE) return false
         if (followAttacker.weapon.itemId == monsterStoneId) return false

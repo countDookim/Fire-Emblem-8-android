@@ -708,8 +708,8 @@ public class BattleGenerate(
 
         combatCtx.range = battle.stats.range
         combatCtx.isSimulating = (battle.stats.config and BattleStats.CONFIG_SIMULATE) != 0
-        combatCtx.isArena = (battle.stats.config and BattleStats.CONFIG_ARENA) != 0 &&
-            playSt.chapterWeatherId == 0
+        combatCtx.isArena = (battle.stats.config and BattleStats.CONFIG_ARENA) != 0
+        combatCtx.hasWeather = playSt.chapterWeatherId != 0
         combatCtx.isUiPreview = (battle.stats.config and BattleStats.CONFIG_BIT2) != 0
         combatCtx.chapterIndex = playSt.chapterIndex
         combatCtx.activeFaction = Faction.fromBaseId(playSt.faction)
@@ -807,7 +807,7 @@ public class BattleGenerate(
         c.wexpMultiplier = bu.wexpMultiplier
         c.expGain = bu.expGain
 
-        if (!combatCtx.isArena) {
+        if (!combatCtx.isArena || combatCtx.hasWeather) {
             battle.getUnitSupportBonuses(bu.bytes, 0, supportBonusBuf)
             c.supportAttack = supportBonusBuf[0]
             c.supportDefense = supportBonusBuf[1]

@@ -151,7 +151,7 @@ public object RomGameDatabaseLoader {
         }
         val charactersById = arrayOfNulls<CharacterDef>(CHARACTER_COUNT + 1)
         for (i in 0 until CHARACTER_COUNT) {
-            charactersById[i + 1] = readCharacter(rom, i + 1, characterNames, classNames)
+            charactersById[i + 1] = readCharacter(rom, i + 1, characterNames, effectiveClassNames)
         }
         val terrains = readTerrains(rom, terrainNames)
         val chaptersByIndex = arrayOfNulls<ChapterDef>(CHAPTER_COUNT)

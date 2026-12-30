@@ -20,6 +20,7 @@ import fe8.domain.combat.CombatRng
 import fe8.domain.combat.Combatant
 import fe8.domain.combat.LevelUpGains
 import fe8.domain.combat.SkillHook
+import fe8.domain.combat.TriangleAttackChecker
 import fe8.domain.combat.VanillaBattleFormula
 import fe8.domain.combat.VanillaExpAndGrowthRules
 import gba.testkit.AllocationMeter
@@ -734,6 +735,96 @@ class CombatDomainTest {
         assertTrue(ctx.hits[0].has(CombatHitFlag.WEAPON_BROKE))
         assertFalse(ctx.hits[1].has(CombatHitFlag.WEAPON_BROKE))
         assertTrue(ctx.hits[2].isEnd)
+    }
+
+    @Test
+    fun `unarmed faster unit generates no follow-up hits in unwindRounds`() {
+        val db = loadDb()
+        val sword = db.itemByName("SWORD_IRON")!!
+        val axe = db.itemByName("AXE_IRON")!!
+        val fastUnarmed = makeUnit(db, 1, Faction.BLUE, 1, 2, sword, 20, 6, 10, 20, 5, 2, 5)
+        fastUnarmed.inventory[0] = ItemStack.EMPTY
+        val slowArmed = makeUnit(db, 0x81, Faction.RED, 0x68, 0x3F, axe, 30, 6, 6, 5, 2, 0, 0)
+
+        val resolver = CombatResolver(db)
+        val ctx = CombatContext()
+        resolver.resolve(
+            ctx,
+            fastUnarmed,
+            slowArmed,
+            actorWeaponSlot = 0,
+            range = 1,
+            rng = ScriptedRng(intArrayOf(10, 10, 99)),
+        )
+        assertTrue(resolver.formula.canFollowUp(ctx.actor, ctx.target))
+        assertEquals(1, ctx.hitCount, "only slowArmed retaliation should occur")
+        assertTrue(ctx.hits[0].isRetaliation)
+        assertFalse(ctx.hits[0].has(CombatHitFlag.FOLLOWUP))
+        assertTrue(ctx.hits[1].isEnd)
+    }
+
+    @Test
+    fun `arena with weather applies support bonuses while blocking triangle attack`() {
+        val db = loadDb()
+        val sword = db.itemByName("SWORD_IRON")!!
+        val axe = db.itemByName("AXE_IRON")!!
+        val vanessa = db.characterByName("VANESSA")!!
+        val pegKnight = db.classByName("PEGASUS_KNIGHT")!!
+        val actor = makeUnit(
+            db, 1, Faction.BLUE, vanessa.characterId, pegKnight.classId,
+            sword, 20, 6, 10, 8, 5, 2, 5,
+        )
+        val target = makeUnit(db, 0x81, Faction.RED, 0x68, 0x3F, axe, 30, 6, 6, 8, 2, 0, 0)
+
+        val taChecker = TriangleAttackChecker { _, _, _ -> true }
+        val resolver = CombatResolver(db, triangleAttackChecker = taChecker)
+        val ctx = CombatContext().apply {
+            isArena = true
+            hasWeather = true
+            range = 1
+        }
+        val fighterCls = db.characterClass(target.classId)!!
+        fun resetCombatants() {
+            ctx.clearHits()
+            ctx.actor.loadFromUnit(actor, pegKnight, vanessa)
+            ctx.actor.weapon = ItemStack.of(sword.index, sword.maxUses)
+            ctx.actor.weaponBefore = ctx.actor.weapon
+            ctx.actor.weaponDef = sword
+            ctx.actor.weaponBeforeDef = sword
+            ctx.actor.weaponType = sword.weaponType
+            ctx.actor.weaponAttributes = sword.attributeMask
+            ctx.actor.supportAttack = 3
+            ctx.actor.supportHit = 10
+
+            ctx.target.loadFromUnit(target, fighterCls, db.character(target.characterId))
+            ctx.target.weapon = ItemStack.of(axe.index, axe.maxUses)
+            ctx.target.weaponBefore = ctx.target.weapon
+            ctx.target.weaponDef = axe
+            ctx.target.weaponBeforeDef = axe
+            ctx.target.weaponType = axe.weaponType
+            ctx.target.weaponAttributes = axe.attributeMask
+            ctx.target.canCounter = true
+        }
+
+        val baseAtk = actor.pow + sword.might
+        val baseHit = actor.skl * 2 + sword.hit + actor.lck / 2
+        resetCombatants()
+        resolver.resolvePrepared(ctx, ScriptedRng(intArrayOf(10, 10, 99)), unwind = true)
+        assertEquals(baseAtk + 3, ctx.actor.battleAttack, "weather restores arena support atk")
+        assertEquals(baseHit + 10, ctx.actor.battleHitRate, "weather restores arena support hit")
+        assertFalse(
+            ctx.hits[0].has(CombatHitFlag.TRIANGLE_ATTACK),
+            "arena must still block Triangle Attack even with weather active",
+        )
+
+        // Control: outside arena with same unit and checker, Triangle Attack triggers.
+        ctx.isArena = false
+        resetCombatants()
+        resolver.resolvePrepared(ctx, ScriptedRng(intArrayOf(10, 10, 99)), unwind = true)
+        assertTrue(
+            ctx.hits[0].has(CombatHitFlag.TRIANGLE_ATTACK),
+            "control outside arena should trigger Triangle Attack",
+        )
     }
 
     @Test

@@ -1,14 +1,14 @@
 # HANDOFF
 
-_Updated 2026-12-30 20:14Z — **`BUG-dev4b` reviewed and pushed to `origin/master`.**
+_Updated 2026-12-30 20:45Z — **`BUG-dev10` complete, ready for Neon review.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (synced with `origin/master` — **`BUG-dev4b`** reviewed & pushed; **`BUG-dev11`** next).
+- **Branch:** `master` (ahead of `origin/master` — **`BUG-dev10`** ready for Neon review; **`BUG-dev2b`** next).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Completed this slice:** **`BUG-dev4b`** — fixed `Options` (and shared `Guide`, `ChapterStatus`, `UnitList`, and `StatScreen` return) exit flashing stale OBJ VRAM unit sprites on resume (`src/bmio.c: InitMoreBMapGraphics` parity) by adding `unitSprites.forceSyncUnitSpriteSheet()` after `applyUnitSpritePalettes()` in both `PlayerPhaseWiring.refreshBMapGraphics()` and `wireStatScreenReturn()`. Added regression test `BUG-dev4b options and guide exit force-sync SMS OBJ VRAM on first resume frame` in `DeviceBugRegressionsTest` (verifying immediate SMS OBJ VRAM restoration even when `unitSprites.syncFlag == 0`); break-check caught & reverted.
-- **Next queued tasks:** **`BUG-dev11`** (Ch1 post-seize resume crash), **`BUG-dev10`** (Ch1 post-seize world map stuck/skip), **`BUG-dev2b`** (full-screen melee battle anims), **`BUG-dev1c`** (Class Reel showcase mini-anims/desc), or **`MIG-1c`** (combat/item ROM reads).
+- **Completed this slice:** **`BUG-dev10`** — implemented `WorldMapBaseEntry` (`src/worldmap_entry.c: StartGmBaseEntry`/`EndGmBaseEntry`/`GmBaseEntryExists`/`gProcScr_GmapBaseEntry`) and `WorldMapPathEvents` (`src/eventscr_gmap.c: Event90..Event9B`), wired into `WorldMapBoot` so Ch1 post-seize `EventScrWM_Ch2_Beginning` no longer stalls on `WM_CREATENEXTDESTINATION` (`0x97`) / `WM_WAITFORFX` (`0x99`) / `WM_DRAWPATH` (`0x90`). Verified by `DeviceBugRegressionsTest` (`Event97`/`99` reveal Ide node 2, `Event90` opens `WM_PATH_01`, clean exit to `WorldMap_Loop` without premature `GM_STATE_SKIPPED`, break-checked) and full suite (`1997` passed, `serialTest` green, Dokka clean, `66/66` Python tests). Note: free-roam `WorldMap_Loop` movement/entry to Ch2 remains queued under `M6-I` (`PW-wm-build`). Also archived **`BUG-dev11`** (pushed at `99b8f107`).
+- **Next queued tasks:** **`BUG-dev2b`** (full-screen melee battle anims), **`BUG-dev1c`** (Class Reel showcase mini-anims/desc), or **`MIG-1c`** (combat/item ROM reads).
 
 ## Pending Owner Device Confirmation (on latest CI APK)
 

@@ -41,7 +41,7 @@ Install the next CI APK after fixes for `BUG-dev1`–`BUG-dev6` land, then retes
 
 ### Needs retest / logcat if still reproducible (`0.1.1004`, `2026-12-30`)
 
-- **`BUG-dev5` (`IS-6` Chapter Status `LEFT`/`RIGHT` crash):** Did not reproduce in JVM (`ChapterStatusWireTest` + `DeviceBugRegressionsTest` with null boss and live `boot.render()`). Retest on the next CI APK and attach Android logcat if it still crashes.
+- **`BUG-dev5` (`IS-6` Chapter Status `LEFT`/`RIGHT` crash):** Did not reproduce in JVM (`ChapterStatusWireTest` + `DeviceBugRegressionsTest` across Prologue, null boss, and Chapter 1 Turn 1 with boss Breguet `0x81`, with live `boot.render()`). Retest on the next CI APK and attach Android logcat if it still crashes.
 - **`BUG-dev7` (Ch1 Turn 1 units uninteractable + Enemy Phase crash):** The Enemy Phase crash on `0.1.1004` (`29723705`) predated `b5f7d48c`'s `EvCheck0B_AREA` fix (`BUG-dev2`) and is now fixed on `master`. The unit-selection issue did not reproduce in JVM across `Status`/`Options`/`Guide`/`Minimap`/Suspend-Resume (`selectKind=2`, `unitSelectEnabled=true`). Retest on the next CI APK.
 
 ### Fixed locally — pending push & device retest (reported on `0.1.1003`–`0.1.1004`, `2026-12-30`)

@@ -1,13 +1,13 @@
 # HANDOFF
 
-_Updated 2026-12-30 09:35Z — **`BUG-dev6` fixed, `BUG-dev5`/`BUG-dev7` triaged; ready for Neon review.**
+_Updated 2026-12-30 09:50Z — **`BUG-dev6` fixed, `BUG-dev5`/`BUG-dev7` triaged (Neon fix list resolved); ready for Neon review.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (local commits for `BUG-dev1`–`BUG-dev4` + Neon review fixes, **ready for Neon review** — not pushed).
+- **Branch:** `master` (rebased onto `origin/master` `d0e91171`; local `BUG-dev6` fix + `BUG-dev5`/`BUG-dev7` triage commits **ready for Neon review** — not pushed).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Completed this slice:** **`BUG-dev6` fix + `BUG-dev5`/`BUG-dev7` triage** — fixed `GuideDetails.moveGuideDetailText` (`GuideDetails.kt:132`) by re-decoding detail text after drawing the entry title so all 4 visible lines render cleanly (zero extra allocations); restored inclusive `<=` bounds in `EventInfo.evCheck0BArea` (`EventInfo.kt:605`); added `BUG-dev5` null-boss/render toggle and `BUG-dev6` multi-line BG1 rendering tests in `DeviceBugRegressionsTest`. Confirmed `BUG-dev7`'s Enemy Phase crash on `0.1.1004` (`29723705`) predated `b5f7d48c`'s `EvCheck0B_AREA` fix (`BUG-dev2`); neither `BUG-dev5` nor `BUG-dev7`'s unit-selection symptom reproduced in JVM (kept open for next CI APK retest / logcat if still reproducible).
+- **Completed this slice:** **`BUG-dev6` fix + `BUG-dev5`/`BUG-dev7` triage** — fixed `GuideDetails.moveGuideDetailText` (`GuideDetails.kt:132`) by re-decoding detail text after drawing the entry title so all 4 visible lines render cleanly (zero extra allocations); added `BUG-dev5` Prologue null-boss, Chapter 1 Turn 1 boss Breguet (`0x81`) live-render toggle tests, and `BUG-dev6` multi-line BG1 rendering tests in `DeviceBugRegressionsTest`. Confirmed `BUG-dev7`'s Enemy Phase crash on `0.1.1004` (`29723705`) predated `b5f7d48c`'s `EvCheck0B_AREA` fix (`BUG-dev2`); neither `BUG-dev5` nor `BUG-dev7`'s unit-selection symptom reproduced in JVM (kept open for next CI APK retest / logcat if still reproducible).
 - **Next queued tasks for `helium-milestone`:** **`MOD-3`** (`fe8.ui.*` semantic 2D UI & Scene Kit), followed by **`MOD-4`** (`PrepItemTrade` pilot migration) and **`MIG-1`** (Combat, Items & Level-Up migration).
   - *Tip:* `MOD-1..MOD-3` define the core APIs every future screen and modder will use—optionally run High effort for their design or Neon review, then drop back to Medium/Medium.
 

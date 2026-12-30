@@ -338,6 +338,55 @@ class DeviceBugRegressionsTest {
     }
 
     @Test
+    fun `BUG-dev5 chapter 1 chapter status RIGHT and LEFT toggle works with boss Breguet and render`() {
+        assumeInputs()
+        val keysRef = intArrayOf(0)
+        val boot = bootAtPlayerPhase(keysRef)
+        val ch1Ewram = ref.run("ram_trace_prologue_end").region("f25510", "ewram")
+        boot.units.loadFrom(ch1Ewram)
+        boot.control.playSt.chapterIndex = 1
+        boot.control.playSt.chapterTurnNumber = 1
+
+        val cs = checkNotNull(boot.chapterStatus)
+        val bossId = cs.getEnemyBossUnit()
+        assertEquals(0x81, bossId, "Chapter 1 Turn 1 boss Breguet should be unit 0x81")
+
+        cs.startChapterStatusScreen(null)
+        repeat(30) {
+            boot.frame()
+            boot.render()
+        }
+        val proc = checkNotNull(boot.engine.find(cs.script))
+        val st = proc.state as ChapterStatusProcState
+        assertEquals(0x81, st.units[1], "Chapter 1 ChapterStatus must populate boss Breguet in units[1]")
+
+        keysRef[0] = 0x10 // RIGHT -> Breguet
+        boot.frame()
+        boot.render()
+        keysRef[0] = 0
+        repeat(15) { boot.frame(); boot.render() }
+        assertEquals(1, st.unitIndex, "RIGHT must toggle to Breguet (unitIndex 1)")
+
+        keysRef[0] = 0x20 // LEFT -> Eirika
+        boot.frame()
+        boot.render()
+        keysRef[0] = 0
+        repeat(15) { boot.frame(); boot.render() }
+        assertEquals(0, st.unitIndex, "LEFT must toggle back to Eirika (unitIndex 0)")
+
+        keysRef[0] = 0x02 // B
+        boot.frame()
+        boot.render()
+        keysRef[0] = 0
+        var guard = 0
+        while (boot.loop.bmSt.lock != 0 && guard++ < 240) {
+            boot.frame()
+            boot.render()
+        }
+        assertEquals(0, boot.loop.bmSt.lock, "Chapter 1 ChapterStatus must exit cleanly without locking")
+    }
+
+    @Test
     fun `BUG-dev6 guide moveGuideDetailText renders all 4 visible lines without clobbering`() {
         assumeInputs()
         val rom = RomView.ofRom(romBytes())

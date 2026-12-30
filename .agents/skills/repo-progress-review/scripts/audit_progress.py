@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""Full-history commit, session, withdrawal, and health audit for Fire-Emblem-8-android.
+"""Outcome and health audit for the Fire-Emblem-8-android modern overhaul (ADR 0017).
 
-Recounts verified functions across the entire git history with ONE consistent rule
-(main-source `Ported from` KDoc, with or without backticks, AND test `@VerifiesPort` tag,
-filtered to in-scope functions of `reference/decomp_functions.tsv`), clusters commits into
-work sessions, tracks withdrawn claims, and checks live repo/CI/guard health.
+The project rebuilds the exact same game as modern Kotlin; it is not a C port. So this script reports what
+changed for the running game and the architecture, and never counts C functions or grades sessions:
+  - modern `fe8.{data,domain,ui}.*` code, and how much of it the booted game references;
+  - legacy `fe8.game.*` code, ROM address literals, and `*Hooks` interfaces that remain;
+  - per-session outcomes, device-testing backlog, and guard / CI / workspace health.
+
+"Referenced from boot" follows names through the source, starting at `:app` and `Fe8Boot.kt`. It is an upper
+bound: it shows that code is wired in, not that a given line runs.
 
 Usage:
     python3 .agents/skills/repo-progress-review/scripts/audit_progress.py
-    python3 .agents/skills/repo-progress-review/scripts/audit_progress.py \
-        --write-sessions /home/dookim/FE8/session-ratings-2026-12-29.md
+    python3 .agents/skills/repo-progress-review/scripts/audit_progress.py --write-sessions PATH.md
 """
 from __future__ import annotations
 
@@ -20,595 +23,542 @@ import os
 import re
 import subprocess
 import sys
-from collections import Counter, defaultdict
+import tempfile
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "tools"))
 import progress  # noqa: E402
 
-# Single consistent rule for historical recounting (handles plain and backticked citations).
-HIST_PORTED_RX = re.compile(
-    r"(?<![Pp]artially )Ported from `?((?:src|asm)/[\w./-]+)`?:\s*`?([\w, ]+)`?"
-)
-VERIFIES_RX = progress.VERIFIES_RX
-README_VERIFIED_RX = re.compile(r"\((\d+)\s*/\s*(\d+)\s+functions in scope\)")
-README_ADR17_RX = re.compile(
-    r"\((\d+)\s+modern\s*/\s*(\d+)\s+game files\).*?"
-    r"\*\*Legacy ROM reads:\*\*\s*`(\d+)`.*?"
-    r"\*\*Legacy `\*Hooks`:\*\*\s*`(\d+)`.*?"
-    r"\*\*Passing tests:\*\*\s*`(\d+)`"
-)
-MODERN_PATH_SEGMENTS = ("/fe8/data/", "/fe8/domain/", "/fe8/ui/")
-
-MAIN_SEGMENTS = ("/src/main/kotlin/", "/src/commonMain/kotlin/", "/src/jvmMain/kotlin/")
-TEST_SEGMENTS = ("/src/test/kotlin/", "/src/jvmTest/kotlin/")
+GH_REPO = "countDookim/Fire-Emblem-8-android"
+ADR_PATH = "docs/decisions/0017-modern-architecture-incremental-migration.md"
 CODE_EXTS = (".kt", ".java", ".py", ".sh", ".mjs", ".glsl", ".kts", ".c", ".h")
+SOURCE_RX = re.compile(r"^(?:game|app)/src/(?:main|commonMain|jvmMain|androidMain)/.*\.kt$")
+TASK_RX = re.compile(r"\b(?:BUG|MOD|MIG|PW|BA|IS|LG|POL|APP|EP|PP|PC|C\d+|D\d+|M\d+)-[A-Za-z0-9][\w-]*")
+REVIEW_FIX_RX = re.compile(r"\breview(?:er)?(?:\s+(?:fix(?:es)?|findings?|list)\b|:)", re.I)
+README_TESTS_RX = re.compile(r"\*\*Passing tests:\*\*\s*`(\d+)`")
+DECL_RX = re.compile(
+    r"^(?:@\w+(?:\([^)]*\))?\s+)*"
+    r"(?:(?:public|internal|private|abstract|sealed|open|data|enum|value|annotation|fun|const|inline|expect"
+    r"|actual|suspend|operator|tailrec|lateinit)\s+)*"
+    r"(?:class|interface|object|typealias|fun|val|var)\s+(?:<[^>]*>\s*)?(?:[\w<>?, ]+\.)?(\w+)",
+    re.M,
+)
+QUALIFIED_RX = re.compile(r"\bfe8\.(?:data|domain|ui|game)[\w.]*")
+METRICS = (
+    "modern_files", "modern_lines", "modern_live_files", "modern_live_lines",
+    "legacy_files", "legacy_lines", "legacy_live_files", "rom_addr_reads", "hooks_interfaces",
+)
 
 
-def run_cmd(cmd: list[str], cwd: Path = ROOT, check: bool = False) -> subprocess.CompletedProcess:
-    return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, check=check)
+def run_cmd(cmd: list[str], cwd: Path = ROOT, env: dict | None = None) -> subprocess.CompletedProcess:
+    return subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, errors="replace")
 
 
-def classify_kt(path: str) -> str | None:
-    if not path.endswith(".kt") or path.startswith(".claude/") or "/build/" in path:
-        return None
-    if any(seg in path for seg in MAIN_SEGMENTS):
-        return "main"
-    if any(seg in path for seg in TEST_SEGMENTS):
-        return "test"
-    return None
+# --- Live-use scan -----------------------------------------------------------------------------------------
 
 
-def is_admin_commit(files: list[str], subject: str) -> bool:
-    if not files:
-        return True
-    if any(f.endswith(CODE_EXTS) for f in files):
-        return False
-    return True
+class SourceFile:
+    """What one Kotlin file declares and mentions, with comments removed."""
+
+    def __init__(self, text: str) -> None:
+        code = re.sub(r"//[^\n]*", "", re.sub(r"/\*.*?\*/", "", text, flags=re.S))
+        m = progress.PKG_RX.search(code)
+        self.pkg = m.group(1) if m else ""
+        self.declares = {d.group(1) for d in DECL_RX.finditer(code)}
+        self.imports = set(re.findall(r"^import\s+([\w.*]+)", code, re.M))
+        body = re.sub(r"^(?:package|import)\b[^\n]*", "", code, flags=re.M)
+        self.words = set(re.findall(r"\w+", body))
+        self.qualified = set(QUALIFIED_RX.findall(body))
+        self.lines = sum(1 for line in code.splitlines() if line.strip())
+        self.modern = bool(progress.MODERN_PKG_RX.match(self.pkg))
+        self.legacy = bool(progress.LEGACY_GAME_PKG_RX.match(self.pkg))
+        self.rom_reads = self.hooks = 0
+        if (self.modern or self.legacy) and not progress.LOADER_EXEMPT_RX.match(self.pkg):
+            kept = [progress.strip_comment(line) for line in text.splitlines()]
+            self.rom_reads = sum(len(progress.ROM_ADDR_RX.findall(c)) for c in kept)
+            self.hooks = sum(len(progress.HOOKS_IFACE_RX.findall(c)) for c in kept)
 
 
-def parse_history(root: Path, in_scope: set[str]) -> list[dict]:
-    """Stream all non-merge, non-CI commits and compute exact verified/withdrawn deltas."""
-    # First pass: commit metadata + raw changed files + numstat in one git call.
-    # Use raw for exact blob SHAs of .kt files and numstat for code line additions.
-    raw_proc = subprocess.Popen(
-        [
-            "git", "log", "--no-merges", "--reverse", "--raw", "--no-renames", "--no-abbrev",
-            "--format=COMMIT\t%H\t%at\t%an\t%s",
-        ],
+class LiveUseScanner:
+    """Measures modern/legacy `:game` code, and what the app references, at any commit."""
+
+    def __init__(self, root: Path = ROOT) -> None:
+        self.root = root
+        self.blobs: dict[str, SourceFile] = {}
+        self.cache: dict[str, dict] = {}
+
+    def _load(self, sha: str) -> dict[str, SourceFile]:
+        listing = subprocess.run(
+            ["git", "ls-tree", "-r", "-z", sha], cwd=self.root, check=True, capture_output=True
+        ).stdout.decode("utf-8", errors="replace")
+        paths: dict[str, str] = {}
+        for entry in filter(None, listing.split("\0")):
+            meta, path = entry.split("\t", 1)
+            if SOURCE_RX.match(path):
+                paths[path] = meta.split()[2]
+        missing = sorted(set(paths.values()) - self.blobs.keys())
+        if missing:
+            data = subprocess.run(
+                ["git", "cat-file", "--batch"], cwd=self.root, check=True, capture_output=True,
+                input=("\n".join(missing) + "\n").encode("ascii"),
+            ).stdout
+            pos = 0
+            for blob in missing:
+                eol = data.index(b"\n", pos)
+                size = int(data[pos:eol].split()[2])
+                self.blobs[blob] = SourceFile(data[eol + 1:eol + 1 + size].decode("utf-8", errors="replace"))
+                pos = eol + 2 + size
+        return {path: self.blobs[blob] for path, blob in paths.items()}
+
+    def snapshot(self, sha: str) -> dict:
+        if sha in self.cache:
+            return self.cache[sha]
+        files = self._load(sha)
+        declared: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+        for path, f in files.items():
+            for name in f.declares:
+                declared[f.pkg][name].add(path)
+
+        def resolve(dotted: str) -> set[str]:
+            parts = dotted.split(".")
+            for k in range(len(parts) - 1, 0, -1):
+                hit = declared.get(".".join(parts[:k]), {}).get(parts[k])
+                if hit:
+                    return hit
+            return set()
+
+        def references(f: SourceFile) -> set[str]:
+            out: set[str] = set()
+            packages = [f.pkg] + [i[:-2] for i in f.imports if i.endswith(".*")]
+            for pkg in packages:
+                names = declared.get(pkg, {})
+                for name in f.words & names.keys():
+                    out |= names[name]
+            for dotted in f.imports | f.qualified:
+                if not dotted.endswith("*"):
+                    out |= resolve(dotted)
+            return out
+
+        live = {p for p in files if p.startswith("app/") or p.endswith("/Fe8Boot.kt")}
+        todo = list(live)
+        while todo:
+            for path in references(files[todo.pop()]) - live:
+                live.add(path)
+                todo.append(path)
+
+        modern = [p for p, f in files.items() if f.modern]
+        legacy = [p for p, f in files.items() if f.legacy]
+        snap = {
+            "modern_files": len(modern),
+            "modern_lines": sum(files[p].lines for p in modern),
+            "modern_live_files": sum(p in live for p in modern),
+            "modern_live_lines": sum(files[p].lines for p in modern if p in live),
+            "legacy_files": len(legacy),
+            "legacy_lines": sum(files[p].lines for p in legacy),
+            "legacy_live_files": sum(p in live for p in legacy),
+            "rom_addr_reads": sum(f.rom_reads for f in files.values()),
+            "hooks_interfaces": sum(f.hooks for f in files.values()),
+            "modern_not_live": sorted(p for p in modern if p not in live),
+        }
+        self.cache[sha] = snap
+        return snap
+
+
+def diff(before: dict, after: dict) -> dict:
+    return {k: after[k] - before[k] for k in METRICS}
+
+
+# --- History and sessions ----------------------------------------------------------------------------------
+
+
+def parse_history(root: Path = ROOT) -> list[dict]:
+    """All non-merge, non-bot commits, oldest first, with changed files and code lines added."""
+    out = run_cmd(
+        ["git", "log", "--no-merges", "--reverse", "--topo-order", "--numstat", "--no-renames",
+         "--format=COMMIT%x09%H%x09%at%x09%an%x09%s"],
         cwd=root,
-        stdout=subprocess.PIPE,
-        text=True,
-        errors="replace",
-    )
+    ).stdout
     commits: list[dict] = []
     cur: dict | None = None
-    needed_blobs: dict[str, str] = {}  # blob_sha -> kind ("main" or "test")
-
-    assert raw_proc.stdout is not None
-    for line in raw_proc.stdout:
-        line = line.rstrip("\n")
+    for line in out.splitlines():
         if line.startswith("COMMIT\t"):
-            parts = line.split("\t", 4)
-            sha, ts_s, author, subject = parts[1], parts[2], parts[3], parts[4]
+            _, sha, ts, author, subject = line.split("\t", 4)
             if author == "fe8-ci" or "[skip ci]" in subject:
                 cur = None
                 continue
-            cur = {
-                "sha": sha,
-                "ts": int(ts_s),
-                "author": author,
-                "subject": subject,
-                "files": [],
-                "kt_changes": [],  # (kind, old_sha, new_sha)
-                "code_added": 0,
-                "modern_files_touched": set(),
-            }
+            cur = {"sha": sha, "ts": int(ts), "subject": subject, "files": [], "code_added": 0}
             commits.append(cur)
-        elif cur is not None and line.startswith(":"):
-            # :100644 100644 <old_sha> <new_sha> <status>\t<path>
-            meta, path = line.split("\t", 1)
-            fields = meta.split()
-            old_sha, new_sha = fields[2], fields[3]
+        elif cur is not None and line.count("\t") >= 2:
+            added, _removed, path = line.split("\t", 2)
             cur["files"].append(path)
-            kind = classify_kt(path)
-            if kind is not None:
-                cur["kt_changes"].append((kind, old_sha, new_sha))
-                if kind == "main" and any(seg in path for seg in MODERN_PATH_SEGMENTS):
-                    cur["modern_files_touched"].add(path)
-                if old_sha != "0" * 40:
-                    needed_blobs.setdefault(old_sha, kind)
-                if new_sha != "0" * 40:
-                    needed_blobs.setdefault(new_sha, kind)
-    raw_proc.wait()
-
-    # Numstat pass for Kotlin/code lines added per commit.
-    num_proc = subprocess.Popen(
-        ["git", "log", "--no-merges", "--reverse", "--numstat", "--format=COMMIT\t%H"],
-        cwd=root,
-        stdout=subprocess.PIPE,
-        text=True,
-        errors="replace",
-    )
-    by_sha = {c["sha"]: c for c in commits}
-    cur_c: dict | None = None
-    assert num_proc.stdout is not None
-    for line in num_proc.stdout:
-        line = line.rstrip("\n")
-        if line.startswith("COMMIT\t"):
-            cur_c = by_sha.get(line.split("\t", 1)[1])
-        elif cur_c is not None and "\t" in line:
-            add_s, _del_s, path = line.split("\t", 2)
-            if add_s.isdigit() and path.endswith(CODE_EXTS):
-                cur_c["code_added"] += int(add_s)
-    num_proc.wait()
-
-    # Batch-read all needed .kt blobs once via `git cat-file --batch`.
-    blob_syms: dict[str, set[str]] = {}
-    if needed_blobs:
-        cat = subprocess.Popen(
-            ["git", "cat-file", "--batch"],
-            cwd=root,
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-        )
-        assert cat.stdin is not None and cat.stdout is not None
-        shas_ordered = list(needed_blobs.keys())
-        # Feed in a separate writer or communicate in chunks? Write all SHAs via communicate:
-        req = ("\n".join(shas_ordered) + "\n").encode("ascii")
-        # Stream with threads to avoid pipe deadlock on large output.
-        import threading
-
-        def _feed() -> None:
-            cat.stdin.write(req)
-            cat.stdin.close()
-
-        t = threading.Thread(target=_feed, daemon=True)
-        t.start()
-        for sha in shas_ordered:
-            hdr = cat.stdout.readline().decode("ascii", errors="replace").strip()
-            parts = hdr.split()
-            if len(parts) < 3 or parts[1] == "missing":
-                blob_syms[sha] = set()
-                continue
-            size = int(parts[2])
-            data = cat.stdout.read(size)
-            cat.stdout.read(1)  # trailing newline
-            text = data.decode("utf-8", errors="replace")
-            kind = needed_blobs[sha]
-            syms: set[str] = set()
-            if kind == "main":
-                for m in HIST_PORTED_RX.finditer(text):
-                    for n in (x.strip() for x in m.group(2).split(",")):
-                        if n in in_scope:
-                            syms.add(n)
-            else:
-                for m in VERIFIES_RX.finditer(text):
-                    for n in re.findall(r'"([^"]+)"', m.group(1)):
-                        if n in in_scope:
-                            syms.add(n)
-            blob_syms[sha] = syms
-        t.join()
-        cat.wait()
-
-    # Replay history maintaining exact global refcounts of ported & verified tags.
-    ported_refcount: Counter[str] = Counter()
-    verifies_refcount: Counter[str] = Counter()
-    currently_verified: set[str] = set()
-    ever_verified: set[str] = set()
-
+            if added.isdigit() and path.endswith(CODE_EXTS):
+                cur["code_added"] += int(added)
     for c in commits:
-        touched: set[str] = set()
-        for kind, old_sha, new_sha in c["kt_changes"]:
-            counter = ported_refcount if kind == "main" else verifies_refcount
-            old_syms = blob_syms.get(old_sha, set()) if old_sha != "0" * 40 else set()
-            new_syms = blob_syms.get(new_sha, set()) if new_sha != "0" * 40 else set()
-            for s in old_syms - new_syms:
-                counter[s] -= 1
-                if counter[s] <= 0:
-                    counter.pop(s, None)
-                touched.add(s)
-            for s in new_syms - old_syms:
-                counter[s] += 1
-                touched.add(s)
-
-        new_first: list[str] = []
-        withdrawn: list[str] = []
-        readded: list[str] = []
-        for s in sorted(touched):
-            now_v = ported_refcount[s] > 0 and verifies_refcount[s] > 0
-            was_v = s in currently_verified
-            if now_v and not was_v:
-                currently_verified.add(s)
-                if s not in ever_verified:
-                    ever_verified.add(s)
-                    new_first.append(s)
-                else:
-                    readded.append(s)
-            elif was_v and not now_v:
-                currently_verified.remove(s)
-                withdrawn.append(s)
-
-        c["new_verified"] = new_first
-        c["withdrawn"] = withdrawn
-        c["readded"] = readded
-        c["total_verified"] = len(currently_verified)
-        c["is_admin"] = is_admin_commit(c["files"], c["subject"])
-
+        c["docs_only"] = not any(f.endswith(CODE_EXTS) for f in c["files"])
+        c["review_fix"] = not c["docs_only"] and bool(REVIEW_FIX_RX.search(c["subject"]))
+        c["touches_game"] = any(SOURCE_RX.match(f) for f in c["files"])
     return commits
 
 
-def grade_session(new_cnt: int, withdrawn_cnt: int, code_added: int) -> str:
-    net = new_cnt - withdrawn_cnt
-    if net >= 75:
-        return "A+"
-    if net >= 30:
-        return "A"
-    if net >= 10:
-        return "B"
-    if net >= 1:
-        return "C"
-    return "G" if code_added >= 400 else "D"
-
-
 def cluster_sessions(commits: list[dict], gap_seconds: int = 7200) -> list[dict]:
-    if not commits:
-        return []
-    ordered = sorted(commits, key=lambda c: c["ts"])
-    sessions: list[dict] = []
-    cur: list[dict] = [ordered[0]]
-    for c in ordered[1:]:
-        if c["ts"] - cur[-1]["ts"] > gap_seconds:
-            sessions.append(_summarize_session(len(sessions) + 1, cur))
-            cur = [c]
+    """Group commits into sessions wherever the author-time gap exceeds [gap_seconds]."""
+    order = {c["sha"]: i for i, c in enumerate(commits)}
+    groups: list[list[dict]] = []
+    for c in sorted(commits, key=lambda c: c["ts"]):
+        if groups and c["ts"] - groups[-1][-1]["ts"] <= gap_seconds:
+            groups[-1].append(c)
         else:
-            cur.append(c)
-    sessions.append(_summarize_session(len(sessions) + 1, cur))
+            groups.append([c])
+    sessions = []
+    for i, cs in enumerate(groups, 1):
+        tasks = dict.fromkeys(t for c in cs if not c["docs_only"] for t in TASK_RX.findall(c["subject"]))
+        sessions.append({
+            "index": i,
+            "start_ts": cs[0]["ts"],
+            "end_ts": cs[-1]["ts"],
+            "hours": round((cs[-1]["ts"] - cs[0]["ts"]) / 3600.0, 1),
+            "commits": len(cs),
+            "code_added": sum(c["code_added"] for c in cs),
+            "review_fixes": sum(c["review_fix"] for c in cs),
+            "docs_only": sum(c["docs_only"] for c in cs),
+            "tasks": list(tasks),
+            "main_commit": max(cs, key=lambda c: c["code_added"])["subject"][:96],
+            "last_sha": max(cs, key=lambda c: order[c["sha"]])["sha"],
+            "commit_list": cs,
+            "delta": None,
+        })
     return sessions
 
 
-def _summarize_session(idx: int, cs: list[dict]) -> dict:
-    start_ts = min(c["ts"] for c in cs)
-    end_ts = max(c["ts"] for c in cs)
-    hours = round((end_ts - start_ts) / 3600.0, 1)
-    new_v = sum(len(c["new_verified"]) for c in cs)
-    wd = sum(len(c["withdrawn"]) for c in cs)
-    code_added = sum(c["code_added"] for c in cs)
-    modern_touched = len({p for c in cs for p in c["modern_files_touched"]})
-    admin = sum(1 for c in cs if c["is_admin"])
-    admin_pct = round(100.0 * admin / len(cs))
-    # Pick representative main commit (most new verified, else most code added, else first).
-    main_c = max(cs, key=lambda c: (len(c["new_verified"]), c["code_added"], -c["ts"]))
+def adr_timestamp(root: Path = ROOT) -> int | None:
+    out = run_cmd(["git", "log", "--diff-filter=A", "--format=%at", "--", ADR_PATH], cwd=root).stdout.split()
+    return int(out[-1]) if out else None
+
+
+def attach_outcomes(root: Path, sessions: list[dict], scanner: LiveUseScanner) -> None:
+    """Set `delta` on every session since ADR 0017; earlier ones built the legacy foundation."""
+    adr_ts = adr_timestamp(root)
+    if adr_ts is None:
+        return
+    for prev, s in zip([None, *sessions], sessions):
+        if s["end_ts"] >= adr_ts and prev is not None:
+            s["delta"] = diff(scanner.snapshot(prev["last_sha"]), scanner.snapshot(s["last_sha"]))
+
+
+def wiring_changes(root: Path, commits: list[dict], scanner: LiveUseScanner) -> list[dict]:
+    """Commits that put modern code into the running game, or removed legacy files."""
+    out = []
+    for c in commits:
+        if not c["touches_game"]:
+            continue
+        parent = run_cmd(["git", "rev-parse", "--verify", "-q", f"{c['sha']}^"], cwd=root).stdout.strip()
+        if not parent:
+            continue
+        d = diff(scanner.snapshot(parent), scanner.snapshot(c["sha"]))
+        if d["modern_live_files"] or d["legacy_files"] < 0:
+            out.append({"sha": c["sha"][:8], "subject": c["subject"], "delta": d})
+    return out
+
+
+def collect_progress(root: Path = ROOT, days: int = 7, gap_hours: float = 2.0) -> dict:
+    scanner = LiveUseScanner(root)
+    commits = parse_history(root)
+    sessions = cluster_sessions(commits, int(gap_hours * 3600))
+    attach_outcomes(root, sessions, scanner)
+    cutoff = max((c["ts"] for c in commits), default=0) - days * 86400
+    recent = [c for c in commits if c["ts"] >= cutoff]
+    adr_ts = adr_timestamp(root)
+    since_adr = [c for c in recent if adr_ts is not None and c["ts"] >= adr_ts]
     return {
-        "index": idx,
-        "start_ts": start_ts,
-        "end_ts": end_ts,
-        "hours": hours,
-        "commits": len(cs),
-        "new": new_v,
-        "withdrawn": wd,
-        "net": new_v - wd,
-        "code_added": code_added,
-        "modern_touched": modern_touched,
-        "admin_commits": admin,
-        "admin_pct": admin_pct,
-        "grade": grade_session(new_v, wd, code_added),
-        "main_commit": main_c["subject"][:96],
-        "commit_list": cs,
+        "days": days,
+        "commits": commits,
+        "sessions": sessions,
+        "recent": recent,
+        "live": scanner.snapshot("HEAD"),
+        "wiring": wiring_changes(root, since_adr, scanner),
     }
 
 
-def write_sessions_md(path: Path, sessions: list[dict], tz_offset_hours: int) -> None:
-    tz = dt.timezone(dt.timedelta(hours=tz_offset_hours))
-    first_d = dt.datetime.fromtimestamp(sessions[0]["start_ts"], tz).strftime("%d %b")
-    last_d = dt.datetime.fromtimestamp(sessions[-1]["end_ts"], tz).strftime("%d %b %Y")
+def signed(n: int) -> str:
+    return f"{n:+,}" if n else "0"
+
+
+def write_sessions_md(path: Path, sessions: list[dict], tz_offset: int) -> None:
+    tz = dt.timezone(dt.timedelta(hours=tz_offset))
     lines = [
-        f"# FE8 Android: rating per work session ({first_d} to {last_d})",
+        "# FE8 Android: outcomes per work session",
         "",
-        f"A session is a run of commits with no gap over 2 hours (author time, UTC{tz_offset_hours:+d}; CI bot and merges left out).",
-        '"New" is functions first counted as verified; "Withdrawn" is functions whose verified claim was removed.',
-        "Counted with one rule for the whole history, including backticked KDocs.",
+        f"A session is a run of commits with no gap over the split limit (author time, UTC{tz_offset:+d}; CI bot and",
+        "merges left out). The project is a modern rebuild, not a port (ADR 0017), so sessions show outcomes, not scores.",
         "",
-        "Grade is by net output (new minus withdrawn): A+ 75 or more, A 30-74, B 10-29, C 1-9.",
-        "With no net gain: G (groundwork) if 400+ code lines were added, otherwise D. Grades measure output, not difficulty.",
+        "- **Modern in use:** change in modern code lines referenced from boot. Wired in, not proof that it runs.",
+        "- **Modern built:** change in all modern code lines, wired or not.",
+        "- **Legacy, ROM reads, Hooks:** what is left to replace; falling is good.",
+        "- Sessions before ADR 0017 built the legacy foundation, so only their activity is shown.",
         "",
-        "| # | Start | Hours | Commits | New | Withdrawn | Code lines added | Admin commits | Grade | Main commit |",
-        "|---:|---|---:|---:|---:|---:|---:|---:|:-:|---|",
+        "| # | Start | Hours | Commits | Review fixes | Modern in use | Modern built | Legacy | ROM reads | Hooks "
+        "| Tasks | Main commit |",
+        "|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|",
     ]
     for s in sessions:
-        start_s = dt.datetime.fromtimestamp(s["start_ts"], tz).strftime("%m-%d %H:%M")
-        subj = s["main_commit"].replace("|", "\\|")
+        d = s["delta"]
+        if d is None:
+            cells = ["legacy foundation", "–", "–", "–", "–"]
+        else:
+            cells = [signed(d[k]) for k in
+                     ("modern_live_lines", "modern_lines", "legacy_lines", "rom_addr_reads", "hooks_interfaces")]
+        start = dt.datetime.fromtimestamp(s["start_ts"], tz).strftime("%Y-%m-%d %H:%M")
+        tasks = ", ".join(s["tasks"][:8]) + (f" +{len(s['tasks']) - 8}" if len(s["tasks"]) > 8 else "")
+        subject = s["main_commit"].replace("|", "\\|")
         lines.append(
-            f"| {s['index']} | {start_s} | {s['hours']:.1f} | {s['commits']} | {s['new']} | "
-            f"{s['withdrawn']} | {s['code_added']} | {s['admin_pct']}% | {s['grade']} | {subj} |"
+            f"| {s['index']} | {start} | {s['hours']:.1f} | {s['commits']} | {s['review_fixes']} | "
+            f"{' | '.join(cells)} | {tasks or '–'} | {subject} |"
         )
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def run_health_checks(root: Path, check_ci: bool, recent_days: int) -> dict:
-    health: dict = {}
-    # 1. README reported progress (ADR 0017 migration metrics + legacy fallback)
-    readme = (root / "README.md").read_text(encoding="utf-8")
-    m = README_VERIFIED_RX.search(readme)
-    health["readme_verified"] = int(m.group(1)) if m else None
-    health["readme_total"] = int(m.group(2)) if m else None
+def print_progress(p: dict, tz_offset: int) -> None:
+    tz = dt.timezone(dt.timedelta(hours=tz_offset))
+    live, sessions, recent = p["live"], p["sessions"], p["recent"]
+    print("=== Modern overhaul at HEAD (ADR 0017) ===")
+    print(f"Modern code: {live['modern_files']} files, {live['modern_lines']:,} lines; referenced from boot: "
+          f"{live['modern_live_files']} files, {live['modern_live_lines']:,} lines")
+    print(f"Legacy left: {live['legacy_files']} files, {live['legacy_lines']:,} lines "
+          f"({live['legacy_files'] - live['legacy_live_files']} files not referenced from boot); "
+          f"ROM reads {live['rom_addr_reads']}; *Hooks {live['hooks_interfaces']}")
+    if live["modern_not_live"]:
+        print("Modern but not in use yet:")
+        for path in live["modern_not_live"]:
+            print(f"  {path}")
+    print("\nCommits that wired in modern code or removed legacy files:")
+    for w in p["wiring"]:
+        d = w["delta"]
+        print(f"  {w['sha']} modern in use {signed(d['modern_live_files'])} files / "
+              f"{signed(d['modern_live_lines'])} lines, legacy {signed(d['legacy_files'])} files / "
+              f"{signed(d['legacy_lines'])} lines: {w['subject']}")
+    if not p["wiring"]:
+        print("  none in this window")
+    print("\nSessions since ADR 0017 (change in lines):")
+    for s in (s for s in sessions if s["delta"]):
+        d = s["delta"]
+        start = dt.datetime.fromtimestamp(s["start_ts"], tz).strftime("%Y-%m-%d %H:%M")
+        print(f"  #{s['index']} {start} {s['hours']:.1f}h, {s['commits']} commits ({s['review_fixes']} review fixes): "
+              f"in use {signed(d['modern_live_lines'])}, built {signed(d['modern_lines'])}, "
+              f"legacy {signed(d['legacy_lines'])}, ROM reads {signed(d['rom_addr_reads'])}, "
+              f"Hooks {signed(d['hooks_interfaces'])}; {', '.join(s['tasks']) or 'no task IDs'}")
+    print(f"\nActivity (context only): {len(p['commits'])} commits in {len(sessions)} sessions; last {p['days']}d: "
+          f"{len(recent)} commits, {sum(c['review_fix'] for c in recent)} review fixes, "
+          f"{sum(c['docs_only'] for c in recent)} docs-only")
 
-    mig_live = progress.scan_migration_metrics(root)
-    live_total_game = mig_live["modern_files"] + mig_live["legacy_files"]
-    live_passing = len(progress.passed_tests(root))
-    health["migration_live"] = {
-        **mig_live,
-        "total_game_files": live_total_game,
-        "passing_tests": live_passing,
-    }
-    am = README_ADR17_RX.search(readme)
-    if am:
-        readme_mig = {
-            "modern_files": int(am.group(1)),
-            "total_game_files": int(am.group(2)),
-            "rom_addr_reads": int(am.group(3)),
-            "hooks_interfaces": int(am.group(4)),
-            "passing_tests": int(am.group(5)),
-        }
-        health["readme_migration"] = readme_mig
-        health["readme_migration_drift"] = {
-            k: health["migration_live"][k] - readme_mig[k]
-            for k in readme_mig
-            if health["migration_live"][k] != readme_mig[k]
-        }
-    else:
-        health["readme_migration"] = None
-        health["readme_migration_drift"] = None
 
-    # 2. Static Python guards
-    env = dict(os.environ)
+# --- Health ------------------------------------------------------------------------------------------------
+
+
+def read(root: Path, rel: str) -> str:
+    p = root / rel
+    return p.read_text(encoding="utf-8") if p.is_file() else ""
+
+
+def skipped_bugs(root: Path = ROOT) -> list[str]:
+    """Unblocked device bugs (top priority) that HANDOFF.md's next-task line does not mention."""
+    next_tasks = "\n".join(line for line in read(root, "HANDOFF.md").splitlines() if "next queued task" in line.lower())
+    out, in_bugs = [], False
+    for line in read(root, "docs/TASKS.md").splitlines():
+        if line.startswith("## "):
+            in_bugs = line.startswith("## Device Bugs")
+        elif in_bugs and line.startswith("|"):
+            cells = [c.strip(" `") for c in line.strip().strip("|").split("|")]
+            if cells[-1].startswith("todo") and not re.search(rf"\b{re.escape(cells[1])}\b", next_tasks):
+                out.append(cells[1])
+    return out
+
+
+def documented_builds(root: Path = ROOT) -> dict:
+    text = read(root, "docs/MANUAL_TEST.md")
+
+    def build(label: str) -> int | None:
+        m = re.search(rf"^\|\s*{label}\s*\|\s*\d+\.\d+\.(\d+)", text, re.M)
+        return int(m.group(1)) if m else None
+
+    return {"documented": build("Latest APK"), "tested": build("Last owner test")}
+
+
+def lock_is_held(path: Path) -> bool:
+    """Whether another process holds the Gradle lock; reads /proc/locks so it never takes the lock itself."""
+    try:
+        inode = path.stat().st_ino
+        held = [line.split() for line in Path("/proc/locks").read_text().splitlines() if "->" not in line]
+        return any(fields[5].endswith(f":{inode}") for fields in held)  # "->" lines are only waiting
+    except (OSError, IndexError):
+        return False
+
+
+def usable_test_count(live: int, readme: int | None, lock_held: bool) -> int | None:
+    """The local passing-test count, or None while a run is active or its results look partial."""
+    if lock_held or (readme and live < 0.9 * readme):
+        return None
+    return live
+
+
+def check_guards(root: Path) -> dict:
+    """Run the static guards on a temporary clone of HEAD, so uncommitted work cannot fail them."""
+    env = {**os.environ}
     env.setdefault("FE8_ASSETS", str(root / ".assets"))
-    guards = [
-        ("layering_tests", [sys.executable, "-m", "unittest", "discover", "-s", "tools/tests"]),
-        ("progress_check", [sys.executable, "tools/progress.py", "--check"]),
-        ("unverified_check", [sys.executable, "tools/unverified.py", "--check"]),
-        ("standins_check", [sys.executable, "tools/standins.py", "--check"]),
-    ]
-    if (root / ".assets").is_dir():
-        guards.append(
-            ("no_game_text", [sys.executable, "tools/check_no_game_text_in_source.py"])
-        )
-    guard_results = {}
-    for name, cmd in guards:
-        p = subprocess.run(cmd, cwd=root, env=env, capture_output=True, text=True)
-        out_lines = (p.stdout + "\n" + p.stderr).strip().splitlines()
-        summary = [l for l in out_lines if any(k in l for k in ("ERROR", "malformed-kdocs", "ported-without-tag", "missing-reason", "Out-of-date", "ok ("))]
-        guard_results[name] = {
-            "ok": p.returncode == 0,
-            "summary": summary[:6] if summary else out_lines[-3:],
-        }
-    health["guards"] = guard_results
-
-    # 3. calls.txt audit on commits from the last `recent_days`
-    since_sha = run_cmd(
-        ["git", "rev-list", "-n", "1", f"--before={recent_days}.days.ago", "HEAD"], cwd=root
-    ).stdout.strip()
-    if since_sha and (root / "tools" / "check_verifies_in_calls.py").is_file() and (root / ".assets").is_dir():
-        p = subprocess.run(
-            [sys.executable, "tools/check_verifies_in_calls.py", "--diff", f"{since_sha}..HEAD"],
-            cwd=root,
-            env=env,
-            capture_output=True,
-            text=True,
-        )
-        health["calls_audit_recent"] = {
-            "range": f"{since_sha[:8]}..HEAD",
-            "ok": p.returncode == 0,
-            "output": (p.stdout + "\n" + p.stderr).strip().splitlines()[-15:],
-        }
-
-    # 4. Branch & working-tree hygiene
-    status_lines = run_cmd(["git", "status", "-sb"], cwd=root).stdout.strip().splitlines()
-    branches = run_cmd(["git", "branch", "--format=%(refname:short)"], cwd=root).stdout.strip().splitlines()
-    wip_branches = [b for b in branches if b.startswith("wip/")]
-    unpushed = run_cmd(["git", "log", "--oneline", "origin/master..HEAD"], cwd=root).stdout.strip().splitlines()
-    worktrees = list((root / ".claude" / "worktrees").iterdir()) if (root / ".claude" / "worktrees").is_dir() else []
-    health["git"] = {
-        "status_header": status_lines[0] if status_lines else "",
-        "dirty_count": max(0, len(status_lines) - 1),
-        "unpushed_count": len(unpushed),
-        "unpushed": unpushed[:10],
-        "wip_branches": wip_branches,
-        "worktrees": [w.name for w in worktrees],
+    guards = {
+        "python_tests": ["-m", "unittest", "discover", "-s", "tools/tests"],
+        "progress_check": ["tools/progress.py", "--check"],
+        "unverified_check": ["tools/unverified.py", "--check"],
+        "standins_check": ["tools/standins.py", "--check"],
     }
+    if Path(env["FE8_ASSETS"]).is_dir():
+        guards["no_game_text"] = ["tools/check_no_game_text_in_source.py"]
+    with tempfile.TemporaryDirectory(prefix="fe8-audit-") as tmp:
+        clone = Path(tmp) / "head"
+        made = run_cmd(["git", "clone", "-q", "--shared", "--no-tags", str(root), str(clone)])
+        if made.returncode:
+            return {"clone": {"ok": False, "summary": made.stderr.strip().splitlines()[-3:]}}
 
-    # 5. Device testing backlog from HANDOFF.md
-    handoff = (root / "HANDOFF.md").read_text(encoding="utf-8") if (root / "HANDOFF.md").is_file() else ""
-    pending_line = next((l.strip() for l in handoff.splitlines() if "Pending owner device confirmation" in l), "")
-    health["device_testing_pending"] = pending_line
+        def one(item: tuple[str, list[str]]) -> tuple[str, dict]:
+            p = run_cmd([sys.executable, *item[1]], cwd=clone, env=env)
+            lines = (p.stdout + "\n" + p.stderr).strip().splitlines()
+            return item[0], {"ok": p.returncode == 0, "summary": lines[-6:]}
 
-    # 6. CI status via gh
-    if check_ci:
-        p = run_cmd(
-            ["gh", "run", "list", "--repo", "countDookim/Fire-Emblem-8-android", "--limit", "5",
-             "--json", "databaseId,status,conclusion,displayTitle,headSha,createdAt"],
-            cwd=root,
-        )
-        if p.returncode == 0 and p.stdout.strip():
-            runs = json.loads(p.stdout)
-            ci_info = {"runs": runs, "latest_failure_steps": [], "latest_failure_tail": []}
-            failed = next((r for r in runs if r.get("conclusion") == "failure"), None)
-            if failed:
-                rid = str(failed["databaseId"])
-                sp = run_cmd(
-                    ["gh", "run", "view", rid, "--repo", "countDookim/Fire-Emblem-8-android",
-                     "--json", "jobs", "--jq", '.jobs[].steps[] | select(.conclusion=="failure") | .name'],
-                    cwd=root,
-                )
-                ci_info["latest_failure_steps"] = [s for s in sp.stdout.splitlines() if s.strip()]
-                lp = run_cmd(
-                    ["gh", "run", "view", rid, "--repo", "countDookim/Fire-Emblem-8-android", "--log-failed"],
-                    cwd=root,
-                )
-                ci_info["latest_failure_tail"] = lp.stdout.splitlines()[-25:]
-            health["ci"] = ci_info
-        else:
-            health["ci"] = {"error": p.stderr.strip() or "gh unavailable"}
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            return dict(pool.map(one, guards.items()))
 
-    return health
+
+def check_ci(root: Path) -> dict:
+    def gh(*args: str) -> subprocess.CompletedProcess:
+        return run_cmd(["gh", *args], cwd=root)
+
+    try:
+        p = gh("run", "list", "--repo", GH_REPO, "--branch", "master", "--limit", "10",
+               "--json", "databaseId,status,conclusion,displayTitle,headSha")
+    except OSError as e:
+        return {"error": str(e)}
+    if p.returncode or not p.stdout.strip():
+        return {"error": p.stderr.strip() or "gh unavailable"}
+    runs = json.loads(p.stdout)
+    info: dict = {"runs": runs, "published_build": None, "failure": None}
+    m = re.search(r"run (\d+)", gh("release", "view", "latest", "--repo", GH_REPO, "--json", "name").stdout)
+    info["published_build"] = int(m.group(1)) if m else None
+    failed = next((r for r in runs if r.get("conclusion") == "failure"), None)
+    if failed:
+        rid = str(failed["databaseId"])
+        view = gh("run", "view", rid, "--repo", GH_REPO, "--json", "jobs")
+        jobs = [j for j in json.loads(view.stdout or "{}").get("jobs", []) if j.get("conclusion") == "failure"]
+        log = gh("run", "view", rid, "--repo", GH_REPO, "--log-failed").stdout
+        if not log.strip():  # gh sometimes returns an empty failed log; the job endpoint still has it
+            log = "\n".join(gh("api", f"repos/{GH_REPO}/actions/jobs/{j['databaseId']}/logs").stdout for j in jobs)
+        lines = [re.sub(r"^.*?\d{4}-\d\d-\d\dT[\d:.]+Z\s?", "", line) for line in log.splitlines()]
+        key = [line.strip() for line in lines if re.search(r"\bFAILED\b|AssertionFailed|##\[error\]|^e: ", line)]
+        info["failure"] = {
+            "run": rid,
+            "steps": [s["name"] for j in jobs for s in j.get("steps", []) if s.get("conclusion") == "failure"],
+            "log": key[:10] or lines[-15:],
+        }
+    return info
+
+
+def collect_health(root: Path, with_ci: bool) -> dict:
+    def lines(*args: str) -> list[str]:
+        return [line for line in run_cmd(["git", *args], cwd=root).stdout.splitlines() if line.strip()]
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        guards = pool.submit(check_guards, root)
+        ci = pool.submit(check_ci, root) if with_ci else None
+        m = README_TESTS_RX.search(read(root, "README.md"))
+        readme_tests = int(m.group(1)) if m else None
+        worktrees = root / ".claude" / "worktrees"
+        return {
+            "guards": guards.result(),
+            "ci": ci.result() if ci else None,
+            "readme_tests": readme_tests,
+            "local_tests": usable_test_count(
+                len(progress.passed_tests(root)), readme_tests, lock_is_held(root / ".gradle" / "agent-checks.lock")
+            ),
+            "dirty": lines("status", "--porcelain"),
+            "unpushed": lines("log", "--oneline", "origin/master..HEAD"),
+            "wip_branches": lines("branch", "--list", "wip/*", "--format=%(refname:short)"),
+            "worktrees": sorted(w.name for w in worktrees.iterdir()) if worktrees.is_dir() else [],
+            "skipped_bugs": skipped_bugs(root),
+            "builds": documented_builds(root),
+            "milestones": progress.extract_milestone_table(root),
+        }
+
+
+def print_health(h: dict) -> None:
+    print("\n=== Features (docs/TASKS.md; confirm against docs/MANUAL_TEST.md) ===")
+    for row in h["milestones"]:
+        print(row)
+
+    print("\n=== Player-facing checks ===")
+    ci, builds = h["ci"], h["builds"]
+    published = ci.get("published_build") if ci else None
+    print(f"  Builds: published={published}, listed as latest={builds['documented']}, owner-tested={builds['tested']}")
+    if published and builds["documented"] and published > builds["documented"]:
+        print("  [WARN] docs/MANUAL_TEST.md does not list the latest published build")
+    if published and builds["tested"] and published > builds["tested"]:
+        print(f"  [INFO] owner testing is {published - builds['tested']} build(s) behind")
+    if h["skipped_bugs"]:
+        print(f"  [WARN] open priority bugs missing from HANDOFF.md's next tasks: {', '.join(h['skipped_bugs'])}")
+
+    print("\n=== Quality gates (requirements, not progress) ===")
+    for name, res in h["guards"].items():
+        print(f"  [{'OK' if res['ok'] else 'FAIL'}] {name} (clean HEAD)")
+        if not res["ok"]:
+            for line in res["summary"]:
+                print(f"      {line[:300]}")
+    local = "unavailable (a test run is active or its results are partial)" if h["local_tests"] is None \
+        else h["local_tests"]
+    print(f"  Passing tests: README={h['readme_tests']}, local={local}")
+    if ci is None:
+        print("  CI: skipped")
+    elif "error" in ci:
+        print(f"  [WARN] CI check error: {ci['error']}")
+    else:
+        for r in ci["runs"]:
+            print(f"  CI {r['databaseId']} [{r['conclusion'] or r['status']}] {r['headSha'][:8]} {r['displayTitle'][:70]}")
+        if ci["failure"]:
+            f = ci["failure"]
+            print(f"  Latest failure: run {f['run']}, step(s): {', '.join(f['steps']) or 'unknown'}")
+            for line in f["log"]:
+                print(f"      {line[:300]}")
+
+    print("\n=== Workspace ===")
+    print(f"  unpushed={len(h['unpushed'])}, wip branches={h['wip_branches']}, worktrees={h['worktrees']}")
+    for line in h["unpushed"][:10]:
+        print(f"  unpushed: {line}")
+    for line in h["dirty"]:
+        print(f"  uncommitted: {line}")
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    ap.add_argument("--days", type=int, default=7, help="Recent spotlight window in days (default: 7)")
+    ap.add_argument("--days", type=int, default=7, help="Recent window in days (default: 7)")
     ap.add_argument("--gap-hours", type=float, default=2.0, help="Session split gap in hours (default: 2.0)")
-    ap.add_argument("--tz-offset", type=int, default=2, help="Local timezone UTC offset for session table (default: +2)")
-    ap.add_argument("--write-sessions", type=Path, default=None, help="Write per-session Markdown table to PATH")
-    ap.add_argument("--no-ci", action="store_true", help="Skip GitHub Actions gh checks")
-    ap.add_argument("--json", action="store_true", help="Output raw JSON summary")
+    ap.add_argument("--tz-offset", type=int, default=2, help="Local timezone UTC offset (default: +2)")
+    ap.add_argument("--write-sessions", type=Path, default=None, help="Write the per-session table to PATH")
+    ap.add_argument("--no-ci", action="store_true", help="Skip GitHub checks")
+    ap.add_argument("--json", action="store_true", help="Output JSON")
     args = ap.parse_args(argv)
 
-    ref = progress.load_reference(ROOT)
-    in_scope = {n for n, r in ref.items() if not progress.is_out_of_scope(n, r)}
-    commits = parse_history(ROOT, in_scope)
-    sessions = cluster_sessions(commits, gap_seconds=int(args.gap_hours * 3600))
-    health = run_health_checks(ROOT, check_ci=not args.no_ci, recent_days=args.days)
-
-    if args.write_sessions and sessions:
-        write_sessions_md(args.write_sessions, sessions, args.tz_offset)
-
-    first_ts = commits[0]["ts"] if commits else 0
-    last_ts = commits[-1]["ts"] if commits else 0
-    days_span = max(1, round((last_ts - first_ts) / 86400.0))
-    head_verified = commits[-1]["total_verified"] if commits else 0
-    total_hours = sum(s["hours"] for s in sessions)
-    total_new = sum(s["new"] for s in sessions)
-    total_wd = sum(s["withdrawn"] for s in sessions)
-    total_admin = sum(s["admin_commits"] for s in sessions)
-
-    cutoff = last_ts - args.days * 86400
-    recent_sessions = [s for s in sessions if s["end_ts"] >= cutoff]
-    rec_hours = sum(s["hours"] for s in recent_sessions)
-    rec_new = sum(s["new"] for s in recent_sessions)
-    rec_wd = sum(s["withdrawn"] for s in recent_sessions)
-    rec_commits = sum(s["commits"] for s in recent_sessions)
-    rec_admin = sum(s["admin_commits"] for s in recent_sessions)
-    rec_wd_commits = [
-        {"sha": c["sha"][:8], "subject": c["subject"], "withdrawn": c["withdrawn"]}
-        for s in recent_sessions
-        for c in s["commit_list"]
-        if c["withdrawn"]
-    ]
-
-    grades = Counter(s["grade"] for s in sessions)
-    top_sessions = sorted(sessions, key=lambda s: (-s["net"], -s["new"]))[:5]
-
-    if args.json:
-        print(json.dumps({
-            "days_span": days_span,
-            "total_commits": len(commits),
-            "total_sessions": len(sessions),
-            "head_verified": head_verified,
-            "in_scope_total": len(in_scope),
-            "recent_window_days": args.days,
-            "recent": {
-                "sessions": len(recent_sessions),
-                "hours": round(rec_hours, 1),
-                "new_verified": rec_new,
-                "withdrawn": rec_wd,
-                "admin_pct": round(100.0 * rec_admin / rec_commits, 1) if rec_commits else 0.0,
-                "withdrawn_commits": rec_wd_commits,
-            },
-            "grades": dict(grades),
-            "health": health,
-        }, indent=2))
-        return 0
-
-    tz = dt.timezone(dt.timedelta(hours=args.tz_offset))
-    pct = 100.0 * head_verified / len(in_scope) if in_scope else 0.0
-    print(f"=== FE8 Progress & Health Audit ===")
-    print(f"History: {len(commits)} non-bot commits over {days_span} days ({len(sessions)} sessions, {total_hours:.1f}h)")
-    mig_live = health["migration_live"]
-    mig_pct = (
-        100.0 * mig_live["modern_files"] / mig_live["total_game_files"]
-        if mig_live["total_game_files"]
-        else 0.0
-    )
-    print(
-        f"ADR 0017 Migration (live): {mig_live['modern_files']} / {mig_live['total_game_files']} modern files "
-        f"({mig_pct:.1f}%) | legacy ROM reads={mig_live['rom_addr_reads']} | "
-        f"legacy *Hooks={mig_live['hooks_interfaces']} | passing JVM tests={mig_live['passing_tests']}"
-    )
-    if health["readme_migration"] is not None:
-        drift = health["readme_migration_drift"]
-        if drift:
-            drift_s = ", ".join(f"{k}:{v:+d}" for k, v in drift.items())
-            print(f"README.md ADR 0017 drift: {drift_s}")
-        else:
-            print("README.md ADR 0017 metrics: in sync")
-    print(f"Legacy verified at HEAD: {head_verified} / {len(in_scope)} ({pct:.1f}%)")
-    if health["readme_verified"] is not None:
-        diff = head_verified - health["readme_verified"]
-        print(f"README.md reports (legacy): {health['readme_verified']} / {health['readme_total']} (delta: {diff:+d})")
-    print(
-        f"All-time: new={total_new}, withdrawn={total_wd} "
-        f"({(100.0 * total_wd / total_new if total_new else 0):.1f}%), "
-        f"admin={round(100.0 * total_admin / len(commits)) if commits else 0}%"
-    )
-    rec_modern = len({p for s in recent_sessions for c in s["commit_list"] for p in c["modern_files_touched"]})
-    print(
-        f"Last {args.days}d: {len(recent_sessions)} sessions, {rec_hours:.1f}h, "
-        f"new={rec_new}, withdrawn={rec_wd} "
-        f"({(100.0 * rec_wd / rec_new if rec_new else 0):.1f}%), "
-        f"velocity={(rec_new / rec_hours if rec_hours else 0):.1f} fns/h, "
-        f"modern_files_touched={rec_modern}, "
-        f"admin={round(100.0 * rec_admin / rec_commits) if rec_commits else 0}%"
-    )
-    print("Grades:", ", ".join(f"{g}={grades[g]}" for g in ("A+", "A", "B", "C", "G", "D")))
-    print("\nTop 5 sessions by net new functions:")
-    for s in top_sessions:
-        st = dt.datetime.fromtimestamp(s["start_ts"], tz).strftime("%Y-%m-%d %H:%M")
-        print(f"  #{s['index']} {st} ({s['hours']:.1f}h): +{s['new']} / -{s['withdrawn']} (net {s['net']}) — {s['main_commit']}")
-
-    if rec_wd_commits:
-        print(f"\nRecent commits with withdrawn verified claims (last {args.days}d):")
-        for wc in rec_wd_commits:
-            sample = ", ".join(wc["withdrawn"][:8])
-            more = f" (+{len(wc['withdrawn']) - 8} more)" if len(wc["withdrawn"]) > 8 else ""
-            print(f"  {wc['sha']} (-{len(wc['withdrawn'])}): {wc['subject']}")
-            print(f"    withdrawn: {sample}{more}")
-
-    print("\n=== Live Health Checks ===")
-    for name, res in health["guards"].items():
-        status = "OK" if res["ok"] else "FAIL"
-        print(f"  [{status}] {name}")
-        if not res["ok"]:
-            for line in res["summary"]:
-                print(f"      {line}")
-
-    if "calls_audit_recent" in health:
-        ca = health["calls_audit_recent"]
-        print(f"  [{'OK' if ca['ok'] else 'WARN/FAIL'}] calls_audit ({ca['range']})")
-        if not ca["ok"]:
-            for line in ca["output"]:
-                print(f"      {line}")
-
-    g = health["git"]
-    print(f"  [INFO] git: {g['status_header']} | dirty={g['dirty_count']} | unpushed={g['unpushed_count']} | wip_branches={g['wip_branches']} | worktrees={g['worktrees']}")
-    if health["device_testing_pending"]:
-        print(f"  [INFO] device testing: {health['device_testing_pending'][:220]}")
-
-    if "ci" in health:
-        ci = health["ci"]
-        if "error" in ci:
-            print(f"  [WARN] CI check error: {ci['error']}")
-        else:
-            print("  Recent CI runs:")
-            for r in ci["runs"]:
-                print(f"    {r['databaseId']} [{r['status']}/{r['conclusion']}] {r['headSha'][:8]} {r['displayTitle'][:60]}")
-            if ci["latest_failure_steps"]:
-                print(f"    Latest failure step(s): {', '.join(ci['latest_failure_steps'])}")
-                for line in ci["latest_failure_tail"][-10:]:
-                    print(f"      {line}")
-
+    result = collect_progress(ROOT, args.days, args.gap_hours)
+    health = collect_health(ROOT, with_ci=not args.no_ci)
     if args.write_sessions:
-        print(f"\nWrote session ratings table to {args.write_sessions}")
+        write_sessions_md(args.write_sessions, result["sessions"], args.tz_offset)
+    if args.json:
+        sessions = [{k: v for k, v in s.items() if k != "commit_list"} for s in result["sessions"]]
+        print(json.dumps({"live": result["live"], "wiring": result["wiring"], "sessions": sessions, "health": health},
+                         indent=2))
+        return 0
+    print_progress(result, args.tz_offset)
+    print_health(health)
+    if args.write_sessions:
+        print(f"\nWrote session table to {args.write_sessions}")
     return 0
 
 

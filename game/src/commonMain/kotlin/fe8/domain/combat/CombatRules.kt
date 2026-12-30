@@ -1,12 +1,13 @@
 package fe8.domain.combat
 
 import fe8.data.CharacterDef
+import fe8.data.ClassDef
 import fe8.data.GameDatabase
 import fe8.data.ItemAttribute
-import fe8.data.ItemDef
 import fe8.data.UnitAttribute
 import fe8.data.WeaponEffect
 import fe8.data.WeaponType
+import fe8.domain.Faction
 import fe8.domain.GameUnit
 import fe8.domain.ItemStack
 import fe8.domain.UnitStateFlag
@@ -61,8 +62,7 @@ public interface BattleFormula {
     )
 
     /**
-     * Returns `true` if either combatant qualifies for a follow-up (double) attack, and writes
-     * `[outFirst]` = faster combatant if non-null.
+     * Returns `true` if either combatant qualifies for a follow-up (double) attack.
      *
      * Spec: `src/bmbattle.c` (`BattleGetFollowUpOrder`).
      */
@@ -210,17 +210,13 @@ public class VanillaBattleFormula(
         }
         attacker.battleEffectiveCritRate = effCrit
 
-        // Silencer / Lethality rate.
-        val atkClass = attacker.classDef
-        val defClass = defender.classDef
-        attacker.battleSilencerRate = if (atkClass == null ||
-            !atkClass.hasAttribute(UnitAttribute.ASSASSIN)
-        ) {
+        // Silencer / Lethality rate (uses combined UNIT_CATTRIBUTES).
+        attacker.battleSilencerRate = if (!attacker.hasUnitAttribute(UnitAttribute.ASSASSIN)) {
             0
         } else {
             when {
-                defClass != null && defClass.hasAttribute(UnitAttribute.NEGATE_LETHALITY) -> 0
-                defClass != null && defClass.hasAttribute(UnitAttribute.BOSS) -> 25
+                defender.hasUnitAttribute(UnitAttribute.NEGATE_LETHALITY) -> 0
+                defender.hasUnitAttribute(UnitAttribute.BOSS) -> 25
                 else -> 50
             }
         }
@@ -268,8 +264,11 @@ public class VanillaBattleFormula(
         actor.battleSpeed > target.battleSpeed
 
     private fun computeDefense(attacker: Combatant, defender: Combatant) {
-        val defTargetsRes = defender.hasWeaponAttribute(ItemAttribute.MAGIC_DAMAGE) ||
-            defender.hasWeaponAttribute(ItemAttribute.MAGIC)
+        val defWeapon = defender.weaponDef
+        val defTargetsRes = defWeapon != null && (
+            defWeapon.hasAttribute(ItemAttribute.MAGIC_DAMAGE) ||
+                defWeapon.hasAttribute(ItemAttribute.MAGIC)
+            )
         attacker.battleDefense = if (defTargetsRes) {
             attacker.terrainResistance + attacker.res
         } else {
@@ -325,7 +324,7 @@ public class VanillaBattleFormula(
 
     private fun computeCritRate(attacker: Combatant) {
         var crit = (attacker.weaponDef?.crit ?: 0) + (attacker.skl / 2)
-        if (attacker.classDef?.hasAttribute(UnitAttribute.CRIT_BONUS) == true) {
+        if (attacker.hasUnitAttribute(UnitAttribute.CRIT_BONUS)) {
             crit += 15
         }
         attacker.battleCritRate = crit
@@ -336,8 +335,9 @@ public class VanillaBattleFormula(
     }
 
     private fun computeWeaponRankBonuses(attacker: Combatant) {
+        if (attacker.weapon.isEmpty) return
         val unit = attacker.sourceUnit ?: return
-        val wType = attacker.weaponType ?: return
+        val wType = attacker.weaponDef?.weaponType ?: return
         if (wType.index in 0 until WeaponType.RANK_SLOT_COUNT &&
             unit.weaponRanks[wType.index] >= sRankExp
         ) {
@@ -396,23 +396,35 @@ public interface ExpAndGrowthRules {
 
     /**
      * Rolls all 7 stat gains into [outGains] in vanilla order (`hp, pow, skl, spd, def, res, lck`),
-     * respecting class stat caps.
+     * retrying up to twice without growth boost on a zero-gain roll, then clamping to vanilla caps.
      */
     public fun rollLevelUp(
         unit: GameUnit,
         character: CharacterDef,
-        classDef: fe8.data.ClassDef,
+        classDef: ClassDef,
         rng: CombatRng,
         outGains: LevelUpGains,
     )
 }
 
 /**
- * Vanilla FE8 growth rules verified against `src/bmbattle.c`.
+ * Vanilla FE8 growth rules verified against `src/bmbattle.c` and `include/bmunit.h`.
  */
 public object VanillaExpAndGrowthRules : ExpAndGrowthRules {
-    /** Bonus percentage added to every growth rate when `GROWTH_BOOST` (Metis's Tome) is set. */
+    /** Bonus percentage added to every growth rate when `ITEM_METISSTOME` boost is active. */
     public const val GROWTH_BOOST_BONUS: Int = 5
+
+    /** Vanilla max HP cap for non-enemy units (`UNIT_MHP_MAX`). */
+    public const val UNIT_MHP_MAX_DEFAULT: Int = 60
+
+    /** Vanilla max HP cap for enemy units (`UNIT_MHP_MAX` when `FACTION_RED`). */
+    public const val UNIT_MHP_MAX_ENEMY: Int = 120
+
+    /** Vanilla Luck stat cap (`UNIT_LCK_MAX`). */
+    public const val UNIT_LCK_MAX: Int = 30
+
+    /** Maximum retry attempts when all 7 initial level-up rolls return 0. */
+    public const val ZERO_GAIN_REROLL_ATTEMPTS: Int = 2
 
     override fun computeStatIncrease(growthPercent: Int, rng: CombatRng): Int {
         var result = 0
@@ -430,7 +442,7 @@ public object VanillaExpAndGrowthRules : ExpAndGrowthRules {
     override fun rollLevelUp(
         unit: GameUnit,
         character: CharacterDef,
-        classDef: fe8.data.ClassDef,
+        classDef: ClassDef,
         rng: CombatRng,
         outGains: LevelUpGains,
     ) {
@@ -439,20 +451,48 @@ public object VanillaExpAndGrowthRules : ExpAndGrowthRules {
         val growths = character.growths
         val caps = classDef.caps
 
-        outGains.hp = clampedGain(unit.maxHp, caps.hp, growths.hp + boost, rng)
-        outGains.pow = clampedGain(unit.pow, caps.pow, growths.pow + boost, rng)
-        outGains.skl = clampedGain(unit.skl, caps.skl, growths.skl + boost, rng)
-        outGains.spd = clampedGain(unit.spd, caps.spd, growths.spd + boost, rng)
-        outGains.def = clampedGain(unit.def, caps.def, growths.def + boost, rng)
-        outGains.res = clampedGain(unit.res, caps.res, growths.res + boost, rng)
-        outGains.lck = clampedGain(unit.lck, caps.lck, growths.lck + boost, rng)
+        // Always roll all 7 stats first so RNG draws stay exact even when a stat is capped.
+        outGains.hp = computeStatIncrease(growths.hp + boost, rng)
+        outGains.pow = computeStatIncrease(growths.pow + boost, rng)
+        outGains.skl = computeStatIncrease(growths.skl + boost, rng)
+        outGains.spd = computeStatIncrease(growths.spd + boost, rng)
+        outGains.def = computeStatIncrease(growths.def + boost, rng)
+        outGains.res = computeStatIncrease(growths.res + boost, rng)
+        outGains.lck = computeStatIncrease(growths.lck + boost, rng)
+
+        // Vanilla zero-gain reroll: up to 2 passes without growthBoost, breaking on first > 0.
+        if (outGains.total == 0) {
+            for (attempt in 0 until ZERO_GAIN_REROLL_ATTEMPTS) {
+                outGains.hp = computeStatIncrease(growths.hp, rng)
+                if (outGains.hp != 0) break
+                outGains.pow = computeStatIncrease(growths.pow, rng)
+                if (outGains.pow != 0) break
+                outGains.skl = computeStatIncrease(growths.skl, rng)
+                if (outGains.skl != 0) break
+                outGains.spd = computeStatIncrease(growths.spd, rng)
+                if (outGains.spd != 0) break
+                outGains.def = computeStatIncrease(growths.def, rng)
+                if (outGains.def != 0) break
+                outGains.res = computeStatIncrease(growths.res, rng)
+                if (outGains.res != 0) break
+                outGains.lck = computeStatIncrease(growths.lck, rng)
+                if (outGains.lck != 0) break
+            }
+        }
+
+        // Clamp after rolling (CheckBattleUnitStatCaps).
+        val hpCap = if (unit.faction == Faction.RED) UNIT_MHP_MAX_ENEMY else UNIT_MHP_MAX_DEFAULT
+        outGains.hp = clampGain(unit.maxHp, hpCap, outGains.hp)
+        outGains.pow = clampGain(unit.pow, caps.pow, outGains.pow)
+        outGains.skl = clampGain(unit.skl, caps.skl, outGains.skl)
+        outGains.spd = clampGain(unit.spd, caps.spd, outGains.spd)
+        outGains.def = clampGain(unit.def, caps.def, outGains.def)
+        outGains.res = clampGain(unit.res, caps.res, outGains.res)
+        outGains.lck = clampGain(unit.lck, UNIT_LCK_MAX, outGains.lck)
     }
 
-    private fun clampedGain(current: Int, cap: Int, growth: Int, rng: CombatRng): Int {
-        if (cap > 0 && current >= cap) return 0
-        val gain = computeStatIncrease(growth, rng)
-        return if (cap > 0) minOf(gain, cap - current) else gain
-    }
+    private fun clampGain(current: Int, cap: Int, gain: Int): Int =
+        if (current + gain > cap) (cap - current).coerceAtLeast(0) else gain
 }
 
 /**
@@ -472,12 +512,26 @@ public class CombatResolver(
     private val windswordId: Int = db.itemByName("SWORD_WINDSWORD")?.index ?: -1
     private val lightbrandId: Int = db.itemByName("SWORD_LIGHTBRAND")?.index ?: -1
     private val runeswordId: Int = db.itemByName("SWORD_RUNESWORD")?.index ?: -1
+    private val monsterStoneId: Int = db.itemByName("MONSTER_STONE")?.index ?: -1
+    private val ballistaRegularId: Int = db.itemByName("BALLISTA_REGULAR")?.index ?: -1
+    private val ballistaLongId: Int = db.itemByName("BALLISTA_LONG")?.index ?: -1
+    private val ballistaKillerId: Int = db.itemByName("BALLISTA_KILLER")?.index ?: -1
+    private val sniperId: Int = db.classByName("SNIPER")?.classId ?: -1
+    private val sniperFId: Int = db.classByName("SNIPER_F")?.classId ?: -1
+    private val wyvernKnightId: Int = db.classByName("WYVERN_KNIGHT")?.classId ?: -1
+    private val wyvernKnightFId: Int = db.classByName("WYVERN_KNIGHT_F")?.classId ?: -1
+    private val generalId: Int = db.classByName("GENERAL")?.classId ?: -1
+    private val generalFId: Int = db.classByName("GENERAL_F")?.classId ?: -1
+    private val gorgonEggId: Int = db.classByName("GORGONEGG")?.classId ?: -1
+    private val gorgonEgg2Id: Int = db.classByName("GORGONEGG2")?.classId ?: -1
+    private val demonKingId: Int = db.classByName("DEMON_KING")?.classId ?: -1
+    private val necromancerId: Int = db.classByName("NECROMANCER")?.classId ?: -1
 
     /**
      * Populates [ctx] for an engagement between [actorUnit] and [targetUnit] at [range].
      *
-     * Computes weapon setup, weapon triangle, unit stats, effective stats, and (when [unwind] is
-     * true) generates the round hit sequence into [ctx.hits].
+     * Computes weapon setup, counter eligibility, weapon triangle, unit stats, effective stats,
+     * and (when [unwind] is true) generates the round hit sequence into [ctx.hits].
      */
     public fun resolve(
         ctx: CombatContext,
@@ -498,6 +552,7 @@ public class CombatResolver(
 
         loadCombatant(ctx.actor, actorUnit, actorWeaponSlot, actorTerrainId, ctx)
         loadCombatant(ctx.target, targetUnit, targetWeaponSlot, targetTerrainId, ctx)
+        initTargetCanCounter(ctx)
 
         formula.computeWeaponTriangle(ctx.actor, ctx.target, db)
         formula.computeUnitStats(ctx.actor, ctx.target, db, ctx)
@@ -531,6 +586,7 @@ public class CombatResolver(
         ctx: CombatContext,
     ) {
         val classDef = db.characterClass(unit.classId)
+        val characterDef = db.character(unit.characterId)
         val equipDef = if (weaponSlot in 0 until unit.inventory.capacity) {
             db.item(unit.inventory[weaponSlot].itemId)
         } else {
@@ -540,6 +596,7 @@ public class CombatResolver(
         c.loadFromUnit(
             unit = unit,
             classDef = classDef,
+            characterDef = characterDef,
             equippedBonusHp = bonuses?.hp ?: 0,
             equippedBonusPow = bonuses?.pow ?: 0,
             equippedBonusSkl = bonuses?.skl ?: 0,
@@ -611,6 +668,24 @@ public class CombatResolver(
                 c.weaponDef = null
                 c.canCounter = false
             }
+        }
+    }
+
+    private fun initTargetCanCounter(ctx: CombatContext) {
+        val actor = ctx.actor
+        val target = ctx.target
+        val targetClassId = target.classDef?.classId ?: -1
+        val isGorgonEgg = targetClassId == gorgonEggId || targetClassId == gorgonEgg2Id
+        val uncounterable =
+            ((actor.weaponAttributes or target.weaponAttributes) and
+                ItemAttribute.UNCOUNTERABLE.mask) != 0
+        val berserkBlueVsBlue = actor.status == UnitStatus.BERSERK &&
+            actor.sourceUnit?.faction == Faction.BLUE &&
+            target.sourceUnit?.faction == Faction.BLUE
+        if (isGorgonEgg || uncounterable || berserkBlueVsBlue) {
+            target.weapon = ItemStack.EMPTY
+            target.weaponDef = null
+            target.canCounter = false
         }
     }
 
@@ -687,53 +762,234 @@ public class CombatResolver(
         ctx: CombatContext,
         rng: CombatRng,
     ): Boolean {
-        val hitSuccess = if (ctx.isSimulating) {
+        if (attacker === ctx.target) {
+            hit.isRetaliation = true
+        }
+
+        // SureShot (Sniper class skill, non-ballista).
+        checkSureShot(attacker, hit, ctx, rng)
+
+        val hitSuccess = if (hit.has(CombatHitFlag.SURESHOT) || ctx.isSimulating) {
             true
         } else {
             rng.roll2Rn(attacker.battleEffectiveHitRate)
         }
+
+        var rawDamage = 0
         if (!hitSuccess) {
             hit.add(CombatHitFlag.MISS)
-            hit.hpChange = 0
-            return false
-        }
-
-        val isCrit = if (ctx.isSimulating) {
-            false
         } else {
-            rng.roll1Rn(attacker.battleEffectiveCritRate)
+            var attack = attacker.battleAttack
+            var defense = defender.battleDefense
+
+            checkGreatShield(attacker, defender, hit, ctx, rng)
+            if (!hit.has(CombatHitFlag.GREAT_SHIELD)) {
+                checkPierce(attacker, hit, ctx, rng)
+            }
+            if (hit.has(CombatHitFlag.PIERCE)) {
+                defense = 0
+            }
+
+            rawDamage = attack - defense
+            if (hit.has(CombatHitFlag.GREAT_SHIELD)) {
+                rawDamage = 0
+            }
+
+            val isCrit = if (ctx.isSimulating) {
+                false
+            } else {
+                rng.roll1Rn(attacker.battleEffectiveCritRate)
+            }
+            if (isCrit) {
+                if (checkSilencer(attacker, defender, ctx, rng)) {
+                    hit.add(CombatHitFlag.SILENCER)
+                    rawDamage = BATTLE_MAX_DAMAGE
+                    hit.attributes = hit.attributes and CombatHitFlag.GREAT_SHIELD.mask.inv()
+                } else {
+                    hit.add(CombatHitFlag.CRIT)
+                    rawDamage *= 3
+                }
+            }
+
+            rawDamage = skillHook.modifyDamage(attacker, defender, hit, rawDamage)
+            rawDamage = rawDamage.coerceIn(0, BATTLE_MAX_DAMAGE)
+
+            if (attacker.weapon.itemId == monsterStoneId) {
+                rawDamage = 0
+            }
+            if (rawDamage != 0) {
+                attacker.nonZeroDamage = true
+            }
         }
 
-        var rawDamage = (attacker.battleAttack - defender.battleDefense).coerceAtLeast(0)
-        if (isCrit) {
-            hit.add(CombatHitFlag.CRIT)
-            rawDamage *= 3
+        // BattleGenerateHitEffects
+        attacker.wexpMultiplier++
+        if (!hit.has(CombatHitFlag.MISS)) {
+            val wEffect = attacker.weaponDef?.weaponEffect ?: WeaponEffect.NONE
+            val defenderClassId = defender.classDef?.classId ?: -1
+            if (defenderClassId != demonKingId) {
+                when (wEffect) {
+                    WeaponEffect.POISON -> {
+                        defender.statusOut = UnitStatus.POISON
+                        hit.add(CombatHitFlag.POISON)
+                        if (defender.status == UnitStatus.PETRIFY ||
+                            defender.status == UnitStatus.PETRIFY_ALT
+                        ) {
+                            defender.stateMask =
+                                defender.stateMask and UnitStateFlag.UNSELECTABLE.mask.inv()
+                        }
+                    }
+                    WeaponEffect.HP_HALVE -> hit.add(CombatHitFlag.HP_HALVE)
+                    else -> {}
+                }
+            }
+
+            val devilBackfire = wEffect == WeaponEffect.DEVIL &&
+                !ctx.isSimulating &&
+                rng.roll1Rn(31 - attacker.lck)
+            if (devilBackfire) {
+                hit.add(CombatHitFlag.DEVIL)
+                attacker.currentHp = (attacker.currentHp - rawDamage).coerceAtLeast(0)
+            } else {
+                rawDamage = rawDamage.coerceAtMost(defender.currentHp)
+                defender.currentHp = (defender.currentHp - rawDamage).coerceAtLeast(0)
+            }
+
+            if (wEffect == WeaponEffect.HP_DRAIN) {
+                attacker.currentHp = (attacker.currentHp + rawDamage).coerceAtMost(attacker.maxHp)
+                hit.add(CombatHitFlag.HP_DRAIN)
+            }
+
+            if (defenderClassId != demonKingId && wEffect == WeaponEffect.PETRIFY) {
+                val activeFaction = ctx.activeFaction ?: ctx.actor.sourceUnit?.faction
+                defender.statusOut = if (activeFaction != null &&
+                    defender.sourceUnit?.faction == activeFaction
+                ) {
+                    UnitStatus.PETRIFY_ALT
+                } else {
+                    UnitStatus.PETRIFY
+                }
+                hit.add(CombatHitFlag.PETRIFY)
+            }
         }
-        rawDamage = skillHook.modifyDamage(attacker, defender, hit, rawDamage).coerceAtLeast(0)
-        rawDamage = rawDamage.coerceAtMost(defender.currentHp)
 
         hit.hpChange = rawDamage
-        defender.currentHp -= rawDamage
-        if (rawDamage > 0) {
-            attacker.nonZeroDamage = true
+
+        if (!hit.has(CombatHitFlag.MISS) ||
+            attacker.hasWeaponAttribute(ItemAttribute.UNCOUNTERABLE) ||
+            attacker.hasWeaponAttribute(ItemAttribute.MAGIC)
+        ) {
+            val unbreakable = attacker.weaponDef?.isUnbreakable == true
+            attacker.weapon = attacker.weapon.decrementUses(unbreakable)
+            if (attacker.weapon.isEmpty) {
+                attacker.weaponBroke = true
+                hit.add(CombatHitFlag.WEAPON_BROKE)
+            }
         }
 
-        val wDef = attacker.weaponBeforeDef
-        if (wDef != null && wDef.weaponEffect == WeaponEffect.HP_DRAIN && rawDamage > 0) {
-            hit.add(CombatHitFlag.HP_DRAIN)
-            attacker.currentHp = (attacker.currentHp + rawDamage).coerceAtMost(attacker.maxHp)
+        if (attacker.currentHp == 0 || defender.currentHp == 0) {
+            attacker.wexpMultiplier++
+            hit.isFinish = true
+            if (ctx.target.currentHp == 0) {
+                hit.isKillsTarget = true
+            }
+            return true
         }
-
-        if (defender.currentHp <= 0) {
+        if (defender.statusOut == UnitStatus.PETRIFY ||
+            defender.statusOut == UnitStatus.PETRIFY_ALT
+        ) {
             hit.isFinish = true
             return true
         }
         return false
     }
 
-    private fun markEnd(ctx: CombatContext) {
-        if (ctx.hitCount > 0) {
-            ctx.hits[ctx.hitCount - 1].isEnd = true
+    private fun checkSureShot(
+        attacker: Combatant,
+        hit: CombatHit,
+        ctx: CombatContext,
+        rng: CombatRng,
+    ) {
+        if (hasSkillFlag(hit) || ctx.isSimulating) return
+        val classId = attacker.classDef?.classId ?: return
+        if (classId != sniperId && classId != sniperFId) return
+        val itemId = attacker.weapon.itemId
+        if (itemId == ballistaRegularId || itemId == ballistaLongId || itemId == ballistaKillerId) {
+            return
         }
+        if (rng.roll1Rn(attacker.levelPrevious)) {
+            hit.add(CombatHitFlag.SURESHOT)
+        }
+    }
+
+    private fun checkPierce(
+        attacker: Combatant,
+        hit: CombatHit,
+        ctx: CombatContext,
+        rng: CombatRng,
+    ) {
+        if (hasSkillFlag(hit) || ctx.isSimulating) return
+        val classId = attacker.classDef?.classId ?: return
+        if (classId != wyvernKnightId && classId != wyvernKnightFId) return
+        if (rng.roll1Rn(attacker.levelPrevious)) {
+            hit.add(CombatHitFlag.PIERCE)
+        }
+    }
+
+    private fun checkGreatShield(
+        attacker: Combatant,
+        defender: Combatant,
+        hit: CombatHit,
+        ctx: CombatContext,
+        rng: CombatRng,
+    ) {
+        if (hit.has(CombatHitFlag.MISS) || hasSkillFlag(hit) || ctx.isSimulating) return
+        if (attacker.weaponDef?.weaponEffect == WeaponEffect.POISON) return
+        val classId = defender.classDef?.classId ?: return
+        if (classId != generalId && classId != generalFId) return
+        if (rng.roll1Rn(attacker.levelPrevious)) {
+            hit.add(CombatHitFlag.GREAT_SHIELD)
+        }
+    }
+
+    private fun checkSilencer(
+        attacker: Combatant,
+        defender: Combatant,
+        ctx: CombatContext,
+        rng: CombatRng,
+    ): Boolean {
+        val defClassId = defender.classDef?.classId ?: -1
+        if (defClassId == demonKingId) return false
+        if (defClassId == necromancerId &&
+            (ctx.chapterIndex == CHAPTER_E_21 || ctx.chapterIndex == CHAPTER_I_21)
+        ) {
+            return false
+        }
+        return rng.roll1Rn(attacker.battleSilencerRate)
+    }
+
+    private fun hasSkillFlag(hit: CombatHit): Boolean =
+        hit.has(CombatHitFlag.SURESHOT) ||
+            hit.has(CombatHitFlag.PIERCE) ||
+            hit.has(CombatHitFlag.GREAT_SHIELD)
+
+    private fun markEnd(ctx: CombatContext) {
+        if (ctx.hitCount < ctx.hits.size) {
+            ctx.hits[ctx.hitCount].isEnd = true
+        } else if (ctx.hits.isNotEmpty()) {
+            ctx.hits[ctx.hits.lastIndex].isEnd = true
+        }
+    }
+
+    /** Vanilla combat resolution constants from `include/bmbattle.h` and `chapters.h`. */
+    public companion object {
+        /** Maximum damage dealt by a single hit (`BATTLE_MAX_DAMAGE`). */
+        public const val BATTLE_MAX_DAMAGE: Int = 127
+
+        /** Eirika-route Chapter 21 index (`CHAPTER_E_21`). */
+        public const val CHAPTER_E_21: Int = 0x15
+
+        /** Ephraim-route Chapter 21 index (`CHAPTER_I_21`). */
+        public const val CHAPTER_I_21: Int = 0x22
     }
 }

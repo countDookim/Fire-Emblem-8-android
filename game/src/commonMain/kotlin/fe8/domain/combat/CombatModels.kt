@@ -1,9 +1,12 @@
 package fe8.domain.combat
 
+import fe8.data.CharacterDef
 import fe8.data.ClassDef
 import fe8.data.ItemAttribute
 import fe8.data.ItemDef
+import fe8.data.UnitAttribute
 import fe8.data.WeaponType
+import fe8.domain.Faction
 import fe8.domain.GameUnit
 import fe8.domain.ItemStack
 import fe8.domain.UnitStateFlag
@@ -83,13 +86,19 @@ public class CombatHit {
     /** True on the first entry of an attacker/defender turn. */
     public var isBegin: Boolean = false
 
-    /** True when the combat ended during this hit (e.g. unit defeated). */
+    /** True when the combat ended during this hit (e.g. unit defeated or petrified). */
     public var isFinish: Boolean = false
 
-    /** True on the sentinel entry marking the end of the round log. */
+    /** True when this hit defeats the combat target (`BATTLE_HIT_INFO_KILLS_TARGET`). */
+    public var isKillsTarget: Boolean = false
+
+    /** True whenever the combat target is attacking (`BATTLE_HIT_INFO_RETALIATION`). */
+    public var isRetaliation: Boolean = false
+
+    /** True on the sentinel entry marking the end of the round log (`BATTLE_HIT_INFO_END`). */
     public var isEnd: Boolean = false
 
-    /** Net HP change dealt by this hit (positive = damage to defender). */
+    /** Net HP change dealt by this hit (positive = damage). */
     public var hpChange: Int = 0
 
     /** Returns true if [flag] is set on this hit. */
@@ -105,6 +114,8 @@ public class CombatHit {
         attributes = 0
         isBegin = false
         isFinish = false
+        isKillsTarget = false
+        isRetaliation = false
         isEnd = false
         hpChange = 0
     }
@@ -118,6 +129,9 @@ public class CombatHit {
 public class Combatant {
     /** Source unit reference (never mutated until results are committed). */
     public var sourceUnit: GameUnit? = null
+
+    /** Character definition resolved from `GameDatabase` (may be null for dummy targets). */
+    public var characterDef: CharacterDef? = null
 
     /** Class definition resolved from `GameDatabase` (may be null for dummy targets). */
     public var classDef: ClassDef? = null
@@ -273,13 +287,32 @@ public class Combatant {
     public fun hasWeaponAttribute(attribute: ItemAttribute): Boolean =
         (weaponAttributes and attribute.mask) != 0
 
+    /**
+     * True if [attribute] is set on either [characterDef] or [classDef]
+     * (`UNIT_CATTRIBUTES`).
+     *
+     * Spec: `include/bmunit.h`.
+     */
+    public fun hasUnitAttribute(attribute: UnitAttribute): Boolean {
+        val mask = (characterDef?.attributeMask ?: 0) or (classDef?.attributeMask ?: 0)
+        return (mask and attribute.mask) != 0
+    }
+
     /** True if this combatant's [stateMask] contains [flag]. */
     public fun hasState(flag: UnitStateFlag): Boolean = (stateMask and flag.mask) != 0
 
-    /** Copies unit stats and resets all transient combat fields (**0 B/frame**). */
+    /**
+     * Copies unit stats and resets all transient combat fields (**0 B/frame**).
+     *
+     * Applies the rescuing penalty (halved Skl/Spd before weapon bonuses) and sums class +
+     * character base constitution with `conBonus`.
+     *
+     * Spec: `include/bmunit.h`, `src/bmunit.c`.
+     */
     public fun loadFromUnit(
         unit: GameUnit,
         classDef: ClassDef?,
+        characterDef: CharacterDef? = null,
         equippedBonusHp: Int = 0,
         equippedBonusPow: Int = 0,
         equippedBonusSkl: Int = 0,
@@ -290,17 +323,19 @@ public class Combatant {
     ) {
         clear()
         sourceUnit = unit
+        this.characterDef = characterDef
         this.classDef = classDef
+        val rescuing = unit.hasState(UnitStateFlag.RESCUING)
         maxHp = unit.maxHp + equippedBonusHp
         hpInitial = unit.currentHp
         currentHp = unit.currentHp
         pow = unit.pow + equippedBonusPow
-        skl = unit.skl + equippedBonusSkl
-        spd = unit.spd + equippedBonusSpd
+        skl = (if (rescuing) unit.skl / 2 else unit.skl) + equippedBonusSkl
+        spd = (if (rescuing) unit.spd / 2 else unit.spd) + equippedBonusSpd
         def = unit.def + equippedBonusDef
         res = unit.res + equippedBonusRes + unit.barrierDuration
         lck = unit.lck + equippedBonusLck
-        con = (classDef?.bases?.con ?: 0) + unit.conBonus
+        con = (classDef?.bases?.con ?: 0) + (characterDef?.bases?.con ?: 0) + unit.conBonus
         levelPrevious = unit.level
         expPrevious = unit.exp
         status = unit.status
@@ -310,6 +345,7 @@ public class Combatant {
     /** Resets all fields so this instance can be reused with zero allocations. */
     public fun clear() {
         sourceUnit = null
+        characterDef = null
         classDef = null
         maxHp = 0
         hpInitial = 0
@@ -390,15 +426,27 @@ public class CombatContext(
     /** True during stat-screen / forecast UI previews (`BATTLE_CONFIG_BIT2`). */
     public var isUiPreview: Boolean = false
 
+    /** Current chapter index used for chapter-specific rules (e.g. Ch21 Necromancer silencer). */
+    public var chapterIndex: Int = -1
+
+    /** Active turn faction used for Petrify status selection (`null` uses actor's faction). */
+    public var activeFaction: Faction? = null
+
     /** Pre-allocated hit log pool (**0 B/frame**). */
     public val hits: Array<CombatHit> = Array(maxHits) { CombatHit() }
 
-    /** Number of populated entries in [hits]. */
+    /**
+     * Number of real hit entries populated in `hits[0 until hitCount]`.
+     *
+     * When `hitCount < maxHits`, the terminating sentinel entry sits at `hits[hitCount]` with
+     * [CombatHit.isEnd] set to `true`.
+     */
     public var hitCount: Int = 0
 
-    /** Clears [hits] and resets [hitCount] to 0. */
+    /** Clears populated hit entries (including the trailing sentinel) and resets [hitCount]. */
     public fun clearHits() {
-        for (i in 0 until hitCount) {
+        val end = (hitCount + 1).coerceAtMost(hits.size)
+        for (i in 0 until end) {
             hits[i].clear()
         }
         hitCount = 0

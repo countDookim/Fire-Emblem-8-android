@@ -1,13 +1,13 @@
 # HANDOFF
 
-_Updated 2026-12-30 16:20Z — **`MIG-1a` ready for Neon review.**
+_Updated 2026-12-30 16:39Z — **`MIG-1a` Neon fixes applied, ready for Neon review.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
 - **Branch:** `master` (ahead of `origin/master` by `MIG-1a` commit, ready for `neon-review`).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Completed this slice:** Built **`MIG-1a`** (`fe8.domain.combat.*` — zero-allocation modern combat core, decoupled from ROM/EWRAM per ADR 0017): `CombatModels.kt` (`CombatHitFlag`, `CombatHit`, `Combatant`, `CombatContext`, `LevelUpGains`), `CombatRules.kt` (`CombatRng`, `BattleFormula`, `SkillHook`, `VanillaBattleFormula`, `ExpAndGrowthRules`, `VanillaExpAndGrowthRules`, `CombatResolver`), and `CombatDomainTest.kt` (6/6 tests green including custom `SkillHook` moddability, RNG draw order, `GROWTH_BOOST`, `over-100%` growths, class caps, and `0 B` serial allocation check; 2/2 break-checks verified and reverted). Full suite passed (`:testing:test jvmTest`, `SceneRendererTest` serial re-run green after transient JIT flake, Dokka clean, `check_no_game_text_in_source` ok, `55/55` Python tests, `6.8%`, `26 modern / 381 game files`, legacy `*Hooks`: `26`).
+- **Completed this slice:** Built **`MIG-1a`** (`fe8.domain.combat.*` — zero-allocation modern combat core, decoupled from ROM/EWRAM per ADR 0017) and applied all 6 Neon review fixes (`.cache/neon-fix-list.md` cleared): removed game text from KDoc, fixed `VanillaExpAndGrowthRules.rollLevelUp` (7 unconditional RN draws, 2-attempt zero-gain reroll without `GROWTH_BOOST`, HP `60`/`120` and Luck `30` caps), added `characterDef` / `hasUnitAttribute` (`UNIT_CATTRIBUTES`), personal `baseCon`, `RESCUING` Skl/Spd halving, `computeDefense` using `defender.weaponDef`, S-rank suppression & magic-sword S-rank bonus, stale `canFollowUp` KDoc, sentinel `isEnd` on `hits[hitCount]`, `isRetaliation`/`isKillsTarget`, `BattleInitTargetCanCounter`, `BATTLE_MAX_DAMAGE`, `wexpMultiplier`, durability/break, and class skills/weapon effects (`SURESHOT`, `GREAT_SHIELD`, `PIERCE`, `SILENCER`, `POISON`, `HP_HALVE`, `DEVIL`, `PETRIFY`, `HP_DRAIN`). Verified with 3/3 break-checks caught & reverted, `:testing:test jvmTest`, `:testing:serialTest` (`SceneRendererTest` serial re-run green after transient JIT flake), Dokka clean, `check_no_game_text_in_source` exit 0, `standins`/`unverified`/`progress` clean, `55/55` Python tests (`1980` passing, `6.8%`, `26 modern / 381 game files`, legacy `*Hooks`: `26`).
 - **Next queued tasks for `helium-milestone`:** **`MIG-1b`** (wire `fe8.domain.combat.*` into live combat/battle-unit callers & delete superseded legacy files) or **`PW-prep-supply-cap`** (Battle Prep Supply/List capture).
 
 ## Pending Owner Device Confirmation (on latest CI APK)

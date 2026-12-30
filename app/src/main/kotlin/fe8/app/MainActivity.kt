@@ -135,9 +135,18 @@ public class MainActivity : ComponentActivity() {
                             factory = { ctx ->
                                 val game = createGame(ctx, full)
                                 val touch = TouchButtons()
+                                val overlay = TouchOverlayView(ctx, touch)
                                 FrameLayout(ctx).apply {
-                                    addView(GameSurfaceView(ctx, game, touch, gpu = true).also { surface = it })
-                                    addView(TouchOverlayView(ctx, touch))
+                                    addView(
+                                        GameSurfaceView(
+                                            ctx,
+                                            game,
+                                            touch,
+                                            gpu = true,
+                                            onHardwareInput = overlay::onHardwareInput,
+                                        ).also { surface = it },
+                                    )
+                                    addView(overlay)
                                 }
                             },
                             modifier = Modifier.fillMaxSize(),

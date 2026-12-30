@@ -11,11 +11,13 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.hardware.input.InputManager
 import android.view.MotionEvent
 import android.view.View
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import gba.input.TouchButtons
+import gba.input.TouchOverlayVisibility
 
 /**
  * Translucent view over the game surface that draws the on-screen buttons and feeds touches to
@@ -54,6 +56,21 @@ public class TouchOverlayView(
     private var insetTop = 0
     private var insetRight = 0
     private var insetBottom = 0
+
+    /** Auto-hides the buttons while a physical gamepad is connected or hardware input is used. */
+    private val visibility = TouchOverlayVisibility(
+        gamepadConnected = HardwareKeySource.hasConnectedGamepad(),
+    )
+
+    /** System input service for hot-plugging Bluetooth/USB gamepads while playing. */
+    private val inputManager = context.getSystemService(Context.INPUT_SERVICE) as? InputManager
+
+    /** Updates [visibility] whenever a Bluetooth, USB, or built-in input device changes. */
+    private val inputDeviceListener = object : InputManager.InputDeviceListener {
+        override fun onInputDeviceAdded(deviceId: Int) = syncGamepadPresence()
+        override fun onInputDeviceRemoved(deviceId: Int) = syncGamepadPresence()
+        override fun onInputDeviceChanged(deviceId: Int) = syncGamepadPresence()
+    }
 
     init {
         // Inset changes (rotation, cutout mode) re-lay out the buttons. The view sits inside a
@@ -121,27 +138,83 @@ public class TouchOverlayView(
         }
     }
 
+    /** Starts watching for gamepad connect/disconnect events and syncs initial visibility. */
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        inputManager?.registerInputDeviceListener(inputDeviceListener, null)
+        syncGamepadPresence()
+    }
+
+    /** Stops watching for input device events when the view leaves the window. */
+    override fun onDetachedFromWindow() {
+        inputManager?.unregisterInputDeviceListener(inputDeviceListener)
+        super.onDetachedFromWindow()
+    }
+
     /**
-     * Touch to buttons. Down and move re-evaluate every finger, so sliding from one button to
-     * another switches the press; a lifted finger releases only its own buttons; a cancelled
-     * gesture releases everything. Always consumes the event so the game view below gets none.
+     * Called on the UI thread when active hardware gamepad or keyboard input arrives: hides the
+     * on-screen buttons and clears any held touch state.
+     */
+    public fun onHardwareInput() {
+        if (visibility.onHardwareInput()) {
+            buttons.clear()
+            invalidate()
+        }
+    }
+
+    /** Reconciles [visibility] with whether any physical gamepad is currently connected. */
+    private fun syncGamepadPresence() {
+        if (visibility.onGamepadPresenceChanged(HardwareKeySource.hasConnectedGamepad())) {
+            if (!visibility.visible) buttons.clear()
+            invalidate()
+        }
+    }
+
+    /**
+     * Touch to buttons. When the overlay is hidden, the first tap reveals the buttons without
+     * pressing any GBA key. Otherwise down and move re-evaluate every finger, so sliding from one
+     * button to another switches the press; a lifted finger releases only its own buttons; a
+     * cancelled gesture releases everything. Always consumes the event so the game view below gets
+     * none.
      */
     @SuppressLint("ClickableViewAccessibility") // game input, not a clickable control
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_MOVE ->
+            MotionEvent.ACTION_DOWN -> {
+                if (!visibility.onTouchDown()) {
+                    invalidate()
+                    return true
+                }
+                buttons.pointerAt(event.getPointerId(0), event.getX(0), event.getY(0))
+            }
+            MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_MOVE -> {
+                if (!visibility.shouldForwardTouch()) return true
                 for (i in 0 until event.pointerCount) {
                     buttons.pointerAt(event.getPointerId(i), event.getX(i), event.getY(i))
                 }
-            MotionEvent.ACTION_POINTER_UP -> buttons.pointerUp(event.getPointerId(event.actionIndex))
-            MotionEvent.ACTION_UP -> buttons.pointerUp(event.getPointerId(0))
-            MotionEvent.ACTION_CANCEL -> buttons.clear()
+            }
+            MotionEvent.ACTION_POINTER_UP -> {
+                if (visibility.shouldForwardTouch()) {
+                    buttons.pointerUp(event.getPointerId(event.actionIndex))
+                }
+            }
+            MotionEvent.ACTION_UP -> {
+                if (visibility.shouldForwardTouch()) {
+                    buttons.pointerUp(event.getPointerId(0))
+                }
+                visibility.onTouchEnd()
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                buttons.clear()
+                visibility.onTouchEnd()
+            }
         }
         return true
     }
 
-    /** Draws each button at its [TouchButtons.layout] rectangle (D-pad cross, or a named box). */
+    /** Draws each button at its [TouchButtons.layout] rectangle when [visibility] is shown. */
     override fun onDraw(canvas: Canvas) {
+        if (!visibility.visible) return
         val rects = buttons.layout
         for (button in TouchButtons.Button.entries) {
             val i = button.ordinal * 4

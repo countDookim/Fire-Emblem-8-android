@@ -42,6 +42,8 @@ import javax.microedition.khronos.opengles.GL10
  * @param touch The on-screen buttons' state, or null when no overlay is shown.
  * @param gpu Draw through [GpuBackend]. Takes effect only when the game has a boot sequence
  *   (`Fe8Game.boot`); otherwise the software frame is uploaded.
+ * @param onHardwareInput Optional UI-thread callback fired when active hardware gamepad or
+ *   keyboard input arrives (used by [TouchOverlayView] to auto-hide on-screen buttons).
  */
 public class GameSurfaceView(
     context: Context,
@@ -49,8 +51,9 @@ public class GameSurfaceView(
     touch: ActionSource? = null,
     /** Draw with [GpuBackend] (shaders) instead of uploading the software frame; boot ROM only. */
     gpu: Boolean = false,
+    onHardwareInput: (() -> Unit)? = null,
 ) : GLSurfaceView(context) {
-    private val keys = HardwareKeySource()
+    private val keys = HardwareKeySource(onHardwareInput)
 
     // Keys and touch are OR-ed: either may hold a button. The view takes focus so the system
     // delivers key events (Android behaviour, not checked here).

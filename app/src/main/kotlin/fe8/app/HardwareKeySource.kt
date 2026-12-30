@@ -20,7 +20,10 @@ import gba.input.ActionSource
  * (hence the volatile fields). Keys and stick are kept in separate masks so one cannot release
  * the other. Allocates nothing.
  */
-public class HardwareKeySource : ActionSource {
+public class HardwareKeySource(
+    /** Called on the UI thread when a mapped button is pressed or a stick/hat leaves the dead zone. */
+    private val onActiveInput: (() -> Unit)? = null,
+) : ActionSource {
     /** Buttons held by key presses (keyboard or gamepad buttons). */
     @Volatile private var keys: Long = 0L
 
@@ -41,7 +44,10 @@ public class HardwareKeySource : ActionSource {
         val bit = bitFor(event.keyCode)
         if (bit < 0) return false
         when (event.action) {
-            KeyEvent.ACTION_DOWN -> keys = keys or (1L shl bit)
+            KeyEvent.ACTION_DOWN -> {
+                keys = keys or (1L shl bit)
+                onActiveInput?.invoke()
+            }
             KeyEvent.ACTION_UP -> keys = keys and (1L shl bit).inv()
         }
         return true
@@ -70,6 +76,7 @@ public class HardwareKeySource : ActionSource {
         if (y < -DEAD_ZONE) a = a or (1L shl UP)
         if (y > DEAD_ZONE) a = a or (1L shl DOWN)
         axes = a
+        if (a != 0L) onActiveInput?.invoke()
         return true
     }
 
@@ -146,5 +153,19 @@ public class HardwareKeySource : ActionSource {
             KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_A -> L
             else -> -1
         }
+        /**
+         * Whether [device] is a physical game controller (built-in handheld controls, Bluetooth
+         * gamepad, or USB gamepad). Virtual input devices are excluded.
+         */
+        public fun isGamepad(device: InputDevice?): Boolean {
+            if (device == null || device.isVirtual) return false
+            val sources = device.sources
+            return (sources and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
+                (sources and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
+        }
+
+        /** Whether any physical gamepad is currently connected to Android's [InputDevice] registry. */
+        public fun hasConnectedGamepad(): Boolean =
+            InputDevice.getDeviceIds().any { id -> isGamepad(InputDevice.getDevice(id)) }
     }
 }

@@ -12,10 +12,10 @@ Completed history: [TASKS-done-archive.md](plans/TASKS-done-archive.md). High-le
 |---|---|---|---|---:|
 | `M0`–`M5` | Engine, GBA audio/render, extractors, VFS, saves | Complete | Reusable foundation | 0 |
 | `M6-A`–`M6-E` | Boot, Prologue (Normal & Easy), Ch1 handoff, saves | Playable (confirmed on `0.1.1003` outside `BUG-dev2`) | Legacy (`MIG-1..5`) | 0 |
-| `M6-F` | Info screens (`StatScreen`, `HelpBox`, `UnitListScreen`, `ChapterStatus`, `Options`, `Guide`, `Minimap`) | Wired (pending device check; `BUG-dev4` on Options exit) | Legacy (`MIG-2/5`) | 0 |
+| `M6-F` | Info screens (`StatScreen`, `HelpBox`, `UnitListScreen`, `ChapterStatus`, `Options`, `Guide`, `Minimap`) | `IS-1/2/4/7/9` confirmed on `0.1.1004`; `IS-5` untested; `BUG-dev4..6` | Legacy (`MIG-2/5`) | 0 |
 | `M6-G` | Full-screen melee battle anims & title Class Reel | Wired (`BUG-dev1` Class Reel, `BUG-dev2` battle anims/crash); 2 variant tasks left | Legacy (`MIG-5`) | 2 |
 | `M6-H` | Chapters 1–4 mechanics (items, trade, rescue, visit, seize, shops, fog, green phase) | Wired (`BUG-dev3` Item menu portrait; rest pending device check) | Legacy (`MIG-1..3`) | 0 |
-| [`BUG`](#bugs) | **Device Bugs (`0.1.1003`)** (Class Reel, melee battle anim corruption & Ch1 crash, Item menu portrait, Options flash) | Fixed (pending device retest on next CI APK) | Legacy wiring / safety fixes | 0 |
+| [`BUG`](#bugs) | **Device Bugs (`0.1.1003`–`0.1.1004`)** (`BUG-dev1`–`BUG-dev4` fixed locally; `BUG-dev5` Status crash, `BUG-dev6` Guide detail lines 2–4 missing) | 2 open (`0.1.1004`), 4 fixed pending retest | Legacy wiring / safety fixes | 2 |
 | [`MOD`](#mod) | **Modern Core Foundation** (`fe8.data`, `fe8.domain`, `fe8.ui`, `GbaStateCodec`, `PrepItemTrade` pilot) | Infrastructure + pilot | **Modern (`fe8.{data,domain,ui}.*`)** | 2 |
 | [`M6-I`](#m6-i) | Battle Preparations & Free-Roam WorldMap | Menu/Deploy/Items done; Supply/Use/Map/Save/WM open | **Modern (`BUILD` on `MOD`)** | 12 |
 | [`MIG`](#mig) | **Strangler-Fig Legacy Migration** (Combat, Map/Camera, AI, Events/Saves/WM, retire `Fe8Boot`/EWRAM) | Behavior preserved bit-exact | **Migrates legacy → Modern** | 5 |
@@ -28,9 +28,14 @@ Completed history: [TASKS-done-archive.md](plans/TASKS-done-archive.md). High-le
 ---
 
 <a id="bugs"></a>
-## Device Bugs (`0.1.1003`, Priority 0)
+## Device Bugs (`0.1.1003`–`0.1.1004`, Priority 0)
 
-All 4 device bugs (`BUG-dev1`–`BUG-dev4`) are fixed locally and archived in [TASKS-done-archive.md](plans/TASKS-done-archive.md) (pending owner retest on the next CI APK).
+**Goal:** Fix device-reported regressions before further feature/migration work. (`BUG-dev1`–`BUG-dev4` from `0.1.1003` are fixed locally and archived in [TASKS-done-archive.md](plans/TASKS-done-archive.md), pending device retest.)
+
+| # | ID | Kind | Deps | Scope & Confirmed Root Cause | Verification & Acceptance | Status |
+|---:|---|---|---|---|---|---|
+| 1 | `BUG-dev5` | `BUG` | — | **Chapter Status `LEFT`/`RIGHT` crash (`IS-6`):** Pressing `LEFT`/`RIGHT` on the `Status` screen crashes on device (`0.1.1004`). Reproduce via the live `Fe8Boot` / Prologue flow (noting `ChapterStatusWireTest` did not catch it) and fix the root cause in `ChapterStatusInput` / `ChapterStatusText` / `ChapterStatusSprites` or its live wiring | JVM regression test booting real Prologue -> `Status` -> `RIGHT` -> `LEFT` passes with zero exceptions; `0 B/frame` preserved | `todo` |
+| 2 | `BUG-dev6` | `BUG` | — | **Guide entry detail lines 2–4 missing (`IS-8`):** `GuideDetails.moveGuideDetailText` (`GuideDetails.kt:92, 122`) decodes `details` into `MsgStrings`'s shared `buffer`, then calls `messages.getStringFromIndex` for the entry title before the 4-line loop, clobbering `details` in place with the 1-line title. Re-decode `details` after drawing the title (or decode into a separate buffer via `getStringFromIndexInBuffer`) | JVM regression test verifies `moveGuideDetailText` renders all 4 visible lines of a multi-line guide entry onto BG1 without clobbering; existing `Guide*` tests pass | `todo` |
 
 ---
 

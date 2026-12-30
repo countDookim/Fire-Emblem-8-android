@@ -9,8 +9,8 @@ needs your ROM, imported on first start.
 
 | | Build | Date | Report |
 |---|---|---|---|
-| Latest APK | 0.1.1003 (`8a0cf8aa`) | 2026-12-30 | — |
-| Last owner test | 0.1.1003 (`8a0cf8aa`) | 2026-12-30 | Title/save/difficulties & Prologue→Ch1 flow OK; bugs in Class Reel, melee battle anims + Ch1 crash, Item menu portrait, Options close flash |
+| Latest APK | 0.1.1004 (`29723705`) | 2026-12-30 | — |
+| Last owner test | 0.1.1004 (`29723705`) | 2026-12-30 | Stat Screen, `R` help boxes, Suspend, Options (text speed & window color), Minimap OK; new bugs: Status `LEFT`/`RIGHT` crash (`BUG-dev5`), Guide missing detail lines 2–4 (`BUG-dev6`) |
 | Last full pass | 0.1.622 (`22cfc9d`) | 2026-11-12 | HANDOFF "Device status" |
 
 Items are removed from this page once the owner confirms them; the history is in git and in
@@ -18,49 +18,18 @@ Items are removed from this page once the owner confirms them; the history is in
 
 ## 1. Test now
 
-Install the next CI APK after fixes for `BUG-dev1`–`BUG-dev4` land, then retest those fixes and complete the remaining unverified `M6-F` / `M6-G` / `M6-H` checks:
+Install the next CI APK after fixes for `BUG-dev1`–`BUG-dev6` land, then retest those fixes and complete the remaining unverified `M6-F` / `M6-G` / `M6-H` checks:
 
-- **IS-1 (Stat Screen through map `R`/`L` input):**
-  - During Prologue Player Phase idle, press `L` to cycle cursor and camera across active player units (`Eirika <-> Seth`) with cancel SFX.
-  - Press `R` on a player unit (`Eirika`, `Seth`) or enemy unit (`Soldier`, `Fighter`) to open the Stat Screen (portrait or class card, animated map sprite on platform, glowing halo, page name/number chrome, left panel, and Page 0 stats/bars).
-  - Press `LEFT`/`RIGHT` to slide horizontally across Pages 0 (Personal Data), 1 (Items & Battle Stats), and 2 (Weapon Level & Supports).
-  - Press `UP`/`DOWN` to slide vertically between same-faction units (`Eirika <-> Seth`), and verify the portrait, MU, left panel, and active page update cleanly.
-  - Press `B` to close the Stat Screen back to the map, confirming the cursor/camera snaps to the last viewed unit (`ADJUSTFROMXI`) and the active page persists on reopen.
-- **IS-2 (Live `R` help boxes in Stat Screen, weapon list, and battle forecast):**
-  - **Stat Screen `R` help:** Open the Stat Screen (`R` on `Eirika` or `Seth`), press `R` on Page 0 to open the help box (`gHelpInfo_Ss0Pow`) with the pointing hand (`UiHand`), move across nodes with the D-pad (including character/class/stat/status nodes), press `B` (or `R`) to shrink-close the box and resume Stat Screen navigation, then switch to Page 1 (`RIGHT`), press `R` on slot 0 (`ITEM_SWORD_STEEL` weapon header + description), press `DOWN` through `ITEM_LANCE_SILVER` and `ITEM_VULNERARY` (plain non-weapon description), and press `B` to resume Stat Screen.
-  - **Attack weapon list `R` help (`gWeaponSelectMenuDef`):** Open the unit action menu (`gUnitActionMenuDef`) on `Seth`, choose `Attack`, press `R` on slot 0 (`ITEM_SWORD_STEEL`), press `DOWN` to retarget to `ITEM_LANCE_SILVER` (confirming the menu cursor, `MenuItemPanel`, and portrait remain intact), press `B` to close the help box (confirming the cursor stays on slot 1), press `R` to reopen on slot 1, and press `B` twice to close help and return to `gUnitActionMenuDef`.
-  - **Battle Forecast `R` help (`gProcScr_BKSEL`):** From `Attack`, select a weapon to open the Battle Forecast on both the left side (`side = -1`, `sHbOrigin = (0, 0)`) and right side (`side = +1`, `sHbOrigin = (20, 0)`), press `R` to open `gHelpInfo_MbpHp`, use `UP`/`DOWN` to step through all six `gHelpInfo_Mbp*` nodes (including weapon-triangle / effectiveness nodes at top and bottom), verify the right-side box stays clamped inside the screen while the hand tracks the right panel, and press `B` (or `R`) to close the help box cleanly with `TargetSelection` and `gProcScr_BKSEL` intact.
-- **IS-4 (Map menu `Suspend` & Resume round-trip):**
-  - During Prologue Player Phase (non-tutorial Normal/Hard), press `A` on an empty tile to open the map menu, move to `Suspend`, and press `A` to open the yes/no prompt (`gProcScr_TalkChoice`).
-  - Toggle `LEFT`/`RIGHT` and cancel with `B` (or `A` on No): verify the prompt closes cleanly and restores Player Phase idle on the map with the prior suspend state untouched.
-  - Reopen `Suspend`, toggle `LEFT`/`RIGHT` to choice 1 (`Yes`) and confirm with `A`, dismiss `EvtTextShow2(0x8ff)` with `A`, and verify music/screen fade out to the title screen.
-  - Press `START` to open the Save menu (`MAIN_MENU_OPTION_RESUME` / `Resume Chapter` selected by default), choose `Resume Chapter`, and verify Prologue Player Phase reloads cleanly with all units and cursor at their suspended positions (both directly and after restarting the app).
 - **IS-5 (Map menu `Unit` / `UnitListScreen`):**
   - During Prologue Player Phase idle, press `A` on an empty tile to open `gMapMenuDef`, keep slot 0 highlighted, and press `A` to open `UnitListScreen` (`ProcScr_UnitListScreen_Field`, `ProcScr_bmview`, scrolling mural background, page banner, scrollbar, bobbing sort arrow, and spinning page-turn arrows).
   - Press `RIGHT`/`LEFT` to slide across Pages 1, 2, and 3; press `UP` onto the column header to display the hand cursor, move to `Str`, and press `A` to sort ascending/descending (`Eirika <-> Seth`).
   - Move down to row 1 (`Seth`) and press `A` (or `R`) to open the Stat Screen, then press `B` to return to `UnitListScreen` with Page 2 row 1 (`Seth`) restored.
   - Press `B` to exit back to the map, confirming `BG3`, tileset VRAM, palettes, cursor, and `DISPCNT` (`0x1F00`) are restored cleanly.
   - **Known limits (`IS-5`):** scrolling lists (`sortedUnitCount > 6`), `UNITLIST_MODE_PREPMENU` / `UNITLIST_MODE_SOLOANIM`, and sort keys other than default/Str are unexercised in Prologue captures and await later chapters (`M6-I`).
-- **IS-6 (Map menu `Status` / Chapter Status screen):**
-  - During Prologue Player Phase idle, press `A` on an empty tile to open the map menu (`gMapMenuDef`), press `DOWN` to highlight `Status`, and press `A` to open Chapter Status: verify the scrolling mural background, chapter banner and title graphic, 1-line objective text, ally/enemy counts, turn count, gold, ticking playtime (`PutTime` blinking colon), and blue leader (`Eirika` name, LV/HP, mini portrait, animated map sprite, glowing selector).
-  - Press `RIGHT` to switch to the enemy boss (`O'Neill`), confirming the name, LV/HP, mini portrait, map sprite, and selector glow reset cleanly; press `LEFT` to switch back to `Eirika`.
-  - Press `R` to open the help box (`sHelpInfo_ChapterStatus_AllyUnits`), traverse all 7 nodes with the D-pad (`AllyUnits`, `EnemyUnits`, `Goal`, `TurnCount`, `Funds`, `TimePlayed`, `Leader`), and press `B` (or `R`) to close the help box.
-  - Press `B` to exit Chapter Status (`focusUnitOnExit = false`): confirm fade-out/fade-in completes cleanly with all map layers, tileset, unit palettes, side windows, and map cursor restored at the original tile.
-  - Reopen `Status` from `gMapMenuDef`, press `RIGHT` (boss), and press `A` (`focusUnitOnExit = true`): confirm `ADJUSTSFROMXI` moves the cursor and camera to O'Neill's tile with all map layers restored cleanly.
-  - **Known limits (`IS-6`):** two-line objective text (`SplitObjectiveTextOnNewline` `CHFE_L_NL`), fog-of-war enemy count dashes (`chapterVisionRange != 0`), skirmish objective text (`MSG_1C0`), completion count (`timesCompleted != 0`), hidden/rooftop unit dashes (`US_UNDER_A_ROOF | US_BIT9`), `hp >= 100` dashes, `A` on a null/hidden unit, `restoreStateOnExit = true`, and prep-screen entry (`StartChapterStatusScreen_FromPrep`) are unexercised in Prologue captures and await later chapters (`M6-H`/`M6-I`).
-- **IS-7 (Map menu `OptionsScreen` / `ProcScr_Config_Field`):**
-  - During Prologue Player Phase idle, press `A` on an empty tile to open `gMapMenuDef`, move to the `Options` slot, and press `A` to open `OptionsScreen` (scrolling mural, header sprite, frozen/active hands, 13-row scrollbar, and option icons/labels/values/help bar).
-  - Use `LEFT`/`RIGHT` on `GAME_OPTION_TEXT_SPEED` (`1 -> 2 -> 1 -> 2 -> 3`) and verify immediate redraw and SFX.
-  - Press `DOWN` through row 12 (`GAME_OPTION_WINDOW_COLOR`) verifying smooth 3-frame vertical scrolling (`bg1YOffset` `0 -> 112`), then toggle `LEFT`/`RIGHT` (`0 -> 1 -> 2`) and verify `PLTT[1]` window frames recolor live.
-  - Press `B` to exit and reopen to verify `textSpeed` and `windowColor` persist across reopen and into `StatScreen`/`HelpBox`.
-  - **Known limits (`IS-7`):** `MusicOptionChangeHandler` BGM toggle and `loadSoloAnimScreen` solo-animation branch are unexercised in Prologue captures.
-- **IS-8 (Map menu `GuideScreen` / `ProcScr_E_Guide1`):**
-  - Open `gMapMenuDef` and select the Guide slot (green when any unlocked `gGuideTable` entry has its `readFlag` clear, normal white once all unlocked entries are read).
-  - Verify `SELECT` toggles between Topic and Chapter sort modes (updating flag `0xB3`).
-  - Press `A` to enter the entry list, `A` to open detail view (marking `readFlag` set and locking the scrollbar), `A`/`RIGHT`/`LEFT`/`UP`/`DOWN` to scroll details, and `B` to back out through state `2 -> 1 -> 0` and restore the map cleanly.
-- **IS-9 (Map `START` / `MinimapScreen`):**
-  - During Player Phase idle, press `START` to open `MinimapScreen` (`ProcScr_Minimap`) with the rotating WIN0 HBlank open animation, BG0 unit dots, BG1 terrain tiles, and flashing viewport corners.
-  - On larger chapters (Ch6), use directional keys to scroll `gBmSt.camera` in 8px steps (clamped to `cameraMax`); hold `L`/`R` for transparency blend; press `B` or `START` to trigger close animation, clearing HBlank and restoring map/cursor.
+- **IS-6 (Map menu `Status` / Chapter Status — retest `LEFT`/`RIGHT` after `BUG-dev5`):**
+  - Open `Status` from `gMapMenuDef`, press `RIGHT` / `LEFT` to toggle between Eirika and the enemy boss (`O'Neill`) without crashing, verify `R` help box, and confirm `B` (stay on tile) vs `A` (focus boss tile) exit cleanly.
+- **IS-8 (Map menu `GuideScreen` — retest detail lines 2–4 after `BUG-dev6`):**
+  - Open `Guide` from `gMapMenuDef`, open any entry detail view, and verify all 4 visible lines (lines 1–4) render cleanly and scroll properly with `UP`/`DOWN`/`A`/`LEFT`/`RIGHT`.
 - **BA-w2 (Full-screen melee battle animation):** Open `Options` during Player Phase idle, toggle battle animations (`PLAY_ANIMCONF_ON`, `PLAY_ANIMCONF_ON_UNIQUE_BG`, `PLAY_ANIMCONF_OFF`), and initiate combat on Prologue / Chapter 1 (both Player Phase and Enemy Phase). Verify `OFF` uses map animations while `ON` / `ON_UNIQUE_BG` runs multi-frame `MeleeBattleAnimPlayer` with ROM battle BG, `EkrGauge` HP/stat panels, hit flash, screen quake, SFX/BGM override, and clean return to the map.
 - **BA-reel-w2 (Title-screen idle Class Reel):** Leave the title screen idle past its timeout and verify `ClassReelPlayer` renders real ROM filigree, name-BG, lens-flare, and OAM sprites cleanly, then press `A`/`B`/`START` to exit with fast BGM fade-out back to the title screen.
 - **C14-w2 (`M6-H` live unit-command & phase wiring):**
@@ -68,9 +37,14 @@ Install the next CI APK after fixes for `BUG-dev1`–`BUG-dev4` land, then retes
   - Verify live action execution through `PlayerPhase.applyUnitAction`: injured Vulnerary use (`+10` HP, uses `-1`), Heal staff use (`target HP+`, uses `-1`, plus green staff range preview on hover), Rescue/Drop (sets/clears `US_RESCUING`/`US_RESCUED`/`US_HIDDEN` and links), Door/Chest key opening (`0x1E -> 0x0B`, `0x21 -> 0x20`, uses `-1`), Steal (transfers item from enemy to thief), Talk dispatch, `FogMap` vision refresh on fog chapters (`chapterVisionRange != 0`), and `GreenPhase` phase rotation (`BLUE -> RED -> GREEN -> BLUE`, turn `+1`).
   - **Honest remaining `M6-H` gaps (not yet ported/wired):** `ItemUse.actionStaffDoorChestUseItem` does not yet handle `ITEM_ELIXIR`; `UnitActionMenu` commands `Arena`, `Ride`, `Exit`, `Play`, `Dance`, `Summon`, `Yobima`, `Support`, `Supply`, `SecretShop`, and `Pick` remain on `registerMenuStandIns`; interactive submenu/target-cursor rendering popups for `UnitItemMenu`, `TradeMenu`, `ShopBuy`/`ShopSell` dialogue screens, and map-change table event triggers await their dedicated proc/UI ports.
 
-## 2. Open bugs (fixed in next CI APK — pending device retest)
+## 2. Open bugs
 
-Reported on device build `0.1.1003` (`2026-12-30`), fixed locally for the next CI APK:
+### No fix yet (reported on `0.1.1004`, `2026-12-30`)
+
+- **`BUG-dev5` (`IS-6` Chapter Status `LEFT`/`RIGHT` crash):** Pressing `LEFT` or `RIGHT` inside the map menu `Status` screen crashes the game on device (all other parts of `Status` display normally).
+- **`BUG-dev6` (`IS-8` Guide entry detail lines 2–4 missing):** Opening any entry in `Guide` displays only line 1 while lines 2–4 are missing. Root cause: `GuideDetails.moveGuideDetailText` decodes `details` into `MsgStrings`'s shared `buffer`, then calls `messages.getStringFromIndex` for the entry title before the 4-line loop, overwriting `details` in place with the 1-line title.
+
+### Fixed locally — pending push & device retest (reported on `0.1.1003`, `2026-12-30`)
 
 - **`BUG-dev1` (`BA-reel-w2` — fixed, retest):** Leaving the title screen idle now launches `ClassReelPlayer` inside a blocking child host proc (`sProcScr_ClassReelHost`), runs multiple frames, and exits cleanly back to `OpAnim` on `A`/`B`/`START` press.
 - **`BUG-dev2` (`BA-w2` — safe fallback, retest):** Live battles with animations enabled now fall back cleanly to map battle animations until full battle-anim sheet rendering and dedicated BG setup are ready (eliminating screen corruption and the full-screen battle-anim path crash). Confirm both Prologue and Ch1 Easy/Normal combat run cleanly with no corruption or crash.
@@ -125,3 +99,4 @@ Retest these only when a change to them is announced.
 - **Game over (PC-8, 0.1.889 / 0.1.1003):** Eirika's death fades to the game-over screen and returns to the title/main menu on A (confirmed again on `0.1.1003`).
 - **Title & save menus (0.1.1003, closes Issue #11 `D-25`..`D-27`, `PC-9`, `PC-11l`, `PC-11m`):** New Game across Easy, Normal, and Hard works; save-slot menu fades in cleanly; `R` save-info help box, `Copy`, `Erase`, and `Restart` confirm boxes all behave as expected.
 - **Prologue to Ch1 gameplay flow (0.1.1003, `PC-10y` / `PC-10` / `PC-w` / `PC-easy-w`):** Easy tutorial popups render cleanly and Easy/Normal Prologue → Ch1 gameplay runs normally outside the battle-animation corruption/crash (`BUG-dev2`).
+- **Info screens & Minimap (0.1.1004, `IS-1`, `IS-2`, `IS-4`, `IS-7`, `IS-9`):** Stat Screen (`L`/`R` cycling, 3 pages, unit switching, `B` snap-back), `R` help boxes (Stat Screen, weapon list, Battle Forecast), map menu `Suspend`/resume, `Options` (text speed & window color persistence; close flash `BUG-dev4` still present on `0.1.1004`), and `Minimap` (`START`) all work as expected.

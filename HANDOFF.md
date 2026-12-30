@@ -1,11 +1,11 @@
 # HANDOFF
 
-_Updated 2026-12-30 13:57Z — **`BUG-dev1b` Class Reel graphics fix complete; ready for Neon review.**
+_Updated 2026-12-30 14:10Z — **`BUG-dev1b` Class Reel graphics fix & tooling/doc sync approved and pushed to `origin/master`.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (1 local commit ahead of `origin/master` `b146ecae`, **ready for Neon review** — not pushed).
+- **Branch:** `master` (synced with `origin/master` after Neon review approval of `343302f6` + `8909376b`; clean working tree).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
 - **Completed this slice:** Fixed **`BUG-dev1b`** (`ClassReelPlayer.kt`, `Fe8Boot.kt`): restored `ClassIntro_Init` mode 1 `INTRO_BG_CONFIG` (`BG2` tile offset `0x8000`, `screenSize=1`, prio 0; `BG0` off until flare), bottom-row-first `BgTilemap.applyTsa`/`applyByteTsa`, real `Copy2dChr` OBJ letter glyphs (`gUnknown_08A2F2C0`) with `"Kn."→"Knight"` expansion, affine letter scaling/fades (`sprites.putExt` + `oam.setObjAffine`), weapon icons (`sSpriteLut_08A2F1D0`), `FlareFX`/`BurstFX`, and showcase mode 0 `InfoBg`/`UiBox`/stats (`drawShowcaseStats`)/`WIN0` wipe-in/`Img_ClassReel_ClassNameLetters`/gauge pips/`gClassDisplayFontData` banner sprites, parallel 400-frame `sub_80B3C14` timer, and clean exit reset (removing placeholder sprite tiles & double sprite push). Verified in `ClassReelWireTest` (2/2 break-checks), `DeviceBugRegressionsTest`, and `TitleIdleBootTest` (`RUN_FRAMES = 14500`). Full verification: `1974` passed, `serialTest --rerun-tasks` green, Dokka clean, `54/54` Python tests, zero diff from `progress.py --write`.
 - **Next queued tasks for `helium-milestone`:** **`BUG-dev4b`** (Options exit flash — note: Prologue `OptionsWireTest` `f1545..f1561` verified clean black `f1551..f1554` & monotonic fade-in `f1555..f1558`; check Ch1/`camera != 0` or Android GL sync next) and **`BUG-dev2b`** (full-screen melee battle anims), then **`MOD-4`** (`PrepItemTrade` pilot migration).

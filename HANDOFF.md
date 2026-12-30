@@ -1,11 +1,11 @@
 # HANDOFF
 
-_Updated 2026-12-30 16:57Z — **`MIG-1a` Neon round-2 fixes applied, ready for Neon review.**
+_Updated 2026-12-30 17:07Z — **`MIG-1a` approved and pushed to `origin/master`.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (ahead of `origin/master` by `MIG-1a` commit, ready for `neon-review`).
+- **Branch:** `master` (synced with `origin/master` after `MIG-1a` push).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
 - **Completed this slice:** Built **`MIG-1a`** (`fe8.domain.combat.*` — zero-allocation modern combat core, decoupled from ROM/EWRAM per ADR 0017), applied round-1 (6 fixes) and round-2 (4 fixes) Neon reviews, and cleared `.cache/neon-fix-list.md`. Round-2 fixes: guarded empty inventory slots against resolving `ItemDef("NONE")` as `WeaponType.SWORD` (also in `isUiPreview` mode), eliminated phantom hits in `unwindRounds` when `actor.weapon.isEmpty`, strengthened `GREAT_SHIELD`/`POISON` and `DEMON_KING`/Ch21 `NECROMANCER` Silencer RN-draw assertions (5/5 break-checks caught & reverted), and cleared `attacker.weaponDef = null` with `isNotEmpty` guard on weapon break (covered by 1-use Brave sword test). Verified with `:testing:test jvmTest` (`1988 passed` incl. pre-existing unstaged diagnostic test in `OptionsWireTest.kt`), `:testing:serialTest --rerun-tasks` (`0 B/frame`), Dokka clean, `check_no_game_text_in_source` exit 0, `standins`/`unverified`/`progress` clean (`1982`, `6.8%`, `26 modern / 381 game files`, legacy `*Hooks`: `26`), and `55/55` Python tests.
 - **Next queued tasks for `helium-milestone`:** **`MIG-1b`** (wire `fe8.domain.combat.*` into live combat/battle-unit callers & delete superseded legacy files) or **`PW-prep-supply-cap`** (Battle Prep Supply/List capture).

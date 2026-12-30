@@ -96,15 +96,16 @@ python3 tools/ci_summary.py true
 3. Give the owner a concise summary and tell them to run `helium-milestone` (`"go"` — Helium will auto-load `.cache/neon-fix-list.md`).
 
 ### Case 2 — Clean & Verified (`APPROVED` — Push & Watch CI)
-1. Confirm `git status -sb` is clean and remove `.cache/neon-fix-list.md` and `.cache/neon-review-checkpoint.md`.
-2. Push `master` to `origin/master`:
+1. Confirm `git status -sb` is clean (zero leftover spot-check mutations or stray diagnostic edits) and remove `.cache/neon-fix-list.md` and `.cache/neon-review-checkpoint.md`.
+2. Before pushing, verify `HANDOFF.md` won't remain stale after push: if `HANDOFF.md` still says `"ready for Neon review — not pushed"`, update its status line to reflect the push (and if player-visible changes are shipping, note that `docs/MANUAL_TEST.md`'s `Latest APK` row should reflect the new build on the next update) in a small tracking commit or fold it cleanly before push.
+3. Push `master` to `origin/master`:
    ```bash
    git push origin master
    ```
-3. Watch GitHub Actions CI until completion:
+4. Watch GitHub Actions CI until completion:
    ```bash
    RUN_ID=$(gh run list --repo countDookim/Fire-Emblem-8-android --branch master --limit 1 --json databaseId --jq '.[0].databaseId')
    gh run watch "$RUN_ID" --repo countDookim/Fire-Emblem-8-android --exit-status
    ```
    If CI fails, inspect failing step names and `gh run view "$RUN_ID" --repo countDookim/Fire-Emblem-8-android --log-failed | tail -n 80`, write the CI fix item to `.cache/neon-fix-list.md`, and report to the owner.
-4. Report: pushed commit range, CI run status/URL, any new `docs/MANUAL_TEST.md` phone-test items, and the **exact next ready task** queued for `helium-milestone`.
+5. Report: pushed commit range, CI run status/URL, published rolling `latest` APK run number (`gh release view latest --json name --jq .name`), any new `docs/MANUAL_TEST.md` phone-test items, and the **exact next ready task** queued for `helium-milestone`.

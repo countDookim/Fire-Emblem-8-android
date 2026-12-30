@@ -35,7 +35,7 @@ The script computes everything with **one consistent rule across all commits** (
 - Tracks **first-time newly verified** functions and **withdrawn verified** claims per commit and per session (sessions = consecutive commits with gaps `<= 2h`).
 - Grades every session (`A+` >= 75 net, `A` 30–74, `B` 10–29, `C` 1–9, `G` 0 net & >= 400 Kotlin lines added, `D` otherwise), computes velocity (`fns/hr`) and admin-commit %, and outputs period breakdowns + recent-window metrics.
 - Runs live repo health checks:
-  - `README.md` counter vs. recalculated verified count & `tools/progress.py --check` (`malformed-kdocs`, `ported-without-tag`, `unknown-verifies-names`).
+  - ADR 0017 Architecture Migration metrics (`modern / total game files`, legacy ROM reads, legacy `*Hooks`, passing JVM tests) in `README.md` vs. live `tools/progress.py` scan, plus legacy `tools/progress.py --check` (`malformed-kdocs`, `unknown-verifies-names`).
   - Static policy guards (`test_layering.py`, `unverified.py --check`, `standins.py --check`, `check_no_game_text_in_source.py`, and `progress.py --check`).
   - Latest GitHub Actions CI runs (`gh run list` + failing step names and tail of any failed log).
   - Device testing backlog from `HANDOFF.md` and `docs/MANUAL_TEST.md`.

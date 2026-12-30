@@ -33,6 +33,13 @@ HIST_PORTED_RX = re.compile(
 )
 VERIFIES_RX = progress.VERIFIES_RX
 README_VERIFIED_RX = re.compile(r"\((\d+)\s*/\s*(\d+)\s+functions in scope\)")
+README_ADR17_RX = re.compile(
+    r"\((\d+)\s+modern\s*/\s*(\d+)\s+game files\).*?"
+    r"\*\*Legacy ROM reads:\*\*\s*`(\d+)`.*?"
+    r"\*\*Legacy `\*Hooks`:\*\*\s*`(\d+)`.*?"
+    r"\*\*Passing tests:\*\*\s*`(\d+)`"
+)
+MODERN_PATH_SEGMENTS = ("/fe8/data/", "/fe8/domain/", "/fe8/ui/")
 
 MAIN_SEGMENTS = ("/src/main/kotlin/", "/src/commonMain/kotlin/", "/src/jvmMain/kotlin/")
 TEST_SEGMENTS = ("/src/test/kotlin/", "/src/jvmTest/kotlin/")
@@ -96,6 +103,7 @@ def parse_history(root: Path, in_scope: set[str]) -> list[dict]:
                 "files": [],
                 "kt_changes": [],  # (kind, old_sha, new_sha)
                 "code_added": 0,
+                "modern_files_touched": set(),
             }
             commits.append(cur)
         elif cur is not None and line.startswith(":"):
@@ -107,6 +115,8 @@ def parse_history(root: Path, in_scope: set[str]) -> list[dict]:
             kind = classify_kt(path)
             if kind is not None:
                 cur["kt_changes"].append((kind, old_sha, new_sha))
+                if kind == "main" and any(seg in path for seg in MODERN_PATH_SEGMENTS):
+                    cur["modern_files_touched"].add(path)
                 if old_sha != "0" * 40:
                     needed_blobs.setdefault(old_sha, kind)
                 if new_sha != "0" * 40:
@@ -265,6 +275,7 @@ def _summarize_session(idx: int, cs: list[dict]) -> dict:
     new_v = sum(len(c["new_verified"]) for c in cs)
     wd = sum(len(c["withdrawn"]) for c in cs)
     code_added = sum(c["code_added"] for c in cs)
+    modern_touched = len({p for c in cs for p in c["modern_files_touched"]})
     admin = sum(1 for c in cs if c["is_admin"])
     admin_pct = round(100.0 * admin / len(cs))
     # Pick representative main commit (most new verified, else most code added, else first).
@@ -279,6 +290,7 @@ def _summarize_session(idx: int, cs: list[dict]) -> dict:
         "withdrawn": wd,
         "net": new_v - wd,
         "code_added": code_added,
+        "modern_touched": modern_touched,
         "admin_commits": admin,
         "admin_pct": admin_pct,
         "grade": grade_session(new_v, wd, code_added),
@@ -316,11 +328,38 @@ def write_sessions_md(path: Path, sessions: list[dict], tz_offset_hours: int) ->
 
 def run_health_checks(root: Path, check_ci: bool, recent_days: int) -> dict:
     health: dict = {}
-    # 1. README reported progress
+    # 1. README reported progress (ADR 0017 migration metrics + legacy fallback)
     readme = (root / "README.md").read_text(encoding="utf-8")
     m = README_VERIFIED_RX.search(readme)
     health["readme_verified"] = int(m.group(1)) if m else None
     health["readme_total"] = int(m.group(2)) if m else None
+
+    mig_live = progress.scan_migration_metrics(root)
+    live_total_game = mig_live["modern_files"] + mig_live["legacy_files"]
+    live_passing = len(progress.passed_tests(root))
+    health["migration_live"] = {
+        **mig_live,
+        "total_game_files": live_total_game,
+        "passing_tests": live_passing,
+    }
+    am = README_ADR17_RX.search(readme)
+    if am:
+        readme_mig = {
+            "modern_files": int(am.group(1)),
+            "total_game_files": int(am.group(2)),
+            "rom_addr_reads": int(am.group(3)),
+            "hooks_interfaces": int(am.group(4)),
+            "passing_tests": int(am.group(5)),
+        }
+        health["readme_migration"] = readme_mig
+        health["readme_migration_drift"] = {
+            k: health["migration_live"][k] - readme_mig[k]
+            for k in readme_mig
+            if health["migration_live"][k] != readme_mig[k]
+        }
+    else:
+        health["readme_migration"] = None
+        health["readme_migration_drift"] = None
 
     # 2. Static Python guards
     env = dict(os.environ)
@@ -485,20 +524,40 @@ def main(argv: list[str] | None = None) -> int:
     pct = 100.0 * head_verified / len(in_scope) if in_scope else 0.0
     print(f"=== FE8 Progress & Health Audit ===")
     print(f"History: {len(commits)} non-bot commits over {days_span} days ({len(sessions)} sessions, {total_hours:.1f}h)")
-    print(f"Recounted verified at HEAD: {head_verified} / {len(in_scope)} ({pct:.1f}%)")
+    mig_live = health["migration_live"]
+    mig_pct = (
+        100.0 * mig_live["modern_files"] / mig_live["total_game_files"]
+        if mig_live["total_game_files"]
+        else 0.0
+    )
+    print(
+        f"ADR 0017 Migration (live): {mig_live['modern_files']} / {mig_live['total_game_files']} modern files "
+        f"({mig_pct:.1f}%) | legacy ROM reads={mig_live['rom_addr_reads']} | "
+        f"legacy *Hooks={mig_live['hooks_interfaces']} | passing JVM tests={mig_live['passing_tests']}"
+    )
+    if health["readme_migration"] is not None:
+        drift = health["readme_migration_drift"]
+        if drift:
+            drift_s = ", ".join(f"{k}:{v:+d}" for k, v in drift.items())
+            print(f"README.md ADR 0017 drift: {drift_s}")
+        else:
+            print("README.md ADR 0017 metrics: in sync")
+    print(f"Legacy verified at HEAD: {head_verified} / {len(in_scope)} ({pct:.1f}%)")
     if health["readme_verified"] is not None:
         diff = head_verified - health["readme_verified"]
-        print(f"README.md reports: {health['readme_verified']} / {health['readme_total']} (delta: {diff:+d})")
+        print(f"README.md reports (legacy): {health['readme_verified']} / {health['readme_total']} (delta: {diff:+d})")
     print(
         f"All-time: new={total_new}, withdrawn={total_wd} "
         f"({(100.0 * total_wd / total_new if total_new else 0):.1f}%), "
         f"admin={round(100.0 * total_admin / len(commits)) if commits else 0}%"
     )
+    rec_modern = len({p for s in recent_sessions for c in s["commit_list"] for p in c["modern_files_touched"]})
     print(
         f"Last {args.days}d: {len(recent_sessions)} sessions, {rec_hours:.1f}h, "
         f"new={rec_new}, withdrawn={rec_wd} "
         f"({(100.0 * rec_wd / rec_new if rec_new else 0):.1f}%), "
         f"velocity={(rec_new / rec_hours if rec_hours else 0):.1f} fns/h, "
+        f"modern_files_touched={rec_modern}, "
         f"admin={round(100.0 * rec_admin / rec_commits) if rec_commits else 0}%"
     )
     print("Grades:", ", ".join(f"{g}={grades[g]}" for g in ("A+", "A", "B", "C", "G", "D")))

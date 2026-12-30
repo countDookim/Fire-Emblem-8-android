@@ -43,7 +43,7 @@ When the user says `"go"`, `"continue"`, or opens a session without naming a spe
 
 ## Execution Rules by Task Kind (Direct — No Subagents, No Worktrees)
 
-Work directly in `/home/dookim/FE8/Fire-Emblem-8-android`. Keep diffs clean, focused (~300–600 lines per reviewable slice), and zero-allocation in steady state.
+Work directly in `/home/dookim/FE8/Fire-Emblem-8-android`. Keep diffs clean, focused, and zero-allocation in steady state. **Slice-size discipline:** target **`~300–600` changed lines** per reviewable slice (avoid `1,500–2,800`-line monoliths—split large `ARCH`/`BUILD`/`MIGRATE` tasks into logical sub-slices such as `a`/`b` so Neon can review cleanly on the first pass).
 
 - **`ARCH` (Modern Foundation — `fe8.data.*`, `fe8.domain.*`, `fe8.ui.*`):**
   1. Design clean, idiomatic, Android-developer-friendly Kotlin APIs with `explicitApi()` and clear KDocs.
@@ -81,6 +81,10 @@ Work directly in `/home/dookim/FE8/Fire-Emblem-8-android`. Keep diffs clean, foc
 ---
 
 ## End-of-Slice Verification Suite (Required Before Handing Off to Neon)
+
+First run a quick **pre-commit self-audit** over `git diff origin/master..HEAD` (plus working tree):
+- Zero ADR 0017 leaks in `fe8.{data,domain,ui}.*`, zero leftover debug/diagnostic tests (`git status -sb` clean), 100-col line wraps, meaningful KDocs (no game text), and edge cases/clamps/nullability verified against the decomp spec.
+- Any `@Tag("serial")` allocation check uses `if (AllocationMeter.supported)` + `AllocationMeter.measureMin(warmup = ..., iterations = ...)` (never single-pass `AllocationMeter.current()`).
 
 Before finishing a slice or resolving a Neon fix list, run all gates in `/home/dookim/FE8/Fire-Emblem-8-android` and fix every failure:
 

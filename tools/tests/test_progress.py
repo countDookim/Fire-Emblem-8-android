@@ -181,6 +181,27 @@ class ProgressFixtureTest(unittest.TestCase):
         self.assertIn("malformed-kdocs: 1", out.getvalue())
         self.assertIn("a.c: FuncPass", err.getvalue())
 
+    def test_deterministic_ported_order_and_jvm_only_test_count(self) -> None:
+        # Duplicate `Ported from` across two files must always resolve to the lexicographically first path.
+        write(
+            self.root,
+            "game/src/commonMain/kotlin/fe8/game/aaa/Earlier.kt",
+            "package fe8.game.aaa\n/** Ported from src/a.c: FuncPass */\nfun dup() {}\n",
+        )
+        # Android unit-test XMLs outside jvmTest/test/serialTest must not skew CI vs local JVM test count.
+        write(
+            self.root,
+            "app/build/test-results/testDebugUnitTest/TEST-AppTest.xml",
+            '<testsuite name="AppTest" tests="1"><testcase name="ok()" classname="AppTest" time="0.0"/></testsuite>\n',
+        )
+        self.run_progress("--write")
+        pm = json.loads((self.root / "docs" / "port_map.json").read_text(encoding="utf-8"))
+        self.assertEqual(
+            pm["functions"]["FuncPass"]["kotlin_file"],
+            "game/src/commonMain/kotlin/fe8/game/aaa/Earlier.kt",
+        )
+        self.assertEqual(pm["migration"]["passing_tests"], 3)
+
 
 if __name__ == "__main__":
     unittest.main()

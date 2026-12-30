@@ -80,14 +80,20 @@ def load_reference(root: Path = ROOT) -> dict[str, dict]:
         return {r["name"]: r for r in csv.DictReader(f, delimiter="\t")}
 
 
+JVM_TEST_RESULT_DIRS = frozenset({"jvmTest", "test", "serialTest"})
+
+
 def kotlin_files(kind: str, root: Path = ROOT) -> list[Path]:
-    return [
-        p
-        for k in SOURCE_SETS.get(kind, (kind,))
-        for p in root.glob(f"**/src/{k}/kotlin/**/*.kt")
-        if "/build/" not in p.relative_to(root).as_posix()
-        and not p.relative_to(root).as_posix().startswith(".claude/")
-    ]
+    return sorted(
+        (
+            p
+            for k in SOURCE_SETS.get(kind, (kind,))
+            for p in root.glob(f"**/src/{k}/kotlin/**/*.kt")
+            if "/build/" not in p.relative_to(root).as_posix()
+            and not p.relative_to(root).as_posix().startswith(".claude/")
+        ),
+        key=lambda p: p.relative_to(root).as_posix(),
+    )
 
 
 def strip_comment(line: str) -> str:
@@ -203,8 +209,10 @@ def find_verifying_tests(root: Path = ROOT) -> dict[tuple[str, str], list[str]]:
 
 def passed_tests(root: Path = ROOT) -> set[tuple[str, str]]:
     ok = set()
-    for x in root.glob("**/build/test-results/**/*.xml"):
+    for x in sorted(root.glob("**/build/test-results/**/*.xml")):
         if x.relative_to(root).as_posix().startswith(".claude/"):
+            continue
+        if x.parent.name not in JVM_TEST_RESULT_DIRS:
             continue
         try:
             tree = ET.parse(x)

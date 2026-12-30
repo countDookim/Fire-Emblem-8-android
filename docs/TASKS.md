@@ -13,7 +13,7 @@ Completed history: [TASKS-done-archive.md](plans/TASKS-done-archive.md). High-le
 | `M0`–`M5` | Engine, GBA audio/render, extractors, VFS, saves | Complete | Reusable foundation | 0 |
 | `M6-A`–`M6-E` | Boot, Prologue (Normal & Easy), Ch1 handoff, saves | Playable (confirmed on `0.1.1003` outside `BUG-dev2`) | Legacy (`MIG-1..5`) | 0 |
 | `M6-F` | Info screens (`StatScreen`, `HelpBox`, `UnitListScreen`, `ChapterStatus`, `Options`, `Guide`, `Minimap`) | `IS-1/2/4/6/7/8/9` confirmed on `0.1.1006`; `IS-5` `RIGHT` crash (`BUG-dev5`); `Options` exit flash (`BUG-dev4b`) | Legacy (`MIG-2/5`) | 0 |
-| `M6-G` | Full-screen melee battle anims & title Class Reel | Wired (`BUG-dev1b` Class Reel glitched gfx, `BUG-dev2b` battle anims fallback); 2 variant tasks left | Legacy (`MIG-5`) | 2 |
+| `M6-G` | Full-screen melee battle anims & title Class Reel | Wired (`BUG-dev1b` fixed locally, `BUG-dev2b` battle anims fallback); 2 variant tasks left | Legacy (`MIG-5`) | 2 |
 | `M6-H` | Chapters 1–4 mechanics (items, trade, rescue, visit, seize, shops, fog, green phase) | Ch1 reinforcements/death OK; `Visit` crash (`BUG-dev8`), `Seize` no-op (`BUG-dev9`); `Item`/`Trade`/`Rescue`/`Talk` UIs still stand-in beeps | Legacy (`MIG-1..3`) | 0 |
 | [`BUG`](#bugs) | **Device Bugs (`0.1.1006`)** (`BUG-dev4b` Options exit flash; `BUG-dev2b` full-screen battle anims still map-fallback; `BUG-dev1b` fixed locally; `BUG-dev5`/`BUG-dev8`/`BUG-dev9` pushed at `9c528978`; `BUG-dev3`/`BUG-dev6`/`BUG-dev7` confirmed fixed on `0.1.1006`) | 2 open (`0.1.1006`) | Legacy wiring / rendering fixes | 2 |
 | [`MOD`](#mod) | **Modern Core Foundation** (`fe8.data`, `fe8.domain`, `fe8.ui`, `GbaStateCodec`, `PrepItemTrade` pilot) | Infrastructure + pilot | **Modern (`fe8.{data,domain,ui}.*`)** | 1 |

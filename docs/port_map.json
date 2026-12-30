@@ -10,7 +10,7 @@
     "rom_addr_reads": 945,
     "hooks_interfaces": 27,
     "total_game_files": 378,
-    "passing_tests": 1971
+    "passing_tests": 1968
   },
   "summary": {
     "total": 8352,
@@ -8006,7 +8006,7 @@
       "decomp_file": "src/bmbattle.c",
       "system": "battle_logic",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt",
       "status": "verified",
       "tests": [
         "fe8.testing.LevelUpDifferentialTest#the growth rolls from the state before them give the dumped gains and RNG state",
@@ -10939,7 +10939,7 @@
       "decomp_file": "src/bmtarget.c",
       "system": "battle_map",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/TalkRecruit.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/MenuTargets.kt",
       "status": "verified",
       "tests": [
         "fe8.testing.MenuTargetListsDifferentialTest#menu lists at f4181 are empty with the ring of the four tiles marked",
@@ -11121,7 +11121,7 @@
       "decomp_file": "src/mapanim_spellassoc.c",
       "system": "map_anim",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/mapanim/MapSpellAssocFx.kt",
+      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/ItemUse.kt",
       "status": "verified",
       "tests": [
         "fe8.testing.ConsumableItemUseDifferentialTest#execVulneraryClampsHpAndMatchesCapturedEndState",
@@ -21305,7 +21305,7 @@
       "decomp_file": "src/bmlib.c",
       "system": "battle_map",
       "in_scope": true,
-      "kotlin_file": "game/src/commonMain/kotlin/fe8/game/bm/ChapterIntro.kt",
+      "kotlin_file": "engine/render/src/commonMain/kotlin/gbafe/render/ColorFade.kt",
       "status": "verified",
       "tests": [
         "fe8.testing.ChapterIntroDifferentialTest#skip path fade out map display and fast fade match every frame",

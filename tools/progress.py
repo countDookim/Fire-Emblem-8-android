@@ -42,32 +42,7 @@ HOOKS_IFACE_RX = re.compile(r"\binterface\s+\w*Hooks\b")
 START, END = "<!-- progress:start -->", "<!-- progress:end -->"
 BAR_WIDTH = 20
 
-OUT_OF_SCOPE_FILES = frozenset({
-    "src/uidebug.c",
-    "src/bmdebug.c",
-    "src/bmcommanddbg.c",
-    "src/mapanim_debug.c",
-})
-OUT_OF_SCOPE_SYSTEMS = frozenset({"link"})
-KEEP_IN_SCOPE: frozenset[str] = frozenset({
-    "AreAnyEnemyUnitDead",
-    "Get8",
-    "CheckInLinkArena",
-    "SioStrCpy",
-    "sub_8042EA8",
-    "CallEraseSaveEvent",
-    "StartLinkArenaMainMenu",
-    "LoadLinkArenaFogPlaceholder",
-})
-
 SOURCE_SETS = {"main": ("main", "commonMain", "jvmMain"), "test": ("test", "jvmTest")}
-
-
-def is_out_of_scope(name: str, row: dict) -> bool:
-    if name in KEEP_IN_SCOPE:
-        return False
-    f = row["file"]
-    return f in OUT_OF_SCOPE_FILES or f.startswith("src/sio_") or row["system"] in OUT_OF_SCOPE_SYSTEMS
 
 
 def load_reference(root: Path = ROOT) -> dict[str, dict]:

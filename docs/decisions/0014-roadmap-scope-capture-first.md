@@ -1,6 +1,7 @@
 # 0014 — Roadmap: scope exclusion, player-visible milestones, capture-first tasks
 
-**Status.** Superseded for modern tasks by [0017](0017-modern-architecture-incremental-migration.md) (captures remain the behavioral oracle; `<= 8` C-function `PORT` slicing is retired for new work).
+**Status.** Superseded for modern tasks by [0017](0017-modern-architecture-incremental-migration.md) (captures remain the behavioral oracle; `<= 8` C-function `PORT` slicing is retired for new work). Link-cable play and the debug menus stay out of scope, but the
+percentage, its scope lists and `tools/check_scope_callers.py` (item 1) were removed on 2026-12-30.
 
 **Context.** A review of the forward plan found: nothing planned past the Prologue opening; tasks scoped by source
 file, so whole files were ported that no capture runs (written, unverified, uncounted); verified work not reaching

@@ -5,12 +5,12 @@
     "04d1edb163d14bd10777a065697e1a9f17be65f2"
   ],
   "migration": {
-    "modern_files": 24,
+    "modern_files": 26,
     "legacy_files": 355,
     "rom_addr_reads": 945,
     "hooks_interfaces": 26,
-    "total_game_files": 379,
-    "passing_tests": 1971
+    "total_game_files": 381,
+    "passing_tests": 1976
   },
   "summary": {
     "total": 8352,

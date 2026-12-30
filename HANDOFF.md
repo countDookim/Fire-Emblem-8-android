@@ -1,14 +1,14 @@
 # HANDOFF
 
-_Updated 2026-12-30 15:53Z — **`MOD-4` approved and pushed to `origin/master`.**
+_Updated 2026-12-30 16:20Z — **`MIG-1a` ready for Neon review.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (synced with `origin/master` after `MOD-4` push).
+- **Branch:** `master` (ahead of `origin/master` by `MIG-1a` commit, ready for `neon-review`).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Completed this slice:** Resolved all 4 **`MOD-4`** Neon review fix items on top of `d8200949`: (1) allowed D-pad navigation across non-empty item slots while `helpBoxOpen` is `true` and synced `HandCursor.lastClock` on `INFO`/help-box close (`PrepItemTradeScreen.kt`); (2) cached and rendered both unit names centered in the 48 px top-left (`[0, 48)`) and top-right (`[192, 240)`) header banners (`y = 0`); (3) called `syncSelectionHighlights()` after `TradeLogic.confirm` on pointer taps so the highlight bar follows the tapped slot on rejected swaps; (4) re-ran the full suite and refreshed `README.md` + `docs/port_map.json` via `tools/progress.py --write --check` (`1977` passed, `serialTest --rerun-tasks` green, Dokka clean, `check_no_game_text_in_source` ok, `55/55` Python tests, `6.3%`, `24 modern / 379 game files`, legacy `*Hooks`: `26`, `.cache/neon-fix-list.md` deleted).
-- **Next queued tasks for `helium-milestone`:** **`BUG-dev2b`** (full-screen melee battle anims) or **`MIG-1`** (combat/items/level-up migration) / **`PW-prep-supply-cap`** (Battle Prep Supply/List capture).
+- **Completed this slice:** Built **`MIG-1a`** (`fe8.domain.combat.*` — zero-allocation modern combat core, decoupled from ROM/EWRAM per ADR 0017): `CombatModels.kt` (`CombatHitFlag`, `CombatHit`, `Combatant`, `CombatContext`, `LevelUpGains`), `CombatRules.kt` (`CombatRng`, `BattleFormula`, `SkillHook`, `VanillaBattleFormula`, `ExpAndGrowthRules`, `VanillaExpAndGrowthRules`, `CombatResolver`), and `CombatDomainTest.kt` (6/6 tests green including custom `SkillHook` moddability, RNG draw order, `GROWTH_BOOST`, `over-100%` growths, class caps, and `0 B` serial allocation check; 2/2 break-checks verified and reverted). Full suite passed (`:testing:test jvmTest`, `SceneRendererTest` serial re-run green after transient JIT flake, Dokka clean, `check_no_game_text_in_source` ok, `55/55` Python tests, `6.8%`, `26 modern / 381 game files`, legacy `*Hooks`: `26`).
+- **Next queued tasks for `helium-milestone`:** **`MIG-1b`** (wire `fe8.domain.combat.*` into live combat/battle-unit callers & delete superseded legacy files) or **`PW-prep-supply-cap`** (Battle Prep Supply/List capture).
 
 ## Pending Owner Device Confirmation (on latest CI APK)
 

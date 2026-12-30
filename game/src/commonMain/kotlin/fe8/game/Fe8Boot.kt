@@ -407,6 +407,7 @@ public class Fe8Boot(
     private fun newGameSaveMenu() {
         if (saveLib.isValidSuspendSave(SAVE_ID_SUSPEND)) {
             BmSuspendSave(saveLib, rom).readSuspendSave(suspendRam, SAVE_ID_SUSPEND)
+            sharedActiveUnit.action.decodeFields(suspendRam.actionData)
             control.setNextGameActionId(GameControl.GAME_ACTION_4)
             return
         }
@@ -446,7 +447,10 @@ public class Fe8Boot(
                 control.sound.startBgmVolumeChange(volume, end, duration, null)
             },
             afterWrite = { flushSram() },
-            readSuspendSave = { suspendSave.readSuspendSave(suspendRam, it) },
+            readSuspendSave = {
+                suspendSave.readSuspendSave(suspendRam, it)
+                sharedActiveUnit.action.decodeFields(suspendRam.actionData)
+            },
             readGameSave = { slot ->
                 gameSave.readGameSave(
                     GameSaveRam(
@@ -2257,6 +2261,19 @@ public class Fe8Boot(
         start.hooks.resetUnitSprites = { sprites.resetUnitSprites() }
         start.hooks.refreshUnitSprites = refresh
         start.hooks.syncUnitSpriteSheet = { sprites.syncUnitSpriteSheet() }
+        start.hooks.resumeActionUnit = {
+            // Spec: src/bmio.c: MapMain_ResumeFromAction
+            sharedActiveUnit.action.decodeFields(suspendRam.actionData)
+            val subject = sharedActiveUnit.action.subjectIndex
+            if (subject != 0 && units.isValid(subject)) {
+                sharedActiveUnit.unit = subject
+                sharedActiveUnit.unitId = subject
+                map.unit[units.yPos(subject), units.xPos(subject)] = 0
+                handles.hideUnitSprite(subject)
+                phase.hover.hooks.startMu(subject)
+                (engine.find(mu.script)?.state as? MuProc)?.let { mu.setMuDefaultFacing(it) }
+            }
+        }
         start.hooks.putUnitSpritesOam = { oam.putUnitSpritesOam() }
         main.hooks.refreshUnitSprites = refresh
         val refreshProc = ProcFunc { refresh() }
@@ -2294,6 +2311,7 @@ public class Fe8Boot(
         val save = BmSuspendSave(saveLib, rom)
         return { slot ->
             val ram = suspendRam
+            sharedActiveUnit.action.encodeFields(ram.actionData)
             ram.actionData[ACTION_SUSPEND_POINT_TYPE] = main.suspendPointType.toByte()
             save.writeSuspendSave(ram, slot)
             flushSram()

@@ -3,8 +3,12 @@ package fe8.testing
 import fe8.game.Fe8Boot
 import fe8.game.GameControl
 import fe8.game.RomView
+import fe8.game.bm.ActionData
+import fe8.game.bm.BMapMain
+import fe8.game.bm.BattleMapStart
 import fe8.game.bm.MeleeBattleAnimationDispatcher
 import fe8.game.bm.PlaySt
+import fe8.game.bm.SeizeAction
 import fe8.game.chapterstatus.ChapterStatusProcState
 import fe8.game.event.EventInfo
 import fe8.game.event.EventInfos
@@ -481,5 +485,118 @@ class DeviceBugRegressionsTest {
             val nonZero = (0 until 10).any { bg1[rowOff + it].toInt() != 0 }
             assertTrue(nonZero, "Guide detail row $row (bg1[$rowOff..]) must be drawn, not clobbered by title")
         }
+    }
+
+    @Test
+    fun `BUG-dev11 ActionData encodeFields and decodeFields round-trip all modelled bytes`() {
+        val src = ActionData().apply {
+            subjectIndex = 1
+            targetIndex = 0x42
+            xMove = 2
+            yMove = 3
+            moveCount = 4
+            unitActionType = SeizeAction.UNIT_ACTION_SEIZE
+            itemSlotIndex = 1
+            xOther = 7
+            yOther = 8
+            trapType = 5
+            suspendPointType = 1
+        }
+        val buf = ByteArray(0x38)
+        src.encodeFields(buf)
+        val dst = ActionData().apply { decodeFields(buf) }
+        assertEquals(src.subjectIndex, dst.subjectIndex)
+        assertEquals(src.targetIndex, dst.targetIndex)
+        assertEquals(src.xMove, dst.xMove)
+        assertEquals(src.yMove, dst.yMove)
+        assertEquals(src.moveCount, dst.moveCount)
+        assertEquals(src.unitActionType, dst.unitActionType)
+        assertEquals(src.itemSlotIndex, dst.itemSlotIndex)
+        assertEquals(src.xOther, dst.xOther)
+        assertEquals(src.yOther, dst.yOther)
+        assertEquals(src.trapType, dst.trapType)
+        assertEquals(src.suspendPointType, dst.suspendPointType)
+    }
+
+    @Test
+    fun `BUG-dev11 resuming from Ch1 seize suspend restores actionData and does not crash`() {
+        assumeInputs()
+        val rom = RomView.ofRom(romBytes())
+        var savedSram = ref.run("ram_trace_prologue_resume").sram("s01001").copyOf()
+        val save = object : SaveStorage {
+            override fun load(dest: ByteArray): Boolean {
+                savedSram.copyInto(dest)
+                return true
+            }
+
+            override fun store(src: ByteArray) {
+                savedSram = src.copyOf()
+            }
+        }
+
+        // 1. Boot to player phase, switch to Ch1, place Eirika on gate (2,2), suspend during Seize.
+        val pulse = arrayOf<Any>(0, 1)
+        var frame = 0
+        var ready = false
+        val boot = Fe8Boot(
+            rom,
+            @Suppress("UNCHECKED_CAST")
+            ({ if (ready) 0 else pulse[if (frame % 20 in 5..8) 1 else 0] } as () -> Int),
+            RngService(),
+            saveStorage = save,
+        )
+        while (frame < 3000 && boot.engine.find(boot.playerPhaseScript)?.scrCur != 16) {
+            boot.frame()
+            frame++
+        }
+        assertEquals(16, boot.engine.find(boot.playerPhaseScript)?.scrCur, "idle player phase")
+        ready = true
+
+        boot.control.playSt.chapterIndex = 1
+        boot.control.playSt.chapterModeIndex = 1
+        boot.control.playSt.chapterStateBits = boot.control.playSt.chapterStateBits and (1 shl 3).inv()
+        val eirika = boot.units.index(1)
+        val off = boot.units.unitOffset(eirika)
+        boot.units.bytes[off + 0x10] = 2
+        boot.units.bytes[off + 0x11] = 2
+        val active = checkNotNull(boot.liveActiveUnit)
+        active.unit = eirika
+        active.unitId = eirika
+        active.action.subjectIndex = eirika
+        active.action.xMove = 2
+        active.action.yMove = 2
+        active.action.unitActionType = SeizeAction.UNIT_ACTION_SEIZE
+        active.action.suspendPointType = BattleMapStart.SUSPEND_POINT_DURINGACTION
+        checkNotNull(boot.playerPhase).hooks.writeSuspendSave(BMapMain.SAVE_ID_SUSPEND)
+
+        // 2. Cold-restart a brand new Fe8Boot sharing the saved SRAM and resume automatically.
+        var rFrame = 0
+        val resumed = Fe8Boot(
+            rom,
+            @Suppress("UNCHECKED_CAST")
+            ({ pulse[if (rFrame % 20 in 5..8) 1 else 0] } as () -> Int),
+            RngService(),
+            saveStorage = save,
+        )
+        assertTrue(
+            resumed.saveLib.isValidSuspendSave(BMapMain.SAVE_ID_SUSPEND),
+            "Suspend save written before Seize must be valid on cold restart",
+        )
+        var sawDuringActionResume = false
+        while (rFrame < 3000) {
+            resumed.frame()
+            resumed.render()
+            rFrame++
+            val act = resumed.liveActiveUnit
+            if (act != null && act.action.unitActionType == SeizeAction.UNIT_ACTION_SEIZE) {
+                assertEquals(eirika, act.action.subjectIndex, "restored subjectIndex")
+                sawDuringActionResume = true
+            }
+            if (sawDuringActionResume && resumed.eventEngine.eventEngineExists()) break
+        }
+        assertTrue(
+            sawDuringActionResume,
+            "Cold resume from Ch1 Seize suspend must restore ActionData and execute Seize without crashing",
+        )
     }
 }

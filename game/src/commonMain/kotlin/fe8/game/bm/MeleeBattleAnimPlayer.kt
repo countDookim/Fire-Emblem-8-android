@@ -607,9 +607,12 @@ public class MeleeBattleAnimPlayer(
         }
         override fun lz77UnCompPalBg6(src: Int) {
             if (src != 0 && rom.isWholeRom) {
-                rom.decompressInto(src, tsaScratch, 0)
+                val bytes = rom.decompressInto(src, tsaScratch, 0)
                 val dstBase = EkrBanimBg.BG_PAL_START_ROW * 16
-                val colorCount = (hw.palette.size - dstBase).coerceIn(0, BG_PAL_COLORS)
+                val colorCount = (bytes / 2).coerceIn(
+                    0,
+                    minOf(BG_PAL_COLORS, (hw.palette.size - dstBase).coerceAtLeast(0)),
+                )
                 for (i in 0 until colorCount) {
                     val idx = i * 2
                     if (idx + 1 < tsaScratch.size) {
@@ -1273,24 +1276,7 @@ public class MeleeBattleAnimPlayer(
         chrBase: Int,
         palBank: Int,
     ) {
-        val buf = oamScratch[side]
-        val oam2Base = chrBase or (palBank shl 12) or (2 shl 10)
-        var pos = oamOff
-        for (guard in 0 until 32) {
-            if (pos + 12 > buf.size) break
-            val a0 = (buf[pos].toInt() and 0xFF) or ((buf[pos + 1].toInt() and 0xFF) shl 8)
-            if (a0 == 1) break
-            val a1 = (buf[pos + 2].toInt() and 0xFF) or ((buf[pos + 3].toInt() and 0xFF) shl 8)
-            val a2 = (buf[pos + 4].toInt() and 0xFF) or ((buf[pos + 5].toInt() and 0xFF) shl 8)
-            val ox = ((buf[pos + 6].toInt() and 0xFF) or ((buf[pos + 7].toInt()) shl 8))
-            val oy = ((buf[pos + 8].toInt() and 0xFF) or ((buf[pos + 9].toInt()) shl 8))
-            singleOamBuf[0] = 1
-            singleOamBuf[1] = (a0 and 0xC000).toShort()
-            singleOamBuf[2] = (a1 and 0xF000).toShort()
-            singleOamBuf[3] = a2.toShort()
-            oam.putHi(x + ox, y + oy, singleOamBuf, oam2Base)
-            pos += 12
-        }
+        putBanimOam(oam, oamScratch[side], oamOff, x, y, chrBase, palBank, singleOamBuf)
     }
 
     private fun copyRomPalette(srcAddr: Int, dstColorIndex: Int) {
@@ -1312,6 +1298,63 @@ public class MeleeBattleAnimPlayer(
 
     /** Constants matching `src/banim-ekr*.c` ROM addresses and timings. */
     public companion object {
+        /**
+         * Emits one `AnimDisplayPrivate`-compatible OAM piece list from [oamBytes] starting at
+         * [oamOff] into [oam], skipping any leading affine header (`a1 == 0xFFFF`), terminating on
+         * `header == 1` (`a0 == 1 && a1 == 0`), clipping/masking signed coordinates, and masking
+         * `a2` priority bits (`0xF3FF`).
+         *
+         * Spec: `src/animedrv.c` (`AnimDisplayPrivate`, lines 362–413).
+         */
+        public fun putBanimOam(
+            oam: OamBuffer,
+            oamBytes: ByteArray,
+            oamOff: Int,
+            x: Int,
+            y: Int,
+            chrBase: Int,
+            palBank: Int,
+            scratch: ShortArray = ShortArray(4),
+        ) {
+            val oam2Base = chrBase or (palBank shl 12) or (2 shl 10)
+            var pos = oamOff
+            if (pos + 4 <= oamBytes.size) {
+                val headA0 =
+                    (oamBytes[pos].toInt() and 0xFF) or ((oamBytes[pos + 1].toInt() and 0xFF) shl 8)
+                val headA1 =
+                    (oamBytes[pos + 2].toInt() and 0xFF) or
+                        ((oamBytes[pos + 3].toInt() and 0xFF) shl 8)
+                if (headA1 == 0xFFFF) {
+                    pos += headA0 * 12
+                }
+            }
+            for (guard in 0 until 32) {
+                if (pos + 12 > oamBytes.size) break
+                val a0 =
+                    (oamBytes[pos].toInt() and 0xFF) or ((oamBytes[pos + 1].toInt() and 0xFF) shl 8)
+                val a1 =
+                    (oamBytes[pos + 2].toInt() and 0xFF) or
+                        ((oamBytes[pos + 3].toInt() and 0xFF) shl 8)
+                if (a0 == 1 && a1 == 0) break
+                val a2 =
+                    (oamBytes[pos + 4].toInt() and 0xFF) or
+                        ((oamBytes[pos + 5].toInt() and 0xFF) shl 8)
+                val ox = (oamBytes[pos + 6].toInt() and 0xFF) or (oamBytes[pos + 7].toInt() shl 8)
+                val oy = (oamBytes[pos + 8].toInt() and 0xFF) or (oamBytes[pos + 9].toInt() shl 8)
+                var sx = x + ox
+                var sy = y + oy
+                if (sx > 0x100 || sx < -0x40 || sy > 0xA0 || sy < -0x40) sx = 0x180
+                sx = sx and 0x1FF
+                sy = sy and 0xFF
+                scratch[0] = 1
+                scratch[1] = (a0 and 0xC000).toShort()
+                scratch[2] = (a1 and 0xF000).toShort()
+                scratch[3] = (a2 and 0xF3FF).toShort()
+                oam.putHi(sx, sy, scratch, oam2Base)
+                pos += 12
+            }
+        }
+
         private const val PHASE_IDLE = 0
         private const val PHASE_ENTRY = 1
         private const val PHASE_ACTIVE = 2

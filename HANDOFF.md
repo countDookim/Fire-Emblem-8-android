@@ -1,13 +1,13 @@
 # HANDOFF
 
-_Updated 2026-12-30 21:15Z — **`BUG-dev2b` ready for Neon review.**
+_Updated 2026-12-30 21:40Z — **`BUG-dev2b` (+ Neon fixes) ready for Neon review.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
 - **Branch:** `master` (ahead of `origin/master` — **`BUG-dev2b`** ready for Neon review; **`BUG-dev1c`** next).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Completed this slice:** **`BUG-dev2b`** (ready for Neon review) — restored full-screen melee battle animations (`ON` / `ON_UNIQUE_BG`) in `PlayerPhaseWiring`, fixed `EkrBanimBg.BATTLE_BG_DATA_TABLE_ADDR` (`0x0875A79C` → `0x0875A794`), added `DISPCNT`/`BG0..BG3` save/restore & 10-row BG palette copy, decoded real ROM `banim_data` scripts/OAM/palettes/sheets into `0x14000` & `0x16000` (`0 B/frame` steady state), and wired `onRestoreMapGraphics = { refreshBMapGraphics() }`.
+- **Completed this slice:** **`BUG-dev2b`** + Neon review fixes (ready for Neon review) — restored full-screen melee battle animations (`ON` / `ON_UNIQUE_BG`) in `PlayerPhaseWiring`, fixed `EkrBanimBg.BATTLE_BG_DATA_TABLE_ADDR` (`0x0875A79C` → `0x0875A794`), added `DISPCNT`/`BG0..BG3` save/restore & bounded 10-row BG palette copy, decoded real ROM `banim_data` scripts/OAM/palettes/sheets into `0x14000` & `0x16000` (`0 B/frame`), fixed `putBanimOam` affine header skip / `header == 1` terminator / signed coord clip+mask / `a2 and 0xF3FF`, wrapped `DeviceBugRegressionsTest:166`, and regenerated `README.md` (`1999` passed, `serialTest` green, Dokka clean, `66/66` Python tests).
 - **Next queued tasks:** **`BUG-dev1c`** (Class Reel showcase mini-anims/desc), **`MIG-1c`** (combat/item ROM reads), or **`PW-prep-supply-cap`**.
 
 ## Pending Owner Device Confirmation (on latest CI APK)

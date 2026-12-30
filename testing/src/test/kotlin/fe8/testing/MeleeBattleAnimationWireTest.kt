@@ -7,6 +7,7 @@ import fe8.game.bm.EkrBanimBg
 import fe8.game.bm.EkrBattleMainLoop
 import fe8.game.bm.MeleeBattleAnimPlayer
 import fe8.game.bm.MeleeBattleAnimationDispatcher
+import gbafe.render.OamBuffer
 import gba.core.sram.SaveStorage
 import gba.testkit.AllocationMeter
 import gba.testkit.ReferenceData
@@ -314,6 +315,58 @@ class MeleeBattleAnimationWireTest {
             "BG3 control register must be restored after battle animation exits",
         )
         assertEquals(0L, steadyDelta, "Steady battle anim Fe8Boot.frame() allocated $steadyDelta B")
+    }
+
+    @Test
+    fun putBanimOamHandlesAffineHeaderNegativeCoordsAndPriorityBits() {
+        val oam = OamBuffer()
+        // Entry 0 (12 B): affine header 0xFFFF0001 (a0=1, a1=0xFFFF)
+        // Entry 1 (12 B): object with negative (ox=-10, oy=-12), a2=0x0C05 (prio 3, tile 5)
+        // Entry 2 (12 B): terminator header 0x00000001 (a0=1, a1=0)
+        val buf = ByteArray(36)
+        writeLe16(buf, 0, 1)
+        writeLe16(buf, 2, 0xFFFF)
+        // Object entry
+        writeLe16(buf, 12, 0x4000) // wide shape
+        writeLe16(buf, 14, 0x8000) // size 2
+        writeLe16(buf, 16, 0x0C05) // priority bits (0x0C00) set + tile 5
+        writeLe16(buf, 18, -10)    // ox = -10
+        writeLe16(buf, 20, -12)    // oy = -12
+        // Terminator
+        writeLe16(buf, 24, 1)
+        writeLe16(buf, 26, 0)
+
+        val chrBase = 0x0200
+        val palBank = 0x07
+        MeleeBattleAnimPlayer.putBanimOam(
+            oam = oam,
+            oamBytes = buf,
+            oamOff = 0,
+            x = 5,
+            y = 4,
+            chrBase = chrBase,
+            palBank = palBank,
+        )
+
+        // Exactly 1 OAM object should be emitted (affine header skipped, terminator stopped).
+        val base = oam.loCount * 4
+        assertEquals(base + 4, oam.hiPut)
+        val attr0 = oam.buffer[base].toInt() and 0xFFFF
+        val attr1 = oam.buffer[base + 1].toInt() and 0xFFFF
+        val attr2 = oam.buffer[base + 2].toInt() and 0xFFFF
+        // sy = (4 - 12) & 0xFF = 0xF8; high byte must stay 0x4000 (4bpp, no mosaic/affine).
+        assertEquals(0x40F8, attr0)
+        // sx = (5 - 10) & 0x1FF = 0x1FB; high bits must stay 0x8000.
+        assertEquals(0x81FB, attr1)
+        // a2 masked with 0xF3FF -> 0x0005, plus chrBase(0x200) | palBank(7<<12) | prio(2<<10).
+        val expectedAttr2 = 0x0005 + (chrBase or (palBank shl 12) or (2 shl 10))
+        assertEquals(expectedAttr2, attr2)
+        assertEquals(palBank, (attr2 ushr 12) and 0xF)
+    }
+
+    private fun writeLe16(bytes: ByteArray, offset: Int, value: Int) {
+        bytes[offset] = value.toByte()
+        bytes[offset + 1] = (value shr 8).toByte()
     }
 
     private fun writeLe32(bytes: ByteArray, offset: Int, value: Int) {

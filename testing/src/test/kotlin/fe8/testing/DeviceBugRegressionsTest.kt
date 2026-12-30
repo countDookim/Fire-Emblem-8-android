@@ -171,7 +171,7 @@ class DeviceBugRegressionsTest {
         boot.control.playSt.animationType = MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON_UNIQUE_BG
         assertTrue(
             mapAnim.hooks.battleAnimationsOn(),
-            "PLAY_ANIMCONF_ON_UNIQUE_BG must enable full-screen melee battle animations (BUG-dev2b)",
+            "PLAY_ANIMCONF_ON_UNIQUE_BG must enable full-screen melee battle anims (BUG-dev2b)",
         )
 
         // Verify EvCheck0B_AREA directly against synthetic normal & reversed rects.

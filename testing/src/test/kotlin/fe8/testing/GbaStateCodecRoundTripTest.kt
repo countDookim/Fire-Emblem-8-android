@@ -5,6 +5,7 @@ import fe8.domain.BattleAnimMode
 import fe8.domain.BattleForecastType
 import fe8.domain.BattleMapState
 import fe8.domain.ChapterMode
+import fe8.domain.Convoy
 import fe8.domain.Faction
 import fe8.domain.GameSession
 import fe8.domain.GameUnit
@@ -303,6 +304,106 @@ class GbaStateCodecRoundTripTest {
         assertThrows(IllegalArgumentException::class.java) {
             LegacyEwramBridge.classDataPointer(LegacyEwramBridge.CLASS_COUNT + 1)
         }
+        assertThrows(IllegalArgumentException::class.java) {
+            LegacyEwramBridge.encodeItem16(ItemStack.of(0x100, 1))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            LegacyEwramBridge.encodeItem16(ItemStack.of(1, 0x100))
+        }
+    }
+
+    @Test
+    fun rejectsMismatchedUnitIdsAndNormalizesSignedDecodeUnitId() {
+        val fakeRom = buildSyntheticRom()
+        val unitTable = UnitTable(fakeRom)
+        unitTable.initUnits()
+        val blue = GameUnit(0x01, Faction.BLUE).apply {
+            characterId = 1
+            classId = 2
+        }
+        val red = GameUnit(0x82, Faction.RED).apply {
+            characterId = 5
+            classId = 6
+            leaderCharId = 70
+        }
+
+        // Mismatched unitId rejected symmetrically (same-faction and cross-faction).
+        assertThrows(IllegalArgumentException::class.java) {
+            LegacyEwramBridge.syncUnitToLegacy(blue, unitTable, unitId = 0x02)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            LegacyEwramBridge.syncUnitToLegacy(blue, unitTable, unitId = 0x82)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            LegacyEwramBridge.syncUnitFromLegacy(unitTable, fakeRom, 0x82, blue)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            LegacyEwramBridge.syncUnitFromLegacy(unitTable, fakeRom, 0x02, blue)
+        }
+
+        // Signed s8 unitId (-126 == 0x82.toByte()) decodes to canonical unsigned 0x82.
+        val ewram = ByteArray(GbaStateCodec.EWRAM_SIZE)
+        GbaStateCodec.encodeUnit(red, ewram)
+        val decodedNew = GbaStateCodec.decodeUnit(ewram, -126, fakeRom)
+        assertEquals(0x82, decodedNew.unitId)
+        assertEquals(Faction.RED, decodedNew.faction)
+        assertEquals(70, decodedNew.leaderCharId)
+
+        val target = GameUnit(0x82, Faction.RED)
+        val decodedInto = GbaStateCodec.decodeUnit(ewram, -126, fakeRom, target)
+        assertEquals(0x82, decodedInto.unitId)
+        assertEquals(70, decodedInto.leaderCharId)
+    }
+
+    @Test
+    fun syncConvoyAndSessionManageOverflowItemWithoutStaleState() {
+        val fakeRom = buildSyntheticRom()
+        val unitTable = UnitTable(fakeRom)
+        unitTable.initUnits()
+        val container = BmContainer()
+        val playSt = PlaySt()
+        val bmSt = BmSt()
+
+        // Pre-existing stale overflowItem is cleared by syncConvoyFromLegacy.
+        val convoy = Convoy()
+        convoy.overflowItem = ItemStack.of(0x6C, 3)
+        LegacyEwramBridge.syncConvoyFromLegacy(container, convoy)
+        assertEquals(ItemStack.EMPTY, convoy.overflowItem)
+
+        // syncSessionFromLegacy mirrors bmSt.itemUnk2E into session.convoy.overflowItem.
+        val session = GameSession()
+        val pending = ItemStack.of(0x14, 9)
+        bmSt.itemUnk2E = LegacyEwramBridge.encodeItem16(pending)
+        LegacyEwramBridge.syncSessionFromLegacy(
+            unitTable,
+            fakeRom,
+            container,
+            playSt,
+            bmSt,
+            session,
+        )
+        assertEquals(pending, session.mapState.pendingConvoyItem)
+        assertEquals(pending, session.convoy.overflowItem)
+
+        // Clearing bmSt.itemUnk2E clears both pendingConvoyItem and convoy.overflowItem.
+        bmSt.itemUnk2E = 0
+        LegacyEwramBridge.syncSessionFromLegacy(
+            unitTable,
+            fakeRom,
+            container,
+            playSt,
+            bmSt,
+            session,
+        )
+        assertEquals(ItemStack.EMPTY, session.mapState.pendingConvoyItem)
+        assertEquals(ItemStack.EMPTY, session.convoy.overflowItem)
+
+        // GbaStateCodec.decodeSession mirrors bmSt.itemUnk2E into convoy.overflowItem too.
+        val ewram = ByteArray(GbaStateCodec.EWRAM_SIZE)
+        bmSt.itemUnk2E = LegacyEwramBridge.encodeItem16(pending)
+        bmSt.encode(ewram, GbaStateCodec.BMST_OFFSET)
+        val decoded = GbaStateCodec.decodeSession(ewram, fakeRom)
+        assertEquals(pending, decoded.convoy.overflowItem)
     }
 
     private fun assertDumpRoundTrips(dumpPath: Path, rom: RomView) {

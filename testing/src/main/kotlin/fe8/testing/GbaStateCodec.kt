@@ -72,13 +72,14 @@ public object GbaStateCodec {
         rom: RomView,
         into: GameUnit? = null,
     ): GameUnit {
-        val offset = unitOffsetInEwram(unitId)
-        require(offset >= 0) { "Invalid unit ID: 0x${unitId.toString(16)}" }
-        val faction = Faction.fromUnitId(unitId)
-            ?: error("No faction for unit ID: 0x${unitId.toString(16)}")
-        val target = into ?: GameUnit(unitId, faction)
-        require(target.unitId == unitId) {
-            "Target GameUnit ID ${target.unitId} does not match requested $unitId"
+        val masked = unitId and 0xFF
+        val offset = unitOffsetInEwram(masked)
+        require(offset >= 0) { "Invalid unit ID: 0x${masked.toString(16)}" }
+        val faction = Faction.fromUnitId(masked)
+            ?: error("No faction for unit ID: 0x${masked.toString(16)}")
+        val target = into ?: GameUnit(masked, faction)
+        require(target.unitId == masked) {
+            "Target GameUnit ID ${target.unitId} does not match requested $masked"
         }
         LegacyEwramBridge.syncUnitFromBytes(ewram, offset, rom, target)
         return target
@@ -182,6 +183,7 @@ public object GbaStateCodec {
         decodeConvoy(ewram, into.convoy)
         decodeParty(ewram, into.party)
         decodeMapState(ewram, into.mapState)
+        into.convoy.overflowItem = into.mapState.pendingConvoyItem
         return into
     }
 

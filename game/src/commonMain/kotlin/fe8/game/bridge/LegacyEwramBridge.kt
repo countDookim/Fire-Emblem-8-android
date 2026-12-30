@@ -138,9 +138,20 @@ public object LegacyEwramBridge {
 
     /**
      * Encodes an [ItemStack] into a packed vanilla 16-bit item word (`(uses shl 8) or itemId`).
+     *
+     * Rejects modded [ItemStack] values whose `itemId` or `uses` exceed `0xFF` so the temporary
+     * vanilla bridge fails fast instead of silently truncating or aliasing items.
      */
-    public fun encodeItem16(item: ItemStack): Int =
-        if (item.isEmpty) 0 else ((item.uses and 0xFF) shl 8) or (item.itemId and 0xFF)
+    public fun encodeItem16(item: ItemStack): Int {
+        if (item.isEmpty) return 0
+        require(item.itemId <= 0xFF) {
+            "Item ID out of vanilla range: ${item.itemId} (0..255)"
+        }
+        require(item.uses <= 0xFF) {
+            "Item uses out of vanilla range: ${item.uses} (0..255)"
+        }
+        return (item.uses shl 8) or item.itemId
+    }
 
     /**
      * Copies one 0x48-byte `struct Unit` from [src] at [offset] into [target].
@@ -316,8 +327,13 @@ public object LegacyEwramBridge {
         unitId: Int,
         target: GameUnit,
     ) {
-        val offset = unitTable.unitOffset(unitId)
-        require(offset >= 0) { "Invalid unit ID: 0x${unitId.toString(16)}" }
+        val masked = unitId and 0xFF
+        val offset = unitTable.unitOffset(masked)
+        require(offset >= 0) { "Invalid unit ID: 0x${masked.toString(16)}" }
+        require(target.unitId == masked) {
+            "Target GameUnit ID 0x${target.unitId.toString(16)} does not match requested " +
+                "0x${masked.toString(16)}"
+        }
         syncUnitFromBytes(unitTable.bytes, offset, rom, target)
     }
 
@@ -331,8 +347,13 @@ public object LegacyEwramBridge {
         unitId: Int = source.unitId,
         preserveNonDomainBytes: Boolean = true,
     ) {
-        val offset = unitTable.unitOffset(unitId)
-        require(offset >= 0) { "Invalid unit ID: 0x${unitId.toString(16)}" }
+        val masked = unitId and 0xFF
+        val offset = unitTable.unitOffset(masked)
+        require(offset >= 0) { "Invalid unit ID: 0x${masked.toString(16)}" }
+        require(source.unitId == masked) {
+            "Source GameUnit ID 0x${source.unitId.toString(16)} does not match requested " +
+                "0x${masked.toString(16)}"
+        }
         syncUnitToBytes(source, unitTable.bytes, offset, preserveNonDomainBytes)
     }
 
@@ -365,6 +386,7 @@ public object LegacyEwramBridge {
         for (i in count until target.capacity) {
             target[i] = ItemStack.EMPTY
         }
+        target.overflowItem = ItemStack.EMPTY
     }
 
     /** Writes [source] convoy slots into raw 200-byte [dst] at [offset]. */
@@ -560,6 +582,7 @@ public object LegacyEwramBridge {
         syncConvoyFromLegacy(container, session.convoy)
         syncPartyFromLegacy(playSt, session.party)
         syncMapStateFromLegacy(bmSt, session.mapState)
+        session.convoy.overflowItem = session.mapState.pendingConvoyItem
     }
 
     /** Copies all [session] models back into the legacy containers without allocating. */

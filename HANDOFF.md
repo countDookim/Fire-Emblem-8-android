@@ -1,14 +1,14 @@
 # HANDOFF
 
-_Updated 2026-12-29 23:06Z — **`MOD-2b` complete; ready for Neon review.**
+_Updated 2026-12-30 07:47Z — **`MOD-2b` Neon review fixes complete; ready for Neon review.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (local commit for `MOD-2b`, **ready for Neon review** — not pushed).
+- **Branch:** `master` (local commits for `MOD-2b` + device-bug queue + Neon fixes, **ready for Neon review** — not pushed).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Completed this slice:** **`MOD-2b` (`LegacyEwramBridge` + `GbaStateCodec`)** — added temporary `fe8.game.bridge.LegacyEwramBridge` (zero-allocation bidirectional sync between `fe8.domain.*` and legacy `UnitTable`/`BmContainer`/`PlaySt`/`BmSt`, mapping non-blue `leaderCharId` ↔ `supports[6]`, skipping empty `pCharacterData == 0` slots while propagating valid→invalid clears, preserving `pMapSpriteHandle` and unmapped `unk*` bytes) and test-only `fe8.testing.GbaStateCodec`. Verified on 7 real mGBA EWRAM dumps (`ram_trace_prep_items_trade` + 5 Prologue dumps), `RamSymbols` checks, synthetic edge cases, and `0 B` serial alloc (`1943` passed, `serialTest` green, Dokka clean, `54/54` Python tests, `4.3%` / `16` modern files).
-- **Next queued tasks for `helium-milestone`:** **`MOD-3`** (`fe8.ui.*` semantic 2D UI & Scene Kit) and **`MIG-1`** (Combat, Items & Level-Up migration) — both are now unblocked `todo` tasks.
+- **Completed this slice:** **`MOD-2b` Neon review fixes (items 1–3)** — reverted leftover break-check mutation in `LegacyEwramBridge.kt`, enforced slot-ID match in `syncUnitFromLegacy`/`syncUnitToLegacy` and unsigned masking in `GbaStateCodec.decodeUnit`, cleared stale `Convoy.overflowItem` in `syncConvoyFromBytes` and mirrored `bmSt.itemUnk2E` (`pendingConvoyItem`) in `syncSessionFromLegacy` and `GbaStateCodec.decodeSession`, rejected modded `ItemStack` `itemId`/`uses > 0xFF` in `encodeItem16`, added targeted unit tests in `GbaStateCodecRoundTripTest`, and deleted `.cache/neon-fix-list.md`. Full suite green (`1945` passed, `serialTest` green / `0 B`, Dokka clean, `54/54` Python tests, `4.3%` / `16` modern files).
+- **Next queued tasks for `helium-milestone`:** **`BUG-dev1`–`BUG-dev4`** (Priority 0 regressions from `0.1.1003` device test, queued in `af372bce`), followed by **`MOD-3`** (`fe8.ui.*` semantic 2D UI & Scene Kit) and **`MIG-1`** (Combat, Items & Level-Up migration).
   - *Tip:* `MOD-1..MOD-3` define the core APIs every future screen and modder will use—optionally run High effort for their design or Neon review, then drop back to Medium/Medium.
 
 ## Pending Owner Device Confirmation (on latest CI APK)

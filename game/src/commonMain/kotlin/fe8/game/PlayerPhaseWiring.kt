@@ -932,6 +932,7 @@ internal class PlayerPhaseWiring(
         render.renderBmMap()
         refreshUnitSprites()
         applyUnitSpritePalettes()
+        unitSprites.forceSyncUnitSpriteSheet()
         talk.text.initSystemTextFont()
     }
 
@@ -1030,6 +1031,7 @@ internal class PlayerPhaseWiring(
             render.renderBmMap()
             h.refreshUnitSprites.invoke(proc)
             applyUnitSpritePalettes()
+            unitSprites.forceSyncUnitSpriteSheet()
             talk.text.initSystemTextFont()
         }
         h.setDefaultColorEffects = { hw.lcd.setBlendConfig(0, 0x10, 0, 0) }

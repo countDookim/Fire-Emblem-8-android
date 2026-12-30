@@ -296,6 +296,43 @@ class DeviceBugRegressionsTest {
     }
 
     @Test
+    fun `BUG-dev4b options and guide exit force-sync SMS OBJ VRAM on first resume frame`() {
+        assumeInputs()
+        val keysRef = intArrayOf(0)
+        val boot = bootAtPlayerPhase(keysRef)
+        val hw = boot.ui.env.hardware
+        val options = checkNotNull(boot.optionsScreen)
+        val guide = checkNotNull(boot.guideScreen)
+        val unitSprites = checkNotNull(boot.unitSprites)
+
+        // Capture expected SMS OBJ VRAM slice (OBJ VRAM +0x1000, size 0x2000).
+        unitSprites.forceSyncUnitSpriteSheet()
+        val objSmsStart = 0x10000 + 0x1000
+        val objSmsSize = 0x2000
+        val expectedSms = hw.vram.copyOfRange(objSmsStart, objSmsStart + objSmsSize)
+        assertTrue(expectedSms.any { it.toInt() != 0 }, "SMS OBJ VRAM should be non-empty")
+
+        // Verify refreshBMapGraphics restores SMS OBJ VRAM immediately even when syncFlag == 0
+        // (i.e. Options/Guide overwrote OBJ VRAM without unloading unit sprite slots).
+        for ((name, refresh) in listOf(
+            "Options" to { options.hooks.refreshBMapGraphics() },
+            "Guide" to { guide.hooks.refreshBMapGraphics() },
+        )) {
+            assertEquals(0, unitSprites.syncFlag, "$name precondition: syncFlag == 0")
+            // Corrupt SMS OBJ VRAM region as OptionsScreen/GuideScreen sprites do.
+            for (i in objSmsStart until objSmsStart + objSmsSize) {
+                hw.vram[i] = 0x5A.toByte()
+            }
+            refresh()
+            val after = hw.vram.copyOfRange(objSmsStart, objSmsStart + objSmsSize)
+            assertTrue(
+                after.contentEquals(expectedSms),
+                "$name exit refreshBMapGraphics must force-sync SMS OBJ VRAM immediately",
+            )
+        }
+    }
+
+    @Test
     fun `BUG-dev5 chapter status RIGHT and LEFT toggle works with null boss and render`() {
         assumeInputs()
         val keysRef = intArrayOf(0)

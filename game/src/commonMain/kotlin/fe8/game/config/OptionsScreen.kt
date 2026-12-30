@@ -632,6 +632,22 @@ public class OptionsScreen(
         hooks.endMuralBackground()
         engine.endEach(hooks.drawSpritesScript())
         engine.endEach(redrawHelpTextScript)
+        // Clear Options-specific display state so map resume never flashes stray layers/windows.
+        hardware.lcd.setWinEnable(0, 0, 0)
+        hardware.lcd.setBlendConfig(0, 0x10, 0, 0)
+        hardware.lcd.bgHofs[0] = 0
+        hardware.lcd.bgVofs[0] = 0
+        hardware.lcd.bgHofs[1] = 0
+        hardware.lcd.bgVofs[1] = 0
+        hardware.lcd.bgHofs[2] = 0
+        hardware.lcd.bgVofs[2] = 0
+        hardware.lcd.bgHofs[3] = 0
+        hardware.lcd.bgVofs[3] = 0
+        hardware.fill(hardware.mapBuffer(0), 0)
+        hardware.fill(hardware.mapBuffer(1), 0)
+        hardware.fill(hardware.mapBuffer(2), 0)
+        hardware.fill(hardware.mapBuffer(3), 0)
+        hardware.enableBgSyncByMask(0xF)
         return true
     }
 

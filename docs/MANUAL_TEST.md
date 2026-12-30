@@ -68,17 +68,14 @@ Install the next CI APK after fixes for `BUG-dev1`–`BUG-dev4` land, then retes
   - Verify live action execution through `PlayerPhase.applyUnitAction`: injured Vulnerary use (`+10` HP, uses `-1`), Heal staff use (`target HP+`, uses `-1`, plus green staff range preview on hover), Rescue/Drop (sets/clears `US_RESCUING`/`US_RESCUED`/`US_HIDDEN` and links), Door/Chest key opening (`0x1E -> 0x0B`, `0x21 -> 0x20`, uses `-1`), Steal (transfers item from enemy to thief), Talk dispatch, `FogMap` vision refresh on fog chapters (`chapterVisionRange != 0`), and `GreenPhase` phase rotation (`BLUE -> RED -> GREEN -> BLUE`, turn `+1`).
   - **Honest remaining `M6-H` gaps (not yet ported/wired):** `ItemUse.actionStaffDoorChestUseItem` does not yet handle `ITEM_ELIXIR`; `UnitActionMenu` commands `Arena`, `Ride`, `Exit`, `Play`, `Dance`, `Summon`, `Yobima`, `Support`, `Supply`, `SecretShop`, and `Pick` remain on `registerMenuStandIns`; interactive submenu/target-cursor rendering popups for `UnitItemMenu`, `TradeMenu`, `ShopBuy`/`ShopSell` dialogue screens, and map-change table event triggers await their dedicated proc/UI ports.
 
-## 2. Open bugs (no fix yet)
+## 2. Open bugs (fixed in next CI APK — pending device retest)
 
-Reported on device build `0.1.1003` (`2026-12-30`):
+Reported on device build `0.1.1003` (`2026-12-30`), fixed locally for the next CI APK:
 
-- **`BUG-dev1` (`BA-reel-w2` — Class Reel never triggers):** Leaving the title screen idle loops back to the opening cinematic instead of starting `ClassReelPlayer`. Root cause: `ProcEngine` `PROC_CALL_2` (`0x16`) advances `scrCur++` on the first call, whereas `Fe8Boot` `startClassReel` assumed per-frame polling (runs 1 frame, then jumps back to `LGAMECTRL_OP_ANIM`); also `ClassReel.GAME_ACTION_CLASS_REEL` (`6`) mismatches `GameControl.GAME_ACTION_CLASS_REEL` (`1`).
-- **`BUG-dev2` (`BA-w2` — Melee battle anim screen corruption & Ch1 Seth vs Bandit crash):**
-  - In both Easy and Normal modes across Prologue and Ch1, battles with animations enabled corrupt the screen instead of showing melee battle animations, then gameplay resumes cleanly after the battle ends (`MeleeBattleAnimPlayer.loadBattleGraphicsAndAnims` overwrites live map VRAM/BG3 without `setupBackgrounds` or scroll reset and renders placeholder sprites).
-  - In Ch1, the first scripted Seth vs Bandit battle crashes the app (needs JVM repro; prime suspects: `EventScriptBattle` `check(weaponId == 0)` on scripted weapon override or `MeleeBattleAnimPlayer` runtime error).
-  - *Note:* Prologue intro Valter vs Seth cutscene skips battle animation cleanly with no corruption because `EventScriptBattle.Host.startScriptBattleAnim` is still a no-op.
-- **`BUG-dev3` (`C14-w2` — Unit `Item` menu spawns persistent glitched portrait):** Pressing `Item` on Eirika in Prologue displays only a large glitched portrait that remains stuck on screen even after closing (`PlayerPhaseWiring` wired `UnitItemMenu.itemCommandEffect` + `startFace` while leaving `startOrphanMenu` and `forceMenuItemPanel` unwired, so no submenu opens and `endFaceById(0)` is never called; audit `Trade`/`Staff` menu clicks for the same half-wired state).
-- **`BUG-dev4` (`IS-7` — `OptionsScreen` close brief visual flash):** Entering and closing the Options menu in Prologue flashes stray visuals for a moment before returning to the map (`OptionsScreen.configHandleExit` ends child procs without clearing `WIN0`, alpha-blend, BG1 scroll, or tilemaps before `bMapDispResume` + `refreshBMapGraphics`).
+- **`BUG-dev1` (`BA-reel-w2` — fixed, retest):** Leaving the title screen idle now launches `ClassReelPlayer` inside a blocking child host proc (`sProcScr_ClassReelHost`), runs multiple frames, and exits cleanly back to `OpAnim` on `A`/`B`/`START` press.
+- **`BUG-dev2` (`BA-w2` — safe fallback, retest):** Live battles with animations enabled now fall back cleanly to map battle animations until full battle-anim sheet rendering and dedicated BG setup are ready (eliminating screen corruption and the full-screen battle-anim path crash). Confirm both Prologue and Ch1 Easy/Normal combat run cleanly with no corruption or crash.
+- **`BUG-dev3` (`C14-w2` — fixed, retest):** Pressing `Item`, `Trade`, or `Staff` on the unit menu now plays the refusal beep (`MENU_ACT_SND6B`) cleanly without spawning an orphaned `gFaces[0]` portrait or closing the menu dead.
+- **`BUG-dev4` (`IS-7` — fixed, retest):** Closing `OptionsScreen` now clears `WIN0`, blend, BG0–3 scroll offsets, and BG0–3 tilemaps before map resume so no stray visuals flash on exit.
 
 ## 3. Known gaps (not bugs)
 

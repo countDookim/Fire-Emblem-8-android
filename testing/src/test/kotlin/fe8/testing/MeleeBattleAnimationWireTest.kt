@@ -201,10 +201,11 @@ class MeleeBattleAnimationWireTest {
         }
         idle = true
 
-        // Enable PLAY_ANIMCONF_ON and launch real multi-frame battle animation via Fe8Boot.
+        // Live battles currently fall back to map anims (BUG-dev2), so invoke the full-screen
+        // player directly to verify its multi-frame lifecycle and 0 B/frame steady allocations.
         boot.control.playSt.animationType = MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON
         val mapAnim = checkNotNull(boot.mapAnim)
-        assertTrue(mapAnim.hooks.battleAnimationsOn())
+        assertFalse(mapAnim.hooks.battleAnimationsOn())
 
         val battle = boot.sharedBattle
         battle.stats.config = 0
@@ -226,8 +227,8 @@ class MeleeBattleAnimationWireTest {
         battle.target.battleEffectiveCritRate = 0
 
         val hw = boot.ui.env.hardware
-        // Trigger battle animation through MapAnimApi.beginBattleAnimations() (not the raw hook).
-        mapAnim.beginBattleAnimations()
+        // Trigger MeleeBattleAnimPlayer directly to exercise its lifecycle and 0 B/frame check.
+        mapAnim.hooks.startFullScreenBattleAnim()
         assertEquals(
             0,
             battle.stats.config and BattleStats.CONFIG_MAPANIMS,

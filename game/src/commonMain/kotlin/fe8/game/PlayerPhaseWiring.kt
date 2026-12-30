@@ -1535,11 +1535,10 @@ internal class PlayerPhaseWiring(
         m6hShopSell.hooks.closeHelpBox = { helpBox.closeHelpBox() }
         m6hShopSell.hooks.newKeys = { keys.newKeys }
 
-        // Register real unit action menu command effects (replacing registerMenuStandIns beeps).
-        unitMenu.hooks.onItemCommand = { _, item ->
-            m6hItemMenu.itemCommandEffect(item.availability)
-        }
-        unitMenu.hooks.onTradeCommand = { _, _ -> m6hTrade.tradeCommandEffect() }
+        // Item, Trade, and Staff interactive submenus / target selectors are not yet wired; keep
+        // safe refusal stand-ins so clicks never spawn orphaned portraits or close the menu dead.
+        unitMenu.hooks.onItemCommand = { _, _ -> Menu.MENU_ACT_SND6B }
+        unitMenu.hooks.onTradeCommand = { _, _ -> Menu.MENU_ACT_SND6B }
         unitMenu.hooks.onRescueCommand = { _, _ -> m6hRescue.rescueEffect() }
         unitMenu.hooks.onDropCommand = { _, _ -> m6hRescue.dropEffect() }
         unitMenu.hooks.onTakeCommand = { _, _ -> m6hTakeGive.takeEffect() }
@@ -1548,9 +1547,7 @@ internal class PlayerPhaseWiring(
         unitMenu.hooks.onVisitCommand = { _, item ->
             m6hVisit.visitCommandEffect(0, item.availability)
         }
-        unitMenu.hooks.onStaffCommand = { _, item ->
-            m6hHealStaff.staffCommandEffect(item.availability)
-        }
+        unitMenu.hooks.onStaffCommand = { _, _ -> Menu.MENU_ACT_SND6B }
         unitMenu.hooks.onStaffRange = { _, _ ->
             val reach = m6hStaffMenu.getUnitStaffReachBits(active.unit)
             map.bmMapFill(map.movement, -1)
@@ -1858,11 +1855,9 @@ internal class PlayerPhaseWiring(
         mapAnim.hooks.displayDefeatTalkForPid = { pid -> infos.displayDefeatTalkForPid(pid) }
         combat.hooks.getBattleAnimPreconfType =
             CombatAction.PreconfType { playSt.animationType }
-        mapAnim.hooks.battleAnimationsOn = {
-            val mode = playSt.animationType
-            mode == MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON ||
-                mode == MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON_UNIQUE_BG
-        }
+        // Fall back cleanly to map battle animations until full battle-anim sheet rendering and
+        // dedicated BG setup are ready (BUG-dev2: avoids overwriting live map VRAM/BG3).
+        mapAnim.hooks.battleAnimationsOn = { false }
         mapAnim.hooks.startFullScreenBattleAnim = {
             meleeBattleAnimPlayer.start(playSt.animationType)
         }

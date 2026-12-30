@@ -32,6 +32,7 @@ class TitleIdleBootTest {
     private class Run(
         val title: List<Boolean>,
         val opAnim: List<Boolean>,
+        val reel: List<Boolean>,
         val idle: List<Int>,
         val next: List<Int>,
     )
@@ -52,6 +53,7 @@ class TitleIdleBootTest {
         val boot = Fe8Boot(RomView.ofRom(rom.readBytes()), keys as () -> Int, RngService())
         val title = ArrayList<Boolean>()
         val op = ArrayList<Boolean>()
+        val reel = ArrayList<Boolean>()
         val idle = ArrayList<Int>()
         val next = ArrayList<Int>()
         repeat(frames) {
@@ -60,11 +62,12 @@ class TitleIdleBootTest {
             val procs = boot.engine.procs.mapNotNull { it.script?.name }
             title.add("gProcScr_TitleScreen" in procs)
             op.add("ProcScr_OpAnim" in procs)
+            reel.add("sProcScr_ClassReelHost" in procs)
             val ctl = boot.engine.find(boot.control.script)
             idle.add((ctl?.state as GameControl.State?)?.idleStatus ?: -1)
             next.add((ctl?.state as GameControl.State?)?.nextAction ?: -1)
         }
-        return Run(title, op, idle, next)
+        return Run(title, op, reel, idle, next)
     }
 
     /** Frame numbers (1-based) at which [flags] turns true. */
@@ -94,10 +97,12 @@ class TitleIdleBootTest {
         // fades (FadeCore) end one frame earlier here than in the capture (15 frames, not 16).
         assertEquals(1541, ours.next.indexOf(1) + 1, "timeout frame")
         assertTrue(end in capEnd - 1..capEnd, "title ends $end, capture $capEnd")
-        // No reel: the op anim starts right after the title ends (the reel took 8278 frames).
-        val firstOp = rises(ours.opAnim).first { it > end }
-        assertTrue(firstOp - end <= 3, "op anim ${firstOp - end} frames after the title")
-        // The op anim returns to the title (no hang); its idle ends in the op anim again.
+        // BUG-dev1 fixed: the Class Reel host runs right after the title ends, then returns to OpAnim.
+        val firstReel = rises(ours.reel).first { it > end }
+        assertTrue(firstReel - end <= 3, "class reel $firstReel after title end $end")
+        val firstOp = rises(ours.opAnim).first { it > firstReel }
+        assertTrue(firstOp > firstReel + 1, "class reel ran multiple frames before op anim")
+        // The op anim returns to the title (no hang); its second idle goes straight to op anim.
         val secondTitle = rises(ours.title).first { it > firstOp }
         val secondEnd = falls(ours.title).first { it > secondTitle }
         val secondOp = rises(ours.opAnim).first { it > secondEnd }
@@ -109,6 +114,6 @@ class TitleIdleBootTest {
 
     private companion object {
         const val LAST_CAP = 1600
-        const val RUN_FRAMES = 6500
+        const val RUN_FRAMES = 9500
     }
 }

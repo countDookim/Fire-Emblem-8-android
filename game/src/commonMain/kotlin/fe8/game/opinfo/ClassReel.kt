@@ -9,11 +9,11 @@ public object ClassReel {
     /** `A_BUTTON | B_BUTTON | START_BUTTON` mask that aborts the Class Reel. */
     public const val EXIT_KEY_MASK: Int = (1 shl 0) or (1 shl 1) or (1 shl 3)
 
-    /** `GAME_ACTION_EVENT_RETURN`. */
-    public const val GAME_ACTION_EVENT_RETURN: Int = 4
+    /** `GAME_ACTION_EVENT_RETURN` (`GameControl.GAME_ACTION_EVENT_RETURN`). */
+    public const val GAME_ACTION_EVENT_RETURN: Int = 0
 
-    /** `GAME_ACTION_CLASS_REEL`. */
-    public const val GAME_ACTION_CLASS_REEL: Int = 6
+    /** `GAME_ACTION_CLASS_REEL` (`GameControl.GAME_ACTION_CLASS_REEL`). */
+    public const val GAME_ACTION_CLASS_REEL: Int = 1
 
     /** Proc label jumped to when the reel finishes naturally. */
     public const val LABEL_FADE_OUT: Int = 4

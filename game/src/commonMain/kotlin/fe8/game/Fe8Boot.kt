@@ -316,15 +316,35 @@ public class Fe8Boot(
     public val classReelWire: fe8.game.opinfo.ClassReelWire
         get() = classReelPlayer.wire
 
+    /** Blocking child proc script that steps [classReelPlayer] until it finishes or exits. */
+    private val classReelBlockingScript: gbafe.proc.ProcScript = gbafe.proc.ProcScript(
+        "sProcScr_ClassReelHost",
+        listOf(
+            gbafe.proc.ProcScripts.name("CLASS_REEL_HOST"),
+            gbafe.proc.ProcScripts.repeat(
+                gbafe.proc.ProcFunc { child ->
+                    classReelPlayer.stepFrame()
+                    if (!classReelPlayer.isActive) {
+                        engine.breakProc(child)
+                    }
+                },
+            ),
+            gbafe.proc.ProcScripts.end(),
+        ),
+    )
+
     /** The game control proc's owner. */
     public val control: GameControl =
         GameControl(engine, keys, { ui.script }, { opAnimRef.script }, { titleRef }, m4a).also {
-            it.hooks.startClassReel = gbafe.proc.ProcBoolFunc { _ ->
+            it.hooks.startClassReel = gbafe.proc.ProcBoolFunc { parent ->
                 if (!classReelPlayer.isActive) {
                     classReelPlayer.startFromTitleIdle(0)
+                    classReelPlayer.stepFrame()
                 }
-                classReelPlayer.stepFrame()
-                !classReelPlayer.isActive
+                if (classReelPlayer.isActive) {
+                    engine.startBlocking(classReelBlockingScript, parent)
+                }
+                false
             }
         }
 

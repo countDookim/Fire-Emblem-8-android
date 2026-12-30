@@ -142,9 +142,11 @@ class ClassReelWireTest {
         val startHook = checkNotNull(boot.control.hooks.startClassReel)
         val hw = boot.ui.env.hardware
 
-        // Drive Class Reel through GameControl.hooks.startClassReel so call2 polarity is verified:
-        // returns false while active (wait on same command), true once exited.
-        assertFalse(startHook.invoke(gcProc), "call2 must return false while Class Reel is active")
+        // Drive Class Reel through GameControl.hooks.startClassReel: it starts a blocking child
+        // host proc that steps ClassReelPlayer per frame (since PROC_CALL_2 advances scrCur++).
+        val initialLock = gcProc.lockCnt
+        assertFalse(startHook.invoke(gcProc), "startClassReel yields while blocking child runs")
+        assertEquals(initialLock + 1, gcProc.lockCnt, "GameControl must be locked by host proc")
         assertTrue(boot.classReelPlayer.isActive, "ClassReelPlayer should be active after title idle launch")
         assertTrue(boot.classReelPlayer.isAnimeDrvActive, "EfxAnimeDrv should be active during Class Reel")
         assertTrue(boot.classReelPlayer.currentClassId != 0, "Expected non-zero ROM ClassReelEnt.classId")
@@ -155,7 +157,8 @@ class ClassReelWireTest {
         var sawNonEmptyPal = false
         var sawNonEmptyOam = false
         repeat(10) {
-            assertFalse(startHook.invoke(gcProc), "call2 must stay false while Class Reel runs")
+            boot.frame()
+            assertTrue(boot.classReelPlayer.isActive, "ClassReelPlayer must stay active while idle")
             if (hw.mapBuffer(0).any { it != 0.toShort() }) sawNonEmptyBg0 = true
             if (hw.mapBuffer(1).any { it != 0.toShort() }) sawNonEmptyBg1 = true
             if (hw.vram.any { it != 0.toByte() }) sawNonEmptyVram = true
@@ -170,18 +173,25 @@ class ClassReelWireTest {
         assertTrue(sawNonEmptyPal, "Expected non-empty real ROM Class Reel palette")
         assertTrue(sawNonEmptyOam, "Expected non-empty Class Reel OAM entries")
 
-        // Measure steady-state allocation across 20 Class Reel frames through startClassReel.
+        // Measure steady-state allocation across 20 Class Reel frames driven by the blocking child.
         val before = AllocationMeter.current()
-        repeat(20) { assertFalse(startHook.invoke(gcProc)) }
+        repeat(20) {
+            boot.frame()
+            assertTrue(boot.classReelPlayer.isActive)
+        }
         val after = AllocationMeter.current()
         assertEquals(0L, after - before, "Steady ClassReelPlayer frame allocated ${after - before} B")
 
-        // Press A (bit 0) and confirm call2 returns true, BGM fades out, and EfxAnimeDrv stops.
+        // Press A (bit 0) and confirm Class Reel exits cleanly, unlocking GameControl and stopping EfxAnimeDrv.
         keysToSend = 1
-        boot.keys.heldKeys = 1
-        assertTrue(startHook.invoke(gcProc), "call2 must return true when Class Reel exits")
+        var guard = 0
+        while (boot.classReelPlayer.isActive && guard++ < 10) {
+            boot.frame()
+        }
         assertFalse(boot.classReelPlayer.isActive, "ClassReelPlayer should exit on A button press")
         assertFalse(boot.classReelPlayer.isAnimeDrvActive, "EfxAnimeDrv should stop on Class Reel exit")
+        boot.frame() // runs child PROC_END to decrement parent.lockCnt
+        assertEquals(initialLock, gcProc.lockCnt, "GameControl must unlock after Class Reel exits")
         assertEquals(1, boot.classReelPlayer.lastFadeSpeed, "Expected fast BGM fade-out speed 1 on button exit")
     }
 }

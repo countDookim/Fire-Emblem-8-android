@@ -1,14 +1,14 @@
 # HANDOFF
 
-_Updated 2026-12-30 07:47Z — **`MOD-2b` Neon review fixes complete; ready for Neon review.**
+_Updated 2026-12-30 08:30Z — **`BUG-dev1`–`BUG-dev4` complete; ready for Neon review.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (local commits for `MOD-2b` + device-bug queue + Neon fixes, **ready for Neon review** — not pushed).
+- **Branch:** `master` (local commit for `BUG-dev1`–`BUG-dev4`, **ready for Neon review** — not pushed).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Completed this slice:** **`MOD-2b` Neon review fixes (items 1–3)** — reverted leftover break-check mutation in `LegacyEwramBridge.kt`, enforced slot-ID match in `syncUnitFromLegacy`/`syncUnitToLegacy` and unsigned masking in `GbaStateCodec.decodeUnit`, cleared stale `Convoy.overflowItem` in `syncConvoyFromBytes` and mirrored `bmSt.itemUnk2E` (`pendingConvoyItem`) in `syncSessionFromLegacy` and `GbaStateCodec.decodeSession`, rejected modded `ItemStack` `itemId`/`uses > 0xFF` in `encodeItem16`, added targeted unit tests in `GbaStateCodecRoundTripTest`, and deleted `.cache/neon-fix-list.md`. Full suite green (`1945` passed, `serialTest` green / `0 B`, Dokka clean, `54/54` Python tests, `4.3%` / `16` modern files).
-- **Next queued tasks for `helium-milestone`:** **`BUG-dev1`–`BUG-dev4`** (Priority 0 regressions from `0.1.1003` device test, queued in `af372bce`), followed by **`MOD-3`** (`fe8.ui.*` semantic 2D UI & Scene Kit) and **`MIG-1`** (Combat, Items & Level-Up migration).
+- **Completed this slice:** **`BUG-dev1`–`BUG-dev4` (`0.1.1003` device regressions)** — aligned `ClassReel.GAME_ACTION_EVENT_RETURN` (`0`) / `GAME_ACTION_CLASS_REEL` (`1`) and replaced the broken `PROC_CALL_2` assumption in `Fe8Boot.control.hooks.startClassReel` with a blocking `sProcScr_ClassReelHost` child proc (`TitleIdleBootTest` and `ClassReelWireTest` updated & verified); switched `mapAnim.hooks.battleAnimationsOn` to safe map-animation fallback until full battle-anim sheet rendering is ready (`BUG-dev2`); restored safe `Menu.MENU_ACT_SND6B` refusal stand-ins for unwired `onItemCommand`/`onTradeCommand`/`onStaffCommand` (`BUG-dev3`); cleared `WIN0`, blend, BG0–3 scroll offsets, and BG0–3 tilemaps in `OptionsScreen.configHandleExit` (`BUG-dev4`). Added `DeviceBugRegressionsTest`. Full suite green (`1480` `:testing:test` passed, `serialTest` green / `0 B`, Dokka clean, `54/54` Python tests, `4.3%` / `16` modern files).
+- **Next queued tasks for `helium-milestone`:** **`MOD-3`** (`fe8.ui.*` semantic 2D UI & Scene Kit), followed by **`MOD-4`** (`PrepItemTrade` pilot migration) and **`MIG-1`** (Combat, Items & Level-Up migration).
   - *Tip:* `MOD-1..MOD-3` define the core APIs every future screen and modder will use—optionally run High effort for their design or Neon review, then drop back to Medium/Medium.
 
 ## Pending Owner Device Confirmation (on latest CI APK)

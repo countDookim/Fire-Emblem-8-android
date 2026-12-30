@@ -1,14 +1,14 @@
 # HANDOFF
 
-_Updated 2026-12-30 18:10Z — **`MIG-1b` Neon fix list resolved and ready for Neon review.**
+_Updated 2026-12-30 18:15Z — **`MIG-1b` reviewed and pushed to `origin/master`.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (ahead of `origin/master` — **ready for Neon review**, do NOT push from Builder).
+- **Branch:** `master` (synced with `origin/master` — `MIG-1b` reviewed & pushed; `MIG-1c` ready to start).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
 - **Completed this slice:** Applied all 4 Neon review fixes for **`MIG-1b`** (`f4fb1b01`) and verified against the full unfiltered suite: (1) regenerated `README.md` via `progress.py --write --check` after unfiltered `:testing:test jvmTest` (`docs/port_map.json` retired concurrently in `f1e0c688`; `Passing tests: 1988`, note uncommitted `OptionsWireTest.kt` diagnostic adds +1 locally); (2) removed `followAttacker.weapon.isEmpty` from `VanillaBattleFormula.canFollowUp` so `battleGetFollowUpOrder()` stays `true` after a 2-use weapon breaks during simulation while `unwindRounds` still skips unarmed strikes; (3) split `CombatContext.hasWeather` from `isArena` in `BattleGenerate`, `VanillaBattleFormula.computeUnitStats`, and `syncBattleUnitToCombatant` so arena weather restores support bonuses without unlocking Triangle Attack; (4) passed `effectiveClassNames` into `readCharacter(...)` in `RomGameDatabaseLoader.load()`. Added regression tests in `CombatDomainTest` (unarmed follow-up + `VANESSA` arena/weather with non-arena control) and `CombatWireTest` (2-use weapon break follow-up + every character's `defaultClassName == ClassDef.id`). Break-checks 3/3 caught & reverted (caught missing `TRIANGLE_ATTACK_PEGASI` on Eirika vs Vanessa during break-check). Verified: full `:testing:test jvmTest` + `:testing:serialTest --rerun-tasks` (`171/171` after transient `SceneRendererTest` JIT flake re-run), Dokka clean, `check_no_game_text_in_source` exit 0 (`25132` fragments), `standins`/`unverified`/`progress` clean, `ci_summary.py true` (`1994 passed, 0 failed, 0 skipped`), `65/65` Python tests.
-- **Next queued tasks:** Neon review & push of **`MIG-1b`**; then **`MIG-1c`** (migrate/retire remaining `BmBattle`/`ItemInfo`/`ItemUse` combat/item ROM reads) or **`PW-prep-supply-cap`** (Battle Prep Supply/List capture).
+- **Next queued tasks:** **`MIG-1c`** (migrate/retire remaining `BmBattle`/`ItemInfo`/`ItemUse` combat/item ROM reads) or **`PW-prep-supply-cap`** (Battle Prep Supply/List capture).
 
 ## Pending Owner Device Confirmation (on latest CI APK)
 

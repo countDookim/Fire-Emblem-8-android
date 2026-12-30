@@ -1,14 +1,14 @@
 # HANDOFF
 
-_Updated 2026-12-30 22:11Z — **`BUG-dev1c` reviewed & pushed to `origin/master`.**
+_Updated 2026-12-30 22:31Z — **`PW-prep-supply-cap` complete, ready for Neon review.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (synced with `origin/master` — **`PW-prep-supply-cap`** or **`MIG-1c`** next).
+- **Branch:** `master` (ahead of `origin/master` by `PW-prep-supply-cap` — ready for Neon review; **`PW-prep-supply`** unblocked next).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Completed this slice:** **`BUG-dev1c`** (pushed) — wired Class Reel showcase `EkrUnitMainMini` (`banim_data` + `character_battle_animation_palette_table`, `oam_r`, `chr=0x180`, `pal=2`), `EkrTerrainfx` close-distance OBJ platforms (`battle_terrain_table`, `chr=0x380/0x3C0`, `pal=10/11`, `AnimSprite_EkrMainMini_{L,R}_Close`), ROM `ClassReelEnt.script` parsing (mapping `include/opinfo.h` opcodes `5..8`), and 2-line `StartTalkMsg(2, 15, descTextId)` class description text onto BG0 in `ClassReelPlayer` & `Fe8Boot` (`2000` passed, `serialTest` green, Dokka clean, `66/66` Python tests).
-- **Next queued tasks:** **`PW-prep-supply-cap`** (`CAP`), **`MIG-1c`** (combat/item ROM reads), or **`PW-prep-map-cap`**.
+- **Completed this slice:** **`PW-prep-supply-cap`** — captured natural `chapter6.sav` slot 1 Preparations `Supply` & `List` run `ram_trace_prep_supply_and_list` (2659 frames: `StartPrepItemSupply`, `PrepItemSupply_GiveItemToSupply`, `PrepItemSupply_SwitchPageRight`, `Take` with `AddItemToConvoy` compaction, `StartPrepItemListScreen`, `PrepItemList_SwitchPageRight`, `PrepItemScreen_GiveAll`) in `Fire-Emblem-8-rom` (`51cd20c`), published `assets-51cd20c` (`--latest`, 7 assets), synced `.assets/`, registered the run in `M4aRuns.kt`, and unblocked `PW-prep-supply`.
+- **Next queued tasks:** **`PW-prep-supply`** (`BUILD`, now unblocked), **`PW-prep-map-cap`** (`CAP`), or **`MIG-1c`** (combat/item ROM reads).
 
 ## Pending Owner Device Confirmation (on latest CI APK)
 

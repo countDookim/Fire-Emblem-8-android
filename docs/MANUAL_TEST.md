@@ -9,7 +9,7 @@ needs your ROM, imported on first start.
 
 | | Build | Date | Report |
 |---|---|---|---|
-| Latest APK | latest (`742cd41`) | 2026-12-30 | — |
+| Latest APK | latest (`9265b1d+`) | 2026-12-30 | — |
 | Last owner test | latest (`343302f+`) | 2026-12-30 | Confirmed fixed: Map menu `Unit` list (`BUG-dev5`), Ch1 `Visit` (`BUG-dev8`), Ch1 `Seize` (`BUG-dev9`), and Class Reel glitched graphics (`BUG-dev1b`). Partially fixed: Class Reel still lacks unit battle animations and unit descriptions (`BUG-dev1c`). Video provided for `Options` exit flash (`BUG-dev4b`) — root cause identified as stale OBJ VRAM (missing `forceSyncUnitSpriteSheet()` in `PlayerPhaseWiring.refreshBMapGraphics()`). New bugs: Ch1 post-seize world map scene stalls then skips to end (`BUG-dev10`); closing app and resuming from end of Ch1 loads just before Seize and immediately crashes (`BUG-dev11`). `BUG-dev2b` (battle anims map fallback) remains open. |
 | Last full pass | 0.1.622 (`22cfc9d`) | 2026-11-12 | HANDOFF "Device status" |
 
@@ -34,7 +34,7 @@ Install the next CI APK after fixes for `BUG-dev4b`, `BUG-dev11`, `BUG-dev10`, `
 
 ### Confirmed open on device (`2026-12-30`)
 
-- **`BUG-dev4b` (`IS-7` `Options` exit corrupted-sprite flash):** Root cause confirmed from owner video — `PlayerPhaseWiring.refreshBMapGraphics()` omits `unitSprites.forceSyncUnitSpriteSheet()`, leaving `OptionsScreen` OBJ tiles in OBJ VRAM for ~4–6 frames during/after fade-in until the periodic SMS timer ticks.
+- **`BUG-dev4b` (`IS-7` `Options` exit corrupted-sprite flash — fixed in `9265b1d9`, pending device retest):** Added `unitSprites.forceSyncUnitSpriteSheet()` in `PlayerPhaseWiring.refreshBMapGraphics()` and `wireStatScreenReturn()` (`src/bmio.c: InitMoreBMapGraphics` parity).
 - **`BUG-dev11` (Ch1 end resume immediate crash):** Closing the app after Ch1 Seize + world map scene and resuming from the end of Ch1 loads just before Seize and immediately crashes without user input.
 - **`BUG-dev10` (Ch1 post-seize world map scene stuck/skip):** After seizing Ch1, the post-battle world map scene appears to stall before skipping to the end of the scene.
 - **`BUG-dev2b` (`BA-w2` full-screen battle anims disabled via map fallback):** Turning battle animations `ON` in Options still falls back to map battles until full-screen melee sheet rendering & dedicated BG setup are restored.

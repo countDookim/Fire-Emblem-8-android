@@ -1,11 +1,11 @@
 # HANDOFF
 
-_Updated 2026-12-30 19:59Z — **`BUG-dev4b` fixed and ready for Neon review.**
+_Updated 2026-12-30 20:14Z — **`BUG-dev4b` reviewed and pushed to `origin/master`.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (ahead of `origin/master` — **`BUG-dev4b`** ready for Neon review; **`BUG-dev11`** next).
+- **Branch:** `master` (synced with `origin/master` — **`BUG-dev4b`** reviewed & pushed; **`BUG-dev11`** next).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
 - **Completed this slice:** **`BUG-dev4b`** — fixed `Options` (and shared `Guide`, `ChapterStatus`, `UnitList`, and `StatScreen` return) exit flashing stale OBJ VRAM unit sprites on resume (`src/bmio.c: InitMoreBMapGraphics` parity) by adding `unitSprites.forceSyncUnitSpriteSheet()` after `applyUnitSpritePalettes()` in both `PlayerPhaseWiring.refreshBMapGraphics()` and `wireStatScreenReturn()`. Added regression test `BUG-dev4b options and guide exit force-sync SMS OBJ VRAM on first resume frame` in `DeviceBugRegressionsTest` (verifying immediate SMS OBJ VRAM restoration even when `unitSprites.syncFlag == 0`); break-check caught & reverted.
 - **Next queued tasks:** **`BUG-dev11`** (Ch1 post-seize resume crash), **`BUG-dev10`** (Ch1 post-seize world map stuck/skip), **`BUG-dev2b`** (full-screen melee battle anims), **`BUG-dev1c`** (Class Reel showcase mini-anims/desc), or **`MIG-1c`** (combat/item ROM reads).

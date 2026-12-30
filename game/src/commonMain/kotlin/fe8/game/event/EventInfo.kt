@@ -512,6 +512,46 @@ public class EventInfos(
     }
 
     /**
+     * Ported from src/eventinfo.c: CallEndEvent
+     *
+     * Runs the chapter's `endingSceneEvents` (`ChapterEventGroup` offset `0x4C`) for non-skirmish
+     * maps (delegates to [EventInfoHooks.callEndEvent] for skirmish maps), refreshes allies, and
+     * sets `EVFLAG_HIDE_BLINKING_ICON` (`0x84`).
+     */
+    public fun callEndEvent() {
+        if (hooks.getBattleMapKind() != KIND_SKIRMISH) {
+            val endingScene = u32(hooks.chapterEventGroup(playSt.chapterIndex) + ENDING_SCENE_EVENTS)
+            hooks.callEvent(endingScene, EV_EXEC_CUTSCENE)
+        } else {
+            hooks.callEndEvent()
+        }
+        hooks.refreshAllies()
+        flags.setFlag(EVFLAG_HIDE_BLINKING_ICON)
+    }
+
+    /**
+     * Ported from src/eventinfo.c: MaybeCallEndEvent
+     *
+     * Calls [callEndEvent] when `EVFLAG_WIN` is set and [shouldCallEndEvent] is true.
+     */
+    public fun maybeCallEndEvent() {
+        if (!flags.checkFlag(EVFLAG_WIN)) return
+        if (!shouldCallEndEvent()) return
+        callEndEvent()
+    }
+
+    /**
+     * Ported from src/eventinfo.c: MaybeCallEndEvent_
+     *
+     * Calls [maybeCallEndEvent] on non-skirmish maps.
+     */
+    public fun maybeCallEndEvent_() {
+        if (hooks.getBattleMapKind() != KIND_SKIRMISH) {
+            maybeCallEndEvent()
+        }
+    }
+
+    /**
      * Ported from src/eventinfo.c: ShouldCallEndEvent
      *
      * False on skirmish maps, otherwise whether the chapter is won
@@ -979,6 +1019,9 @@ public class EventInfos(
 
         /** Offset of `tutorialEvents` in `ChapterEventGroup`. */
         const val TUTORIAL_EVENTS = 0x1C
+
+        /** Offset of `endingSceneEvents` in `ChapterEventGroup`. */
+        const val ENDING_SCENE_EVENTS = 0x4C
 
         /** Offset of `miscBasedEvents` (searched by the wait events) in `ChapterEventGroup`. */
         const val MISC_EVENTS = 0x0C

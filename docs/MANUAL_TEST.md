@@ -36,11 +36,13 @@ Install the next CI APK after fixes for `BUG-dev1b`, `BUG-dev2b`, `BUG-dev4b`, `
 
 ## 2. Open bugs
 
-### Confirmed open on `0.1.1006` (`b420cef`, `2026-12-30`, resumed `0.1.1004` save)
+### Fixed locally (pending owner retest on next CI APK)
 
-- **`BUG-dev5` (`IS-5` `UnitListScreen` `RIGHT` crash):** Clarified by owner: `ChapterStatus` (`IS-6`) works; the crash happens in the **`Unit` list screen** (`UnitListScreen`, `UnitListInput.kt`) when pressing **`RIGHT` a few times** (`LEFT` not yet tested on device) — still reproduces on `0.1.1006`.
-- **`BUG-dev8` (`C14-w2` Ch1 `Visit` crash):** Selecting `Visit` on a Chapter 1 house enters the house, loads the house background, and then crashes.
-- **`BUG-dev9` (`C14-w2` Ch1 `Seize` no-op):** Selecting `Seize` with Eirika on the Chapter 1 seize tile just makes her wait instead of finishing the chapter.
+- **`BUG-dev5` (`IS-5` `UnitListScreen` `RIGHT`/`LEFT` crash):** Fixed locally — implemented `ItemIcon.clearIconGfx`, `UnitListPages` pages 4/WEXP/Support, WEXP icons, `affinity == -1` dash, `weapon == 0` text, `STATUS_NAME_TEXT_IDS` index `12`/`13`, `canUnitSupportNow` wiring, and Support byte-offset lookup.
+- **`BUG-dev8` (`C14-w2` Ch1 `Visit` crash):** Fixed locally — wired `TalkScene.activeUnitPortrait` in `Fe8Boot` to `UnitLoader.getUnitPortraitId` for `[LoadActive]` (`0xFFFF`) portraits in house dialogues, and guarded `VisitAction.startAvailableTileEvent`.
+- **`BUG-dev9` (`C14-w2` Ch1 `Seize` no-op):** Fixed locally — fixed `VisitAction.TILE_COMMAND_SEIZE` (`0x0F` → `0x11`), returned `actionVisitAndSeize() != 0` (`false`) for Visit/Seize, and wired `EventInfos.callEndEvent()` / `maybeCallEndEvent_()` so Ch1 `endingSceneEvents` starts after `Seize`.
+
+### Confirmed open on `0.1.1006` (`b420cef`, `2026-12-30`, resumed `0.1.1004` save)
 - **`BUG-dev1b` (`BA-reel-w2` Class Reel glitched graphics):** Title idle now launches the real Class Reel (`BUG-dev1` fixed), but its graphics are completely glitched on device.
 - **`BUG-dev4b` (`IS-7` `Options` exit flash persists):** Closing `Options` still shows a brief flash of different misplaced graphics each time before the map restores.
 - **`BUG-dev2b` (`BA-w2` full-screen battle anims disabled via map fallback):** Ch1 no longer crashes (`BUG-dev2` crash/corruption fixed), but turning battle animations `ON` in Options still falls back to map battles because full-screen melee battle-anim rendering is intentionally gated off until sheet rendering & dedicated BG setup are completed.

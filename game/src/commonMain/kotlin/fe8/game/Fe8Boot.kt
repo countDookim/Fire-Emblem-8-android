@@ -1859,6 +1859,12 @@ public class Fe8Boot(
                     refreshUnitSprites = { refreshSprites() },
                 )
             }
+
+            override fun callEndEvent() {
+                if (getBattleMapKind() != 2) { // BATTLEMAP_KIND_SKIRMISH
+                    eventInfos.callEndEvent()
+                }
+            }
         }
         main.hooks.runPhaseSwitchEvents = { eventInfos.runPhaseSwitchEvents() }
         main.hooks.onSwitchPhases = {

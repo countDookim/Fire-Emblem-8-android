@@ -79,7 +79,6 @@ public object ItemIcon {
             if (slotIndex in 0 until MAX_ICON_GFX_COUNT) {
                 iconGfxIdLookupTable[slotIndex] = 0
             }
-            drawnIconLookupTable[refs] = 0
             drawnIconLookupTable[refs + 1] = 0
         }
     }
@@ -118,8 +117,8 @@ public object ItemIcon {
      * yet. Each call counts a reference to it in [drawnIconLookupTable] (capped at 0xFF); the
      * first time, it takes a graphics slot and copies the icon's 4 tiles (0x80 bytes) to BG VRAM
      * (the decomp queues this with `RegisterDataMove`; it is done at once here). The reference
-     * count is never lowered by this code; `ClearIconGfx` frees a slot and is not ported. The
-     * reference-count cap (0xFF) is not verified.
+     * count is never lowered by this code; [clearIconGfx] frees the slot without altering the
+     * reference count. The reference-count cap (0xFF) is not verified.
      */
     public fun getIconTileIndex(
         drawnIconLookupTable: ByteArray,

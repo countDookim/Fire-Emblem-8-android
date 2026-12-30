@@ -787,6 +787,7 @@ internal class PlayerPhaseWiring(
             refreshBMapGraphics = this@PlayerPhaseWiring::refreshBMapGraphics
             endAllMus = { mu.endAllMus() }
             canUnitSupportNow = battle.supportReliance::canUnitSupportNow
+            unitListPages.canUnitSupportNow = battle.supportReliance::canUnitSupportNow
             sortUnitList = unitListSort::sortUnitList
             drawSortKeyLabel = unitListPages::sub8090238
             putRow = unitListPages::putRow
@@ -1260,11 +1261,8 @@ internal class PlayerPhaseWiring(
         return units.bytes[o + OFF_POW].toInt() and 0xFF
     }
 
-    internal fun unitPortraitId(unitId: Int): Int {
-        val o = units.unitOffset(unitId)
-        val charPtr = StructCodec.u32(units.bytes, o)
-        return rom.u16(charPtr + 0x06)
-    }
+    internal fun unitPortraitId(unitId: Int): Int =
+        unitLoader.getUnitPortraitId(unitId, playSt.chapterIndex)
 
     /**
      * Wires all ported `M6-H` unit command systems into [unitMenu.hooks] and
@@ -1602,9 +1600,7 @@ internal class PlayerPhaseWiring(
                     true
                 }
                 VisitAction.UNIT_ACTION_VISIT, SeizeAction.UNIT_ACTION_SEIZE -> {
-                    m6hVisit.actionVisitAndSeize()
-                    units.setState(active.unit, units.state(active.unit) or US_HAS_MOVED)
-                    true
+                    m6hVisit.actionVisitAndSeize() != 0
                 }
                 TalkRecruit.UNIT_ACTION_TALK -> {
                     m6hTalk.actionTalk()
@@ -1733,6 +1729,7 @@ internal class PlayerPhaseWiring(
         }
         h.runWaitEvents = { infos.runWaitEvents(units.xPos(active.unit), units.yPos(active.unit)) }
         h.shouldCallEndEvent = { infos.shouldCallEndEvent() }
+        h.maybeCallEndEvent = { infos.maybeCallEndEvent_() }
         h.startTutorialEvent = ProcFunc { infos.startPlayerPhaseStartTutorialEvent() }
         h.tryCallSelectEvents = ProcFunc { infos.tryCallSelectEvents() }
         h.startDestSelectedEvent = { infos.startDestSelectedEvent() }

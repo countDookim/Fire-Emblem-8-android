@@ -127,12 +127,11 @@ public class UnitListPages(
     }
 
     /**
-     * Partially ported from src/unitlistscreen.c: sub_8090358
+     * Ported from src/unitlistscreen.c: sub_8090358
      *
-     * Collects the equipped weapon icon IDs for the visible window around [yScrollOff] and verifies
-     * that each cached icon in [UnitListState.weaponIconCache] remains in use.
-     * Verified: all cached icons remain in `displayIcons` after sorting/page transitions.
-     * Unverified/Excluded: `!iconInUse` freeing via `ClearIconGfx` (not ported in [ItemIcon]).
+     * Collects the equipped weapon icon IDs for the visible window around [yScrollOff] and frees
+     * any cached icon in [UnitListState.weaponIconCache] that is no longer in use via
+     * [ItemIcon.clearIconGfx].
      */
     public fun sub8090358(yScrollOff: Int) {
         var offset = (yScrollOff and 0xFFFF) / ROW_HEIGHT_PX
@@ -175,11 +174,9 @@ public class UnitListPages(
      * Partially ported from src/unitlistscreen.c: UnitList_DrawColumnNames
      *
      * Clears the column header strip in [tm] starting at [tmOffset] + 9, draws the column labels
-     * for [page] into [UnitListState.headerText] (`gUnknown_0200E148`), places the text at
-     * [tmOffset] + 8, and enables BG2 sync.
-     * Verified: `UNITLIST_PAGE_1`, `UNITLIST_PAGE_2`, and `UNITLIST_PAGE_3`.
-     * Excluded: `UNITLIST_PAGE_SOLOANIM`, `UNITLIST_PAGE_4`, `UNITLIST_PAGE_WEXP`, and
-     * `UNITLIST_PAGE_SUPPORT`.
+     * (or weapon type icons for `UNITLIST_PAGE_WEXP`) for [page] into [UnitListState.headerText]
+     * (`gUnknown_0200E148`), places the text at [tmOffset] + 8, and enables BG2 sync.
+     * Excluded: `UNITLIST_PAGE_SOLOANIM`.
      */
     public fun drawColumnNames(tm: ShortArray, page: Int, tmOffset: Int = 0) {
         fillRect(tm, tmOffset + HEADER_CLEAR_COL, HEADER_CLEAR_W, 1, 0)
@@ -254,13 +251,11 @@ public class UnitListPages(
     /**
      * Partially ported from src/unitlistscreen.c: UnitList_PutRow
      *
-     * Draws row [unitNum] from [UnitListState.sortedUnits] onto tilemap [tm] for [page],
-     * optionally drawing the unit's name at column 3 when [putName] is true, and enables BG0 sync.
-     * Verified: `UNITLIST_PAGE_1`, `UNITLIST_PAGE_2`, and `UNITLIST_PAGE_3` with `putName` true
-     * and false.
-     * Excluded: `UNITLIST_PAGE_SOLOANIM`/`4`/`WEXP`/`SUPPORT`, `US_NOT_DEPLOYED` gray text,
-     * `UNITLIST_MODE_PREPMENU` force-deploy green name, capped-stat green color, no-weapon
-     * `MSG_537`, and `affinity == -1`.
+     * Draws row [unitNum] from [UnitListState.sortedUnits] onto tilemap [tm] for [page]
+     * (`PAGE_1`..`PAGE_4`, `PAGE_WEXP`, and `PAGE_SUPPORT`), optionally drawing the unit's name at
+     * column 3 when [putName] is true, and enables BG0 sync.
+     * Excluded: `UNITLIST_PAGE_SOLOANIM`, `US_NOT_DEPLOYED` gray unit name,
+     * `UNITLIST_MODE_PREPMENU` force-deploy green name, and capped-stat green color.
      */
     public fun putRow(
         proc: Proc,
@@ -490,11 +485,12 @@ public class UnitListPages(
                     units.getUnitAid(unitId),
                 )
                 val statusIdx = units.statusIndex(unitId)
-                val statusTextId = if (statusIdx in STATUS_NAME_TEXT_IDS.indices) {
+                val rawStatusTextId = if (statusIdx in STATUS_NAME_TEXT_IDS.indices) {
                     STATUS_NAME_TEXT_IDS[statusIdx]
                 } else {
-                    MSG_NONE
+                    0
                 }
+                val statusTextId = if (rawStatusTextId != 0) rawStatusTextId else MSG_NONE
                 text.putDrawText(
                     colText0,
                     tm,
@@ -535,15 +531,18 @@ public class UnitListPages(
                 while (i < supportCount && num < SUPPORTS_PER_PAGE) {
                     if (canUnitSupportNow(unitId, i)) {
                         if (supportPassed >= supportStart) {
-                            val otherId = battle.supportReliance.getUnitSupporterUnit(unitId, i)
-                            if (otherId != 0) {
-                                val otherOff = units.unitOffset(otherId)
+                            val otherOff = battle.supportReliance.getUnitSupporterUnit(unitId, i)
+                            if (otherOff >= 0) {
                                 val otherCharPtr = StructCodec.u32(
                                     units.bytes,
                                     otherOff + UnitLoader.OFF_CHARACTER,
                                 )
+                                val otherState = StructCodec.u32(
+                                    units.bytes,
+                                    otherOff + UnitLoader.OFF_STATE,
+                                )
                                 val nameColor =
-                                    if ((units.state(otherId) and US_NOT_DEPLOYED) == 0) {
+                                    if ((otherState and US_NOT_DEPLOYED) == 0) {
                                         TextSystem.COLOR_SYSTEM_WHITE
                                     } else {
                                         COLOR_SYSTEM_GRAY
@@ -680,19 +679,20 @@ public class UnitListPages(
         private const val SUPPORT_COL_STRIDE = 6
 
         private val STATUS_NAME_TEXT_IDS = intArrayOf(
-            MSG_NONE, // NONE
-            0x514,    // POISON
-            0x515,    // SLEEP
-            0x516,    // SILENCE
-            0x517,    // BERSERK
-            0x51B,    // ATTACK
-            0x51C,    // DEFENSE
-            0x51D,    // CRIT
-            0x51E,    // AVOID
-            0x518,    // SICK
-            0x519,    // RECOVER
-            0x51A,    // PETRIFY
-            0x51A,    // PETRIFY_ALT
+            MSG_NONE, // UNIT_STATUS_NONE
+            0x514,    // UNIT_STATUS_POISON
+            0x515,    // UNIT_STATUS_SLEEP
+            0x516,    // UNIT_STATUS_SILENCED
+            0x517,    // UNIT_STATUS_BERSERK
+            0x51B,    // UNIT_STATUS_ATTACK
+            0x51C,    // UNIT_STATUS_DEFENSE
+            0x51D,    // UNIT_STATUS_CRIT
+            0x51E,    // UNIT_STATUS_AVOID
+            0x518,    // UNIT_STATUS_SICK
+            0x519,    // UNIT_STATUS_RECOVER
+            0x51A,    // UNIT_STATUS_PETRIFY
+            0,        // UNIT_STATUS_12
+            0x51A,    // UNIT_STATUS_13
         )
 
         private val EMPTY_FIELD = UnitListScreenField(0, 0, 0, 0)

@@ -16,7 +16,7 @@ Completed history: [TASKS-done-archive.md](plans/TASKS-done-archive.md). High-le
 | `M6-G` | Full-screen melee battle anims & title Class Reel | Wired (`BUG-dev1b` fixed locally, `BUG-dev2b` battle anims fallback); 2 variant tasks left | Legacy (`MIG-5`) | 2 |
 | `M6-H` | Chapters 1–4 mechanics (items, trade, rescue, visit, seize, shops, fog, green phase) | Ch1 reinforcements/death OK; `Visit` crash (`BUG-dev8`), `Seize` no-op (`BUG-dev9`); `Item`/`Trade`/`Rescue`/`Talk` UIs still stand-in beeps | Legacy (`MIG-1..3`) | 0 |
 | [`BUG`](#bugs) | **Device Bugs (`0.1.1006`)** (`BUG-dev4b` Options exit flash; `BUG-dev2b` full-screen battle anims still map-fallback; `BUG-dev1b` fixed locally; `BUG-dev5`/`BUG-dev8`/`BUG-dev9` pushed at `9c528978`; `BUG-dev3`/`BUG-dev6`/`BUG-dev7` confirmed fixed on `0.1.1006`) | 2 open (`0.1.1006`) | Legacy wiring / rendering fixes | 2 |
-| [`MOD`](#mod) | **Modern Core Foundation** (`fe8.data`, `fe8.domain`, `fe8.ui`, `GbaStateCodec`, `PrepItemTrade` pilot) | Infrastructure + pilot | **Modern (`fe8.{data,domain,ui}.*`)** | 1 |
+| [`MOD`](#mod) | **Modern Core Foundation** (`fe8.data`, `fe8.domain`, `fe8.ui`, `GbaStateCodec`, `PrepItemTrade` pilot) | Infrastructure + pilot complete | **Modern (`fe8.{data,domain,ui}.*`)** | 0 |
 | [`M6-I`](#m6-i) | Battle Preparations & Free-Roam WorldMap | Menu/Deploy/Items done; Supply/Use/Map/Save/WM open | **Modern (`BUILD` on `MOD`)** | 12 |
 | [`MIG`](#mig) | **Strangler-Fig Legacy Migration** (Combat, Map/Camera, AI, Events/Saves/WM, retire `Fe8Boot`/EWRAM) | Behavior preserved bit-exact | **Migrates legacy → Modern** | 5 |
 | [`M6-J`](#m6-j) | Late Game, Extras, Spells & Dragon Battle Anims | Queued | **Modern (`BUILD` on `MOD`)** | 12 |
@@ -34,7 +34,7 @@ Completed history: [TASKS-done-archive.md](plans/TASKS-done-archive.md). High-le
 
 | # | ID | Kind | Deps | Scope & Confirmed Root Cause | Verification & Acceptance | Status |
 |---:|---|---|---|---|---|---|
-| 1 | `BUG-dev4b` | `BUG` | — | **`Options` screen exit still flashes misplaced graphics (`IS-7`):** Despite `BUG-dev4` clearing `WIN0`/blend/scroll/tilemaps, closing `Options` on `0.1.1006` still flashes different misplaced graphics briefly before the map restores (note: Prologue `OptionsWireTest` replay `f1545..f1561` shows clean black frames `f1551..f1554` and monotonic fade-in `f1555..f1558` with `brighter=0` vs `f1560`; next test Ch1/`camera != 0` or Android GL sync) | JVM frame-by-frame test across `Options` close → map resume confirms zero stray/corrupted frames before map restores | `todo` |
+| 1 | `BUG-dev4b` | `BUG` | — | **`Options` screen exit still flashes misplaced graphics (`IS-7`):** Despite `BUG-dev4` clearing `WIN0`/blend/scroll/tilemaps, closing `Options` on `0.1.1006` still flashes different misplaced graphics briefly before the map restores (JVM-checked Prologue `f1545..f1570`, `camera=(32,16)`, Ch1 `ram_trace_prologue_end`, and `GpuBackend` — all show clean `luma=0` black frames & monotonic fade-in matching mGBA `displayio` and 5-bit `f1575` pixels; needs device screen recording/steps to repro) | JVM frame-by-frame test across `Options` close → map resume confirms zero stray/corrupted frames before map restores | `todo` |
 | 2 | `BUG-dev2b` | `BUG` | — | **Full-screen melee battle animations still fall back to map battle when `ON` (`BA-w2`):** `BUG-dev2` stopped the corruption and Ch1 crash on `0.1.1006` by intentionally falling back to map battles; restore real full-screen melee battle-anim rendering (proper ROM sheet rendering & dedicated BG/OAM setup) when Options battle anims are `ON` / `ON_UNIQUE_BG` without corruption or crash | JVM + live `Fe8Boot.render()` test verifies Prologue & Ch1 melee combat runs full-screen battle animations cleanly when `ON` and map battles when `OFF` | `todo` |
 
 ---
@@ -42,11 +42,11 @@ Completed history: [TASKS-done-archive.md](plans/TASKS-done-archive.md). High-le
 <a id="mod"></a>
 ## MOD — Modern Kotlin Foundation (Priority 1)
 
-**Goal:** Establish the clean, mod-ready `fe8.data.*`, `fe8.domain.*`, and `fe8.ui.*` core with zero GBA memory/PPU leakage, a test-only `GbaStateCodec` for behavioral mGBA verification, and one end-to-end migrated pilot screen (`PrepItemTradeScreen`). *(Optional: owner may use High effort on `MOD-1..MOD-3` API design/review.)*
+**Goal:** Establish the clean, mod-ready `fe8.data.*`, `fe8.domain.*`, and `fe8.ui.*` core with zero GBA memory/PPU leakage, a test-only `GbaStateCodec` for behavioral mGBA verification, and one end-to-end migrated pilot screen (`PrepItemTradeScreen`). *(Complete — archived in [TASKS-done-archive.md](plans/TASKS-done-archive.md).)*
 
 | # | ID | Kind | Deps | Scope & Target Packages | Verification & Acceptance | Status |
 |---:|---|---|---|---|---|---|
-| 1 | `MOD-4` | `MIGRATE` | `MOD-2b`, `MOD-3` | **Pilot Migration:** Replace legacy `fe8.game.prep.PrepItemTrade` (481 lines + 30-method `*Hooks`) with clean `fe8.ui.prep.PrepItemTradeScreen` + `fe8.domain.prep.TradeLogic` using `GameDatabase`, `GameUnit`, and `UiKit`; wire through `LegacyEwramBridge` and **delete** legacy `PrepItemTrade.kt` | Behavioral test against `ram_trace_prep_items_trade` via `GbaStateCodec` (selection, cursor jump, swap, compaction, cancel, Link Arena guard, break-checked); `0 B/frame` serial check; APK builds green | `todo` |
+| — | — | — | — | All `MOD-1`–`MOD-4` tasks complete | See [TASKS-done-archive.md](plans/TASKS-done-archive.md) | `done` |
 
 ---
 

@@ -1,123 +1,351 @@
 package fe8.testing
 
-import fe8.game.prep.PrepItemTrade
-import fe8.game.prep.PrepItemTradeHooks
-import fe8.game.prep.PrepItemTradeState
-import gba.core.VerifiesPort
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
+import fe8.data.loader.RomGameDatabaseLoader
+import fe8.domain.GameUnit
+import fe8.domain.ItemStack
+import fe8.domain.prep.TradeLogic
+import fe8.domain.prep.TradeOutcome
+import fe8.domain.prep.TradePanel
+import fe8.domain.prep.TradeRules
+import fe8.domain.prep.TradeState
+import fe8.game.RomView
+import fe8.ui.FadeTarget
+import fe8.ui.PortraitFacing
+import fe8.ui.SceneRenderer
+import fe8.ui.ScreenStack
+import fe8.ui.ScreenTransition
+import fe8.ui.TextColor
+import fe8.ui.UiAction
+import fe8.ui.UiAudioSink
+import fe8.ui.UiContext
+import fe8.ui.UiInputTracker
+import fe8.ui.UiSound
+import fe8.ui.WindowStyle
+import fe8.ui.prep.PrepItemTradeScreen
+import gba.testkit.AllocationMeter
+import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
- * Differential test for `PW-prep-items-p3` over `ram_trace_prep_items_trade`
- * (`f02029` -> `f02105` -> `f02167`).
+ * Behavioral differential test for `MOD-4` (`PrepItemTradeScreen` + `TradeLogic`) over
+ * `ram_trace_prep_items_trade` (`f02029` -> `f02105`) using [GbaStateCodec].
  */
 class PrepItemTradeDifferentialTest {
-    private val runDir: Path = Path.of(
-        System.getenv("FE8_ASSETS") ?: error("FE8_ASSETS not set"),
-        "reference/out/ram_trace_prep_items_trade",
+    private val assets = File(
+        System.getProperty("fe8.assets") ?: System.getenv("FE8_ASSETS") ?: ".assets",
     )
+    private val romFile = File(assets, "baserom.gba")
+    private val runDir: Path = Path.of(assets.path, "reference/out/ram_trace_prep_items_trade")
 
-    // calls-audit: PrepItemTrade_Loop_MainKeyHandler — PROC_REPEAT:429; calls.txt f1978..f2074.
-    // calls-audit: PrepItemTrade_OnEnd — PROC_CALL:434; calls.txt before SetupGfx_2 (f2117).
-    @Test
-    @VerifiesPort(
-        "StartPrepItemTradeScreenProc",
-        "PrepItemTrade_Init",
-        "DrawPrepScreenItems",
-        "PrepItemTrade_ApplyItemSwap",
-        "PrepItemTrade_Loop_MainKeyHandler",
-        "PrepItemTrade_OnEnd",
-    )
-    fun matchesPrepItemTradeSwapAndExit() {
-        val before = ewram("f02029")
-        val after = ewram("f02105")
-        val inventories = mutableMapOf(
-            1 to readItems(before, 0).toMutableList(),
-            3 to readItems(before, 2).toMutableList(),
+    private fun assumeInputs() {
+        assumeTrue(
+            romFile.isFile && Files.isDirectory(runDir),
+            "reference data / ROM not present",
         )
-        val drawn = mutableListOf<String>()
-        val startedFaces = mutableMapOf<Int, List<Int>>()
-        val endedFaces = mutableListOf<Int>()
-        var muralEnded = false
-        var broke = false
-        var bgPrios: List<Int>? = null
+    }
 
-        val hooks = object : PrepItemTradeHooks {
-            override fun setBgPriorities(bg0: Int, bg1: Int, bg2: Int, bg3: Int) {
-                bgPrios = listOf(bg0, bg1, bg2, bg3)
-            }
-            override fun getUnitItemCount(unitId: Int): Int =
-                inventories[unitId]!!.count { it != 0 }
-            override fun getUnitItem(unitId: Int, slot: Int): Int = inventories[unitId]!![slot]
-            override fun setUnitItem(unitId: Int, slot: Int, item: Int) {
-                inventories[unitId]!![slot] = item
-            }
-            override fun removeInvalidItems(unitId: Int) {
-                val compacted = inventories[unitId]!!.filter { it != 0 }.toMutableList()
-                while (compacted.size < 5) compacted += 0
-                inventories[unitId] = compacted
-            }
-            override fun drawItemName(
-                textSlot: Int,
-                tileX: Int,
-                tileY: Int,
-                color: Int,
-                item: Int,
-            ) {
-                drawn += "$textSlot,$tileX,$tileY,${item.toString(16)}"
-            }
-            override fun startFace(slot: Int, unitId: Int, x: Int, y: Int, disp: Int) {
-                startedFaces[slot] = listOf(x, y, disp)
-            }
-            override fun endFace(slot: Int) { endedFaces += slot }
-            override fun endMuralBackground() { muralEnded = true }
-            override fun breakLoop() { broke = true }
+    private class NoOpRenderer : SceneRenderer {
+        override fun beginFrame(backdropArgb: Int) {}
+        override fun drawWindow(
+            tileX: Int,
+            tileY: Int,
+            widthTiles: Int,
+            heightTiles: Int,
+            style: WindowStyle,
+            windowColor: Int,
+        ) {}
+        override fun clearContentRect(tileX: Int, tileY: Int, widthTiles: Int, heightTiles: Int) {}
+        override fun drawText(
+            xPx: Int,
+            yPx: Int,
+            text: String,
+            color: TextColor,
+            rightAlign: Boolean,
+            maxWidthPx: Int,
+        ) {}
+        override fun drawNumberOrBlank(rightXpx: Int, yPx: Int, value: Int, color: TextColor) {}
+        override fun drawIcon(xPx: Int, yPx: Int, iconId: Int, paletteBank: Int) {}
+        override fun drawHighlightBar(xPx: Int, yPx: Int, widthPx: Int, heightPx: Int) {}
+        override fun drawPortrait(
+            slot: Int,
+            portraitId: Int,
+            centerX: Int,
+            topY: Int,
+            facing: PortraitFacing,
+            priority: Int,
+        ) {}
+        override fun drawHandCursor(xPx: Int, yPx: Int, priority: Int) {}
+        override fun setFade(target: FadeTarget, level: Int) {}
+        override fun endFrame() {}
+        override fun measureTextWidth(text: String): Int = text.length * 6
+    }
+
+    private fun tap(stack: ScreenStack, tracker: UiInputTracker, action: UiAction) {
+        stack.update(tracker.updateMask(action.mask))
+        stack.update(tracker.updateMask(0))
+    }
+
+    private fun tap(
+        screen: PrepItemTradeScreen,
+        tracker: UiInputTracker,
+        context: UiContext,
+        action: UiAction,
+    ): ScreenTransition {
+        val result = screen.update(tracker.updateMask(action.mask), context)
+        screen.update(tracker.updateMask(0), context)
+        return result
+    }
+
+    private class RecordingRenderer : SceneRenderer {
+        val portraits = mutableListOf<String>()
+        val windows = mutableListOf<String>()
+        val icons = mutableListOf<String>()
+        val hands = mutableListOf<String>()
+        val highlights = mutableListOf<String>()
+
+        override fun beginFrame(backdropArgb: Int) {
+            portraits.clear()
+            windows.clear()
+            icons.clear()
+            hands.clear()
+            highlights.clear()
         }
 
-        val state = PrepItemTradeState()
-        PrepItemTrade.startProc(state, hooks, unitAId = 1, unitBId = 3)
-        assertTrue(state.active)
-        assertEquals(listOf(1, 2, 0, 3), bgPrios)
-        assertEquals(0, state.cursorItemSlot)
-        assertEquals(PrepItemTradeState.NONE_SLOT, state.selectedItemSlot)
-        assertEquals(listOf(64, -4, before.getInt(0x02515C + 0x30)), startedFaces[0])
-        assertEquals(listOf(174, -4, before.getInt(0x025084 + 0x30)), startedFaces[1])
-        assertTrue(drawn.contains("15,4,9,1601"))
-        assertTrue(drawn.contains("20,18,9,a3f"))
+        override fun drawWindow(
+            tileX: Int,
+            tileY: Int,
+            widthTiles: Int,
+            heightTiles: Int,
+            style: WindowStyle,
+            windowColor: Int,
+        ) {
+            windows += "$tileX,$tileY,$widthTiles,$heightTiles"
+        }
 
-        // Press A on unit A slot 0 -> selects slot 0, jumps cursor to unit B empty slot (11).
-        PrepItemTrade.loopMainKeyHandler(state, hooks, newKeys = 1, repeatedKeys = 0)
-        assertEquals(0, state.selectedItemSlot)
-        assertEquals(11, state.cursorItemSlot)
+        override fun clearContentRect(tileX: Int, tileY: Int, widthTiles: Int, heightTiles: Int) {}
 
-        // Press A on unit B empty slot -> swaps 0x1601 from unit 1 slot 0 to unit 3 slot 3.
-        PrepItemTrade.loopMainKeyHandler(state, hooks, newKeys = 1, repeatedKeys = 0)
-        assertEquals(readItems(after, 0), inventories[1])
-        assertEquals(readItems(after, 2), inventories[3])
-        assertEquals(PrepItemTradeState.NONE_SLOT, state.selectedItemSlot)
-        assertEquals(0, state.cursorItemSlot)
+        override fun drawText(
+            xPx: Int,
+            yPx: Int,
+            text: String,
+            color: TextColor,
+            rightAlign: Boolean,
+            maxWidthPx: Int,
+        ) {}
 
-        // Press B -> breaks repeat loop and runs OnEnd.
-        PrepItemTrade.loopMainKeyHandler(state, hooks, newKeys = 2, repeatedKeys = 0)
-        assertTrue(broke)
-        PrepItemTrade.onEnd(state, hooks)
-        assertTrue(muralEnded)
-        assertEquals(listOf(0, 1), endedFaces)
-        assertFalse(state.active)
+        override fun drawNumberOrBlank(rightXpx: Int, yPx: Int, value: Int, color: TextColor) {}
+
+        override fun drawIcon(xPx: Int, yPx: Int, iconId: Int, paletteBank: Int) {
+            icons += "$xPx,$yPx,$iconId"
+        }
+
+        override fun drawHighlightBar(xPx: Int, yPx: Int, widthPx: Int, heightPx: Int) {
+            highlights += "$xPx,$yPx,$widthPx,$heightPx"
+        }
+
+        override fun drawPortrait(
+            slot: Int,
+            portraitId: Int,
+            centerX: Int,
+            topY: Int,
+            facing: PortraitFacing,
+            priority: Int,
+        ) {
+            portraits += "$slot,$portraitId,$centerX,$topY,$facing"
+        }
+
+        override fun drawHandCursor(xPx: Int, yPx: Int, priority: Int) {
+            hands += "$xPx,$yPx"
+        }
+
+        override fun setFade(target: FadeTarget, level: Int) {}
+        override fun endFrame() {}
+        override fun measureTextWidth(text: String): Int = text.length * 6
     }
 
-    private fun ewram(frame: String): ByteBuffer =
-        ByteBuffer.wrap(Files.readAllBytes(runDir.resolve("$frame.ewram.bin")))
-            .order(ByteOrder.LITTLE_ENDIAN)
+    @Test
+    fun `matches mGBA item swap compaction and cursor flow via GbaStateCodec`() {
+        assumeInputs()
+        val romBytes = romFile.readBytes()
+        val rom = RomView.ofRom(romBytes)
+        val db = RomGameDatabaseLoader.load(romBytes)
+        val beforeBytes = Files.readAllBytes(runDir.resolve("f02029.ewram.bin"))
+        val afterBytes = Files.readAllBytes(runDir.resolve("f02105.ewram.bin"))
 
-    private fun readItems(ram: ByteBuffer, unitSlot: Int): List<Int> {
-        val base = 0x02BE4C + unitSlot * 0x48 + 0x1E
-        return (0 until 5).map { ram.getShort(base + it * 2).toInt() and 0xFFFF }
+        val unitA = GbaStateCodec.decodeUnit(beforeBytes, unitId = 1, rom = rom)
+        val unitB = GbaStateCodec.decodeUnit(beforeBytes, unitId = 3, rom = rom)
+        val expectedA = GbaStateCodec.decodeUnit(afterBytes, unitId = 1, rom = rom)
+        val expectedB = GbaStateCodec.decodeUnit(afterBytes, unitId = 3, rom = rom)
+
+        val sounds = mutableListOf<UiSound>()
+        val context = UiContext(audio = UiAudioSink { sounds += it })
+        val stack = ScreenStack(context)
+        val screen = PrepItemTradeScreen(unitA, unitB, db)
+        val tracker = UiInputTracker()
+        val renderer = RecordingRenderer()
+
+        stack.push(screen)
+        assertEquals(TradePanel.LEFT, screen.state.cursorPanel)
+        assertEquals(0, screen.state.cursorSlot)
+        assertFalse(screen.state.hasSelection)
+
+        stack.render(renderer)
+        assertEquals(2, renderer.windows.size)
+        assertEquals(2, renderer.portraits.size)
+        assertTrue(renderer.portraits[0].endsWith("64,-4,LEFT"))
+        assertTrue(renderer.portraits[1].endsWith("174,-4,RIGHT"))
+        assertEquals(1, renderer.hands.size, "only active hand before selection")
+        assertEquals(unitA.inventory.count + unitB.inventory.count, renderer.icons.size)
+
+        // Press A on left slot 0 -> selects slot 0, jumps cursor to right empty slot (3).
+        tap(stack, tracker, UiAction.CONFIRM)
+        assertEquals(TradePanel.LEFT, screen.state.selectedPanel)
+        assertEquals(0, screen.state.selectedSlot)
+        assertEquals(TradePanel.RIGHT, screen.state.cursorPanel)
+        assertEquals(3, screen.state.cursorSlot)
+        assertEquals(UiSound.CONFIRM, sounds.last())
+
+        // Both active and frozen cursors should now be drawn.
+        stack.render(renderer)
+        assertEquals(2, renderer.hands.size, "frozen + active hand during selection")
+
+        // Press A on right empty slot -> swaps and compacts to match mGBA f02105 exactly.
+        tap(stack, tracker, UiAction.CONFIRM)
+        assertEquals(itemsOf(expectedA), itemsOf(unitA))
+        assertEquals(itemsOf(expectedB), itemsOf(unitB))
+        assertNull(screen.state.selectedPanel)
+        assertEquals(TradeState.NO_SLOT, screen.state.selectedSlot)
+        assertEquals(TradePanel.LEFT, screen.state.cursorPanel)
+        assertEquals(0, screen.state.cursorSlot)
+
+        // Press B -> exits cleanly via ScreenTransition.Pop.
+        tap(stack, tracker, UiAction.CANCEL)
+        assertTrue(stack.isEmpty)
+        assertEquals(UiSound.CANCEL, sounds.last())
     }
+
+    @Test
+    fun `covers swap rejection cancel selection help box wrap and direct touch`() {
+        assumeInputs()
+        val romBytes = romFile.readBytes()
+        val rom = RomView.ofRom(romBytes)
+        val db = RomGameDatabaseLoader.load(romBytes)
+        val beforeBytes = Files.readAllBytes(runDir.resolve("f02029.ewram.bin"))
+
+        val unitA = GbaStateCodec.decodeUnit(beforeBytes, unitId = 1, rom = rom)
+        val unitB = GbaStateCodec.decodeUnit(beforeBytes, unitId = 3, rom = rom)
+        val initialItemsA = itemsOf(unitA)
+
+        var rejected = 0
+        val sounds = mutableListOf<UiSound>()
+        val rules = object : TradeRules {
+            override fun canSwap(
+                unitA: GameUnit,
+                slotA: Int,
+                unitB: GameUnit,
+                slotB: Int,
+            ): Boolean = false
+        }
+        val context = UiContext(audio = UiAudioSink { sounds += it })
+        val screen = PrepItemTradeScreen(
+            unitA,
+            unitB,
+            db,
+            rules = rules,
+            onSwapRejected = { rejected++ },
+        )
+        val tracker = UiInputTracker()
+        screen.onEnter(context)
+
+        // Wrap UP from slot 0 on fresh press lands on last item (slot 2).
+        assertEquals(ScreenTransition.None, tap(screen, tracker, context, UiAction.UP))
+        assertEquals(2, screen.state.cursorSlot)
+        assertEquals(UiSound.CURSOR_MOVE_VERTICAL, sounds.last())
+
+        // Open and close help box with R / B.
+        tap(screen, tracker, context, UiAction.INFO)
+        assertTrue(screen.state.helpBoxOpen)
+        tap(screen, tracker, context, UiAction.CANCEL)
+        assertFalse(screen.state.helpBoxOpen)
+
+        // Select slot 2, attempt rejected swap, confirm inventory unchanged and ERROR played.
+        tap(screen, tracker, context, UiAction.CONFIRM)
+        assertEquals(TradePanel.LEFT, screen.state.selectedPanel)
+        tap(screen, tracker, context, UiAction.CONFIRM)
+        assertEquals(1, rejected)
+        assertEquals(UiSound.ERROR, sounds.last())
+        assertEquals(initialItemsA, itemsOf(unitA))
+
+        // Cancel selection returns cursor to picked slot (2) without exiting.
+        val afterCancel = tap(screen, tracker, context, UiAction.CANCEL)
+        assertEquals(ScreenTransition.None, afterCancel)
+        assertNull(screen.state.selectedPanel)
+        assertEquals(TradePanel.LEFT, screen.state.cursorPanel)
+        assertEquals(2, screen.state.cursorSlot)
+
+        // Direct touch selects slot 0 on left panel.
+        screen.update(tracker.updateMask(0, pointerX = 24, pointerY = 76), context)
+        assertEquals(TradePanel.LEFT, screen.state.selectedPanel)
+        assertEquals(0, screen.state.selectedSlot)
+        assertEquals(TradePanel.RIGHT, screen.state.cursorPanel)
+    }
+
+    @Test
+    fun `empty left inventory starts on right panel and swap from empty source jumps back`() {
+        val left = GameUnit(1, fe8.domain.Faction.BLUE)
+        val right = GameUnit(3, fe8.domain.Faction.BLUE)
+        right.inventory[0] = ItemStack.of(1, 20)
+
+        val state = TradeState()
+        TradeLogic.reset(state, left, right)
+        assertEquals(TradePanel.RIGHT, state.cursorPanel)
+        assertEquals(0, state.cursorSlot)
+
+        assertEquals(TradeOutcome.SELECTED, TradeLogic.confirm(state))
+        assertEquals(TradePanel.LEFT, state.cursorPanel)
+        assertEquals(0, state.cursorSlot)
+
+        assertEquals(TradeOutcome.SWAPPED, TradeLogic.confirm(state))
+        assertEquals(ItemStack.of(1, 20), left.inventory[0])
+        assertTrue(right.inventory.isEmpty)
+        assertEquals(TradePanel.LEFT, state.cursorPanel)
+        assertEquals(0, state.cursorSlot)
+    }
+
+    @Test
+    @Tag("serial")
+    fun `steady-state update and render allocate 0 bytes per frame`() {
+        assumeInputs()
+        val romBytes = romFile.readBytes()
+        val rom = RomView.ofRom(romBytes)
+        val db = RomGameDatabaseLoader.load(romBytes)
+        val beforeBytes = Files.readAllBytes(runDir.resolve("f02029.ewram.bin"))
+        val unitA = GbaStateCodec.decodeUnit(beforeBytes, unitId = 1, rom = rom)
+        val unitB = GbaStateCodec.decodeUnit(beforeBytes, unitId = 3, rom = rom)
+        val stack = ScreenStack(UiContext())
+        val screen = PrepItemTradeScreen(unitA, unitB, db)
+        val tracker = UiInputTracker()
+        val renderer = NoOpRenderer()
+        stack.push(screen)
+
+        if (AllocationMeter.supported) {
+            val idle = tracker.updateMask(0)
+            val allocated = AllocationMeter.measureMin(warmup = 30, iterations = 10) {
+                stack.update(idle)
+                stack.render(renderer)
+            }
+            assertEquals(0L, allocated, "PrepItemTradeScreen steady state must allocate 0 B/frame")
+        }
+    }
+
+    private fun itemsOf(unit: GameUnit): List<ItemStack> =
+        (0 until unit.inventory.capacity).map { unit.inventory[it] }
 }

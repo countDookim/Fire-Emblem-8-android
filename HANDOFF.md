@@ -1,14 +1,14 @@
 # HANDOFF
 
-_Updated 2026-12-30 14:10Z — **`BUG-dev1b` Class Reel graphics fix & tooling/doc sync approved and pushed to `origin/master`.**
+_Updated 2026-12-30 15:35Z — **`MOD-4` pilot migration (`PrepItemTradeScreen` + `TradeLogic`) complete locally and ready for Neon review.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (synced with `origin/master` after Neon review approval of `343302f6` + `8909376b`; clean working tree).
+- **Branch:** `master` (ahead of `origin/master` with `MOD-4`, ready for Neon review; **not pushed**).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Completed this slice:** Fixed **`BUG-dev1b`** (`ClassReelPlayer.kt`, `Fe8Boot.kt`): restored `ClassIntro_Init` mode 1 `INTRO_BG_CONFIG` (`BG2` tile offset `0x8000`, `screenSize=1`, prio 0; `BG0` off until flare), bottom-row-first `BgTilemap.applyTsa`/`applyByteTsa`, real `Copy2dChr` OBJ letter glyphs (`gUnknown_08A2F2C0`) with `"Kn."→"Knight"` expansion, affine letter scaling/fades (`sprites.putExt` + `oam.setObjAffine`), weapon icons (`sSpriteLut_08A2F1D0`), `FlareFX`/`BurstFX`, and showcase mode 0 `InfoBg`/`UiBox`/stats (`drawShowcaseStats`)/`WIN0` wipe-in/`Img_ClassReel_ClassNameLetters`/gauge pips/`gClassDisplayFontData` banner sprites, parallel 400-frame `sub_80B3C14` timer, and clean exit reset (removing placeholder sprite tiles & double sprite push). Verified in `ClassReelWireTest` (2/2 break-checks), `DeviceBugRegressionsTest`, and `TitleIdleBootTest` (`RUN_FRAMES = 14500`). Full verification: `1974` passed, `serialTest --rerun-tasks` green, Dokka clean, `54/54` Python tests, zero diff from `progress.py --write`.
-- **Next queued tasks for `helium-milestone`:** **`BUG-dev4b`** (Options exit flash — note: Prologue `OptionsWireTest` `f1545..f1561` verified clean black `f1551..f1554` & monotonic fade-in `f1555..f1558`; check Ch1/`camera != 0` or Android GL sync next) and **`BUG-dev2b`** (full-screen melee battle anims), then **`MOD-4`** (`PrepItemTrade` pilot migration).
+- **Completed this slice:** Investigated **`BUG-dev4b`** (`Options` exit flash: Prologue, `camera=(32,16)`, Ch1 `ram_trace_prologue_end`, mGBA `displayio`, 5-bit `f1575` pixel parity, and `GpuBackend`/`GpuFrame` are all clean; needs device recording/steps to repro). Completed **`MOD-4`** (pilot migration): replaced legacy `fe8.game.prep.PrepItemTrade` (482 lines + 30-method `*Hooks`) with pure Kotlin `fe8.domain.prep.TradeLogic` and `fe8.ui.prep.PrepItemTradeScreen` (direct-touch + `0 B/frame`), deleted legacy `PrepItemTrade.kt`, and verified via `GbaStateCodec` in `PrepItemTradeDifferentialTest` (2/2 break-checks, swap rejection/Link Arena guard, help box, cancel selection, wrap, direct touch, empty-left-inventory case, and `@Tag("serial")` `0 B/frame`). Full verification: `1977` passed, `serialTest --rerun-tasks` green, Dokka clean, `check_no_game_text_in_source` ok, `55/55` Python tests (ADR 0017 layering guard green), `progress.py --write --check` clean (`6.3%`, `24 modern / 379 game files`, legacy `*Hooks`: `26`).
+- **Next queued tasks for `helium-milestone`:** **`BUG-dev2b`** (full-screen melee battle anims) or **`MIG-1`** (combat/items/level-up migration) / **`PW-prep-supply-cap`** (Battle Prep Supply/List capture).
 
 ## Pending Owner Device Confirmation (on latest CI APK)
 

@@ -158,15 +158,20 @@ class DeviceBugRegressionsTest {
         val boot = bootAtPlayerPhase(keysRef)
         val mapAnim = boot.mapAnim!!
 
-        boot.control.playSt.animationType = MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON
+        boot.control.playSt.animationType = MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_OFF
         assertFalse(
             mapAnim.hooks.battleAnimationsOn(),
-            "PLAY_ANIMCONF_ON must fall back to map anims until full sheet rendering is ready",
+            "PLAY_ANIMCONF_OFF must run map battle animations",
+        )
+        boot.control.playSt.animationType = MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON
+        assertTrue(
+            mapAnim.hooks.battleAnimationsOn(),
+            "PLAY_ANIMCONF_ON must enable full-screen melee battle animations (BUG-dev2b)",
         )
         boot.control.playSt.animationType = MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON_UNIQUE_BG
-        assertFalse(
+        assertTrue(
             mapAnim.hooks.battleAnimationsOn(),
-            "PLAY_ANIMCONF_ON_UNIQUE_BG must fall back to map anims until full sheet rendering is ready",
+            "PLAY_ANIMCONF_ON_UNIQUE_BG must enable full-screen melee battle animations (BUG-dev2b)",
         )
 
         // Verify EvCheck0B_AREA directly against synthetic normal & reversed rects.

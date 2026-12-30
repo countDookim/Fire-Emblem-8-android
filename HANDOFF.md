@@ -1,14 +1,14 @@
 # HANDOFF
 
-_Updated 2026-12-30 20:58Z — **`BUG-dev10` reviewed and pushed to `origin/master`.**
+_Updated 2026-12-30 21:15Z — **`BUG-dev2b` ready for Neon review.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (synced with `origin/master` — **`BUG-dev10`** reviewed & pushed; **`BUG-dev2b`** next).
+- **Branch:** `master` (ahead of `origin/master` — **`BUG-dev2b`** ready for Neon review; **`BUG-dev1c`** next).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Completed this slice:** **`BUG-dev10`** + **Neon review fixes** — implemented `WorldMapBaseEntry` (`src/worldmap_entry.c: StartGmBaseEntry`/`EndGmBaseEntry`/`GmBaseEntryExists`/`gProcScr_GmapBaseEntry`) and `WorldMapPathEvents` (`src/eventscr_gmap.c: Event90..Event9B`), wired into `WorldMapBoot` so Ch1 post-seize `EventScrWM_Ch2_Beginning` no longer stalls on `WM_CREATENEXTDESTINATION` (`0x97`) / `WM_WAITFORFX` (`0x99`) / `WM_DRAWPATH` (`0x90`). Applied all 4 Neon fix-list items: set `PROC_MARK_WMSTUFF = 8` (`include/proc.h:113`) and called `hardware.enablePaletteSync()` in `onEnd` (with unit test), rebased onto `origin/master` (`a7d330c9`) and synced `README.md` via `progress.py --write --check`, marked `BUG-dev10` (`c318bf27`) & `BUG-dev11` (`99b8f107`) fixed in `docs/MANUAL_TEST.md` (with `M6-I` free-roam limit), and wrapped line 694 in `DeviceBugRegressionsTest.kt`. Verified by full suite (`1998` passed, `serialTest` green, Dokka clean, `66/66` Python tests). Also archived **`BUG-dev11`** (pushed at `99b8f107`).
-- **Next queued tasks:** **`BUG-dev2b`** (full-screen melee battle anims), **`BUG-dev1c`** (Class Reel showcase mini-anims/desc), or **`MIG-1c`** (combat/item ROM reads).
+- **Completed this slice:** **`BUG-dev2b`** (ready for Neon review) — restored full-screen melee battle animations (`ON` / `ON_UNIQUE_BG`) in `PlayerPhaseWiring`, fixed `EkrBanimBg.BATTLE_BG_DATA_TABLE_ADDR` (`0x0875A79C` → `0x0875A794`), added `DISPCNT`/`BG0..BG3` save/restore & 10-row BG palette copy, decoded real ROM `banim_data` scripts/OAM/palettes/sheets into `0x14000` & `0x16000` (`0 B/frame` steady state), and wired `onRestoreMapGraphics = { refreshBMapGraphics() }`.
+- **Next queued tasks:** **`BUG-dev1c`** (Class Reel showcase mini-anims/desc), **`MIG-1c`** (combat/item ROM reads), or **`PW-prep-supply-cap`**.
 
 ## Pending Owner Device Confirmation (on latest CI APK)
 

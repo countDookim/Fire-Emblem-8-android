@@ -8,7 +8,7 @@ package fe8.game.bm
  */
 public object EkrBanimBg {
     /** ROM address of `gBattleBGDataTable` (3 pointers per background index). */
-    public const val BATTLE_BG_DATA_TABLE_ADDR: Int = 0x0875A79C
+    public const val BATTLE_BG_DATA_TABLE_ADDR: Int = 0x0875A794
 
     /** `BG_VRAM + 0x8000` destination for battle background image tiles. */
     public const val BG_IMG_DST_ADDR: Int = 0x06008000

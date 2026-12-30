@@ -151,6 +151,26 @@ public class MeleeBattleAnimPlayer(
     /** Pre-allocated backup palettes for left/right unit hit flash. */
     private val unitPalBackup: Array<ShortArray> = Array(2) { ShortArray(16) }
 
+    /** Saved display/BG state restored when exiting the full-screen battle screen. */
+    private var savedDispcnt: Int = 0
+    private val savedBgCnt: IntArray = IntArray(4)
+    private val savedBgScrollX: IntArray = IntArray(4)
+    private val savedBgScrollY: IntArray = IntArray(4)
+    private var displayStateSaved: Boolean = false
+
+    /** Pre-allocated buffers for ROM battle-anim script, OAM, and palette decompression. */
+    private val scrScratch: Array<ByteArray> = Array(2) { ByteArray(0x4000) }
+    private val oamScratch: Array<ByteArray> = Array(2) { ByteArray(0x6000) }
+    private val palScratch: Array<ByteArray> = Array(2) { ByteArray(0x100) }
+    private val hasRealBanim: BooleanArray = BooleanArray(2)
+    private val lastSheetAddr: IntArray = IntArray(2)
+    private val standingSheetAddr: IntArray = IntArray(2)
+    private val standingOamOff: IntArray = IntArray(2)
+    private val attackSheetAddr: IntArray = IntArray(2)
+    private val attackOamOff: IntArray = IntArray(2)
+    private val unitClassPtr: IntArray = IntArray(2)
+    private val singleOamBuf: ShortArray = ShortArray(4)
+
     /** Pre-allocated scratch buffers for LZ77 TSA decompression (0 B/frame). */
     private val tsaScratch: ByteArray = ByteArray(0x4000)
 
@@ -589,9 +609,10 @@ public class MeleeBattleAnimPlayer(
             if (src != 0 && rom.isWholeRom) {
                 rom.decompressInto(src, tsaScratch, 0)
                 val dstBase = EkrBanimBg.BG_PAL_START_ROW * 16
-                for (i in 0 until 64) {
+                val colorCount = (hw.palette.size - dstBase).coerceIn(0, BG_PAL_COLORS)
+                for (i in 0 until colorCount) {
                     val idx = i * 2
-                    if (idx + 1 < tsaScratch.size && dstBase + i < hw.palette.size) {
+                    if (idx + 1 < tsaScratch.size) {
                         val lo = tsaScratch[idx].toInt() and 0xFF
                         val hi = tsaScratch[idx + 1].toInt() and 0xFF
                         hw.palette[dstBase + i] = (lo or (hi shl 8)).toShort()
@@ -818,6 +839,8 @@ public class MeleeBattleAnimPlayer(
         banimValid[1] = true
         ekrPids[0] = unitCharId(leftUnit.bytes)
         ekrPids[1] = unitCharId(rightUnit.bytes)
+        unitClassPtr[0] = readU32(leftUnit.bytes, OFF_CLASS_PTR)
+        unitClassPtr[1] = readU32(rightUnit.bytes, OFF_CLASS_PTR)
         lastWeaponLeft = leftUnit.weaponBefore
         lastWeaponRight = rightUnit.weaponBefore
         expPrevious = actor.expPrevious
@@ -825,20 +848,32 @@ public class MeleeBattleAnimPlayer(
     }
 
     private fun loadBattleGraphicsAndAnims() {
+        saveDisplayState()
+        // Use 2D OBJ mapping and dedicated battle BG layer priorities with BG3 charBase = 2.
+        hw.lcd.dispcnt = hw.lcd.dispcnt and DISPCNT_OBJ_1D.inv()
+        for (bg in 0..3) {
+            hw.lcd.bgCnt[bg] = (hw.lcd.bgCnt[bg] and 3.inv()) or bg
+            hw.lcd.setBgPosition(bg, 0, 0)
+        }
+        hw.lcd.bgCnt[3] = (hw.lcd.bgCnt[3] and 0xC.inv()) or (2 shl 2)
+
         // Clear map BG0/BG1/BG2 so battle screen layers start clean.
         hw.fill(hw.mapBuffer(0), 0)
         hw.fill(hw.mapBuffer(1), 0)
         hw.fill(hw.mapBuffer(2), 0)
         hw.enableBgSyncByMask(0x7)
 
-        // Load real ROM battle background (tiles, TSA tilemap, palette) into BG3 VRAM.
-        EkrBanimBg.putBanimBgImg(banimBgEnv, battleBgIndex)
-        EkrBanimBg.putBanimBgTsa(banimBgEnv, battleBgIndex)
-        EkrBanimBg.putBanimBgPal(banimBgEnv, battleBgIndex)
+        // Load real ROM battle background (tiles, trailing clear tile, TSA, 10-row palette).
+        EkrBanimBg.putBanimBg(banimBgEnv, battleBgIndex)
 
         // Populate battle gauge VRAM, palettes, and BG0 panel via the live EkrGauge instance.
         hw.lcd.setDispEnable(1, 1, 1, 1, 1)
         ekrGauge.newEkrGauge()
+
+        // Load real ROM fighter scripts, OAM tables, faction palettes, and initial sprite sheets.
+        loadUnitBattleAnim(0, unitClassPtr[0], lastWeaponLeft, LEFT_SHEET_VRAM_OFF)
+        loadUnitBattleAnim(1, unitClassPtr[1], lastWeaponRight, RIGHT_SHEET_VRAM_OFF)
+
         // Backup unit palettes for flash restore.
         for (side in 0..1) {
             val base = 0x100 + (0x7 + side * 2) * 16
@@ -873,6 +908,26 @@ public class MeleeBattleAnimPlayer(
             yPosReal[1] = rightAnim.yPosition
             anims[2] = rightAnim
         }
+    }
+
+    private fun saveDisplayState() {
+        savedDispcnt = hw.lcd.dispcnt
+        for (bg in 0..3) {
+            savedBgCnt[bg] = hw.lcd.bgCnt[bg]
+            savedBgScrollX[bg] = hw.lcd.bgHofs[bg]
+            savedBgScrollY[bg] = hw.lcd.bgVofs[bg]
+        }
+        displayStateSaved = true
+    }
+
+    private fun restoreDisplayState() {
+        if (!displayStateSaved) return
+        hw.lcd.dispcnt = savedDispcnt
+        for (bg in 0..3) {
+            hw.lcd.bgCnt[bg] = savedBgCnt[bg]
+            hw.lcd.setBgPosition(bg, savedBgScrollX[bg], savedBgScrollY[bg])
+        }
+        displayStateSaved = false
     }
 
     private fun writeGaugePanel(side: Int) {
@@ -997,11 +1052,50 @@ public class MeleeBattleAnimPlayer(
             }
             right.xPosition = xPosReal[1] - lunge
         }
+        val rightStriking = phase == PHASE_ACTIVE && phaseTimer in 1..8
         if (left != null && banimValid[0]) {
-            sprites.put(0, left.xPosition + bg2QuakeX, left.yPosition + bg2QuakeY, fighterObjLeft, 0x7 shl 12)
+            if (hasRealBanim[0]) {
+                ensureSheetLoaded(0, standingSheetAddr[0], LEFT_SHEET_VRAM_OFF)
+                drawUnitBanimOam(
+                    side = 0,
+                    x = left.xPosition + bg2QuakeX,
+                    y = left.yPosition + bg2QuakeY,
+                    oamOff = standingOamOff[0],
+                    chrBase = LEFT_SHEET_CHR_BASE,
+                    palBank = 0x7,
+                )
+            } else {
+                sprites.put(
+                    0,
+                    left.xPosition + bg2QuakeX,
+                    left.yPosition + bg2QuakeY,
+                    fighterObjLeft,
+                    0x7 shl 12,
+                )
+            }
         }
         if (right != null && banimValid[1]) {
-            sprites.put(0, right.xPosition + bg2QuakeX, right.yPosition + bg2QuakeY, fighterObjRight, 0x9 shl 12)
+            if (hasRealBanim[1]) {
+                val sheet = if (rightStriking) attackSheetAddr[1] else standingSheetAddr[1]
+                val oamOff = if (rightStriking) attackOamOff[1] else standingOamOff[1]
+                ensureSheetLoaded(1, sheet, RIGHT_SHEET_VRAM_OFF)
+                drawUnitBanimOam(
+                    side = 1,
+                    x = right.xPosition + bg2QuakeX,
+                    y = right.yPosition + bg2QuakeY,
+                    oamOff = oamOff,
+                    chrBase = RIGHT_SHEET_CHR_BASE,
+                    palBank = 0x9,
+                )
+            } else {
+                sprites.put(
+                    0,
+                    right.xPosition + bg2QuakeX,
+                    right.yPosition + bg2QuakeY,
+                    fighterObjRight,
+                    0x9 shl 12,
+                )
+            }
         }
         // Drive live EkrGauge per-frame updates (HP bar tiles, digits, and static panel sprites).
         ekrGauge.ekrGaugeMain()
@@ -1016,6 +1110,9 @@ public class MeleeBattleAnimPlayer(
         dispatcher.endBattle()
         animPool.clearAll()
         anims.fill(null)
+        sprites.clear()
+        oam.clear(0, 128)
+        restoreDisplayState()
         phase = PHASE_IDLE
         phaseTimer = 0
         onRestoreMapGraphics()
@@ -1033,11 +1130,167 @@ public class MeleeBattleAnimPlayer(
     }
 
     private fun unitCharId(unitBytes: ByteArray): Int {
-        val ptr = (unitBytes[OFF_CHAR_PTR].toInt() and 0xFF) or
-            ((unitBytes[OFF_CHAR_PTR + 1].toInt() and 0xFF) shl 8) or
-            ((unitBytes[OFF_CHAR_PTR + 2].toInt() and 0xFF) shl 16) or
-            ((unitBytes[OFF_CHAR_PTR + 3].toInt() and 0xFF) shl 24)
+        val ptr = readU32(unitBytes, OFF_CHAR_PTR)
         return if (rom.isWholeRom && (ptr ushr 24) == 0x08) rom.u8(ptr + 0x04) else (ptr and 0xFF)
+    }
+
+    private fun readU32(bytes: ByteArray, offset: Int): Int =
+        (bytes[offset].toInt() and 0xFF) or
+            ((bytes[offset + 1].toInt() and 0xFF) shl 8) or
+            ((bytes[offset + 2].toInt() and 0xFF) shl 16) or
+            ((bytes[offset + 3].toInt() and 0xFF) shl 24)
+
+    /**
+     * Resolves the 0-based `banim_data` index for [classPtr] and [weapon] matching
+     * `GetBattleAnimationId` (`src/banim-ekrcmd.c`), returning `-1` when unavailable.
+     */
+    private fun resolveBanimId(classPtr: Int, weapon: Int): Int {
+        if (!rom.isWholeRom || (classPtr ushr 24) != 0x08) return -1
+        val animDef = rom.u32(classPtr + OFF_CLASS_BANIM_DEF)
+        if ((animDef ushr 24) != 0x08) return -1
+        val itemId = weapon and 0xFF
+        val itemType = if (itemId == 0) {
+            0x09 // ITYPE_ITEM
+        } else {
+            rom.u8(ITEM_DATA_ADDR + itemId * ITEM_DATA_STRIDE + OFF_ITEM_WEAPON_TYPE)
+        }
+        for (pass in 0..1) {
+            var entry = animDef
+            for (guard in 0 until 16) {
+                val wtype = rom.u16(entry)
+                if (wtype == 0) break
+                val idx = rom.u16(entry + 2)
+                val matchPass = if (pass == 0) wtype < 0x100 else wtype >= 0x100
+                if (matchPass && (wtype == itemId || (wtype - 0x100) == itemType) && idx > 0) {
+                    return idx - 1
+                }
+                entry += 4
+            }
+        }
+        return -1
+    }
+
+    private fun loadUnitBattleAnim(side: Int, classPtr: Int, weapon: Int, sheetVramOff: Int) {
+        hasRealBanim[side] = false
+        lastSheetAddr[side] = 0
+        standingSheetAddr[side] = 0
+        standingOamOff[side] = 0
+        attackSheetAddr[side] = 0
+        attackOamOff[side] = 0
+        val bid = resolveBanimId(classPtr, weapon)
+        if (bid < 0) return
+
+        val entry = BANIM_DATA_ADDR + bid * BANIM_ENTRY_STRIDE
+        val modesAddr = rom.u32(entry + 12)
+        val scrAddr = rom.u32(entry + 16)
+        val oamAddr = rom.u32(entry + if (side == 0) 24 else 20) // oam_l for left, oam_r for right
+        val palAddr = rom.u32(entry + 28)
+        if ((modesAddr ushr 24) != 0x08 || (scrAddr ushr 24) != 0x08 ||
+            (oamAddr ushr 24) != 0x08 || (palAddr ushr 24) != 0x08
+        ) {
+            return
+        }
+
+        // Decompress script, OAM table, and 4-faction palette buffer into pre-allocated scratch.
+        val scrBuf = scrScratch[side]
+        val oamBuf = oamScratch[side]
+        val palBuf = palScratch[side]
+        rom.decompressInto(scrAddr, scrBuf, 0)
+        rom.decompressInto(oamAddr, oamBuf, 0)
+        rom.decompressInto(palAddr, palBuf, 0)
+
+        // Copy faction row (0=blue, 1=red, 2=green) into PAL_OBJ(0x7) left or PAL_OBJ(0x9) right.
+        val palSrcOff = (factionPal[side] and 0x3) * 32
+        val palDst = 0x100 + (0x7 + side * 2) * 16
+        for (i in 0 until 16) {
+            val s = palSrcOff + i * 2
+            if (s + 1 < palBuf.size && palDst + i < hw.palette.size) {
+                val lo = palBuf[s].toInt() and 0xFF
+                val hi = palBuf[s + 1].toInt() and 0xFF
+                hw.palette[palDst + i] = (lo or (hi shl 8)).toShort()
+            }
+        }
+
+        val standModeOff = rom.u32(modesAddr + 9 * 4)
+        val atkModeOff = rom.u32(modesAddr)
+        if (!extractFirstFrame(scrBuf, standModeOff, side, isAttack = false)) return
+        if (!extractFirstFrame(scrBuf, atkModeOff, side, isAttack = true)) {
+            attackSheetAddr[side] = standingSheetAddr[side]
+            attackOamOff[side] = standingOamOff[side]
+        }
+        hasRealBanim[side] = true
+        ensureSheetLoaded(side, standingSheetAddr[side], sheetVramOff)
+    }
+
+    private fun extractFirstFrame(
+        scrBuf: ByteArray,
+        startOff: Int,
+        side: Int,
+        isAttack: Boolean,
+    ): Boolean {
+        var pos = startOff
+        for (guard in 0 until 16) {
+            if (pos + 4 > scrBuf.size) return false
+            val w0 = readU32(scrBuf, pos)
+            val tag = w0 ushr 24
+            when (tag) {
+                0x86 -> {
+                    if (pos + 12 > scrBuf.size) return false
+                    val sheet = readU32(scrBuf, pos + 4)
+                    val oamOff = readU32(scrBuf, pos + 8)
+                    if ((sheet ushr 24) == 0x08) {
+                        if (isAttack) {
+                            attackSheetAddr[side] = sheet
+                            attackOamOff[side] = oamOff
+                        } else {
+                            standingSheetAddr[side] = sheet
+                            standingOamOff[side] = oamOff
+                        }
+                        return true
+                    }
+                    pos += 12
+                }
+                0x85 -> pos += 4
+                0x80 -> return false
+                else -> pos += 4
+            }
+        }
+        return false
+    }
+
+    private fun ensureSheetLoaded(side: Int, sheetAddr: Int, vramOff: Int) {
+        if (sheetAddr == 0 || sheetAddr == lastSheetAddr[side] || !rom.isWholeRom) return
+        if ((sheetAddr ushr 24) != 0x08) return
+        rom.decompressInto(sheetAddr, hw.vram, vramOff)
+        lastSheetAddr[side] = sheetAddr
+    }
+
+    private fun drawUnitBanimOam(
+        side: Int,
+        x: Int,
+        y: Int,
+        oamOff: Int,
+        chrBase: Int,
+        palBank: Int,
+    ) {
+        val buf = oamScratch[side]
+        val oam2Base = chrBase or (palBank shl 12) or (2 shl 10)
+        var pos = oamOff
+        for (guard in 0 until 32) {
+            if (pos + 12 > buf.size) break
+            val a0 = (buf[pos].toInt() and 0xFF) or ((buf[pos + 1].toInt() and 0xFF) shl 8)
+            if (a0 == 1) break
+            val a1 = (buf[pos + 2].toInt() and 0xFF) or ((buf[pos + 3].toInt() and 0xFF) shl 8)
+            val a2 = (buf[pos + 4].toInt() and 0xFF) or ((buf[pos + 5].toInt() and 0xFF) shl 8)
+            val ox = ((buf[pos + 6].toInt() and 0xFF) or ((buf[pos + 7].toInt()) shl 8))
+            val oy = ((buf[pos + 8].toInt() and 0xFF) or ((buf[pos + 9].toInt()) shl 8))
+            singleOamBuf[0] = 1
+            singleOamBuf[1] = (a0 and 0xC000).toShort()
+            singleOamBuf[2] = (a1 and 0xF000).toShort()
+            singleOamBuf[3] = a2.toShort()
+            oam.putHi(x + ox, y + oy, singleOamBuf, oam2Base)
+            pos += 12
+        }
     }
 
     private fun copyRomPalette(srcAddr: Int, dstColorIndex: Int) {
@@ -1070,10 +1323,23 @@ public class MeleeBattleAnimPlayer(
         private const val ENDING_FRAMES = 6
 
         private const val OFF_CHAR_PTR = 0x00
+        private const val OFF_CLASS_PTR = 0x04
         private const val OFF_INDEX = 0x0B
         private const val OFF_MAX_HP = 0x12
         private const val OFF_CUR_HP = 0x13
+        private const val OFF_CLASS_BANIM_DEF = 0x34
+        private const val OFF_ITEM_WEAPON_TYPE = 0x07
+        private const val ITEM_DATA_ADDR = 0x08809B10
+        private const val ITEM_DATA_STRIDE = 0x24
+        private const val BANIM_DATA_ADDR = 0x08C00008
+        private const val BANIM_ENTRY_STRIDE = 0x20
         private const val OBJ_VRAM0 = 0x10000
+        private const val LEFT_SHEET_VRAM_OFF = OBJ_VRAM0 + 0x4000
+        private const val RIGHT_SHEET_VRAM_OFF = OBJ_VRAM0 + 0x6000
+        private const val LEFT_SHEET_CHR_BASE = 0x4000 / 0x20
+        private const val RIGHT_SHEET_CHR_BASE = 0x6000 / 0x20
+        private const val BG_PAL_COLORS = 0xA0
+        private const val DISPCNT_OBJ_1D = 0x40
 
         /** `Img_EfxSideHitDmgCrit`. */
         public const val IMG_EFX_SIDE_HIT_DMG_CRIT: Int = 0x088025D8

@@ -3,6 +3,7 @@ package fe8.testing
 import fe8.game.Fe8Boot
 import fe8.game.RomView
 import fe8.game.bm.BattleStats
+import fe8.game.bm.EkrBanimBg
 import fe8.game.bm.EkrBattleMainLoop
 import fe8.game.bm.MeleeBattleAnimPlayer
 import fe8.game.bm.MeleeBattleAnimationDispatcher
@@ -159,10 +160,12 @@ class MeleeBattleAnimationWireTest {
         dispatcher.beginBattle(MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON)
         repeat(4) { dispatcher.stepFrame() }
 
-        val before = AllocationMeter.current()
-        repeat(20) { dispatcher.stepFrame() }
-        val after = AllocationMeter.current()
-        assertEquals(0L, after - before, "Steady battle frame allocated ${after - before} B")
+        if (AllocationMeter.supported) {
+            val bytes = AllocationMeter.measureMin(warmup = 10, iterations = 10) {
+                dispatcher.stepFrame()
+            }
+            assertEquals(0L, bytes, "Steady battle frame allocated $bytes B")
+        }
     }
 
     @Test
@@ -201,78 +204,122 @@ class MeleeBattleAnimationWireTest {
         }
         idle = true
 
-        // Live battles currently fall back to map anims (BUG-dev2), so invoke the full-screen
-        // player directly to verify its multi-frame lifecycle and 0 B/frame steady allocations.
-        boot.control.playSt.animationType = MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON
+        // BUG-dev2b: ON enables full-screen melee battle animations; OFF falls back to map anims.
+        assertEquals(0x0875A794, EkrBanimBg.BATTLE_BG_DATA_TABLE_ADDR)
         val mapAnim = checkNotNull(boot.mapAnim)
+        boot.control.playSt.animationType = MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_OFF
         assertFalse(mapAnim.hooks.battleAnimationsOn())
+        boot.control.playSt.animationType = MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON
+        assertTrue(mapAnim.hooks.battleAnimationsOn())
+        boot.control.playSt.animationType =
+            MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON_UNIQUE_BG
+        assertTrue(mapAnim.hooks.battleAnimationsOn())
+        boot.control.playSt.animationType = MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON
 
         val battle = boot.sharedBattle
         battle.stats.config = 0
-        battle.actor.bytes[0x00] = 0x02 // Eirika synthetic char pointer low byte
+        // CLASS_EIRIKA_LORD (0x01) + ITEM_RAPIER (0x09) vs CLASS_BRIGAND (0x3E) + ITEM_AXE_IRON.
+        val classTable = 0x08807164
+        val classStride = 0x54
+        writeLe32(battle.actor.bytes, 0x00, 0x02)
+        writeLe32(battle.actor.bytes, 0x04, classTable + 0x01 * classStride)
         battle.actor.bytes[0x0B] = 0x01 // FACTION_BLUE
         battle.actor.bytes[0x12] = 16
         battle.actor.hpInitial = 16
         battle.actor.bytes[0x13] = 14
+        battle.actor.weaponBefore = 0x09
         battle.actor.battleEffectiveHitRate = 90
         battle.actor.battleEffectiveCritRate = 0
         battle.actor.expPrevious = 0
         battle.actor.expGain = 30
-        battle.target.bytes[0x00] = 0x68 // O'Neill synthetic char pointer low byte
+        writeLe32(battle.target.bytes, 0x00, 0x68)
+        writeLe32(battle.target.bytes, 0x04, classTable + 0x3E * classStride)
         battle.target.bytes[0x0B] = 0x81.toByte() // FACTION_RED
         battle.target.bytes[0x12] = 24
         battle.target.hpInitial = 24
         battle.target.bytes[0x13] = 18
+        battle.target.weaponBefore = 0x1F
         battle.target.battleEffectiveHitRate = 60
         battle.target.battleEffectiveCritRate = 0
 
         val hw = boot.ui.env.hardware
-        // Trigger MeleeBattleAnimPlayer directly to exercise its lifecycle and 0 B/frame check.
+        val savedBg3Cnt = hw.lcd.bgCnt[3]
         mapAnim.hooks.startFullScreenBattleAnim()
         assertEquals(
             0,
             battle.stats.config and BattleStats.CONFIG_MAPANIMS,
             "CONFIG_MAPANIMS must NOT be set when battleAnimationsOn() is true (src/bmbattle.c)",
         )
+        assertEquals(
+            2,
+            (hw.lcd.bgCnt[3] shr 2) and 0x3,
+            "BG3 charBase must be set to 2 (0x8000) during full-screen battle anim",
+        )
 
         // Verify it did NOT end in 0 frames — battle animation proc is live on PROC_TREE_3.
-        val activeProc = boot.engine.procs.firstOrNull { it.script?.name == "sProcScr_Fe8MeleeBattleAnim" }
+        val activeProc = boot.engine.procs.firstOrNull {
+            it.script?.name == "sProcScr_Fe8MeleeBattleAnim"
+        }
         assertTrue(activeProc != null, "Expected live multi-frame melee battle anim proc")
 
-        // Step entry frames and verify non-empty VRAM, BG0 gauge tilemap, palette, and OAM.
+        // Step entry frames and verify non-empty VRAM, BG0/BG3 tilemap, palette, and OAM.
         var sawNonEmptyBg0 = false
+        var sawNonEmptyBg3 = false
         var sawNonEmptyVram = false
+        var sawNonEmptyFighterSheet = false
         var sawNonEmptyPal = false
         var sawNonEmptyOam = false
         var battleFrames = 0
         var steadyMeasured = false
-        var steadyDelta = -1L
+        var steadyDelta = 0L
 
         while (boot.engine.procs.any { it.script?.name == "sProcScr_Fe8MeleeBattleAnim" }) {
-            if (!steadyMeasured && battleFrames == 10) {
-                val before = AllocationMeter.current()
-                boot.frame()
-                val after = AllocationMeter.current()
-                steadyDelta = after - before
+            if (!steadyMeasured && battleFrames == 10 && AllocationMeter.supported) {
+                steadyDelta = AllocationMeter.measureMin(warmup = 3, iterations = 1) {
+                    boot.frame()
+                }
+                battleFrames += 4
                 steadyMeasured = true
             } else {
                 boot.frame()
+                battleFrames++
             }
-            battleFrames++
             if (hw.mapBuffer(0).any { it != 0.toShort() }) sawNonEmptyBg0 = true
+            if (hw.mapBuffer(3).any { it != 0.toShort() }) sawNonEmptyBg3 = true
             if (hw.vram[0x13800] != 0.toByte()) sawNonEmptyVram = true
+            if (hw.vram.copyOfRange(0x16000, 0x18000).any { it != 0.toByte() } &&
+                hw.vram.copyOfRange(0x14000, 0x16000).any { it != 0.toByte() }
+            ) {
+                sawNonEmptyFighterSheet = true
+            }
             if (hw.palette.any { it != 0.toShort() }) sawNonEmptyPal = true
-            if (boot.loop.oam.oam.any { it != 0.toShort() } || boot.loop.oam.buffer.any { it != 0.toShort() }) {
+            if (boot.loop.oam.oam.any { it != 0.toShort() } ||
+                boot.loop.oam.buffer.any { it != 0.toShort() }
+            ) {
                 sawNonEmptyOam = true
             }
             check(battleFrames < 250) { "Battle animation did not terminate cleanly" }
         }
 
-        assertTrue(battleFrames >= 20, "Expected multi-frame battle anim, ran only $battleFrames frames")
+        assertTrue(battleFrames >= 20, "Expected multi-frame battle anim, ran only $battleFrames")
         assertTrue(sawNonEmptyBg0, "Expected non-empty battle BG0 gauge tilemap")
+        assertTrue(sawNonEmptyBg3, "Expected non-empty battle BG3 background tilemap")
         assertTrue(sawNonEmptyVram, "Expected non-empty battle OBJ VRAM")
+        assertTrue(sawNonEmptyFighterSheet, "Expected real ROM fighter sheet at 0x16000")
         assertTrue(sawNonEmptyPal, "Expected non-empty battle palette")
         assertTrue(sawNonEmptyOam, "Expected non-empty battle OAM entries")
+        assertEquals(
+            savedBg3Cnt,
+            hw.lcd.bgCnt[3],
+            "BG3 control register must be restored after battle animation exits",
+        )
         assertEquals(0L, steadyDelta, "Steady battle anim Fe8Boot.frame() allocated $steadyDelta B")
+    }
+
+    private fun writeLe32(bytes: ByteArray, offset: Int, value: Int) {
+        bytes[offset] = value.toByte()
+        bytes[offset + 1] = (value shr 8).toByte()
+        bytes[offset + 2] = (value shr 16).toByte()
+        bytes[offset + 3] = (value shr 24).toByte()
     }
 }

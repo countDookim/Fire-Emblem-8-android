@@ -1749,12 +1749,7 @@ internal class PlayerPhaseWiring(
             sound = sound,
             clock = clock,
             battle = battle,
-            onRestoreMapGraphics = {
-                mapGfx.initBmBgLayers()
-                UiFrame.loadUiFrameGraphics(hw, rom, playSt.windowColor)
-                mapGfx.loadObjUiGfx()
-                render.renderBmMap()
-            },
+            onRestoreMapGraphics = { refreshBMapGraphics() },
             checkBattleDefeatTalk = { pid -> infos.checkBattleDefeatTalk(pid) },
             displayDefeatTalkForPid = { pid -> infos.displayDefeatTalkForPid(pid) },
         )
@@ -1851,9 +1846,11 @@ internal class PlayerPhaseWiring(
         mapAnim.hooks.displayDefeatTalkForPid = { pid -> infos.displayDefeatTalkForPid(pid) }
         combat.hooks.getBattleAnimPreconfType =
             CombatAction.PreconfType { playSt.animationType }
-        // Fall back cleanly to map battle animations until full battle-anim sheet rendering and
-        // dedicated BG setup are ready (BUG-dev2: avoids overwriting live map VRAM/BG3).
-        mapAnim.hooks.battleAnimationsOn = { false }
+        mapAnim.hooks.battleAnimationsOn = {
+            val mode = playSt.animationType
+            mode == MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON ||
+                mode == MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON_UNIQUE_BG
+        }
         mapAnim.hooks.startFullScreenBattleAnim = {
             meleeBattleAnimPlayer.start(playSt.animationType)
         }

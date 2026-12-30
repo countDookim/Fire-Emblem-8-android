@@ -13,9 +13,9 @@ Completed history: [TASKS-done-archive.md](plans/TASKS-done-archive.md). High-le
 | `M0`–`M5` | Engine, GBA audio/render, extractors, VFS, saves | Complete | Reusable foundation | 0 |
 | `M6-A`–`M6-E` | Boot, Prologue (Normal & Easy), Ch1 handoff, saves | Playable (confirmed on `0.1.1003` outside `BUG-dev2`) | Legacy (`MIG-1..5`) | 0 |
 | `M6-F` | Info screens (`StatScreen`, `HelpBox`, `UnitListScreen`, `ChapterStatus`, `Options`, `Guide`, `Minimap`) | `IS-1/2/4/5/6/7/8/9` confirmed on device (`BUG-dev5` & `BUG-dev4b` fixed) | Legacy (`MIG-2/5`) | 0 |
-| `M6-G` | Full-screen melee battle anims & title Class Reel | Class Reel graphics fixed (`BUG-dev1b`), showcase mini-anims/desc open (`BUG-dev1c`); battle anims map-fallback (`BUG-dev2b`); 2 variant tasks left | Legacy (`MIG-5`) | 2 |
+| `M6-G` | Full-screen melee battle anims & title Class Reel | Class Reel graphics fixed (`BUG-dev1b`), showcase mini-anims/desc open (`BUG-dev1c`); battle anims restored (`BUG-dev2b`, pending device retest); 2 variant tasks left | Legacy (`MIG-5`) | 1 |
 | `M6-H` | Chapters 1–4 mechanics (items, trade, rescue, visit, seize, shops, fog, green phase) | Ch1 reinforcements/death/Visit/Seize confirmed (`BUG-dev8`/`BUG-dev9` fixed); post-seize WM stuck/skip (`BUG-dev10`) & resume crash (`BUG-dev11`); `Item`/`Trade`/`Rescue`/`Talk` UIs still stand-in beeps | Legacy (`MIG-1..3`) | 0 |
-| `BUG` | **Device Bugs (`0.1.1010+`)** (`BUG-dev2b` battle anims map-fallback; `BUG-dev1c` Class Reel showcase anims/desc; `BUG-dev11`/`BUG-dev10`/`BUG-dev4b`/`BUG-dev5`/`BUG-dev8`/`BUG-dev9`/`BUG-dev1b` fixed) | 2 open | Legacy wiring / rendering fixes | 2 |
+| `BUG` | **Device Bugs (`0.1.1010+`)** (`BUG-dev1c` Class Reel showcase anims/desc; `BUG-dev2b`/`BUG-dev11`/`BUG-dev10`/`BUG-dev4b`/`BUG-dev5`/`BUG-dev8`/`BUG-dev9`/`BUG-dev1b` fixed) | 1 open | Legacy wiring / rendering fixes | 1 |
 | [`MOD`](#mod) | **Modern Core Foundation** (`fe8.data`, `fe8.domain`, `fe8.ui`, `GbaStateCodec`, `PrepItemTrade` pilot) | Infrastructure + pilot complete | **Modern (`fe8.{data,domain,ui}.*`)** | 0 |
 | [`M6-I`](#m6-i) | Battle Preparations & Free-Roam WorldMap | Menu/Deploy/Items done; Supply/Use/Map/Save/WM open | **Modern (`BUILD` on `MOD`)** | 12 |
 | [`MIG`](#mig) | **Strangler-Fig Legacy Migration** (Combat, Map/Camera, AI, Events/Saves/WM, retire `Fe8Boot`/EWRAM) | Behavior preserved bit-exact | **Migrates legacy → Modern** | 5 |
@@ -34,8 +34,7 @@ Completed history: [TASKS-done-archive.md](plans/TASKS-done-archive.md). High-le
 
 | # | ID | Kind | Deps | Scope & Confirmed Root Cause | Verification & Acceptance | Status |
 |---:|---|---|---|---|---|---|
-| 1 | `BUG-dev2b` | `BUG` | — | **Full-screen melee battle animations still fall back to map battle when `ON` (`BA-w2`):** `BUG-dev2` stopped the corruption and Ch1 crash on `0.1.1006` by intentionally falling back to map battles; restore real full-screen melee battle-anim rendering (proper ROM sheet rendering & dedicated BG/OAM setup) when Options battle anims are `ON` / `ON_UNIQUE_BG` without corruption or crash | JVM + live `Fe8Boot.render()` test verifies Prologue & Ch1 melee combat runs full-screen battle animations cleanly when `ON` and map battles when `OFF` | `todo` |
-| 2 | `BUG-dev1c` | `BUG` | — | **Class Reel showcase missing unit battle animations & unit descriptions (`BA-reel-w2`):** Glitched graphics (`BUG-dev1b`) are confirmed fixed on device, but compared to vanilla/mGBA the showcase box still lacks the unit/terrain mini battle animations (`EkrUnitMainMini`/`EkrTerrainfx`) and class description text. | JVM + live `Fe8Boot.render()` test verifies Class Reel showcase renders unit/terrain mini-anims and class description text cleanly matching vanilla | `todo` |
+| 1 | `BUG-dev1c` | `BUG` | — | **Class Reel showcase missing unit battle animations & unit descriptions (`BA-reel-w2`):** Glitched graphics (`BUG-dev1b`) are confirmed fixed on device, but compared to vanilla/mGBA the showcase box still lacks the unit/terrain mini battle animations (`EkrUnitMainMini`/`EkrTerrainfx`) and class description text. | JVM + live `Fe8Boot.render()` test verifies Class Reel showcase renders unit/terrain mini-anims and class description text cleanly matching vanilla | `todo` |
 
 ---
 

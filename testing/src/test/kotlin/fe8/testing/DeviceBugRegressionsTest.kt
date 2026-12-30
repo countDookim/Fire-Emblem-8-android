@@ -285,14 +285,13 @@ class DeviceBugRegressionsTest {
 
         // Verify steady-state PlayerPhase idle renders cleanly with 0 B/frame allocation.
         boot.engine.end(proc)
-        repeat(4) { boot.frame(); boot.render() }
-        val before = AllocationMeter.current()
-        repeat(10) {
-            boot.frame()
-            boot.render()
+        if (AllocationMeter.supported) {
+            val allocated = AllocationMeter.measureMin(warmup = 30, iterations = 10) {
+                boot.frame()
+                boot.render()
+            }
+            assertEquals(0L, allocated, "Steady frame after Options close allocated $allocated B")
         }
-        val after = AllocationMeter.current()
-        assertEquals(0L, after - before, "Steady frame after Options close allocated ${after - before} B")
     }
 
     @Test

@@ -1,14 +1,14 @@
 # HANDOFF
 
-_Updated 2026-12-30 22:43Z — **`PW-prep-supply-cap` reviewed & pushed to `origin/master`.**
+_Updated 2026-12-30 22:54Z — **`PW-prep-supply` complete — ready for Neon review.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (synced with `origin/master` — **`PW-prep-supply`** unblocked next).
+- **Branch:** `master` (ahead of `origin/master` — **ready for Neon review**).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Completed this slice:** **`PW-prep-supply-cap`** — captured natural `chapter6.sav` slot 1 Preparations `Supply` & `List` run `ram_trace_prep_supply_and_list` (2659 frames: `StartPrepItemSupply`, `PrepItemSupply_GiveItemToSupply`, `PrepItemSupply_SwitchPageRight`, `Take` with `AddItemToConvoy` compaction, `StartPrepItemListScreen`, `PrepItemList_SwitchPageRight`, `PrepItemScreen_GiveAll`) in `Fire-Emblem-8-rom` (`51cd20c`), published `assets-51cd20c` (`--latest`, 7 assets), synced `.assets/`, registered the run in `M4aRuns.kt`, and unblocked `PW-prep-supply`.
-- **Next queued tasks:** **`PW-prep-supply`** (`BUILD`, now unblocked), **`PW-prep-map-cap`** (`CAP`), or **`MIG-1c`** (combat/item ROM reads).
+- **Completed this slice:** **`PW-prep-supply`** — built modern `fe8.domain.prep.ConvoyRules` (`PrepItemCategory`, `ConvoyFilterRules`, `PrepItemEntry`, `ConvoyItemList`, `ConvoyRules`), `fe8.ui.prep.PrepSupplyScreen`, and `fe8.ui.prep.PrepItemListScreen` (`Spec: src/bmcontainer.c, src/prep_itemsupply.c, src/prep_itemlist.c, src/prep_utils.c, src/prep_itemscreen.c`). Verified via `GbaStateCodec` against `ram_trace_prep_supply_and_list` in `PrepSupplyDifferentialTest` (break-checked, `@Tag("serial")` `0 B/frame`).
+- **Next queued tasks:** **`PW-prep-map-cap`** (`CAP`), **`PW-prep-save-cap`** (`CAP`), or **`MIG-1c`** (combat/item ROM reads).
 
 ## Pending Owner Device Confirmation (on latest CI APK)
 

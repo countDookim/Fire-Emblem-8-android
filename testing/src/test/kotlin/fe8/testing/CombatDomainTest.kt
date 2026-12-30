@@ -543,14 +543,19 @@ class CombatDomainTest {
         assertTrue(ctx.hits[0].has(CombatHitFlag.GREAT_SHIELD))
         assertEquals(0, ctx.hits[0].hpChange)
 
-        lord.inventory[0] = ItemStack.of(venin.index, 20)
-        // RN: hit(10,10), crit(99) — greatShield skipped on poison.
-        resolver.resolve(
-            ctx, lord, general, range = 1, rng = ScriptedRng(intArrayOf(10, 10, 99)),
+        // Poison skips Great Shield check without consuming an extra RN (5 < 15 would proc).
+        val poisonLord = makeUnit(db, 1, Faction.BLUE, 1, 2, venin, 20, 6, 0, 5, 5, 2, 5)
+        poisonLord.level = 15
+        val unarmedGeneral = makeUnit(
+            db, 0x83, Faction.RED, 0x68, generalCls.classId, axe, 40, 8, 6, 5, 10, 5, 0,
         )
+        unarmedGeneral.inventory[0] = ItemStack.EMPTY
+        val poisonRng = ScriptedRng(intArrayOf(10, 10, 5, 99))
+        resolver.resolve(ctx, poisonLord, unarmedGeneral, range = 1, rng = poisonRng)
         assertFalse(ctx.hits[0].has(CombatHitFlag.GREAT_SHIELD))
         assertTrue(ctx.hits[0].has(CombatHitFlag.POISON))
         assertEquals(UnitStatus.POISON, ctx.target.statusOut)
+        assertEquals(3, poisonRng.draws)
 
         // PIERCE (Wyvern Knight) zeroes defense.
         val wkCls = db.classByName("WYVERN_KNIGHT")!!
@@ -564,22 +569,29 @@ class CombatDomainTest {
         assertTrue(ctx.hits[0].has(CombatHitFlag.PIERCE))
         assertEquals(ctx.actor.battleAttack, ctx.hits[0].hpChange)
 
-        // SILENCER blocked on DEMON_KING and Ch21 NECROMANCER, clears GREAT_SHIELD otherwise.
+        // SILENCER blocked on DEMON_KING and Ch21 NECROMANCER without consuming Silencer RN.
         val assCls = db.classByName("ASSASSIN")!!
-        val ass = makeUnit(db, 1, Faction.BLUE, 1, assCls.classId, sword, 30, 10, 18, 20, 5, 2, 5)
+        val ass = makeUnit(db, 1, Faction.BLUE, 1, assCls.classId, sword, 30, 10, 18, 5, 5, 2, 5)
         val dkCls = db.classByName("DEMON_KING")!!
         val dk = makeUnit(db, 0x85, Faction.RED, 0x68, dkCls.classId, axe, 80, 10, 10, 5, 5, 5, 0)
-        resolver.resolve(ctx, ass, dk, range = 1, rng = ScriptedRng(intArrayOf(0, 0, 0, 0)))
+        dk.inventory[0] = ItemStack.EMPTY
+        val dkRng = ScriptedRng(intArrayOf(0, 0, 0, 0))
+        resolver.resolve(ctx, ass, dk, range = 1, rng = dkRng)
         assertFalse(ctx.hits[0].has(CombatHitFlag.SILENCER))
         assertTrue(ctx.hits[0].has(CombatHitFlag.CRIT))
+        assertEquals(3, dkRng.draws)
 
         val necroCls = db.classByName("NECROMANCER")!!
         val necro = makeUnit(
             db, 0x85, Faction.RED, 0x68, necroCls.classId, axe, 80, 10, 10, 5, 5, 5, 0,
         )
+        necro.inventory[0] = ItemStack.EMPTY
         ctx.chapterIndex = CombatResolver.CHAPTER_E_21
-        resolver.resolve(ctx, ass, necro, range = 1, rng = ScriptedRng(intArrayOf(0, 0, 0, 0)))
+        val necroRng = ScriptedRng(intArrayOf(0, 0, 0, 0))
+        resolver.resolve(ctx, ass, necro, range = 1, rng = necroRng)
         assertFalse(ctx.hits[0].has(CombatHitFlag.SILENCER))
+        assertTrue(ctx.hits[0].has(CombatHitFlag.CRIT))
+        assertEquals(3, necroRng.draws)
         ctx.chapterIndex = -1
 
         // SILENCER on General clears GREAT_SHIELD.
@@ -621,6 +633,107 @@ class CombatDomainTest {
         assertEquals(UnitStatus.PETRIFY, ctx.target.statusOut)
         assertTrue(ctx.hits[0].isFinish)
         assertEquals(1, ctx.hitCount)
+    }
+
+    @Test
+    fun `unarmed slot, phantom-hit prevention, and brave weapon break`() {
+        val db = loadDb()
+        val sword = db.itemByName("SWORD_IRON")!!
+        val axe = db.itemByName("AXE_IRON")!!
+        val braveSword = db.itemByName("SWORD_BRAVE")!!
+        val resolver = CombatResolver(db)
+        val ctx = CombatContext()
+
+        // Empty inventory slot must not resolve ItemDef("NONE") as a Sword.
+        val armed = makeUnit(db, 1, Faction.BLUE, 1, 2, axe, 20, 6, 10, 5, 5, 2, 5)
+        val unarmed = makeUnit(db, 0x81, Faction.RED, 0x68, 0x3F, sword, 30, 6, 6, 5, 2, 0, 0)
+        unarmed.inventory[0] = ItemStack.EMPTY
+
+        resolver.resolve(
+            ctx,
+            armed,
+            unarmed,
+            actorWeaponSlot = 0,
+            targetWeaponSlot = 0,
+            range = 1,
+            rng = ScriptedRng(intArrayOf(10, 10, 99)),
+        )
+        assertEquals(null, ctx.target.weaponType)
+        assertEquals(null, ctx.target.weaponDef)
+        assertEquals(null, ctx.target.weaponBeforeDef)
+        assertFalse(ctx.target.canCounter)
+        assertEquals(0, ctx.actor.wTriangleHitBonus)
+        assertEquals(0, ctx.actor.wTriangleDmgBonus)
+
+        // UI preview with empty target slot also keeps weapon metadata null.
+        ctx.isUiPreview = true
+        resolver.resolve(
+            ctx,
+            armed,
+            unarmed,
+            actorWeaponSlot = 0,
+            targetWeaponSlot = 0,
+            range = 1,
+            rng = ScriptedRng(intArrayOf(10)),
+            simulate = true,
+        )
+        ctx.isUiPreview = false
+        assertEquals(null, ctx.target.weaponType)
+        assertEquals(null, ctx.target.weaponDef)
+        assertFalse(ctx.target.canCounter)
+        assertEquals(0, ctx.actor.wTriangleHitBonus)
+        assertEquals(0, ctx.actor.wTriangleDmgBonus)
+
+        // Unarmed actor vs armed target: no phantom hit, retaliation sits at hits[0].
+        val targetArmed = makeUnit(db, 0x82, Faction.RED, 0x68, 0x3F, axe, 30, 6, 6, 5, 2, 0, 0)
+        resolver.resolve(
+            ctx,
+            unarmed,
+            targetArmed,
+            actorWeaponSlot = 0,
+            targetWeaponSlot = 0,
+            range = 1,
+            rng = ScriptedRng(intArrayOf(10, 10, 99)),
+        )
+        assertEquals(1, ctx.hitCount)
+        assertTrue(ctx.hits[0].isBegin)
+        assertTrue(ctx.hits[0].isRetaliation)
+        assertTrue(ctx.hits[0].has(CombatHitFlag.RETALIATE))
+        assertTrue(ctx.hits[1].isEnd)
+
+        // Unarmed actor vs unarmed target: 0 hits with sentinel at hits[0].
+        resolver.resolve(
+            ctx,
+            unarmed,
+            unarmed,
+            actorWeaponSlot = 0,
+            targetWeaponSlot = 0,
+            range = 1,
+            rng = ScriptedRng(intArrayOf(10)),
+        )
+        assertEquals(0, ctx.hitCount)
+        assertTrue(ctx.hits[0].isBegin)
+        assertTrue(ctx.hits[0].isEnd)
+
+        // 1-use Brave weapon breaks on strike 0, clears weaponDef, and does not re-flag strike 1.
+        val braveUser = makeUnit(db, 1, Faction.BLUE, 1, 2, braveSword, 25, 6, 10, 5, 5, 2, 5)
+        braveUser.inventory[0] = ItemStack.of(braveSword.index, 1)
+        val punchingBag = makeUnit(db, 0x83, Faction.RED, 0x68, 0x3F, axe, 60, 4, 4, 5, 2, 0, 0)
+        punchingBag.inventory[0] = ItemStack.EMPTY
+        resolver.resolve(
+            ctx,
+            braveUser,
+            punchingBag,
+            range = 1,
+            rng = ScriptedRng(intArrayOf(10, 10, 99, 10, 10, 99)),
+        )
+        assertEquals(2, ctx.hitCount)
+        assertEquals(null, ctx.actor.weaponDef)
+        assertTrue(ctx.actor.weaponBroke)
+        assertTrue(ctx.actor.weapon.isEmpty)
+        assertTrue(ctx.hits[0].has(CombatHitFlag.WEAPON_BROKE))
+        assertFalse(ctx.hits[1].has(CombatHitFlag.WEAPON_BROKE))
+        assertTrue(ctx.hits[2].isEnd)
     }
 
     @Test

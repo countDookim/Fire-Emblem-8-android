@@ -587,11 +587,12 @@ public class CombatResolver(
     ) {
         val classDef = db.characterClass(unit.classId)
         val characterDef = db.character(unit.characterId)
-        val equipDef = if (weaponSlot in 0 until unit.inventory.capacity) {
-            db.item(unit.inventory[weaponSlot].itemId)
+        val equipStack = if (weaponSlot in 0 until unit.inventory.capacity) {
+            unit.inventory[weaponSlot]
         } else {
-            null
+            ItemStack.EMPTY
         }
+        val equipDef = if (equipStack.isNotEmpty) db.item(equipStack.itemId) else null
         val bonuses = equipDef?.statBonuses
         c.loadFromUnit(
             unit = unit,
@@ -620,16 +621,14 @@ public class CombatResolver(
         }
 
         if (weaponSlot in 0 until unit.inventory.capacity) {
-            val stack = unit.inventory[weaponSlot]
-            val def = db.item(stack.itemId)
             c.weaponSlot = weaponSlot
-            c.weapon = stack
-            c.weaponBefore = stack
-            c.weaponDef = def
-            c.weaponBeforeDef = def
-            c.weaponAttributes = def?.attributeMask ?: 0
-            c.weaponType = def?.weaponType
-            c.canCounter = def != null
+            c.weapon = equipStack
+            c.weaponBefore = equipStack
+            c.weaponDef = equipDef
+            c.weaponBeforeDef = equipDef
+            c.weaponAttributes = equipDef?.attributeMask ?: 0
+            c.weaponType = equipDef?.weaponType
+            c.canCounter = equipDef != null
         }
 
         if (!ctx.isUiPreview && c.weaponDef != null) {
@@ -692,16 +691,21 @@ public class CombatResolver(
     private fun unwindRounds(ctx: CombatContext, rng: CombatRng) {
         val actor = ctx.actor
         val target = ctx.target
-        val firstHit = ctx.nextHit() ?: return
-        firstHit.isBegin = true
 
-        val defenderDied = generateRoundHits(
-            actor, target, firstHit, ctx, rng, isRetaliate = false, isFollowUp = false,
-        )
+        val defenderDied = if (actor.weapon.isNotEmpty) {
+            val firstHit = ctx.nextHit() ?: return
+            firstHit.isBegin = true
+            generateRoundHits(
+                actor, target, firstHit, ctx, rng, isRetaliate = false, isFollowUp = false,
+            )
+        } else {
+            false
+        }
         if (!defenderDied) {
             if (target.canCounter && target.weapon.isNotEmpty) {
                 val retaliateHit = ctx.nextHit()
                 if (retaliateHit != null) {
+                    if (ctx.hitCount == 1) retaliateHit.isBegin = true
                     retaliateHit.add(CombatHitFlag.RETALIATE)
                     val actorDied = generateRoundHits(
                         target, actor, retaliateHit, ctx, rng,
@@ -716,14 +720,20 @@ public class CombatResolver(
             if (formula.canFollowUp(actor, target)) {
                 val fAtk = if (formula.actorFollowsUp(actor, target)) actor else target
                 val fDef = if (fAtk === actor) target else actor
-                val followHit = ctx.nextHit()
-                if (followHit != null) {
-                    followHit.add(CombatHitFlag.FOLLOWUP)
-                    generateRoundHits(
-                        fAtk, fDef, followHit, ctx, rng, isRetaliate = false, isFollowUp = true,
-                    )
+                if (fAtk.weapon.isNotEmpty) {
+                    val followHit = ctx.nextHit()
+                    if (followHit != null) {
+                        if (ctx.hitCount == 1) followHit.isBegin = true
+                        followHit.add(CombatHitFlag.FOLLOWUP)
+                        generateRoundHits(
+                            fAtk, fDef, followHit, ctx, rng, isRetaliate = false, isFollowUp = true,
+                        )
+                    }
                 }
             }
+        }
+        if (ctx.hitCount == 0 && ctx.hits.isNotEmpty()) {
+            ctx.hits[0].isBegin = true
         }
         markEnd(ctx)
     }
@@ -879,11 +889,14 @@ public class CombatResolver(
             attacker.hasWeaponAttribute(ItemAttribute.UNCOUNTERABLE) ||
             attacker.hasWeaponAttribute(ItemAttribute.MAGIC)
         ) {
-            val unbreakable = attacker.weaponDef?.isUnbreakable == true
-            attacker.weapon = attacker.weapon.decrementUses(unbreakable)
-            if (attacker.weapon.isEmpty) {
-                attacker.weaponBroke = true
-                hit.add(CombatHitFlag.WEAPON_BROKE)
+            if (attacker.weapon.isNotEmpty) {
+                val unbreakable = attacker.weaponDef?.isUnbreakable == true
+                attacker.weapon = attacker.weapon.decrementUses(unbreakable)
+                if (attacker.weapon.isEmpty) {
+                    attacker.weaponDef = null
+                    attacker.weaponBroke = true
+                    hit.add(CombatHitFlag.WEAPON_BROKE)
+                }
             }
         }
 

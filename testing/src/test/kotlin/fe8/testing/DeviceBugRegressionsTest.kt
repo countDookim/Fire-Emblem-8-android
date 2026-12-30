@@ -691,8 +691,38 @@ class DeviceBugRegressionsTest {
         )
         assertTrue(
             reachedLoop,
-            "ProcScr_WorldMapMain must advance past WorldMap_PostBeginningEvent into WorldMap_Loop " +
-                "(frame=$frame)",
+            "ProcScr_WorldMapMain must advance past WorldMap_PostBeginningEvent into " +
+                "WorldMap_Loop (frame=$frame)",
         )
+    }
+
+    @Test
+    fun `BUG-dev10 GmapBaseEntry uses PROC_MARK_WMSTUFF 8 and syncs palette on end`() {
+        val engine = gbafe.proc.ProcEngine()
+        val hw = gbafe.render.BgHardware()
+        val gmData = fe8.game.worldmap.GmData(ByteArray(0x10000), gbafe.core.rng.RngService())
+        val baseEntry = fe8.game.worldmap.WorldMapBaseEntry(engine, hw, gmData, { null })
+        val lcd = hw.lcd
+        lcd.bldcnt = 0x1234
+        lcd.blendCoeffA = 7
+        lcd.blendCoeffB = 9
+        lcd.blendY = 3
+        val proc = requireNotNull(baseEntry.startGmBaseEntry(nodeId = 2, speedMode = 1)) {
+            "startGmBaseEntry must create a proc"
+        }
+        assertTrue(
+            proc.mark == 8,
+            "gProcScr_GmapBaseEntry must use PROC_MARK_WMSTUFF (8), got ${proc.mark}",
+        )
+        // Step once to run init() and overwrite blend registers.
+        engine.run(engine.root(3))
+        // End the proc to trigger onEnd() and verify blend restore + palette sync.
+        hw.modifiedPalette = false
+        baseEntry.endGmBaseEntry()
+        assertTrue(lcd.bldcnt == 0x1234, "onEnd must restore BLDCNT")
+        assertTrue(lcd.blendCoeffA == 7, "onEnd must restore BLDALPHA coeff A")
+        assertTrue(lcd.blendCoeffB == 9, "onEnd must restore BLDALPHA coeff B")
+        assertTrue(lcd.blendY == 3, "onEnd must restore BLDY")
+        assertTrue(hw.modifiedPalette, "onEnd must call enablePaletteSync()")
     }
 }

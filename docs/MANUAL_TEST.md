@@ -35,8 +35,8 @@ Install the next CI APK after fixes for `BUG-dev4b`, `BUG-dev11`, `BUG-dev10`, `
 ### Confirmed open on device (`2026-12-30`)
 
 - **`BUG-dev4b` (`IS-7` `Options` exit corrupted-sprite flash — fixed in `9265b1d9`, pending device retest):** Added `unitSprites.forceSyncUnitSpriteSheet()` in `PlayerPhaseWiring.refreshBMapGraphics()` and `wireStatScreenReturn()` (`src/bmio.c: InitMoreBMapGraphics` parity).
-- **`BUG-dev11` (Ch1 end resume immediate crash):** Closing the app after Ch1 Seize + world map scene and resuming from the end of Ch1 loads just before Seize and immediately crashes without user input.
-- **`BUG-dev10` (Ch1 post-seize world map scene stuck/skip):** After seizing Ch1, the post-battle world map scene appears to stall before skipping to the end of the scene.
+- **`BUG-dev11` (Ch1 end resume immediate crash — fixed in `99b8f107`, pending device retest):** Serialized `ActionData` and restored the active unit on suspend resume so resuming from the end of Ch1 no longer crashes immediately.
+- **`BUG-dev10` (Ch1 post-seize world map scene stuck/skip — fixed in `c318bf27`, pending device retest):** Wired `WorldMapBaseEntry` (`src/worldmap_entry.c`) and `WorldMapPathEvents` (`Event90..Event9B`) into `WorldMapBoot` so Ch2's post-seize beginning scene reveals Ide and opens `WM_PATH_01` without stalling or prematurely skipping. Known limit: free-roam `WorldMap_Loop` movement/entry to Ch2 remains queued under `M6-I` (`PW-wm-build`).
 - **`BUG-dev2b` (`BA-w2` full-screen battle anims disabled via map fallback):** Turning battle animations `ON` in Options still falls back to map battles until full-screen melee sheet rendering & dedicated BG setup are restored.
 - **`BUG-dev1c` (`BA-reel-w2` Class Reel showcase incomplete):** Glitched graphics (`BUG-dev1b`) are confirmed fixed, but unit/terrain mini battle animations (`EkrUnitMainMini`/`EkrTerrainfx`) and class descriptions are still missing from the showcase.
 

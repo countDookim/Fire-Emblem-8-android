@@ -171,6 +171,7 @@ public class WorldMapBaseEntry(
                 icon.mergeNextNode = true
             }
         }
+        hardware.enablePaletteSync()
         gmData.setNodeState(node, gmData.nodeState(node) or NODE_VALID)
         onEffectEnd()
         val lcd = hardware.lcd
@@ -182,7 +183,7 @@ public class WorldMapBaseEntry(
 
     private companion object {
         const val TREE_3 = 3
-        const val PROC_MARK_WMSTUFF = 7
+        const val PROC_MARK_WMSTUFF = 8
         const val NODE_VALID = 1
         const val NODE_STORY = 2
         const val BLEND_MAX = 0x10

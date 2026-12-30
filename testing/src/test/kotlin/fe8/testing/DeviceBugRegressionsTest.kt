@@ -5,10 +5,16 @@ import fe8.game.GameControl
 import fe8.game.RomView
 import fe8.game.bm.MeleeBattleAnimationDispatcher
 import fe8.game.bm.PlaySt
+import fe8.game.chapterstatus.ChapterStatusProcState
 import fe8.game.event.EventInfo
 import fe8.game.event.EventInfos
 import fe8.game.event.ScriptMemory
 import fe8.game.flags.Fe8EventFlags
+import fe8.game.guide.GuideDetails
+import fe8.game.guide.GuideDraw
+import fe8.game.guide.GuideListScroll
+import fe8.game.guide.GuideScreen
+import fe8.game.guide.GuideState
 import fe8.game.opinfo.ClassReel
 import fe8.game.ui.Menu
 import gba.core.sram.SaveStorage
@@ -287,5 +293,107 @@ class DeviceBugRegressionsTest {
         }
         val after = AllocationMeter.current()
         assertEquals(0L, after - before, "Steady frame after Options close allocated ${after - before} B")
+    }
+
+    @Test
+    fun `BUG-dev5 chapter status RIGHT and LEFT toggle works with null boss and render`() {
+        assumeInputs()
+        val keysRef = intArrayOf(0)
+        val boot = bootAtPlayerPhase(keysRef)
+        val cs = checkNotNull(boot.chapterStatus)
+
+        cs.startChapterStatusScreen(null)
+        repeat(30) {
+            boot.frame()
+            boot.render()
+        }
+        val proc = checkNotNull(boot.engine.find(cs.script))
+        val st = proc.state as ChapterStatusProcState
+        st.units[1] = 0
+
+        keysRef[0] = 0x10 // RIGHT
+        boot.frame()
+        boot.render()
+        keysRef[0] = 0
+        repeat(10) { boot.frame(); boot.render() }
+        assertEquals(1, st.unitIndex, "RIGHT must toggle to unitIndex 1 even when boss is null")
+
+        keysRef[0] = 0x20 // LEFT
+        boot.frame()
+        boot.render()
+        keysRef[0] = 0
+        repeat(10) { boot.frame(); boot.render() }
+        assertEquals(0, st.unitIndex, "LEFT must toggle back to unitIndex 0")
+
+        keysRef[0] = 0x02 // B
+        boot.frame()
+        boot.render()
+        keysRef[0] = 0
+        var guard = 0
+        while (boot.loop.bmSt.lock != 0 && guard++ < 240) {
+            boot.frame()
+            boot.render()
+        }
+        assertEquals(0, boot.loop.bmSt.lock, "ChapterStatus must exit cleanly without locking")
+    }
+
+    @Test
+    fun `BUG-dev6 guide moveGuideDetailText renders all 4 visible lines without clobbering`() {
+        assumeInputs()
+        val rom = RomView.ofRom(romBytes())
+        val keysRef = intArrayOf(0)
+        val boot = bootAtPlayerPhase(keysRef)
+        val hw = boot.ui.env.hardware
+        val text = boot.talkScene.text
+        val messages = boot.talkScene.messages
+        val state = GuideState()
+        val guideScreen = boot.guideScreen!!
+        val draw = GuideDraw(rom, hw, boot.flags, text, messages, state)
+        val listScroll = GuideListScroll(
+            boot.engine,
+            rom,
+            hw,
+            boot.flags,
+            boot.keys,
+            text,
+            messages,
+            state,
+            draw,
+            guideScreen::putGuideBottomBarText,
+        )
+        val details = GuideDetails(
+            boot.engine,
+            rom,
+            hw,
+            boot.flags,
+            boot.keys,
+            text,
+            messages,
+            state,
+            draw,
+            listScroll,
+            playSoundEffect = {},
+            lockMenuScrollBar = {},
+            unlockMenuScrollBar = {},
+            endMenuScrollBar = {},
+            endMuralBackground = {},
+            drawSpritesScript = { boot.guideScreen!!.script },
+        )
+
+        text.resetText()
+        for (i in state.entryTexts.indices) {
+            text.initText(state.entryTexts[i], 19)
+        }
+        // Pick a real multi-line guide entry (entry 0 has >= 4 lines in vanilla ROM).
+        val bg1 = hw.mapBuffer(1)
+        bg1.fill(0)
+        details.moveGuideDetailText(0, GuideDetails.DETAILS_STAY)
+        assertTrue(state.numDetailLines >= 2, "Guide entry 0 should be multi-line (got ${state.numDetailLines})")
+        val visibleLines = minOf(state.numDetailLines, 4)
+        for (row in 0 until visibleLines) {
+            val rowOff = 11 + row * 0x40 + 0x100
+            val nonZero = (0 until 10).any { bg1[rowOff + it].toInt() != 0 }
+            assertTrue(nonZero, "Guide detail row $row (bg1[$rowOff..]) must be drawn, not clobbered by title")
+        }
     }
 }

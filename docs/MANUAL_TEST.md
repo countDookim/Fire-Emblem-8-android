@@ -39,13 +39,14 @@ Install the next CI APK after fixes for `BUG-dev1`–`BUG-dev6` land, then retes
 
 ## 2. Open bugs
 
-### No fix yet (reported on `0.1.1004`, `2026-12-30`)
+### Needs retest / logcat if still reproducible (`0.1.1004`, `2026-12-30`)
 
-- **`BUG-dev5` (`IS-6` Chapter Status `LEFT`/`RIGHT` crash):** Pressing `LEFT` or `RIGHT` inside the map menu `Status` screen crashes the game on device (all other parts of `Status` display normally).
-- **`BUG-dev6` (`IS-8` Guide entry detail lines 2–4 missing):** Opening any entry in `Guide` displays only line 1 while lines 2–4 are missing. Root cause: `GuideDetails.moveGuideDetailText` decodes `details` into `MsgStrings`'s shared `buffer`, then calls `messages.getStringFromIndex` for the entry title before the 4-line loop, overwriting `details` in place with the 1-line title.
-- **`BUG-dev7` (Ch1 Turn 1 units uninteractable + Enemy Phase crash after info-screen/Suspend pass):** On Chapter 1 Turn 1 (`0.1.1004`), after testing Stat Screen, `R` help boxes, `Suspend`/Resume, `Status`, `Options` (battle animations set to `OFF`), `Guide`, and `Minimap`, pressing `A` on any player unit opened the empty-tile Map Menu instead of selecting the unit; choosing `End` caused the first enemy unit to move and then crashed the game.
+- **`BUG-dev5` (`IS-6` Chapter Status `LEFT`/`RIGHT` crash):** Did not reproduce in JVM (`ChapterStatusWireTest` + `DeviceBugRegressionsTest` with null boss and live `boot.render()`). Retest on the next CI APK and attach Android logcat if it still crashes.
+- **`BUG-dev7` (Ch1 Turn 1 units uninteractable + Enemy Phase crash):** The Enemy Phase crash on `0.1.1004` (`29723705`) predated `b5f7d48c`'s `EvCheck0B_AREA` fix (`BUG-dev2`) and is now fixed on `master`. The unit-selection issue did not reproduce in JVM across `Status`/`Options`/`Guide`/`Minimap`/Suspend-Resume (`selectKind=2`, `unitSelectEnabled=true`). Retest on the next CI APK.
 
-### Fixed locally — pending push & device retest (reported on `0.1.1003`, `2026-12-30`)
+### Fixed locally — pending push & device retest (reported on `0.1.1003`–`0.1.1004`, `2026-12-30`)
+
+- **`BUG-dev6` (`IS-8` — fixed, retest):** `GuideDetails.moveGuideDetailText` now re-decodes detail text after drawing the entry title so all 4 visible lines render cleanly onto BG1.
 
 - **`BUG-dev1` (`BA-reel-w2` — fixed, retest):** Leaving the title screen idle now launches `ClassReelPlayer` inside a blocking child host proc (`sProcScr_ClassReelHost`), runs multiple frames, and exits cleanly back to `OpAnim` on `A`/`B`/`START` press.
 - **`BUG-dev2` (`BA-w2` — safe fallback, retest):** Live battles with animations enabled now fall back cleanly to map battle animations until full battle-anim sheet rendering and dedicated BG setup are ready (eliminating screen corruption and the full-screen battle-anim path crash). Confirm both Prologue and Ch1 Easy/Normal combat run cleanly with no corruption or crash.

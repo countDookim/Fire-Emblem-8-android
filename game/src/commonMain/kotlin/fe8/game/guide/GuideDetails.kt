@@ -129,10 +129,11 @@ public class GuideDetails(
             messages.getStringFromIndex(rom.u16(entryAddr + 2)),
         )
 
+        val detailText = messages.getStringFromIndex(rom.u16(entryAddr + 4))
         cursor = 0
         for (i in 0 until scrolled + DETAIL_VISIBLE_LINES) {
             if (i != 0) {
-                cursor = getStringNextLine(details, cursor)
+                cursor = getStringNextLine(detailText, cursor)
                 if (cursor < 0) break
             }
             if (i >= scrolled) {
@@ -146,7 +147,7 @@ public class GuideDetails(
                     rowOff,
                     TEXT_COLOR_WHITE,
                     0,
-                    sliceLine(details, cursor),
+                    sliceLine(detailText, cursor),
                 )
             }
         }

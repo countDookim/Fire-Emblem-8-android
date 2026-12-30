@@ -717,6 +717,9 @@ public class Fe8Boot(
      */
     private val gmData = GmData(ByteArray(GM_DATA_IWRAM_SIZE), rng)
 
+    /** World map progression state (`gGMData`), exposed for headless testing and inspection. */
+    public val worldMapData: GmData get() = gmData
+
     /**
      * The event engine (`EventEngine`) with every ported command handler registered (core,
      * unit state and loads, cursor and camera, map change, battle, fade, BGM, give item, popup,

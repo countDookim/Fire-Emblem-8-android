@@ -44,7 +44,10 @@ import fe8.game.worldmap.WorldMapMiscEvents
 import fe8.game.worldmap.WorldMapMu
 import fe8.game.worldmap.WorldMapMuEntry
 import fe8.game.worldmap.WorldMapNodeIcons
+import fe8.game.worldmap.GmNodeLinks
+import fe8.game.worldmap.WorldMapBaseEntry
 import fe8.game.worldmap.WorldMapPath
+import fe8.game.worldmap.WorldMapPathEvents
 import fe8.game.worldmap.WorldMapRm
 import fe8.game.worldmap.WorldMapRmBaPalAnim
 import fe8.game.worldmap.WorldMapRmBorder
@@ -116,7 +119,10 @@ internal class WorldMapBoot(
     private val player = SpriteAnimPlayer({ rom.u16(it) }, layers, apHost).also { it.clearAll() }
     private val sms: WorldMapSms by lazy { WorldMapSms(rom, layers, checkNotNull(unitSprites())) }
     private val archivedFade = ArchivedPaletteFade(PaletteFade(hw, engine), hw, engine)
-    private val path = WorldMapPath(gmData, WmPathData(rom))
+    private val pathData = WmPathData(rom)
+    private val path = WorldMapPath(gmData, pathData)
+    private val nodeLinks = GmNodeLinks()
+    private val baseEntry = WorldMapBaseEntry(engine, hw, gmData, { mainState()?.gmIcon })
 
     private val fadeIn: ProcScript get() = archivedFade.script
     private val builder = WorldMapMain(
@@ -272,10 +278,13 @@ internal class WorldMapBoot(
 
     private fun Proc.gmMuProc(): Proc? = (state as WorldMapMainProc).gmMu
 
+    /** The running `ProcScr_GMapRoute` proc, or null when there is none. */
+    private fun routeProcObj(): Proc? =
+        (engine.find(screens.screenScript)?.state as GmScreenProc?)?.gmRoute
+
     /** The route proc (`gmRoute`) of the running map screen, or null when there is none. */
     private fun routeProc(): GmRouteProc? =
-        ((engine.find(screens.screenScript)?.state as GmScreenProc?)?.gmRoute?.state
-            as GmRouteProc?)
+        routeProcObj()?.state as GmRouteProc?
 
     private val border: WorldMapRmBorder by lazy {
         WorldMapRmBorder(
@@ -368,7 +377,7 @@ internal class WorldMapBoot(
             TREE_5, 0x12C0, 4, screen.state as GmScreenProc,
         )
         state.gmMu = wmMu.startGmMu(proc)
-        path.refreshGmNodeLinks(fe8.game.worldmap.GmNodeLinks())
+        path.refreshGmNodeLinks(nodeLinks)
         wmText.startWmTextHandler(proc)
         builder.sub80B8FEC(state) { path.getNextUnclearedNode() }
         placeGmUnits(state)
@@ -451,6 +460,30 @@ internal class WorldMapBoot(
         events.register(0x87, camera.event87ScrollCameraOntoNode)
         events.register(0x88, camera.event88ScrollCameraOntoUnit)
         events.register(0x89, camera.event89ScrollWait)
+        WorldMapPathEvents(
+            memory = memory,
+            gmData = gmData,
+            pathData = pathData,
+            path = path,
+            links = nodeLinks,
+            nodes = nodes,
+            chapterModeIndex = { playSt.chapterModeIndex },
+            checkFlag = { flags.checkFlag(it) },
+            gmIcon = { mainState()?.gmIcon },
+            beginRouteTransition = { frames ->
+                val proc = routeProcObj()
+                val state = proc?.state as GmRouteProc?
+                if (proc != null && state != null) {
+                    screens.route.mapRouteBeginRouteTransition(state, frames) { label ->
+                        engine.goto(proc, label)
+                    }
+                }
+            },
+            markRouteDirty = { routeProc()?.let { it.flags = it.flags or 3 } },
+            startGmBaseEntry = { nodeId -> baseEntry.startGmBaseEntry(nodeId, 0, null) },
+            endGmBaseEntry = { baseEntry.endGmBaseEntry() },
+            gmBaseEntryExists = { baseEntry.gmBaseEntryExists() },
+        ).registerOn(events)
         val spawn = WorldMapSpawnEvents(memory, gmData) { id, pid, allegiance, node ->
             wmMu.setGmCharUnit(id, pid, allegiance, node)
         }

@@ -599,4 +599,100 @@ class DeviceBugRegressionsTest {
             "Cold resume from Ch1 Seize suspend must restore ActionData and execute Seize without crashing",
         )
     }
+
+    @Test
+    fun `BUG-dev10 Ch1 post-seize world map runs Ch2 beginning event without stall or skip`() {
+        assumeInputs()
+        val romView = RomView(listOf(0x08000000 to romFile.readBytes()))
+        var frame = 0
+        // Tap A periodically to advance dialogue; never press START so we do not skip.
+        val boot = Fe8Boot(
+            romView,
+            @Suppress("UNCHECKED_CAST")
+            ({ if (frame % 30 in 5..6) 0x01 else 0 } as () -> Int),
+            RngService(),
+        )
+        // Put gPlaySt and gGMData at the state immediately after seizing Chapter 1.
+        boot.control.playSt.chapterIndex = 1 // CHAPTER_L_1 (Ch1)
+        val gm = boot.worldMapData
+        gm.currentNode = 1 // WM_NODE_CastleFrelia
+        gm.setNodeState(0, 1) // BorderMulan valid
+        gm.setNodeState(1, 1) // CastleFrelia valid
+        gm.openPathsLength = 1
+        gm.setOpenPath(0, 0) // WM_PATH_00
+        gm.stateRaw = 0
+        gm.setUnitId(0, 1) // Eirika
+        gm.setUnitLocation(0, 1) // CastleFrelia
+        gm.setUnitState(0, 1)
+
+        // Stop the default title GameControl so only the post-Ch1 world map runs.
+        boot.engine.end(boot.engine.find(boot.control.script))
+        // Start the world map wrapper just like GameControl does after Ch1 ends.
+        boot.control.hooks.worldMapWrapperProvider?.let { provider ->
+            boot.engine.start(provider(), 3)
+        } ?: error("worldMapWrapperProvider not wired")
+
+        val maxFrames = 2000
+        var sawWm = false
+        var sawEvent = false
+        var sawPath1 = false
+        var sawNode2Valid = false
+        var sawSkipFlag = false
+        var reachedLoop = false
+        var lastEventPc = -1
+        var stuckFrames = 0
+        var maxStuckFrames = 0
+        var maxStuckPc = -1
+        while (frame < maxFrames) {
+            boot.frame()
+            boot.render()
+            frame++
+            val wmProc = boot.engine.procs.firstOrNull {
+                it.script?.name == "ProcScr_WorldMapMain"
+            }
+            if (wmProc != null) {
+                sawWm = true
+                if (wmProc.scrCur >= 29) reachedLoop = true
+            }
+            if (gm.openPathsLength >= 2 && gm.openPath(1) == 1) sawPath1 = true
+            if (gm.nodeState(2) and 1 != 0) sawNode2Valid = true
+            if (gm.stateRaw and 0x40 != 0) sawSkipFlag = true
+            val evProc = boot.engine.procs.firstOrNull {
+                it.state is fe8.game.event.EventEngineProc
+            }?.state as? fe8.game.event.EventEngineProc
+            if (evProc != null) {
+                sawEvent = true
+                val pc = evProc.pEventCurrent
+                if (pc == lastEventPc) {
+                    stuckFrames++
+                    if (stuckFrames > maxStuckFrames) {
+                        maxStuckFrames = stuckFrames
+                        maxStuckPc = pc
+                    }
+                } else {
+                    lastEventPc = pc
+                    stuckFrames = 0
+                }
+            } else {
+                stuckFrames = 0
+            }
+            if (sawEvent && reachedLoop) break
+        }
+        val eventStillRunning = boot.eventEngine.eventEngineExists()
+        assertTrue(sawWm, "World map must start after Ch1 seize")
+        assertTrue(sawEvent, "Ch2 beginning event must execute")
+        assertTrue(sawNode2Valid, "Ch2 beginning event must reveal Ide (node 2) via Event97/99")
+        assertTrue(sawPath1, "Ch2 beginning event must open WM_PATH_01 via Event90")
+        assertTrue(!sawSkipFlag, "Ch2 beginning event must not prematurely set GM_STATE_SKIPPED")
+        assertTrue(
+            !eventStillRunning,
+            "Ch2 beginning event must finish cleanly (lastEventPc=0x${lastEventPc.toString(16)}, " +
+                "maxStuck=$maxStuckFrames at 0x${maxStuckPc.toString(16)})",
+        )
+        assertTrue(
+            reachedLoop,
+            "ProcScr_WorldMapMain must advance past WorldMap_PostBeginningEvent into WorldMap_Loop " +
+                "(frame=$frame)",
+        )
+    }
 }

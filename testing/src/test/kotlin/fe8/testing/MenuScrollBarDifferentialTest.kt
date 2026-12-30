@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
@@ -157,6 +158,7 @@ class MenuScrollBarDifferentialTest {
 
     @Test
     @VerifiesPort("MenuScroll_Loop")
+    @Tag("serial")
     fun `menuScrollLoop across active windows returns early with zero OAM and zero alloc`() {
         val h = createHarness()
         val procs = h.run.watch("procs")

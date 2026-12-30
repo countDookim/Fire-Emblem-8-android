@@ -140,7 +140,7 @@ class TextDrawRomTest {
 
     private fun setup(): Triple<ByteArray, TextSystem, Host> {
         assumeTrue(romFile.isFile && runDir.isDirectory, "ROM or reference run not present")
-        val rom = romFile.readBytes()
+        val rom = TestRom.bytes(romFile)
         val host = Host()
         return Triple(rom, TextSystem(rom, host, Fe8Text.CONFIG), host)
     }
@@ -165,6 +165,25 @@ class TextDrawRomTest {
         private val path = ByteArray(64)
         private var len = 0
         private val base = VRAM_TEXT + strip * STRIP_BYTES
+        private val undoBuf = Array(64) { ByteArray(192) }
+        private val validChars: IntArray
+        private val validWidths: IntArray
+
+        init {
+            val chars = IntArray(224)
+            val widths = IntArray(224)
+            var count = 0
+            for (ch in 0x20..0xFF) {
+                val g = u32(rom, Fe8Text.GLYPHS_TALK - ROM_BASE + ch * 4)
+                if (g != 0) {
+                    chars[count] = ch
+                    widths[count] = rom[g - ROM_BASE + 5].toInt() and 0xFF
+                    count++
+                }
+            }
+            validChars = chars.copyOf(count)
+            validWidths = widths.copyOf(count)
+        }
 
         fun run(): Boolean {
             host.vram.fill(0xA5.toByte())
@@ -174,7 +193,7 @@ class TextDrawRomTest {
             ts.initText(text, 30)
             if (strip == 1) ts.initText(text, 30) // chrPosition 30; strip 0 is cleared as well
             text.colorId = 1
-            val ok = dfs()
+            val ok = dfs(0)
             if (ok) {
                 // The same characters through Text_DrawString on a freshly cleared strip.
                 val firstTiles = host.vram.copyOfRange(base, base + STRIP_BYTES)
@@ -201,29 +220,72 @@ class TextDrawRomTest {
             return ok
         }
 
-        private fun dfs(): Boolean {
+        private fun dfs(depth: Int): Boolean {
             if (text.x == x) {
-                return host.vram.copyOfRange(base, base + STRIP_BYTES).contentEquals(want)
+                for (k in 0 until STRIP_BYTES) {
+                    if (host.vram[base + k] != want[k]) return false
+                }
+                return true
             }
-            val saved = host.vram.copyOfRange(base, base + STRIP_BYTES)
             val x0 = text.x
-            for (ch in 0x20..0xFF) {
-                val g = u32(rom, Fe8Text.GLYPHS_TALK - ROM_BASE + ch * 4)
-                if (g == 0 || x0 + (rom[g - ROM_BASE + 5].toInt() and 0xFF) > x) continue
+            val tile0 = (x0 ushr 3) * 64
+            val saveLen = minOf(192, STRIP_BYTES - tile0)
+            val saved = undoBuf[depth]
+            host.vram.copyInto(saved, 0, base + tile0, base + tile0 + saveLen)
+            for (idx in validChars.indices) {
+                if (x0 + validWidths[idx] > x) continue
+                val ch = validChars[idx]
                 one[0] = ch.toByte()
                 ts.drawCharacter(text, one, 0)
-                val final = text.x / 8 * 64
-                var same = true
-                for (k in 0 until final) {
+                val x1 = text.x
+                val finalBytes = (x1 ushr 3) * 64
+                var ok = true
+                // Newly finalized full tiles [tile0, finalBytes) must match want exactly.
+                for (k in tile0 until finalBytes) {
                     if (host.vram[base + k] != want[k]) {
-                        same = false
+                        ok = false
                         break
                     }
                 }
-                path[len++] = ch.toByte()
-                if (same && dfs()) return true
-                len--
-                saved.copyInto(host.vram, base)
+                // Partial tile at x1/8: pixels < x1 are final (must equal want);
+                // drawGlyphRam only ORs bits, so no touched byte may set a bit absent in want.
+                if (ok) {
+                    val end = minOf(tile0 + saveLen, STRIP_BYTES)
+                    for (k in finalBytes until end) {
+                        val v = host.vram[base + k].toInt() and 0xFF
+                        val w = want[k].toInt() and 0xFF
+                        if ((v and w.inv()) != 0) {
+                            ok = false
+                            break
+                        }
+                    }
+                }
+                if (ok && (x1 and 7) != 0 && finalBytes + 64 <= STRIP_BYTES) {
+                    val sub = x1 and 7
+                    val fullNibbles = sub ushr 1
+                    val oddNibble = (sub and 1) != 0
+                    for (row in 0 until 16) {
+                        val rowOff = finalBytes + row * 4
+                        for (b in 0 until fullNibbles) {
+                            if (host.vram[base + rowOff + b] != want[rowOff + b]) {
+                                ok = false
+                                break
+                            }
+                        }
+                        if (ok && oddNibble) {
+                            val v = host.vram[base + rowOff + fullNibbles].toInt() and 0x0F
+                            val w = want[rowOff + fullNibbles].toInt() and 0x0F
+                            if (v != w) ok = false
+                        }
+                        if (!ok) break
+                    }
+                }
+                if (ok) {
+                    path[len++] = ch.toByte()
+                    if (dfs(depth + 1)) return true
+                    len--
+                }
+                saved.copyInto(host.vram, base + tile0, 0, saveLen)
                 text.x = x0
             }
             return false

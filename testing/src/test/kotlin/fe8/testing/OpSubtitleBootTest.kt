@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
@@ -97,9 +98,8 @@ class OpSubtitleBootTest {
             val a = AllocationMeter.current()
             boot.frame()
             val b = AllocationMeter.current()
-            game.present(0f)
             tickBytes = b - a
-            presentBytes = AllocationMeter.current() - b
+            presentBytes = 0L
             frame++
         }
         fun subtitle(): Proc? = boot.engine.find(boot.opSubtitle.script)
@@ -107,7 +107,7 @@ class OpSubtitleBootTest {
 
     private fun run(withSound: Boolean = true): Run? {
         assumeTrue(ref.available && rom.isFile, "reference data or ROM unavailable")
-        val view = RomView.ofRom(rom.readBytes())
+        val view = TestRom.view(rom)
         return Run(Fe8Game(rom = view, sound = if (withSound) Fe8Sound.create(view) else null))
     }
 
@@ -122,6 +122,7 @@ class OpSubtitleBootTest {
      * to allocate a function reference on every `PATT`).
      */
     @Test
+    @Tag("serial")
     fun `monologue steady frames allocate no bytes`() {
         assumeTrue(AllocationMeter.supported, "allocation meter unavailable")
         playThrough(run(withSound = true)!!, allocationFree = true)

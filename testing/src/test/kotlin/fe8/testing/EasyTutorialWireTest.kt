@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.Timeout
@@ -692,6 +693,7 @@ class EasyTutorialWireTest {
     }
 
     @Test
+    @Tag("serial")
     fun `steady idle during easy tutorial allocates 0 B`() {
         assumeTrue(AllocationMeter.supported && romFile.isFile, "allocation meter / ROM")
 

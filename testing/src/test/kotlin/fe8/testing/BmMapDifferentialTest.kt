@@ -10,6 +10,7 @@ import gba.testkit.ReferenceData
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import java.io.File
 
@@ -189,6 +190,7 @@ class BmMapDifferentialTest {
     }
 
     @Test
+    @Tag("serial")
     fun `second InitChapterMap does not allocate`() {
         assumeTrue(romFile.isFile, "ROM not present (run tools/setup.sh)")
         assumeTrue(AllocationMeter.supported, "allocation accounting unsupported")

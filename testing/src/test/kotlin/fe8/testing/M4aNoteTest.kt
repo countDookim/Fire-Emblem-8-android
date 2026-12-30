@@ -41,7 +41,7 @@ class M4aNoteTest {
     )
     fun `channels step like the per-frame RAM traces`() {
         assumeTrue(ref.available && romFile.isFile, "ROM / mGBA reference data not present")
-        val rom = romFile.readBytes()
+        val rom = TestRom.bytes(romFile)
         var frames = 0
         var skipped = 0
         var notes = 0

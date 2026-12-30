@@ -15,9 +15,11 @@ import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /** Enforces the zero-allocations-per-frame rule for the game loop and its hot services. */
+@Tag("serial")
 class AllocationTest {
     @Test
     fun `game tick and present allocate nothing`() {

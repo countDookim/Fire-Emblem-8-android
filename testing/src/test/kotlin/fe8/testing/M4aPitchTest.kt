@@ -30,7 +30,7 @@ class M4aPitchTest {
     @Test
     fun `generated scale and frequency tables equal the ROM`() {
         assumeTrue(romFile.isFile, "ROM not present (run tools/setup.sh)")
-        val rom = romFile.readBytes()
+        val rom = TestRom.bytes(romFile)
         for (k in 0 until 180) {
             val v = rom[SCALE_TABLE + k].toInt() and 0xFF
             assertEquals(v, M4aPitch.scaleTableEntry(k), "key $k")
@@ -57,7 +57,7 @@ class M4aPitchTest {
     @VerifiesPort("MidiKeyToFreq")
     fun `DirectSound channel frequencies match every reference RAM dump`() {
         assumeTrue(ref.available && romFile.isFile, MISSING)
-        val rom = romFile.readBytes()
+        val rom = TestRom.bytes(romFile)
         val keys = HashSet<Int>()
         var checked = 0
         var staleChecked = 0
@@ -65,9 +65,9 @@ class M4aPitchTest {
         // matched midiKeyToFreq exactly, any later occurrence with the same tuple also matches and
         // need not be recomputed. Mismatches are NEVER added to `seen` so every stale channel and
         // every potential non-stale mismatch is checked against its own directory history.
-        val seen = HashSet<Pair<Long, Long>>()
-        val iw = ByteArray(IWRAM_SIZE)
-        for (dirDumps in iwramDumpsByDir()) {
+        val seen = LongPairSet()
+        val iw = ByteArray(IWRAM_READ_END)
+        for (dirDumps in iwramDumpsByDir) {
             var prevStepDump: DumpEntry? = null
             for (entry in dirDumps) {
                 val f = entry.file
@@ -121,10 +121,10 @@ class M4aPitchTest {
                     val want = u32(iw, o + 0x20)
                     val inputs = (waveFreq.toLong() and 0xFFFFFFFFL) or (key.toLong() shl 32)
                     val outputs = (want.toLong() and 0xFFFFFFFFL) or (fine.toLong() shl 32)
-                    if (inputs to outputs !in seen) {
+                    if (!seen.contains(inputs, outputs)) {
                         val got = M4aPitch.midiKeyToFreq(waveFreq, key, fine)
                         if (want == got) {
-                            seen.add(inputs to outputs)
+                            seen.add(inputs, outputs)
                         } else {
                             // A channel with a newer note on its track (`pp` != 0) may keep an
                             // older pitch: `ply_note` ends with `track->flags &= 0xF0`, dropping
@@ -154,8 +154,8 @@ class M4aPitchTest {
         var checked = 0
         // midiKeyToCgbFreq is pure in (channel number, key, fine adjust): see the DirectSound test.
         val seen = HashSet<Long>()
-        val iw = ByteArray(IWRAM_SIZE)
-        for (dirDumps in iwramDumpsByDir()) {
+        val iw = ByteArray(IWRAM_READ_END)
+        for (dirDumps in iwramDumpsByDir) {
             for (entry in dirDumps) {
                 val f = entry.file
                 readInto(f, iw)
@@ -193,7 +193,7 @@ class M4aPitchTest {
     @Test
     fun `noise channel frequencies are the clamped ROM noise table entries`() {
         assumeTrue(romFile.isFile, "ROM not present (run tools/setup.sh)")
-        val rom = romFile.readBytes()
+        val rom = TestRom.bytes(romFile)
         for (key in 0..127) {
             // MidiKeyToCgbFreq, chan 4: key <= 20 -> 0, else key - 21 capped at 59.
             val index = if (key <= 20) 0 else minOf(key - 21, 59)
@@ -267,33 +267,92 @@ class M4aPitchTest {
 
     private data class DumpEntry(val file: File, val step: Int?)
 
-    private fun iwramDumpsByDir(): List<List<DumpEntry>> =
+    /** Primitive open-addressed set of (Long, Long) pairs to avoid boxing per channel. */
+    private class LongPairSet(initialCapacity: Int = 4096) {
+        private var mask = initialCapacity - 1
+        private var keysA = LongArray(initialCapacity)
+        private var keysB = LongArray(initialCapacity)
+        private var used = BooleanArray(initialCapacity)
+        private var size = 0
+
+        fun contains(a: Long, b: Long): Boolean {
+            var i = mix(a, b) and mask
+            while (used[i]) {
+                if (keysA[i] == a && keysB[i] == b) return true
+                i = (i + 1) and mask
+            }
+            return false
+        }
+
+        fun add(a: Long, b: Long) {
+            if ((size + 1) * 2 >= keysA.size) rehash()
+            var i = mix(a, b) and mask
+            while (used[i]) {
+                if (keysA[i] == a && keysB[i] == b) return
+                i = (i + 1) and mask
+            }
+            used[i] = true
+            keysA[i] = a
+            keysB[i] = b
+            size++
+        }
+
+        private fun rehash() {
+            val newCap = keysA.size * 2
+            val oldA = keysA
+            val oldB = keysB
+            val oldUsed = used
+            mask = newCap - 1
+            keysA = LongArray(newCap)
+            keysB = LongArray(newCap)
+            used = BooleanArray(newCap)
+            size = 0
+            for (i in oldA.indices) {
+                if (oldUsed[i]) add(oldA[i], oldB[i])
+            }
+        }
+
+        private fun mix(a: Long, b: Long): Int {
+            var h = a xor (b * -7046029254386353131L)
+            h = (h xor (h ushr 33)) * -49064778989728563L
+            return (h xor (h ushr 33)).toInt()
+        }
+    }
+
+    private val iwramDumpsByDir: List<List<DumpEntry>> by lazy {
         ref.root.listFiles().orEmpty()
             .filter { it.isDirectory }
             .sortedBy { it.name }
             .map { d ->
+                val filesByName = HashMap<String, File>()
+                for (f in d.listFiles().orEmpty()) {
+                    if (f.name.endsWith(".iwram.bin")) filesByName[f.name] = f
+                }
                 val manifestFile = File(d, "manifest.txt")
-                val entries = ArrayList<DumpEntry>()
-                val seenNames = HashSet<String>()
+                val entries = ArrayList<DumpEntry>(filesByName.size)
+                val seenNames = HashSet<String>(filesByName.size * 2)
                 if (manifestFile.isFile) {
                     manifestFile.forEachLine { raw ->
                         val line = raw.trim()
                         if (line.isNotEmpty()) {
-                            val parts = line.split(' ')
-                            val name = parts[0]
-                            val iw = File(d, "$name.iwram.bin")
-                            if (iw.isFile && seenNames.add(iw.name)) {
-                                entries.add(DumpEntry(iw, parts[1].toInt()))
+                            val sp = line.indexOf(' ')
+                            if (sp > 0) {
+                                val fname = line.substring(0, sp) + ".iwram.bin"
+                                val iw = filesByName[fname]
+                                if (iw != null && seenNames.add(fname)) {
+                                    entries.add(DumpEntry(iw, line.substring(sp + 1).toInt()))
+                                }
                             }
                         }
                     }
                 }
-                d.listFiles().orEmpty()
-                    .filter { it.name.endsWith(".iwram.bin") && seenNames.add(it.name) }
-                    .sortedBy { it.name }
-                    .forEach { entries.add(DumpEntry(it, null)) }
+                filesByName.entries
+                    .filter { seenNames.add(it.key) }
+                    .sortedBy { it.key }
+                    .forEach { entries.add(DumpEntry(it.value, null)) }
                 entries
             }
+    }
 
     @Test
     fun `keys above 178 clamp with full fine adjust`() {
@@ -325,7 +384,7 @@ class M4aPitchTest {
         const val ROM = 0x08000000
         const val IWRAM = 0x03000000
         const val EWRAM = 0x02000000
-        const val IWRAM_SIZE = 0x8000
+        const val IWRAM_READ_END = 0x6610 // covers tracks, gSoundInfo, and gCgbChans
         const val SCALE_TABLE = 0x08207220 - ROM // gScaleTable
         const val FREQ_TABLE = 0x082072D4 - ROM // gFreqTable
         const val CGB_SCALE_TABLE = 0x0820731C - ROM // gCgbScaleTable

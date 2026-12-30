@@ -4,8 +4,10 @@ import gba.audio.ToneSource
 import gba.testkit.AllocationMeter
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
+@Tag("serial")
 class ToneSourceTest {
     @Test
     fun `tone has the requested number of cycles per second and does not allocate`() {

@@ -23,7 +23,7 @@ class SoundWindowTest {
     @Test
     fun `every song plays from the sound window`() {
         assumeTrue(romFile.isFile, "ROM not present")
-        val rom = romFile.readBytes()
+        val rom = TestRom.bytes(romFile)
         val window = RomView.ofSoundWindows { name ->
             val start = RomView.SOUND_WINDOWS.first { RomView.windowFile(it.first) == name }
             rom.copyOfRange(start.first - RomView.ROM_BASE, start.second - RomView.ROM_BASE)

@@ -75,7 +75,8 @@ tools/setup.sh && source .assets.env    # once per checkout: kotlinc, ROM-repo a
 ./gradlew :testing:serialTest --rerun-tasks  # 0 B/frame steady-state allocation checks
 ./gradlew :testing:benchmark             # frame-time benchmark
 ./gradlew :app:assembleDebug             # debug APK (needs ANDROID_HOME)
-./gradlew dokkaGenerate -Pfe8.docs=true  # API docs
+./gradlew :dokkaLint -Pfe8.docs=true      # KDoc lint (all modules, no HTML merge)
+./gradlew :dokkaGenerate -Pfe8.docs=true  # API docs (aggregated HTML site)
 python3 tools/progress.py --write --check
 python3 -m unittest discover -s tools/tests
 ```

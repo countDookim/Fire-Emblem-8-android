@@ -28,7 +28,7 @@ Development uses a **two-chat workflow** on `/home/dookim/FE8/Fire-Emblem-8-andr
 8. **Token efficiency & verification suite.** Keep replies, commits, and `HANDOFF.md` concise. During work, run targeted tests (`./tools/test.sh <TestClass>` or `./gradlew :testing:test --tests ...` under `flock /home/dookim/FE8/Fire-Emblem-8-android/.gradle/agent-checks.lock`). At slice/milestone completion, run the full verification suite:
    - `./gradlew :testing:test jvmTest`
    - `./gradlew :testing:serialTest --rerun-tasks` (`0 B/frame` steady allocations)
-   - `./gradlew dokkaGenerate -Pfe8.docs=true`
+   - `./gradlew :dokkaLint -Pfe8.docs=true` (or `./gradlew :dokkaGenerate -Pfe8.docs=true` for full HTML site)
    - `FE8_ASSETS=/home/dookim/FE8/Fire-Emblem-8-android/.assets python3 tools/check_no_game_text_in_source.py`
    - `python3 tools/standins.py --write && python3 tools/standins.py --check`
    - `python3 tools/unverified.py --write && python3 tools/unverified.py --check`

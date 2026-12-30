@@ -1,4 +1,7 @@
 // Verification module: mGBA reference-data access, differential tests, allocation meter, frame benchmark.
+import com.sun.management.OperatingSystemMXBean
+import java.lang.management.ManagementFactory
+
 plugins {
     alias(libs.plugins.kotlin.jvm)
 }
@@ -20,17 +23,15 @@ tasks.register<JavaExec>("benchmark") {
     jvmArgs("-XX:+UseSerialGC")
 }
 
-// Classes that meter per-thread allocation (AllocationMeter) are load-sensitive (JIT/OSR timing), so
-// they run alone in `serialTest`; everything else runs in `test` on parallel forks. Detected from the
-// sources, so a new class that uses AllocationMeter lands in serialTest automatically.
-val serialTestClasses: List<String> = fileTree("src/test/kotlin") { include("**/*.kt") }
-    .filter { it.readText().contains("AllocationMeter") }
-    .map { f ->
-        val text = f.readText()
-        val pkg = Regex("^package\\s+([\\w.]+)", RegexOption.MULTILINE).find(text)?.groupValues?.get(1)
-        (if (pkg != null) "$pkg." else "") + f.nameWithoutExtension
-    }
-    .sorted()
+// Load-sensitive allocation-metering tests carry JUnit 5 `@Tag("serial")` (guarded by
+// `tools/tests/test_serial_tags.py`): they run alone in `serialTest` (1 fork), while everything
+// else runs in `test` on parallel forks. Reference-dump tests are I/O- and page-cache-bound:
+// >3 forks on <=12 GB RAM thrashes disk/swap, while 16 GB CI runners handle 4 forks cleanly.
+val totalRamGb: Long = (
+    ManagementFactory.getOperatingSystemMXBean() as? OperatingSystemMXBean
+)?.totalMemorySize?.div(1024L * 1024L * 1024L) ?: 8L
+val parallelForks: Int = Runtime.getRuntime().availableProcessors()
+    .coerceIn(1, if (totalRamGb >= 14L) 4 else 3)
 
 // Named subsystem suites (`./gradlew :testing:test -Pfe8.suite=savemenu` or comma-separated).
 val testSuites: Map<String, List<String>> = mapOf(
@@ -43,7 +44,7 @@ val testSuites: Map<String, List<String>> = mapOf(
     "player-phase" to listOf("*PlayerPhase*", "*Move*", "*PathArrow*", "*Range*", "*Menu*", "*Forecast*", "*Target*", "*BmMap*", "*Unit*"),
     "worldmap" to listOf("*WorldMap*", "*Wm*", "*Gmap*"),
     "boot" to listOf("*Boot*", "*Wire*", "*AppRomPath*", "*OpAnim*", "*OpSubtitle*", "*Intro*", "*HealthSafety*"),
-    "alloc" to serialTestClasses,
+    "alloc" to emptyList(),
 )
 
 val suiteProp = providers.gradleProperty("fe8.suite").orNull?.trim()?.takeIf { it.isNotEmpty() }
@@ -62,20 +63,22 @@ tasks.named<Test>("test") {
                 )
             }
         }
-        maxParallelForks = if ("alloc" in names) 1 else 3
-        for (name in names) {
-            for (pattern in testSuites.getValue(name)) {
-                filter.includeTestsMatching(pattern)
+        val onlyAlloc = names == listOf("alloc")
+        maxParallelForks = if ("alloc" in names) 1 else parallelForks
+        if (onlyAlloc) {
+            useJUnitPlatform { includeTags("serial") }
+        } else {
+            for (name in names) {
+                for (pattern in testSuites.getValue(name)) {
+                    filter.includeTestsMatching(pattern)
+                }
             }
         }
     } else if (!targeted) {
-        // Forks are separate JVMs with default heap each (10 GB machine shared with other work).
-        maxParallelForks = 3
-        // These classes run in serialTest (below), exactly once, after this task.
-        for (c in serialTestClasses) {
-            filter.excludeTestsMatching(c)
-            filter.excludeTestsMatching("$c$*")
-        }
+        // Forks are separate JVMs with capped heap (`maxHeapSize = "768m"` in root build.gradle.kts).
+        maxParallelForks = parallelForks
+        // Allocation-metering methods (`@Tag("serial")`) run in `serialTest` (below), after this task.
+        useJUnitPlatform { excludeTags("serial") }
         // Runs after every `test`, even a failing one.
         finalizedBy("serialTest")
     }
@@ -96,20 +99,18 @@ tasks.named<Test>("test") {
     outputs.dir(extracted)
 }
 
-/** Load-sensitive tests (see [serialTestClasses]): one fork, nothing else running in this task. */
+/** Load-sensitive `@Tag("serial")` tests: one fork, nothing else running in this task. */
 tasks.register<Test>("serialTest") {
     group = "verification"
-    description = "Runs the allocation-metering tests alone; `test` excludes them and finalizes with this"
+    description = "Runs the @Tag(\"serial\") allocation-metering tests alone; `test` excludes them and finalizes with this"
     val main = tasks.named<Test>("test")
+    val isTargeted = targeted
     testClassesDirs = main.get().testClassesDirs
     classpath = main.get().classpath
     maxParallelForks = 1
-    for (c in serialTestClasses) {
-        filter.includeTestsMatching(c)
-        filter.includeTestsMatching("$c$*")
-    }
+    useJUnitPlatform { includeTags("serial") }
     // Same runtime references as `test`.
     systemProperty("fe8.decomp", main.get().systemProperties.getValue("fe8.decomp"))
     systemProperty("fe8.extractedOut", main.get().systemProperties.getValue("fe8.extractedOut"))
-    onlyIf { !targeted }
+    onlyIf { !isTargeted }
 }

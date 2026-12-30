@@ -14,6 +14,7 @@ import gba.testkit.AllocationMeter
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /** Synthetic scenes for the text-mode BG compositor, with hand-computed expected pixels. */
@@ -174,6 +175,7 @@ class SoftwareRendererTest {
     }
 
     @Test
+    @Tag("serial")
     fun `render does not allocate`() {
         layer(0, prio = 1, fill = 1)
         layer(1, prio = 0, fill = 2 or TileLayer.HFLIP)

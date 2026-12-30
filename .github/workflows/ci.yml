@@ -21,7 +21,6 @@ jobs:
     timeout-minutes: 45
     env:
       FE8_ASSETS: ${{ github.workspace }}/.assets
-      GRADLE_OPTS: -Dorg.gradle.daemon=false
     steps:
       - uses: actions/checkout@v4
       - name: Check unverified transcriptions list
@@ -62,7 +61,7 @@ jobs:
         run: ./gradlew :testing:benchmark --console=plain
       - name: Dokka site
         if: always()
-        run: ./gradlew dokkaGenerate --console=plain
+        run: ./gradlew :dokkaGenerate --console=plain
       - name: Python tests (progress.py, JSON schemas)
         run: |
           python3 -m pip install --quiet --break-system-packages "jsonschema==4.26.0"

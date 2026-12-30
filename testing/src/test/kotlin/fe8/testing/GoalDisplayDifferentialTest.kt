@@ -123,8 +123,8 @@ class GoalDisplayDifferentialTest {
     ) {
         val data = ref.run(run)
         val names = data.dumps.entries.associate { it.value to it.key }
-        val romBytes = romFile.readBytes()
-        val rom = RomView.ofRom(romBytes)
+        val romBytes = TestRom.bytes(romFile)
+        val rom = TestRom.view(romFile)
         val engine = ProcEngine()
         val hw = BgHardware()
         val text = TextSystem(romBytes, HwVramHost(hw.vram), Fe8Text.CONFIG)
@@ -175,7 +175,16 @@ class GoalDisplayDifferentialTest {
             text.initTextFont(null, 0x06001000, 0x80, 0)
         }
 
-        fun ewram(frame: Int): ByteArray = data.region(names.getValue(frame), "ewram")
+        private var cachedEwFrame = -1
+        private var cachedEw: ByteArray = ByteArray(0)
+
+        fun ewram(frame: Int): ByteArray {
+            if (frame == cachedEwFrame) return cachedEw
+            val bytes = data.region(names.getValue(frame), "ewram")
+            cachedEwFrame = frame
+            cachedEw = bytes
+            return bytes
+        }
 
         fun iwram(frame: Int): ByteArray = data.region(names.getValue(frame), "iwram")
 
@@ -198,7 +207,7 @@ class GoalDisplayDifferentialTest {
         private fun staleGoalQuadrant(first: Int): Int {
             val slot = slotOf(ewram(first), GOAL_SCRIPT)
             if (slot < 0) return -1
-            return ewram(seedFrame)[PROC_ARRAY - EWRAM + slot * PROC_SIZE + 0x57].toInt()
+            return seedRam[PROC_ARRAY - EWRAM + slot * PROC_SIZE + 0x57].toInt()
         }
 
         private fun slotOf(e: ByteArray, script: Int): Int {

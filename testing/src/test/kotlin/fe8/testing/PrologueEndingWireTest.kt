@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.Timeout
@@ -355,6 +356,7 @@ class PrologueEndingWireTest {
     }
 
     @Test
+    @Tag("serial")
     fun `the save menu replay allocation per frame stays bounded`() {
         assumeTrue(AllocationMeter.supported && available(), "allocation meter / reference data")
         val run = ref.run("ram_trace_prologue_end")

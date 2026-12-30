@@ -71,6 +71,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
@@ -138,6 +139,7 @@ class UnitListSpritesAndStatReturnDifferentialTest {
 
     @Test
     @VerifiesPort("UnitListScreenSprites_Main")
+    @Tag("serial")
     fun `sprites main matches OAM, bounce, palette glow across f1275-1530 and f1586-1637`() {
         // Seed at f1290 and check OAM + glow across f1290..1530 (accounting for GBA overrun
         // frames 1326, 1366, 1406 where ProcScr_bmview did not run on hardware).

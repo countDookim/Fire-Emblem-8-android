@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.Timeout
@@ -787,6 +788,7 @@ class PrologueCompleteWireTest {
     }
 
     @Test
+    @Tag("serial")
     fun `steady idle on prologue map, post-chapter save menu, and game over allocates 0 B`() {
         assumeTrue(AllocationMeter.supported && available(), "allocation meter / reference data")
 

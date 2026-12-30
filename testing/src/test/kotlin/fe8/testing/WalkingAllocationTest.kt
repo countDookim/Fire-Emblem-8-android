@@ -11,9 +11,11 @@ import gba.testkit.AllocationMeter
 import java.io.File
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /** Checks repeated, sustained opening walks through the production tick and GPU pack path. */
+@Tag("serial")
 class WalkingAllocationTest {
     /** The number of valid units, to see a unit load (the event adds a unit). */
     private fun loadedUnits(boot: Fe8Boot): Int {

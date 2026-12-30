@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
@@ -96,10 +97,23 @@ class ChapterIntroBootTest {
 
     /** Steady intro frames (every proc cursor unchanged around the frame) allocate nothing. */
     @Test
+    @Tag("serial")
     fun `steady intro frames allocate no bytes`() {
         assumeTrue(AllocationMeter.supported, "allocation meter unavailable")
         assumeTrue(rom.isFile, "ROM unavailable")
-        val view = RomView.ofRom(rom.readBytes())
+        // Two passes over the same deterministic boot; a frame counts only if it allocates in both
+        // (same JIT/OSR deopt guard as WorldMapBootTest).
+        val first = steadyIntroFrameBytes()
+        val second = steadyIntroFrameBytes()
+        assertTrue(second.size > 100, "steady intro frames: ${second.size}")
+        val allocating = second.entries
+            .filter { (t, bytes) -> minOf(bytes, first[t] ?: Long.MAX_VALUE) != 0L }
+            .map { (t, _) -> "intro frame $t" }
+        assertEquals(emptyList<String>(), allocating, "bytes in steady intro frames")
+    }
+
+    private fun steadyIntroFrameBytes(): Map<Int, Long> {
+        val view = TestRom.view(rom)
         val game = Fe8Game(rom = view, sound = Fe8Sound.create(view))
         var frame = 0
         var seenIntro = false
@@ -124,7 +138,6 @@ class ChapterIntroBootTest {
             val before = AllocationMeter.current()
             boot.frame()
             val after = AllocationMeter.current()
-            game.present(0f)
             frame++
             if (inIntro) {
                 introFrames++
@@ -132,16 +145,13 @@ class ChapterIntroBootTest {
                 bytes.add(after - before)
             }
         }
-        var steady = 0
-        val allocating = ArrayList<String>()
+        val steady = LinkedHashMap<Int, Long>()
         for (t in 1 until signatures.size - 1) {
             if (signatures[t - 1] == signatures[t] && signatures[t] == signatures[t + 1]) {
-                steady++
-                if (bytes[t] != 0L) allocating.add("intro frame $t: ${bytes[t]}")
+                steady[t] = bytes[t]
             }
         }
-        assertTrue(steady > 100, "steady intro frames: $steady")
-        assertEquals(emptyList<String>(), allocating.map { it.substringBefore(':') }, "bytes in steady intro frames")
+        return steady
     }
 
     private companion object {

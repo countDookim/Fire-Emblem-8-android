@@ -9,6 +9,7 @@ import gbafe.core.rng.RngService
 import java.io.File
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.Test
  * flash, death fade, and EXP bar), the one-enemy-left event, map fades, green phase, and turn-2
  * idle.
  */
+@Tag("serial")
 class EnemyPhaseAllocationTest {
     private val assets = File(
         System.getProperty("fe8.assets") ?: System.getenv("FE8_ASSETS") ?: ".assets",

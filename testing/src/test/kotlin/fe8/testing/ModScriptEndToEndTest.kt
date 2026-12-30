@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
@@ -116,6 +117,7 @@ class ModScriptEndToEndTest {
     }
 
     @Test
+    @Tag("serial")
     fun `running a mod script that calls vanilla allocates nothing per frame`() {
         assumeTrue(AllocationMeter.supported)
         val r = rig()

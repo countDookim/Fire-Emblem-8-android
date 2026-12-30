@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.Timeout
@@ -962,6 +963,7 @@ class M6ECloseGateWireTest {
     }
 
     @Test
+    @Tag("serial")
     fun `steady idle allocates 0 B in easy post-chapter save and both modes chapter 1`() {
         assumeTrue(AllocationMeter.supported && available(), "allocation meter / reference data")
 

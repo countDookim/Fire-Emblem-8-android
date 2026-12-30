@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 
@@ -346,6 +347,7 @@ class TitleMenuWireTest {
     }
 
     @Test
+    @Tag("serial")
     fun `title menu allocation per frame stays bounded`() {
         assumeTrue(AllocationMeter.supported && available(), "allocation meter / reference data")
         val first = menuBytes()

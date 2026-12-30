@@ -13,9 +13,11 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /** Exercises the real Prologue event and popup through the device boot wiring. */
+@Tag("serial")
 class WiredItemPopupTest {
     @Test
     fun `prologue popup displays captured icon and grants item after closing`() {

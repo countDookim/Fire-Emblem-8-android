@@ -9,12 +9,14 @@ import fe8.game.bm.UnitTable
 import fe8.game.bridge.LegacyEwramBridge
 import gba.testkit.AllocationMeter
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
  * Verifies that [LegacyEwramBridge] performs **0 B** heap allocations per full session sync in
  * both directions. Automatically isolated in `:testing:serialTest` by `AllocationMeter` usage.
  */
+@Tag("serial")
 class LegacyEwramBridgeAllocationTest {
     @Test
     fun fullSessionSyncAllocatesZeroBytes() {

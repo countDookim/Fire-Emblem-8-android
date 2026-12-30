@@ -4,6 +4,7 @@ import gba.testkit.AllocationMeter
 import gba.testkit.ReferenceData
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import java.io.File
 
@@ -11,6 +12,7 @@ import java.io.File
  * Zero bytes per frame in the AI perform proc: the unit walk and the target cursor (EP-8), and
  * the map fade (EP-9c).
  */
+@Tag("serial")
 class CpPerformAllocationTest {
     private val ref = ReferenceData.fromEnvironment()
     private val romFile = File(

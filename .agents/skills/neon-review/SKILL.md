@@ -82,7 +82,7 @@ Inspect every new or migrated file in `git diff origin/master..master` through t
 export FE8_ASSETS=/home/dookim/FE8/Fire-Emblem-8-android/.assets
 ./gradlew :testing:test jvmTest
 ./gradlew :testing:serialTest --rerun-tasks
-./gradlew dokkaGenerate -Pfe8.docs=true
+./gradlew :dokkaGenerate -Pfe8.docs=true
 python3 tools/ci_summary.py true
 ```
 

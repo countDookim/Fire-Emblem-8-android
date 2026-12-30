@@ -92,7 +92,7 @@ Before finishing a slice or resolving a Neon fix list, run all gates in `/home/d
 export FE8_ASSETS=/home/dookim/FE8/Fire-Emblem-8-android/.assets
 ./gradlew :testing:test jvmTest
 ./gradlew :testing:serialTest --rerun-tasks
-./gradlew dokkaGenerate -Pfe8.docs=true
+./gradlew :dokkaLint -Pfe8.docs=true
 python3 tools/check_no_game_text_in_source.py
 python3 tools/standins.py --write && python3 tools/standins.py --check
 python3 tools/unverified.py --write && python3 tools/unverified.py --check

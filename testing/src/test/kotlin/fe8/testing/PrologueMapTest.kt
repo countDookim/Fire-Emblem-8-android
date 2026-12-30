@@ -9,6 +9,7 @@ import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
@@ -82,6 +83,7 @@ class PrologueMapTest {
     }
 
     @Test
+    @Tag("serial")
     fun `600 idle frames with cursor input allocate nothing`() {
         assumeTrue(AllocationMeter.supported && romFile.isFile, "ROM / meter not available")
         val game = PrologueBoot(romFile)

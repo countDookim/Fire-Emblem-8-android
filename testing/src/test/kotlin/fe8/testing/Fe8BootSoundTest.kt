@@ -37,7 +37,7 @@ class Fe8BootSoundTest {
     )
     fun `boot sound state matches the traces`() {
         assumeTrue(ref.available && romFile.isFile, "ROM / mGBA reference data not present")
-        val rom = RomView.ofRom(romFile.readBytes())
+        val rom = TestRom.view(romFile)
         var f = 0
         val keys = { if (f == A_FRAME) A_BUTTON else if (f == B_FRAME) B_BUTTON else 0 }
         val boot = Fe8Boot(rom, keyInput = keys, rng = RngService().apply { seedLikeBoot() }, colorMath = MgbaColorMath, m4a = Fe8Sound.create(rom))

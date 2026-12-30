@@ -29,7 +29,7 @@ class Fe8BootTest {
     @Test
     fun `boot from power-on draws the mGBA logo frames`() {
         assumeTrue(ref.available && romFile.isFile, "ROM / mGBA reference data not present")
-        checkLogoFrames(RomView.ofRom(romFile.readBytes()))
+        checkLogoFrames(TestRom.view(romFile))
     }
 
     @Test
@@ -43,7 +43,7 @@ class Fe8BootTest {
     @VerifiesPort("OpAnimHBlank2")
     fun `op anim and title lag and draw like mGBA`() {
         assumeTrue(ref.available && romFile.isFile, "ROM / mGBA reference data not present")
-        val boot = startBoot(RomView.ofRom(romFile.readBytes()), bFrame = B_FRAME)
+        val boot = startBoot(TestRom.view(romFile), bFrame = B_FRAME)
         val bm = sym["gBmSt"].address - GbaMem.EWRAM
         var compared = 0
         var lagFrames = 0

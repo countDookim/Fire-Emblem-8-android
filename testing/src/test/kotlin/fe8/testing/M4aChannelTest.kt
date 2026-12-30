@@ -29,7 +29,7 @@ class M4aChannelTest {
         var direct = 0
         var cgb = 0
         val seen = HashSet<Long>()
-        val iw = ByteArray(IWRAM_SIZE)
+        val iw = ByteArray(IWRAM_READ_END)
         for (d in ref.root.listFiles().orEmpty()) {
             if (!d.isDirectory) continue
             for (f in d.listFiles().orEmpty()) {
@@ -112,7 +112,7 @@ class M4aChannelTest {
     private companion object {
         const val IWRAM = 0x03000000
         const val EWRAM = 0x02000000
-        const val IWRAM_SIZE = 0x8000
+        const val IWRAM_READ_END = 0x6610 // covers tracks, gSoundInfo.chans, and gCgbChans
         const val CHANNEL_SIZE = 0x40
         const val DIRECT_CHANS = 0x03005460 // gSoundInfo.chans (gSoundInfo + 0x50)
         const val CGB_CHANS = 0x03006510 // gCgbChans

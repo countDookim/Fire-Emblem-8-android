@@ -10,9 +10,11 @@ import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /** The ROM sprite cache must not allocate on repeated AP display. */
+@Tag("serial")
 class WorldMapApHostAllocationTest {
     @Test
     fun `cached sprite object lookup preserves identity and allocates nothing`() {

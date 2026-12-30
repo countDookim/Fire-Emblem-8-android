@@ -52,6 +52,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
@@ -311,6 +312,7 @@ class UnitListInputAndPageDifferentialTest {
     }
 
     @Test
+    @Tag("serial")
     fun `steady-state input and page slide allocate zero heap bytes per frame`() {
         assumeTrue(AllocationMeter.supported, "AllocationMeter unavailable")
         val h = createHarness()

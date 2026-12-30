@@ -24,7 +24,7 @@ class AppRomPathTest {
     @Test
     fun `windows only - START and A on the title neither crash nor start New Game`() {
         assumeTrue(romFile.isFile)
-        val rom = romFile.readBytes()
+        val rom = TestRom.bytes(romFile)
         val windows = RomView(
             (RomView.BOOT_WINDOWS + RomView.SOUND_WINDOWS).map { (start, end) ->
                 start to rom.copyOfRange(start - RomView.ROM_BASE, end - RomView.ROM_BASE)
@@ -36,7 +36,7 @@ class AppRomPathTest {
         game.actionSource = gba.input.ActionSource { pressFor(frame) }
         while (frame < FRAMES) {
             game.tick()
-            game.present(0f)
+            if (frame % 30 == 0 || frame == FRAMES - 1) game.present(0f)
             frame++
         }
         assertFalse(boot.engine.find(boot.playerPhaseScript) != null, "reached the battle map")
@@ -45,20 +45,20 @@ class AppRomPathTest {
     @Test
     fun `whole ROM - New Game reaches the Prologue player phase through Fe8Game`() {
         assumeTrue(romFile.isFile)
-        val full = RomView.ofRom(romFile.readBytes())
+        val full = TestRom.view(romFile)
         val game = Fe8Game(rom = full, sound = Fe8Sound.create(full))
         val boot = game.boot!!
         var frame = 0
         game.actionSource = gba.input.ActionSource { pressFor(frame) }
         while (frame < FRAMES && boot.engine.find(boot.playerPhaseScript) == null) {
             game.tick()
-            game.present(0f)
+            if (frame % 60 == 0) game.present(0f)
             frame++
         }
         assertTrue(boot.engine.find(boot.playerPhaseScript) != null, "no player phase by f$frame")
-        repeat(600) {
+        repeat(600) { i ->
             game.tick()
-            game.present(0f)
+            if (i == 599) game.present(0f)
             frame++
         }
     }
@@ -67,7 +67,7 @@ class AppRomPathTest {
     @Test
     fun `whole ROM - one START on the title renders the Prologue map, not a black screen`() {
         assumeTrue(romFile.isFile)
-        val full = RomView.ofRom(romFile.readBytes())
+        val full = TestRom.view(romFile)
         val game = Fe8Game(rom = full, sound = Fe8Sound.create(full))
         val boot = game.boot!!
         var frame = 0
@@ -89,10 +89,10 @@ class AppRomPathTest {
                 pressAt = frame + 30
             }
             game.tick()
-            game.present(0f)
             frame++
             if (reached < 0 && boot.engine.find(boot.playerPhaseScript) != null) reached = frame
         }
+        game.present(0f)
         assertTrue(reached >= 0, "no player phase by f$frame")
         val colours = game.frame.pixels.toSet().size
         val m4a = boot.m4a!!

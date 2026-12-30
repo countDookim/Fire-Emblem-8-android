@@ -17,6 +17,7 @@ import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
@@ -29,6 +30,7 @@ import org.junit.jupiter.api.Test
  * where either dump was taken before the frame's UpdateBmMapDisplay (`cameraPrevious != camera`)
  * are skipped.
  */
+@Tag("serial")
 class BmMapScrollDifferentialTest {
     private val ref = ReferenceData.fromEnvironment()
     private val sym = RamSymbols.fromEnvironment()

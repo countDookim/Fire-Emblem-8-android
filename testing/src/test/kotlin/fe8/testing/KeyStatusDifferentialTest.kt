@@ -9,6 +9,7 @@ import gbafe.input.KeyStatus
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
@@ -89,6 +90,7 @@ class KeyStatusDifferentialTest {
     }
 
     @Test
+    @Tag("serial")
     fun `update does not allocate`() {
         val ks = KeyStatus()
         ks.reset()

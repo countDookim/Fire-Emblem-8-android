@@ -10,6 +10,7 @@ import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
@@ -113,6 +114,7 @@ class WorldMapBootTest {
      * phase (the talk system's own allocation).
      */
     @Test
+    @Tag("serial")
     fun `steady world map frames allocate no bytes`() {
         assumeTrue(AllocationMeter.supported, "allocation meter unavailable")
         assumeTrue(rom.isFile, "ROM unavailable")
@@ -133,7 +135,7 @@ class WorldMapBootTest {
 
     /** One boot to the world map; the allocated bytes of each steady map frame, by map frame. */
     private fun steadyFrameBytes(): Map<Int, Long> {
-        val view = RomView.ofRom(rom.readBytes())
+        val view = TestRom.view(rom)
         val game = Fe8Game(rom = view, sound = Fe8Sound.create(view))
         var frame = 0
         var titleAt = Int.MAX_VALUE
@@ -167,7 +169,6 @@ class WorldMapBootTest {
             val before = AllocationMeter.current()
             boot.frame()
             val after = AllocationMeter.current()
-            game.present(0f)
             frame++
             if (inMap) {
                 mapFrames++

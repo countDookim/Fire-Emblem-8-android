@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /** Render state types (ADR 0008) behave and filling a frame allocates nothing. */
@@ -31,6 +32,7 @@ class RenderStateTest {
     }
 
     @Test
+    @Tag("serial")
     fun `filling a frame allocates nothing`() {
         assumeTrue(AllocationMeter.supported)
         val s = RenderState()

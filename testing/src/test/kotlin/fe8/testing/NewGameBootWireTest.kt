@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.Timeout
@@ -419,6 +420,7 @@ class NewGameBootWireTest {
     }
 
     @Test
+    @Tag("serial")
     fun `steady idle in difficulty select and post-difficulty slot select allocate zero bytes per frame`() {
         assumeTrue(AllocationMeter.supported && available(), "allocation meter / reference data")
         val diffBytes1 = measureDifficultyIdle()

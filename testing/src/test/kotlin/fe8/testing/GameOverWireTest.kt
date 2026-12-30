@@ -11,6 +11,7 @@ import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.Timeout
@@ -232,6 +233,7 @@ class GameOverWireTest {
     }
 
     @Test
+    @Tag("serial")
     fun `game over idle and fog scroll allocate nothing per frame`() {
         assumeTrue(available() && AllocationMeter.supported, "reference data / ROM / meter")
         // Two passes over the same deterministic replay; a frame counts as allocating only if it

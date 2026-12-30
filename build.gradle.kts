@@ -51,6 +51,7 @@ fun Project.configureTests() {
         // Committed decomp reference data (function list, RAM symbols) for differential tests.
         systemProperty("fe8.reference", rootProject.file("reference").absolutePath)
         inputs.dir(rootProject.file("reference")).withPathSensitivity(PathSensitivity.RELATIVE)
+        maxHeapSize = "1g"
         jvmArgs("-XX:+UseSerialGC")
         testLogging {
             events("failed", "skipped")
@@ -161,11 +162,13 @@ fun Project.configureDokkaLint() {
     }
 }
 
-// Aggregated Dokka site (docs builds only): ./gradlew dokkaGenerate -Pfe8.docs=true -> build/dokka/html
+// Aggregated Dokka site (docs builds only): ./gradlew :dokkaGenerate -Pfe8.docs=true -> build/dokka/html
 if (docs) {
     apply(plugin = "org.jetbrains.dokka")
     dependencies { jvmModules.forEach { "dokka"(project(it)) } }
     configureDokkaLint()
+    /** Runs KDoc lint across all JVM modules without merging the aggregated HTML site. */
+    tasks.register("dokkaLint") { dependsOn(jvmModules.map { "$it:dokkaGenerateModuleHtml" }) }
 }
 
 /** Compiles all pure-JVM modules incl. tests (tools/setup.sh uses it to warm Gradle). */

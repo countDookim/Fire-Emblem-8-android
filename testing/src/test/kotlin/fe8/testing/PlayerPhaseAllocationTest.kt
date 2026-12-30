@@ -9,6 +9,7 @@ import gba.testkit.ReferenceData
 import gbafe.core.rng.RngService
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import java.io.File
 
@@ -17,6 +18,7 @@ import java.io.File
  * `ram_trace_prologue_select_move` (see [PlayerPhaseBootTest]) through the production frame and
  * GPU pack path, measured over windows of steady frames.
  */
+@Tag("serial")
 class PlayerPhaseAllocationTest {
     private val assets = File(
         System.getProperty("fe8.assets") ?: System.getenv("FE8_ASSETS") ?: ".assets",

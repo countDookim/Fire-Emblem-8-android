@@ -202,7 +202,7 @@ public class ItemRow {
     /** Display name text. */
     public var name: String = ""
 
-    /** Remaining uses (`0` or `0xFF` hides the number, matching `PutNumberOrBlank`). */
+    /** Remaining uses (`0` → `"0"`; `< 0` or `0xFF` → `"--"`, matching `PutNumberOrBlank`). */
     public var uses: Int = 0
 
     /** Icon sheet index (`-1` hides the icon). */
@@ -331,9 +331,9 @@ public class ItemList(
         return -1
     }
 
-    /** Draws all populated rows (and any selected highlight bar) via [renderer]. */
+    /** Draws all populated rows (and any selected highlight bar, incl. a trailing empty slot). */
     public fun draw(renderer: SceneRenderer) {
-        for (i in 0 until count) {
+        for (i in 0 until maxRows) {
             val r = rows[i]
             val ry = rowY(i)
             if (r.selected && widthPx > ICON_TEXT_GAP_PX) {

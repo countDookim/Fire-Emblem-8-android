@@ -167,6 +167,8 @@ public class UiAssets(
     public val handCursor: HandCursorAsset,
     /** Optional [AssetRepo] for lazy one-time portrait face decoding. */
     public val assetRepo: AssetRepo? = null,
+    /** Optional special big-number & dash glyph font (`fonts/special.json` + `special.png`). */
+    public val specialFont: BitmapFontAsset? = null,
 ) {
     /** Loaders and tile-packing helpers for [UiAssets]. */
     public companion object {
@@ -184,7 +186,20 @@ public class UiAssets(
             }
             val icons = loadIcons(vfs)
             val handCursor = loadHandCursor(vfs)
-            return UiAssets(windowFrame, systemFont, talkFont, icons, handCursor, assetRepo)
+            val specialFont = if (vfs.resolve("fonts/special.json") != null) {
+                loadBitmapFont(vfs, "fonts/special.json", "fonts/special.png")
+            } else {
+                null
+            }
+            return UiAssets(
+                windowFrame,
+                systemFont,
+                talkFont,
+                icons,
+                handCursor,
+                assetRepo,
+                specialFont,
+            )
         }
 
         private fun loadWindowFrames(vfs: VirtualFileSystem): WindowFrameAsset {

@@ -2,6 +2,7 @@ package fe8.ui.backend
 
 import fe8.data.AssetRepo
 import fe8.data.PaletteData
+import fe8.ui.BitmapFontAsset
 import fe8.ui.FadeTarget
 import fe8.ui.PortraitFacing
 import fe8.ui.SceneRenderer
@@ -39,7 +40,7 @@ public class GbaSceneRenderer(
     /** Semantic render state populated each frame (directly consumable by `GpuFrame`). */
     public val renderState: RenderState = RenderState()
 
-    /** Tile sheets referenced by [renderState] (0 = window frame, 1 = UI canvas, 2 = OBJ sprites). */
+    /** Tile sheets: 0 = window frame, 1 = UI canvas, 2 = OBJ sprites, 3 = highlight bars. */
     public val tileSheets: TileSheets = TileSheets()
 
     /** Reusable 240×160 output framebuffer populated by [renderToFrameBuffer]. */
@@ -54,8 +55,8 @@ public class GbaSceneRenderer(
     /** BG0 30×20 dynamic 4bpp canvas (`600` tiles × `32` bytes). */
     private val canvasTiles = ByteArray(CANVAS_TILES_WIDE * CANVAS_TILES_HIGH * TILE_BYTES_4BPP)
 
-    /** Per-tile palette bank tracking for the 30×20 BG0 canvas. */
-    private val canvasTilePalettes = ByteArray(CANVAS_TILES_WIDE * CANVAS_TILES_HIGH)
+    /** BG2 30×20 dynamic 4bpp highlight layer (`600` tiles × `32` bytes). */
+    private val highlightTiles = ByteArray(CANVAS_TILES_WIDE * CANVAS_TILES_HIGH * TILE_BYTES_4BPP)
 
     /** OBJ 1D tile sheet: hand cursor (4 tiles) + 4 cached portrait slots (80 tiles each). */
     private val objTiles = ByteArray(TOTAL_OBJ_TILES * TILE_BYTES_4BPP)
@@ -67,9 +68,10 @@ public class GbaSceneRenderer(
     private val cachedPortraitPalettes = Array(MAX_PORTRAIT_SLOTS) { ShortArray(16) }
 
     /** Pre-converted BGR555 window-frame palettes for themes `0..3`. */
-    private val windowPalettesBgr: Array<ShortArray> = Array(assets.windowFrame.palettes.size) { i ->
-        paletteToBgr555(assets.windowFrame.palettes[i])
-    }
+    private val windowPalettesBgr: Array<ShortArray> =
+        Array(assets.windowFrame.palettes.size) { i ->
+            paletteToBgr555(assets.windowFrame.palettes[i])
+        }
 
     /** Pre-converted BGR555 icon palettes (`0..1`). */
     private val iconPalette0Bgr: ShortArray = paletteBankToBgr555(assets.icons.palettes, bank = 0)
@@ -88,10 +90,12 @@ public class GbaSceneRenderer(
         tileSheets[SHEET_WINDOW] = assets.windowFrame.tiles4bpp
         tileSheets[SHEET_CANVAS] = canvasTiles
         tileSheets[SHEET_OBJ] = objTiles
+        tileSheets[SHEET_HIGHLIGHT] = highlightTiles
 
         // Copy the 16×16 hand cursor into OBJ tiles 0..3 once.
         val handSrc = assets.handCursor.tiles4bpp
-        handSrc.copyInto(objTiles, destinationOffset = 0, startIndex = 0, endIndex = minOf(handSrc.size, HAND_TILES * TILE_BYTES_4BPP))
+        val handLen = minOf(handSrc.size, HAND_TILES * TILE_BYTES_4BPP)
+        handSrc.copyInto(objTiles, destinationOffset = 0, startIndex = 0, endIndex = handLen)
 
         renderState.sprites.mapping1d = true
     }
@@ -117,9 +121,9 @@ public class GbaSceneRenderer(
         renderState.reset()
         renderState.sprites.mapping1d = true
         canvasTiles.fill(0)
-        canvasTilePalettes.fill(0)
+        highlightTiles.fill(0)
 
-        // BG0: foreground text, icons, and highlight bars (priority 1).
+        // BG0: foreground text and icons (priority 0, in front of highlights and windows).
         val bg0 = renderState.layers[BG_CONTENT]
         bg0.enabled = true
         bg0.priority = PRIORITY_CONTENT
@@ -133,7 +137,22 @@ public class GbaSceneRenderer(
             }
         }
 
-        // BG1: bordered UI window frames (priority 2, behind content).
+        // BG2: dedicated highlight bar layer (priority 1, behind text and in front of windows).
+        val bg2 = renderState.layers[BG_HIGHLIGHT]
+        bg2.enabled = true
+        bg2.priority = PRIORITY_HIGHLIGHT
+        bg2.sheet = SHEET_HIGHLIGHT
+        bg2.widthTiles = 32
+        bg2.heightTiles = 32
+        val hlPalBits = BG_PAL_HIGHLIGHT shl TileLayer.PALETTE_SHIFT
+        for (ty in 0 until CANVAS_TILES_HIGH) {
+            val rowBase = ty * CANVAS_TILES_WIDE
+            for (tx in 0 until CANVAS_TILES_WIDE) {
+                bg2.setEntry(tx, ty, hlPalBits or (rowBase + tx))
+            }
+        }
+
+        // BG1: bordered UI window frames (priority 2, behind highlights and content).
         val bg1 = renderState.layers[BG_WINDOW]
         bg1.enabled = true
         bg1.priority = PRIORITY_WINDOW
@@ -157,6 +176,13 @@ public class GbaSceneRenderer(
         if (clampedColor != activeWindowColor) {
             activeWindowColor = clampedColor
             windowPalettesBgr[clampedColor].copyInto(renderState.palettes.bg, BG_PAL_WINDOW * 16)
+        }
+
+        // Occlude underlying content/highlights inside the new window rect (matching DrawUiFrame2).
+        if (style != WindowStyle.NO_TOP_BORDER) {
+            clearContentRect(tileX, tileY, widthTiles, heightTiles)
+        } else if (heightTiles > 1) {
+            clearContentRect(tileX, tileY + 1, widthTiles, heightTiles - 1)
         }
 
         val model = assets.windowFrame.model(style)
@@ -260,7 +286,7 @@ public class GbaSceneRenderer(
                 val tileIndex = ty * CANVAS_TILES_WIDE + tx
                 val byteStart = tileIndex * TILE_BYTES_4BPP
                 canvasTiles.fill(0, byteStart, byteStart + TILE_BYTES_4BPP)
-                canvasTilePalettes[tileIndex] = 0
+                highlightTiles.fill(0, byteStart, byteStart + TILE_BYTES_4BPP)
                 bg0.setEntry(tx, ty, tileIndex)
             }
         }
@@ -278,7 +304,8 @@ public class GbaSceneRenderer(
         val textWidth = if (rightAlign) font.measureWidth(text) else 0
         var penX = if (rightAlign) xPx - textWidth else xPx
         val limitX = if (maxWidthPx > 0) penX + maxWidthPx else SceneRenderer.SCREEN_WIDTH
-        val palBank = BG_PAL_TEXT_BASE + color.index
+        val palBank = textPaletteBank(color)
+        val colorOffset = textColorOffset(color)
         val cell = font.cellSize
 
         for (i in 0 until text.length) {
@@ -296,7 +323,7 @@ public class GbaSceneRenderer(
                         if (pxVal == 0) continue
                         val dstX = penX + gx
                         if (dstX !in 0 until SceneRenderer.SCREEN_WIDTH) continue
-                        setCanvasPixel(dstX, dstY, pxVal, palBank)
+                        setCanvasPixel(dstX, dstY, colorOffset + pxVal, palBank)
                     }
                 }
             }
@@ -305,33 +332,86 @@ public class GbaSceneRenderer(
     }
 
     override fun drawNumberOrBlank(rightXpx: Int, yPx: Int, value: Int, color: TextColor) {
-        if (value <= 0 || value == 0xFF) return
-        val len = formatPositiveInt(value, digitBuffer)
-        val font = assets.systemFont
-        var width = 0
-        for (i in 0 until len) {
-            width += font.charWidth(digitBuffer[i])
-        }
-        var penX = rightXpx - width
-        val palBank = BG_PAL_TEXT_BASE + color.index
-        val cell = font.cellSize
-        for (i in 0 until len) {
-            val ch = digitBuffer[i]
-            val code = ch.code
-            val advance = font.charWidth(ch)
-            val drawWidth = minOf(cell, if (advance > 0) advance + 1 else cell)
-            for (gy in 0 until cell) {
-                val dstY = yPx + gy
-                if (dstY !in 0 until SceneRenderer.SCREEN_HEIGHT) continue
-                for (gx in 0 until drawWidth) {
-                    val pxVal = font.glyphPixel(code, gx, gy)
-                    if (pxVal == 0) continue
-                    val dstX = penX + gx
-                    if (dstX !in 0 until SceneRenderer.SCREEN_WIDTH) continue
-                    setCanvasPixel(dstX, dstY, pxVal, palBank)
-                }
+        val palBank = textPaletteBank(color)
+        val colorOffset = textColorOffset(color)
+        val special = assets.specialFont
+        if (value < 0 || value == 0xFF) {
+            if (special != null) {
+                val dashW = special.widths[TEXT_SPECIAL_DASH]
+                drawGlyph(
+                    special,
+                    TEXT_SPECIAL_DASH,
+                    rightXpx - dashW * 2,
+                    yPx,
+                    palBank,
+                    colorOffset,
+                )
+                drawGlyph(
+                    special,
+                    TEXT_SPECIAL_DASH,
+                    rightXpx - dashW,
+                    yPx,
+                    palBank,
+                    colorOffset,
+                )
+            } else {
+                val sys = assets.systemFont
+                val dashCode = '-'.code
+                val dashW = sys.widths[dashCode]
+                drawGlyph(sys, dashCode, rightXpx - dashW * 2, yPx, palBank, colorOffset)
+                drawGlyph(sys, dashCode, rightXpx - dashW, yPx, palBank, colorOffset)
             }
-            penX += advance
+            return
+        }
+
+        val len = formatNonNegativeInt(value, digitBuffer)
+        if (special != null) {
+            var width = 0
+            for (i in 0 until len) {
+                width += special.widths[TEXT_SPECIAL_BIGNUM_0 + (digitBuffer[i] - '0')]
+            }
+            var penX = rightXpx - width
+            for (i in 0 until len) {
+                val code = TEXT_SPECIAL_BIGNUM_0 + (digitBuffer[i] - '0')
+                drawGlyph(special, code, penX, yPx, palBank, colorOffset)
+                penX += special.widths[code]
+            }
+        } else {
+            val sys = assets.systemFont
+            var width = 0
+            for (i in 0 until len) {
+                width += sys.charWidth(digitBuffer[i])
+            }
+            var penX = rightXpx - width
+            for (i in 0 until len) {
+                val ch = digitBuffer[i]
+                drawGlyph(sys, ch.code, penX, yPx, palBank, colorOffset)
+                penX += sys.charWidth(ch)
+            }
+        }
+    }
+
+    private fun drawGlyph(
+        font: BitmapFontAsset,
+        code: Int,
+        penX: Int,
+        yPx: Int,
+        palBank: Int,
+        colorOffset: Int,
+    ) {
+        val cell = font.cellSize
+        val advance = font.widths[code]
+        val drawWidth = minOf(cell, if (advance > 0) advance + 1 else cell)
+        for (gy in 0 until cell) {
+            val dstY = yPx + gy
+            if (dstY !in 0 until SceneRenderer.SCREEN_HEIGHT) continue
+            for (gx in 0 until drawWidth) {
+                val pxVal = font.glyphPixel(code, gx, gy)
+                if (pxVal == 0) continue
+                val dstX = penX + gx
+                if (dstX !in 0 until SceneRenderer.SCREEN_WIDTH) continue
+                setCanvasPixel(dstX, dstY, colorOffset + pxVal, palBank)
+            }
         }
     }
 
@@ -358,14 +438,21 @@ public class GbaSceneRenderer(
         val x1 = (xPx + widthPx).coerceAtMost(SceneRenderer.SCREEN_WIDTH)
         val y1 = (yPx + heightPx).coerceAtMost(SceneRenderer.SCREEN_HEIGHT)
         for (y in y0 until y1) {
+            val ty = y ushr 3
+            val py = y and 7
+            val rowTileBase = ty * CANVAS_TILES_WIDE
             for (x in x0 until x1) {
                 val tx = x ushr 3
-                val ty = y ushr 3
-                val tileIndex = ty * CANVAS_TILES_WIDE + tx
-                val existingPal = canvasTilePalettes[tileIndex].toInt() and 0xF
-                // Preserve existing tile palette (defaulting to bank 0) so text overlaid later
-                // shares the same highlight slot cleanly.
-                setCanvasPixel(x, y, HIGHLIGHT_COLOR_SLOT, existingPal, preserveExistingPalette = true)
+                val px = x and 7
+                val tileIndex = rowTileBase + tx
+                val byteOffset = tileIndex * TILE_BYTES_4BPP + py * 4 + (px ushr 1)
+                val existing = highlightTiles[byteOffset].toInt() and 0xFF
+                val updated = if ((px and 1) == 0) {
+                    (existing and 0xF0) or HIGHLIGHT_COLOR_SLOT
+                } else {
+                    (existing and 0x0F) or (HIGHLIGHT_COLOR_SLOT shl 4)
+                }
+                highlightTiles[byteOffset] = updated.toByte()
             }
         }
     }
@@ -480,33 +567,42 @@ public class GbaSceneRenderer(
     private fun loadBasePalettes() {
         val bg = renderState.palettes.bg
         bg[0] = backdropBgr
-        bg[HIGHLIGHT_COLOR_SLOT] = HIGHLIGHT_BGR555
 
         // Bank 1: window frame (theme 0 default).
         windowPalettesBgr[0].copyInto(bg, BG_PAL_WINDOW * 16)
         // Banks 2..3: item icon palettes.
         iconPalette0Bgr.copyInto(bg, BG_PAL_ICON_0 * 16)
         iconPalette1Bgr.copyInto(bg, BG_PAL_ICON_1 * 16)
-        // Banks 4..9: system text color palettes (0=transparent, 1=mid, 2=body, 3=shadow, 4=highlight).
-        loadTextPalette(bg, BG_PAL_TEXT_BASE + TextColor.WHITE.index, mid = 0x5AD6, body = 0x7FFF, shadow = 0x1084)
-        loadTextPalette(bg, BG_PAL_TEXT_BASE + TextColor.GRAY.index, mid = 0x3DEF, body = 0x56B5, shadow = 0x1084)
-        loadTextPalette(bg, BG_PAL_TEXT_BASE + TextColor.BLUE.index, mid = 0x7E4C, body = 0x7F30, shadow = 0x1084)
-        loadTextPalette(bg, BG_PAL_TEXT_BASE + TextColor.GOLD.index, mid = 0x2F5F, body = 0x37DF, shadow = 0x1084)
-        loadTextPalette(bg, BG_PAL_TEXT_BASE + TextColor.GREEN.index, mid = 0x278C, body = 0x43F0, shadow = 0x1084)
-        loadTextPalette(bg, BG_PAL_TEXT_BASE + TextColor.BLACK.index, mid = 0x294A, body = 0x1084, shadow = 0x6739)
+        // Bank 4: shared system text palette (WHITE/GRAY/BLUE/GOLD/GREEN packed into slots 1..15).
+        val textBase = BG_PAL_TEXT * 16
+        bg[textBase] = 0
+        setTextTriplet(bg, textBase + 1, mid = 0x5AD6, body = 0x7FFF, shadow = 0x1084) // WHITE
+        setTextTriplet(bg, textBase + 4, mid = 0x3DEF, body = 0x56B5, shadow = 0x1084) // GRAY
+        setTextTriplet(bg, textBase + 7, mid = 0x7E4C, body = 0x7F30, shadow = 0x1084) // BLUE
+        setTextTriplet(bg, textBase + 10, mid = 0x2F5F, body = 0x37DF, shadow = 0x1084) // GOLD
+        setTextTriplet(bg, textBase + 13, mid = 0x278C, body = 0x43F0, shadow = 0x1084) // GREEN
+        // Bank 5: dark ink text for light/parchment boxes.
+        val blackBase = BG_PAL_TEXT_BLACK * 16
+        bg[blackBase] = 0
+        setTextTriplet(bg, blackBase + 1, mid = 0x294A, body = 0x1084, shadow = 0x6739) // BLACK
+        // Bank 6: dedicated highlight bar layer palette.
+        bg[BG_PAL_HIGHLIGHT * 16 + HIGHLIGHT_COLOR_SLOT] = HIGHLIGHT_BGR555
 
         // OBJ palette 0: hand cursor.
         handPaletteBgr.copyInto(renderState.palettes.obj, OBJ_PAL_HAND * 16)
     }
 
-    private fun loadTextPalette(bg: ShortArray, bank: Int, mid: Int, body: Int, shadow: Int) {
-        val base = bank * 16
-        bg[base] = 0
-        bg[base + 1] = mid.toShort()
-        bg[base + 2] = body.toShort()
-        bg[base + 3] = shadow.toShort()
-        bg[base + HIGHLIGHT_COLOR_SLOT] = HIGHLIGHT_BGR555
+    private fun setTextTriplet(bg: ShortArray, slot: Int, mid: Int, body: Int, shadow: Int) {
+        bg[slot] = mid.toShort()
+        bg[slot + 1] = body.toShort()
+        bg[slot + 2] = shadow.toShort()
     }
+
+    private fun textPaletteBank(color: TextColor): Int =
+        if (color == TextColor.BLACK) BG_PAL_TEXT_BLACK else BG_PAL_TEXT
+
+    private fun textColorOffset(color: TextColor): Int =
+        if (color == TextColor.BLACK) 0 else color.index * 3
 
     private fun setBg1(layer: TileLayer, tx: Int, ty: Int, entry: Int) {
         if (tx in 0 until CANVAS_TILES_WIDE && ty in 0 until CANVAS_TILES_HIGH) {
@@ -514,13 +610,7 @@ public class GbaSceneRenderer(
         }
     }
 
-    private fun setCanvasPixel(
-        x: Int,
-        y: Int,
-        colorIndex: Int,
-        palBank: Int,
-        preserveExistingPalette: Boolean = false,
-    ) {
+    private fun setCanvasPixel(x: Int, y: Int, colorIndex: Int, palBank: Int) {
         val tx = x ushr 3
         val ty = y ushr 3
         val px = x and 7
@@ -534,15 +624,11 @@ public class GbaSceneRenderer(
             (existing and 0x0F) or ((colorIndex and 0xF) shl 4)
         }
         canvasTiles[byteOffset] = updated.toByte()
-
-        if (!preserveExistingPalette || canvasTilePalettes[tileIndex].toInt() == 0) {
-            canvasTilePalettes[tileIndex] = palBank.toByte()
-            renderState.layers[BG_CONTENT].setEntry(
-                tx,
-                ty,
-                ((palBank and 0xF) shl TileLayer.PALETTE_SHIFT) or tileIndex,
-            )
-        }
+        renderState.layers[BG_CONTENT].setEntry(
+            tx,
+            ty,
+            ((palBank and 0xF) shl TileLayer.PALETTE_SHIFT) or tileIndex,
+        )
     }
 
     private fun packPortraitIntoSlot(slot: Int, portraitId: Int, decoded: AssetRepo.DecodedFace) {
@@ -553,7 +639,8 @@ public class GbaSceneRenderer(
         // Top 64×64 block: tile rows 0..7, tile cols 0..7 -> tiles 0..63.
         for (ty in 0 until 8) {
             for (tx in 0 until 8) {
-                packTile8x8(img.pixels, img.width, tx * 8, ty * 8, baseTileOffset + (ty * 8 + tx) * TILE_BYTES_4BPP)
+                val dst = baseTileOffset + (ty * 8 + tx) * TILE_BYTES_4BPP
+                packTile8x8(img.pixels, img.width, tx * 8, ty * 8, dst)
             }
         }
         // Bottom-left 32×16 block: tile rows 8..9, tile cols 0..3 -> tiles 64..71.
@@ -621,12 +708,17 @@ public class GbaSceneRenderer(
         if (i < palette.size) Bgr555.fromArgb(palette.color(i)).toShort() else 0
     }
 
-    private fun paletteBankToBgr555(palette: PaletteData, bank: Int): ShortArray = ShortArray(16) { i ->
-        val idx = bank * 16 + i
-        if (idx < palette.size) Bgr555.fromArgb(palette.color(idx)).toShort() else 0
-    }
+    private fun paletteBankToBgr555(palette: PaletteData, bank: Int): ShortArray =
+        ShortArray(16) { i ->
+            val idx = bank * 16 + i
+            if (idx < palette.size) Bgr555.fromArgb(palette.color(idx)).toShort() else 0
+        }
 
-    private fun formatPositiveInt(value: Int, out: CharArray): Int {
+    private fun formatNonNegativeInt(value: Int, out: CharArray): Int {
+        if (value == 0) {
+            out[0] = '0'
+            return 1
+        }
         var v = value
         var count = 0
         while (v > 0 && count < out.size) {
@@ -657,6 +749,9 @@ public class GbaSceneRenderer(
         /** Tile sheet ID holding OBJ sprites (hand cursor + cached portrait slots). */
         public const val SHEET_OBJ: Int = 2
 
+        /** Tile sheet ID holding the 30×20 highlight bar overlay. */
+        public const val SHEET_HIGHLIGHT: Int = 3
+
         /** Maximum reusable portrait slots cached simultaneously. */
         public const val MAX_PORTRAIT_SLOTS: Int = 4
 
@@ -672,23 +767,31 @@ public class GbaSceneRenderer(
 
         private const val BG_CONTENT: Int = 0
         private const val BG_WINDOW: Int = 1
-        private const val PRIORITY_CONTENT: Int = 1
+        private const val BG_HIGHLIGHT: Int = 2
+        private const val PRIORITY_CONTENT: Int = 0
+        private const val PRIORITY_HIGHLIGHT: Int = 1
         private const val PRIORITY_WINDOW: Int = 2
 
         private const val BG_PAL_WINDOW: Int = 1
         private const val BG_PAL_ICON_0: Int = 2
         private const val BG_PAL_ICON_1: Int = 3
-        private const val BG_PAL_TEXT_BASE: Int = 4
+        private const val BG_PAL_TEXT: Int = 4
+        private const val BG_PAL_TEXT_BLACK: Int = 5
+        private const val BG_PAL_HIGHLIGHT: Int = 6
 
         private const val OBJ_PAL_HAND: Int = 0
         private const val OBJ_PAL_PORTRAIT_BASE: Int = 1
 
+        private const val TEXT_SPECIAL_BIGNUM_0: Int = 0x00
+        private const val TEXT_SPECIAL_DASH: Int = 0x14
+
         private const val HAND_TILES: Int = 4
         private const val PORTRAIT_TILE_BASE: Int = HAND_TILES
         private const val PORTRAIT_TILES_PER_SLOT: Int = 80
-        private const val TOTAL_OBJ_TILES: Int = HAND_TILES + MAX_PORTRAIT_SLOTS * PORTRAIT_TILES_PER_SLOT
+        private const val TOTAL_OBJ_TILES: Int =
+            HAND_TILES + MAX_PORTRAIT_SLOTS * PORTRAIT_TILES_PER_SLOT
 
-        private const val HIGHLIGHT_COLOR_SLOT: Int = 4
+        private const val HIGHLIGHT_COLOR_SLOT: Int = 1
         private const val HIGHLIGHT_BGR555: Short = 0x5248.toShort() // Subtle slate-blue hover bar
         private const val ALL_LAYERS_MASK: Int = 0x3F
         private const val MAX_DIGITS: Int = 10

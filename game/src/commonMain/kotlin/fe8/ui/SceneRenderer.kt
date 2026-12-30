@@ -94,7 +94,7 @@ public interface SceneRenderer {
     /** Logical viewport height in pixels (`160` in vanilla mode; moddable per ADR 0017 / `D7`). */
     public val viewportHeight: Int get() = SCREEN_HEIGHT
 
-    /** Begins a new frame, clearing previous transient UI commands and setting the backdrop color. */
+    /** Begins a new frame, clearing previous UI commands and setting the backdrop color. */
     public fun beginFrame(backdropArgb: Int = DEFAULT_BACKDROP_ARGB)
 
     /** Draws a bordered UI window at tile coordinates ([tileX], [tileY]). */
@@ -127,10 +127,11 @@ public interface SceneRenderer {
     )
 
     /**
-     * Draws a non-negative integer right-aligned at ([rightXpx], [yPx]), or leaves it blank when
-     * [value] is `0` or `0xFF` (matching FE8's `PutNumberOrBlank` for unbreakable weapons).
+     * Draws an integer right-aligned at ([rightXpx], [yPx]) matching FE8's `PutNumberOrBlank`:
+     * `0` renders `"0"`, and negative values or `0xFF` render `"--"` (used for unbreakable
+     * weapons where `GetItemUses(item) == 0xFF`).
      *
-     * Spec: `src/bmlib.c` (`PutNumberOrBlank`).
+     * Spec: `src/fontgrp.c` (`PutNumberOrBlank`).
      */
     public fun drawNumberOrBlank(
         rightXpx: Int,
@@ -193,7 +194,7 @@ public interface SceneRenderer {
      */
     public fun setFade(target: FadeTarget, level: Int)
 
-    /** Finishes assembling the current frame so the underlying backend can rasterize or upload it. */
+    /** Finishes assembling the current frame so the backend can rasterize or upload it. */
     public fun endFrame()
 
     /** Returns the pixel width of [text] using the renderer's active system font. */

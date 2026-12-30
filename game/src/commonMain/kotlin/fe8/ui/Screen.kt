@@ -118,7 +118,7 @@ public interface Screen {
     /** Called when the screen above this one is popped and this screen becomes active again. */
     public fun onResume(context: UiContext) {}
 
-    /** Advances this screen by one 59.73 Hz logic tick using [input]. Must allocate 0 B in steady state. */
+    /** Advances this screen by one 59.73 Hz tick using [input] (0 B in steady state). */
     public fun update(input: UiInput, context: UiContext): ScreenTransition
 
     /** Draws this screen using [renderer]. Must allocate 0 B in steady state. */
@@ -155,7 +155,7 @@ public class ScreenStack(
         screen.onEnter(context)
     }
 
-    /** Pops the top screen and resumes the screen beneath it. Returns the removed screen, or `null`. */
+    /** Pops the top screen, resumes the screen beneath it, and returns the removed screen. */
     public fun pop(): Screen? {
         if (count == 0) return null
         val removed = stack[--count]

@@ -9,8 +9,8 @@ needs your ROM, imported on first start.
 
 | | Build | Date | Report |
 |---|---|---|---|
-| Latest APK | 0.1.1009 (`467a490`) | 2026-12-30 | — |
-| Last owner test | 0.1.1006 (`b420cef`) | 2026-12-30 | Resumed `0.1.1004` save (save format unchanged). Confirmed fixed/OK: Guide detail lines 1–4 (`BUG-dev6`), Chapter Status (`IS-6`), Ch1 combat & Enemy Phase no longer crash, Ch1 reinforcements & ally death OK, unit menu portrait glitch gone (`BUG-dev3`), units selectable (`BUG-dev7`). Still broken / new bugs: Class Reel glitched graphics (`BUG-dev1b`), battle anims ON still falls back to map battle (`BUG-dev2b`), Options exit flash (`BUG-dev4b`), `Unit` list screen (`IS-5`) crashes after pressing `RIGHT` a few times (`LEFT` untested; `BUG-dev5`, clarified from `Status`), Ch1 `Visit` crashes after house BG loads (`BUG-dev8`), Ch1 `Seize` waits instead of finishing chapter (`BUG-dev9`). `Item`/`Trade`/`Rescue`/`Talk` beep cleanly (interactive submenu/target UIs still unported stand-ins). |
+| Latest APK | latest (`742cd41`) | 2026-12-30 | — |
+| Last owner test | latest (`343302f+`) | 2026-12-30 | Confirmed fixed: Map menu `Unit` list (`BUG-dev5`), Ch1 `Visit` (`BUG-dev8`), Ch1 `Seize` (`BUG-dev9`), and Class Reel glitched graphics (`BUG-dev1b`). Partially fixed: Class Reel still lacks unit battle animations and unit descriptions (`BUG-dev1c`). Video provided for `Options` exit flash (`BUG-dev4b`) — root cause identified as stale OBJ VRAM (missing `forceSyncUnitSpriteSheet()` in `PlayerPhaseWiring.refreshBMapGraphics()`). New bugs: Ch1 post-seize world map scene stalls then skips to end (`BUG-dev10`); closing app and resuming from end of Ch1 loads just before Seize and immediately crashes (`BUG-dev11`). `BUG-dev2b` (battle anims map fallback) remains open. |
 | Last full pass | 0.1.622 (`22cfc9d`) | 2026-11-12 | HANDOFF "Device status" |
 
 Items are removed from this page once the owner confirms them; the history is in git and in
@@ -18,37 +18,27 @@ Items are removed from this page once the owner confirms them; the history is in
 
 ## 1. Test now
 
-Install the next CI APK after fixes for `BUG-dev1b`, `BUG-dev2b`, `BUG-dev4b`, `BUG-dev5`, `BUG-dev8`, and `BUG-dev9` land, then retest those fixes and complete the remaining unverified `M6-F` / `M6-G` / `M6-H` checks:
+Install the next CI APK after fixes for `BUG-dev4b`, `BUG-dev11`, `BUG-dev10`, `BUG-dev2b`, and `BUG-dev1c` land, then retest:
 
-- **IS-5 (Map menu `Unit` / `UnitListScreen` — retest `RIGHT`/`LEFT` crash after `BUG-dev5`):**
-  - Open `Unit` from `gMapMenuDef` and press `LEFT` / `RIGHT` repeatedly across all pages (including wrapping) without crashing.
-  - Press `UP` onto the column header to display the hand cursor, move to `Str`, and press `A` to sort ascending/descending (`Eirika <-> Seth`).
-  - Move down to row 1 (`Seth`) and press `A` (or `R`) to open the Stat Screen, then press `B` to return to `UnitListScreen`, then `B` to exit back to the map cleanly.
-  - **Known limits (`IS-5`):** scrolling lists (`sortedUnitCount > 6`), `UNITLIST_MODE_PREPMENU` / `UNITLIST_MODE_SOLOANIM`, and sort keys other than default/Str are unexercised in Prologue captures and await later chapters (`M6-I`).
-- **BA-reel-w2 (Title-screen idle Class Reel — retest after `BUG-dev1b`):** Leave the title screen idle past its timeout and verify `ClassReelPlayer` renders clean, unglitched ROM intro (mode 1 filigree, name-BG, lens-flare sweep, affine class-name letters, weapon icons) and showcase (info BG, UI box, stat labels/numbers, gauge pips, class-name banner, `WIN0` wipe-in), then press `A`/`B`/`START` to exit cleanly back to the title screen. Known showcase stand-in: unit/terrain mini-anims (`EkrUnitMainMini`/`EkrTerrainfx`) and spell FX are not yet drawn inside the showcase box (no placeholder tile garbage).
+- **IS-7 (`Options` exit — retest after `BUG-dev4b`):** Open `Options` during Player Phase and close with `B`, verifying map unit sprites render cleanly on the very first fade-in frame with no brief corrupted-sprite flash before the map resumes.
+- **Ch1 post-seize world map & resume (`BUG-dev10`, `BUG-dev11`):**
+  - Seize on Chapter 1 and watch the post-battle world map scene play cleanly without getting stuck or skipping to the end (`BUG-dev10`).
+  - Close the app and resume from the end of Chapter 1, verifying it loads cleanly without crashing (`BUG-dev11`).
 - **BA-w2 (Full-screen melee battle animation — retest after `BUG-dev2b`):** With Options set to battle animations `ON` / `ON_UNIQUE_BG`, initiate combat in Prologue / Ch1 and verify real full-screen melee battle animations play (not map-battle fallback) with no corruption or crash.
-- **IS-7 (`Options` exit — retest after `BUG-dev4b`):** Open `Options` during Player Phase and close with `B`, verifying there is no 1-frame flash of misplaced graphics before the map resumes.
-- **C14-w2 (`M6-H` live unit commands — retest `Visit` & `Seize` after `BUG-dev8`/`BUG-dev9`):**
-  - On Chapter 1, trigger `Visit` at a village/house tile and confirm the interior background, event scene, and map resume complete without crashing (`BUG-dev8`).
-  - On Chapter 1, move Eirika onto the seize tile and choose `Seize`, verifying the chapter victory/end event triggers instead of waiting on the tile (`BUG-dev9`).
+- **BA-reel-w2 (Title-screen idle Class Reel — retest after `BUG-dev1c`):** Leave the title screen idle past its timeout and verify the showcase renders unit/terrain mini battle animations and class descriptions in addition to the clean intro/UI.
+- **Remaining `M6-H` checks (later chapters):**
   - `Door` / `Chest` key opening (when reachable in later chapters).
   - **Honest remaining `M6-H` gaps (not yet wired to interactive UI):** `UnitActionMenu` commands `Item`, `Trade`, `Staff`, `Rescue`, `Drop`, `Take`, `Give`, `Talk`, `Steal`, `Armory`, and `Vendor` currently use safe refusal beeps (`MENU_ACT_SND6B`) in `PlayerPhaseWiring` until their interactive submenu/target-selector UIs are wired (`ItemUse`, `Rescue`, `Talk`, `Steal` execution hooks exist underneath but are not reachable from the unit menu yet); `Arena`, `Ride`, `Exit`, `Play`, `Dance`, `Summon`, `Yobima`, `Support`, `Supply`, `SecretShop`, `Pick`, and `ITEM_ELIXIR` also remain unported.
 
 ## 2. Open bugs
 
-### Shipped in `0.1.1009` (`467a490`, ready for owner retest)
+### Confirmed open on device (`2026-12-30`)
 
-- **`BUG-dev5` (`IS-5` `UnitListScreen` `RIGHT`/`LEFT` crash):** Fixed in `9c528978` / `0.1.1009` — implemented `ItemIcon.clearIconGfx`, `UnitListPages` pages 4/WEXP/Support, WEXP icons, `affinity == -1` dash, `weapon == 0` text, `STATUS_NAME_TEXT_IDS` index `12`/`13`, `canUnitSupportNow` wiring, and Support byte-offset lookup.
-- **`BUG-dev8` (`C14-w2` Ch1 `Visit` crash):** Fixed in `9c528978` / `0.1.1009` — wired `TalkScene.activeUnitPortrait` in `Fe8Boot` to `UnitLoader.getUnitPortraitId` for `[LoadActive]` (`0xFFFF`) portraits in house dialogues, and guarded `VisitAction.startAvailableTileEvent`.
-- **`BUG-dev9` (`C14-w2` Ch1 `Seize` no-op):** Fixed in `9c528978` / `0.1.1009` — fixed `VisitAction.TILE_COMMAND_SEIZE` (`0x0F` → `0x11`), returned `actionVisitAndSeize() != 0` (`false`) for Visit/Seize, and wired `EventInfos.callEndEvent()` / `maybeCallEndEvent_()` so Ch1 `endingSceneEvents` starts after `Seize`.
-
-### Fixed locally (pending Neon review & next CI APK)
-
-- **`BUG-dev1b` (`BA-reel-w2` Class Reel glitched graphics):** Fixed locally (`343302f6`) — restored mode 1 `INTRO_BG_CONFIG`, `BgTilemap.applyTsa`/`applyByteTsa` (bottom-row-first), real `Copy2dChr` intro letter glyphs + affine scaling/fades, weapon icons, `FlareFX`/`BurstFX`, and showcase `InfoBg`/`UiBox`/stats/gauge pips/`gClassDisplayFontData` banner (removed placeholder sprite tiles & double sprite push).
-
-### Confirmed open on `0.1.1006` (`b420cef`, `2026-12-30`, resumed `0.1.1004` save)
-- **`BUG-dev4b` (`IS-7` `Options` exit flash persists):** Closing `Options` still shows a brief flash of different misplaced graphics each time before the map restores.
-- **`BUG-dev2b` (`BA-w2` full-screen battle anims disabled via map fallback):** Ch1 no longer crashes (`BUG-dev2` crash/corruption fixed), but turning battle animations `ON` in Options still falls back to map battles because full-screen melee battle-anim rendering is intentionally gated off until sheet rendering & dedicated BG setup are completed.
+- **`BUG-dev4b` (`IS-7` `Options` exit corrupted-sprite flash):** Root cause confirmed from owner video — `PlayerPhaseWiring.refreshBMapGraphics()` omits `unitSprites.forceSyncUnitSpriteSheet()`, leaving `OptionsScreen` OBJ tiles in OBJ VRAM for ~4–6 frames during/after fade-in until the periodic SMS timer ticks.
+- **`BUG-dev11` (Ch1 end resume immediate crash):** Closing the app after Ch1 Seize + world map scene and resuming from the end of Ch1 loads just before Seize and immediately crashes without user input.
+- **`BUG-dev10` (Ch1 post-seize world map scene stuck/skip):** After seizing Ch1, the post-battle world map scene appears to stall before skipping to the end of the scene.
+- **`BUG-dev2b` (`BA-w2` full-screen battle anims disabled via map fallback):** Turning battle animations `ON` in Options still falls back to map battles until full-screen melee sheet rendering & dedicated BG setup are restored.
+- **`BUG-dev1c` (`BA-reel-w2` Class Reel showcase incomplete):** Glitched graphics (`BUG-dev1b`) are confirmed fixed, but unit/terrain mini battle animations (`EkrUnitMainMini`/`EkrTerrainfx`) and class descriptions are still missing from the showcase.
 
 ## 3. Known gaps (not bugs)
 
@@ -100,3 +90,4 @@ Retest these only when a change to them is announced.
 - **Prologue to Ch1 gameplay flow (0.1.1003, `PC-10y` / `PC-10` / `PC-w` / `PC-easy-w`):** Easy tutorial popups render cleanly and Easy/Normal Prologue → Ch1 gameplay runs normally outside the battle-animation corruption/crash (`BUG-dev2`).
 - **Info screens & Minimap (0.1.1004–0.1.1006, `IS-1`, `IS-2`, `IS-4`, `IS-6`, `IS-7`, `IS-8`, `IS-9`):** Stat Screen (`L`/`R` cycling, 3 pages, unit switching, `B` snap-back), `R` help boxes (Stat Screen, weapon list, Battle Forecast), map menu `Suspend`/resume, `ChapterStatus` (`IS-6`, confirmed working since `0.1.1003`), `Options` (text speed & window color persistence; exit flash tracked in `BUG-dev4b`), `Guide` (`IS-8`, all 4 detail lines fixed on `0.1.1006`), and `Minimap` (`START`) all work as expected.
 - **Chapter 1 fixes confirmed (`0.1.1006`, resumed `0.1.1004` save):** Scripted Ch1 combat & Enemy Phase no longer crash (`BUG-dev2` crash / `BUG-dev7`), units remain selectable (`BUG-dev7`), Franz dying doesn't crash, Ch1 reinforcements work, and unit menu `Item`/`Trade`/`Rescue` no longer corrupt portraits (`BUG-dev3`).
+- **Device fixes confirmed (`2026-12-30`):** Map menu `Unit` list (`IS-5` / `BUG-dev5`), Chapter 1 `Visit` (`BUG-dev8`), Chapter 1 `Seize` (`BUG-dev9`), and Class Reel glitched graphics (`BUG-dev1b`).

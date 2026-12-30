@@ -155,7 +155,9 @@ public class ClassReelPlayer(
         override fun findClassReelProc(): ClassReel.ProcState? = wire.activeReel
 
         override fun setupBackgrounds() {
-            hw.lcd.dispcnt = hw.lcd.dispcnt and 0xFFF8 // mode 0
+            // Reset TitleScreen's non-default BG tile/map offsets to DEFAULT_BG_CONFIG (SetupBackgrounds(NULL)).
+            hw.setupBackgrounds(null)
+            setDefaultColorEffects()
             hw.fill(hw.mapBuffer(0), 0)
             hw.fill(hw.mapBuffer(1), 0)
             hw.fill(hw.mapBuffer(2), 0)

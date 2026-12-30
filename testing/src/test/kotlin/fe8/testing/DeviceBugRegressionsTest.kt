@@ -4,24 +4,33 @@ import fe8.game.Fe8Boot
 import fe8.game.GameControl
 import fe8.game.RomView
 import fe8.game.bm.MeleeBattleAnimationDispatcher
+import fe8.game.bm.PlaySt
+import fe8.game.event.EventInfo
+import fe8.game.event.EventInfos
+import fe8.game.event.ScriptMemory
+import fe8.game.flags.Fe8EventFlags
 import fe8.game.opinfo.ClassReel
 import fe8.game.ui.Menu
 import gba.core.sram.SaveStorage
+import gba.testkit.AllocationMeter
 import gba.testkit.ReferenceData
 import gbafe.core.rng.RngService
 import java.io.File
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.Timeout
 
 /**
- * Regression tests for the four `0.1.1003` on-device bugs (`BUG-dev1`–`BUG-dev4`).
+ * Regression tests for the four `0.1.1003` on-device bugs (`BUG-dev1`–`BUG-dev4`) and
+ * the `2026-12-30` Neon review findings.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @Timeout(120)
@@ -77,7 +86,7 @@ class DeviceBugRegressionsTest {
     }
 
     @Test
-    fun `BUG-dev1 class reel constants align and blocking child runs multiple frames`() {
+    fun `BUG-dev1 class reel resets bg layout renders non-blank and exits to title`() {
         assumeInputs()
         assertEquals(GameControl.GAME_ACTION_CLASS_REEL, ClassReel.GAME_ACTION_CLASS_REEL)
         assertEquals(GameControl.GAME_ACTION_EVENT_RETURN, ClassReel.GAME_ACTION_EVENT_RETURN)
@@ -88,20 +97,34 @@ class DeviceBugRegressionsTest {
             { keysRef[0] },
             RngService(),
         )
+        val hw = boot.ui.env.hardware
         val controlProc = boot.engine.find(boot.control.script)!!
         val initialLock = controlProc.lockCnt
         val startHook = boot.control.hooks.startClassReel!!
+
+        // Dirty BG2 tile offset like TitleScreen.init does before entering Class Reel.
+        hw.setTileDataOffset(2, 0x8000)
+
         val cont = startHook.invoke(controlProc)
         assertFalse(cont, "startClassReel yields while blocking child runs")
+        assertEquals(0, hw.tileDataOffset(2), "setupBackgrounds must reset BG2 tile offset to 0")
         assertTrue(boot.classReelPlayer.isActive, "ClassReelPlayer must stay active after start")
         assertEquals(initialLock + 1, controlProc.lockCnt, "GameControl must be blocked by child host proc")
 
-        // Step several idle frames and verify ClassReelPlayer stays active for > 1 frame.
-        repeat(5) { boot.frame() }
+        // Step several idle frames and verify rendered output is non-blank.
+        var sawNonBlank = false
+        repeat(8) {
+            boot.frame()
+            boot.render()
+            if (boot.screen.pixels.any { (it and 0xFFFFFF) != 0 }) {
+                sawNonBlank = true
+            }
+        }
+        assertTrue(sawNonBlank, "Class Reel must render non-blank pixels")
         assertTrue(boot.classReelPlayer.isActive, "ClassReelPlayer must run multiple frames")
         assertEquals(initialLock + 1, controlProc.lockCnt, "GameControl stays locked while reel plays")
 
-        // Pressing A exits the reel cleanly and unlocks GameControl on end().
+        // Pressing A exits the reel to GAME_ACTION_EVENT_RETURN (0) and unlocks GameControl.
         keysRef[0] = 1
         var guard = 0
         while (boot.classReelPlayer.isActive && guard++ < 10) {
@@ -110,10 +133,15 @@ class DeviceBugRegressionsTest {
         assertFalse(boot.classReelPlayer.isActive, "A press exits ClassReelPlayer")
         boot.frame() // runs child PROC_END to decrement parent.lockCnt
         assertEquals(initialLock, controlProc.lockCnt, "GameControl unlocks after reel exits")
+        assertEquals(
+            GameControl.GAME_ACTION_EVENT_RETURN,
+            (controlProc.state as GameControl.State).nextAction,
+            "A press must return to TitleScreen (GAME_ACTION_EVENT_RETURN)",
+        )
     }
 
     @Test
-    fun `BUG-dev2 live battle animations fall back safely to map animations`() {
+    fun `BUG-dev2 live battle animations fall back safely and EvCheck0B_AREA handles Ch1 misc list`() {
         assumeInputs()
         val keysRef = intArrayOf(0)
         val boot = bootAtPlayerPhase(keysRef)
@@ -129,10 +157,68 @@ class DeviceBugRegressionsTest {
             mapAnim.hooks.battleAnimationsOn(),
             "PLAY_ANIMCONF_ON_UNIQUE_BG must fall back to map anims until full sheet rendering is ready",
         )
+
+        // Verify EvCheck0B_AREA directly against synthetic normal & reversed rects.
+        val synthetic = ByteArray(16)
+        val fakeScript = 0x08001234
+        val flag = 0x0011
+        // word 0: cmd 0x0B | flag
+        synthetic[0] = 0x0B
+        synthetic[2] = (flag and 0xFF).toByte()
+        synthetic[3] = ((flag ushr 8) and 0xFF).toByte()
+        // word 1: script pointer
+        synthetic[4] = (fakeScript and 0xFF).toByte()
+        synthetic[5] = ((fakeScript ushr 8) and 0xFF).toByte()
+        synthetic[6] = ((fakeScript ushr 16) and 0xFF).toByte()
+        synthetic[7] = ((fakeScript ushr 24) and 0xFF).toByte()
+        // word 2: reversed rect (x1=7, y1=9, x2=0, y2=0)
+        synthetic[8] = 7
+        synthetic[9] = 9
+        synthetic[10] = 0
+        synthetic[11] = 0
+
+        val mem = ScriptMemory { address ->
+            (synthetic[address].toInt() and 0xFF) or
+                ((synthetic[address + 1].toInt() and 0xFF) shl 8)
+        }
+        val infos = EventInfos(mem, Fe8EventFlags.create(), PlaySt())
+        val inside = EventInfo().apply { listScript = 0; xPos = 3; yPos = 5 }
+        assertEquals(1, infos.evCheck0BArea(inside))
+        assertEquals(fakeScript, inside.script)
+        assertEquals(flag, inside.flag)
+
+        val corner = EventInfo().apply { listScript = 0; xPos = 7; yPos = 9 }
+        assertEquals(1, infos.evCheck0BArea(corner))
+
+        val outside = EventInfo().apply { listScript = 0; xPos = 8; yPos = 5 }
+        assertEquals(0, infos.evCheck0BArea(outside))
+
+        // Verify gEventListCmdInfoTable[0x0B] is registered (not todo()).
+        assertEquals(1, infos.gEventListCmdInfoTable[0x0B].func(EventInfo().apply { listScript = 0; xPos = 0; yPos = 0 }))
+
+        // Verify real Chapter 1 EventListScr_Ch1_Misc walks cleanly through EvCheck0B_AREA.
+        val rom = romBytes()
+        val romMem = ScriptMemory { a ->
+            val o = a - 0x08000000
+            (rom[o].toInt() and 0xFF) or ((rom[o + 1].toInt() and 0xFF) shl 8)
+        }
+        val chapters = fe8.game.bm.ChapterData(RomView.ofRom(rom))
+        val ch1Infos = EventInfos(
+            romMem,
+            Fe8EventFlags.create(),
+            PlaySt().apply { chapterIndex = 1 },
+            object : fe8.game.event.EventInfoHooks {
+                override fun chapterEventGroup(chapter: Int): Int =
+                    chapters.getChapterEventDataPointer(chapter)
+            },
+        )
+        // Inside (0,0)..(7,9) triggers the Ch1 AREA misc event without throwing; outside returns false.
+        assertTrue(ch1Infos.checkForWaitEvents(3, 5))
+        assertFalse(ch1Infos.checkForWaitEvents(10, 5))
     }
 
     @Test
-    fun `BUG-dev3 item trade and staff menu clicks refuse cleanly without orphaned face`() {
+    fun `BUG-dev3 unwired unit menu commands refuse cleanly without orphaned face`() {
         assumeInputs()
         val keysRef = intArrayOf(0)
         val boot = bootAtPlayerPhase(keysRef)
@@ -140,27 +226,32 @@ class DeviceBugRegressionsTest {
         val menuProc = Menu.MenuProc()
         val itemEntry = Menu.MenuItemProc().apply { availability = Menu.MENU_ENABLED }
 
-        assertEquals(
-            Menu.MENU_ACT_SND6B,
-            menu.hooks.onItemCommand!!.invoke(menuProc, itemEntry),
+        val refused = listOf(
+            "Item" to menu.hooks.onItemCommand,
+            "Trade" to menu.hooks.onTradeCommand,
+            "Staff" to menu.hooks.onStaffCommand,
+            "Rescue" to menu.hooks.onRescueCommand,
+            "Drop" to menu.hooks.onDropCommand,
+            "Take" to menu.hooks.onTakeCommand,
+            "Give" to menu.hooks.onGiveCommand,
+            "Talk" to menu.hooks.onTalkCommand,
+            "Steal" to menu.hooks.onStealCommand,
+            "Armory" to menu.hooks.onArmoryCommand,
+            "Vendor" to menu.hooks.onVendorCommand,
         )
-        assertNull(boot.talkScene.face.gFaces[0], "Item click must not spawn orphaned gFaces[0]")
-
-        assertEquals(
-            Menu.MENU_ACT_SND6B,
-            menu.hooks.onTradeCommand!!.invoke(menuProc, itemEntry),
-        )
-        assertNull(boot.talkScene.face.gFaces[0], "Trade click must not spawn orphaned gFaces[0]")
-
-        assertEquals(
-            Menu.MENU_ACT_SND6B,
-            menu.hooks.onStaffCommand!!.invoke(menuProc, itemEntry),
-        )
-        assertNull(boot.talkScene.face.gFaces[0], "Staff click must not spawn orphaned gFaces[0]")
+        for ((name, handler) in refused) {
+            assertEquals(
+                Menu.MENU_ACT_SND6B,
+                checkNotNull(handler) { "$name handler must be registered" }.invoke(menuProc, itemEntry),
+                "$name click must return MENU_ACT_SND6B refusal beep",
+            )
+            assertNull(boot.talkScene.face.gFaces[0], "$name click must not spawn orphaned gFaces[0]")
+        }
     }
 
     @Test
-    fun `BUG-dev4 options screen exit clears win0 blend scroll and tilemaps`() {
+    @Tag("serial")
+    fun `BUG-dev4 options screen exit keeps black fade intact clears win0 and scroll`() {
         assumeInputs()
         val keysRef = intArrayOf(0)
         val boot = bootAtPlayerPhase(keysRef)
@@ -168,18 +259,33 @@ class DeviceBugRegressionsTest {
         val hw = boot.ui.env.hardware
         val proc = boot.engine.start(options.fieldScript, 3)
 
+        // Run init and scroll BG1 down so bgVofs[1] != 0.
         options.configInit(proc)
         assertTrue((hw.lcd.dispcnt and (1 shl 13)) != 0, "WIN0 enabled on Options init")
         hw.lcd.bgVofs[1] = 112
         hw.mapBuffer(2)[0] = 0x1234
 
+        // Simulate black fade active (BLDCNT darken effect = 3, BLDY = 0x10) before configHandleExit.
+        hw.lcd.setBlendConfig(3, 0, 0, 0x10)
         assertTrue(options.configHandleExit(proc))
         assertEquals(0, hw.lcd.dispcnt and (1 shl 13), "WIN0 must be disabled on exit")
-        assertEquals(0, (hw.lcd.bldcnt ushr 6) and 3, "blend effect must be cleared on exit")
+        assertEquals(3, (hw.lcd.bldcnt ushr 6) and 3, "configHandleExit must NOT clear active black fade effect")
+        assertEquals(0x10, hw.lcd.blendY, "configHandleExit must NOT clear active BLDY=0x10")
         for (bg in 0..3) {
             assertEquals(0, hw.lcd.bgHofs[bg], "BG$bg hofs must be reset")
             assertEquals(0, hw.lcd.bgVofs[bg], "BG$bg vofs must be reset")
             assertEquals(0, hw.mapBuffer(bg)[0].toInt(), "BG$bg tilemap must be cleared")
         }
+
+        // Verify steady-state PlayerPhase idle renders cleanly with 0 B/frame allocation.
+        boot.engine.end(proc)
+        repeat(4) { boot.frame(); boot.render() }
+        val before = AllocationMeter.current()
+        repeat(10) {
+            boot.frame()
+            boot.render()
+        }
+        val after = AllocationMeter.current()
+        assertEquals(0L, after - before, "Steady frame after Options close allocated ${after - before} B")
     }
 }

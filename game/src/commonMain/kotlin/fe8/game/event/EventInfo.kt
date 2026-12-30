@@ -201,7 +201,7 @@ public class EventInfos(
         CmdInfo(todo("EvCheck08_DOOR"), 3),
         CmdInfo(todo("EvCheck09_"), 3),
         CmdInfo(todo("EvCheck0A_SHOP"), 3),
-        CmdInfo(todo("EvCheck0B_AREA"), 3),
+        CmdInfo(::evCheck0BArea, 3),
         CmdInfo(::evCheck0CNever, 3),
         CmdInfo(::evCheck0DNever, 3),
         CmdInfo(todo("EvCheck0E_"), 3),
@@ -585,6 +585,31 @@ public class EventInfos(
             startEventFromInfo(info, EV_EXEC_CUTSCENE)
             found = searchNextAvailableEvent(info)
         }
+    }
+
+    /**
+     * Ported from src/eventinfo.c: EvCheck0B_AREA
+     *
+     * Checks whether `(info.xPos, info.yPos)` (active unit position) falls inclusively within the
+     * rectangle `(x1, y1)..(x2, y2)` encoded as signed bytes at `info.listScript + 8..11`.
+     * Coordinates may be given in either order.
+     */
+    public fun evCheck0BArea(info: EventInfo): Int {
+        val x = info.xPos
+        val y = info.yPos
+        val rect = u32(info.listScript + 8)
+        val x1 = (rect and 0xFF).toByte().toInt()
+        val y1 = ((rect ushr 8) and 0xFF).toByte().toInt()
+        val x2 = ((rect ushr 16) and 0xFF).toByte().toInt()
+        val y2 = ((rect ushr 24) and 0xFF).toByte().toInt()
+        if ((x1 <= x && x <= x2) || (x2 <= x && x <= x1)) {
+            if ((y1 <= y && y <= y2) || (y2 <= y && y <= y1)) {
+                info.script = u32(info.listScript + 4)
+                info.flag = memory.u16(info.listScript + 2)
+                return 1
+            }
+        }
+        return 0
     }
 
     /**

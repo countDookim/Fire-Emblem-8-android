@@ -632,9 +632,8 @@ public class OptionsScreen(
         hooks.endMuralBackground()
         engine.endEach(hooks.drawSpritesScript())
         engine.endEach(redrawHelpTextScript)
-        // Clear Options-specific display state so map resume never flashes stray layers/windows.
+        // Clear Options-specific WIN0/scroll/tilemap state without clearing active black fade (BLDY).
         hardware.lcd.setWinEnable(0, 0, 0)
-        hardware.lcd.setBlendConfig(0, 0x10, 0, 0)
         hardware.lcd.bgHofs[0] = 0
         hardware.lcd.bgVofs[0] = 0
         hardware.lcd.bgHofs[1] = 0

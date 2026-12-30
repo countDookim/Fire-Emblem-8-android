@@ -1,13 +1,13 @@
 # HANDOFF
 
-_Updated 2026-12-30 08:30Z — **`BUG-dev1`–`BUG-dev4` complete; ready for Neon review.**
+_Updated 2026-12-30 08:55Z — **`BUG-dev1`–`BUG-dev4` Neon review fixes complete; ready for Neon review.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (local commit for `BUG-dev1`–`BUG-dev4`, **ready for Neon review** — not pushed).
+- **Branch:** `master` (local commits for `BUG-dev1`–`BUG-dev4` + Neon review fixes, **ready for Neon review** — not pushed).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Completed this slice:** **`BUG-dev1`–`BUG-dev4` (`0.1.1003` device regressions)** — aligned `ClassReel.GAME_ACTION_EVENT_RETURN` (`0`) / `GAME_ACTION_CLASS_REEL` (`1`) and replaced the broken `PROC_CALL_2` assumption in `Fe8Boot.control.hooks.startClassReel` with a blocking `sProcScr_ClassReelHost` child proc (`TitleIdleBootTest` and `ClassReelWireTest` updated & verified); switched `mapAnim.hooks.battleAnimationsOn` to safe map-animation fallback until full battle-anim sheet rendering is ready (`BUG-dev2`); restored safe `Menu.MENU_ACT_SND6B` refusal stand-ins for unwired `onItemCommand`/`onTradeCommand`/`onStaffCommand` (`BUG-dev3`); cleared `WIN0`, blend, BG0–3 scroll offsets, and BG0–3 tilemaps in `OptionsScreen.configHandleExit` (`BUG-dev4`). Added `DeviceBugRegressionsTest`. Full suite green (`1480` `:testing:test` passed, `serialTest` green / `0 B`, Dokka clean, `54/54` Python tests, `4.3%` / `16` modern files).
+- **Completed this slice:** **`BUG-dev1`–`BUG-dev4` Neon review fixes (items 1–5)** — implemented `evCheck0BArea` (`src/eventinfo.c:1004-1023`) and registered it at `gEventListCmdInfoTable[0x0B]` to fix the Chapter 1 `EventListScr_Ch1_Misc` crash (verified against real Ch1 ROM table); added `hw.setupBackgrounds(null)` + `setDefaultColorEffects()` in `ClassReelPlayer.reelEnv.setupBackgrounds()` and verified non-blank rendered pixels + `GAME_ACTION_EVENT_RETURN` (`0`) exit; restored safe `Menu.MENU_ACT_SND6B` refusal stand-ins for unwired `Rescue`/`Drop`/`Take`/`Give`/`Talk`/`Steal`/`Armory`/`Vendor` commands in `PlayerPhaseWiring`; removed premature `setBlendConfig(0, 0x10, 0, 0)` from `OptionsScreen.configHandleExit` so active black fades stay intact; re-ran the full unfiltered suite restoring `docs/port_map.json` (`verified`: `2247`, `1953 passed` / `1950` in `progress.py`, `serialTest` green / `0 B`, Dokka clean, `54/54` Python tests, `4.3%` / `16` modern files). Deleted `.cache/neon-fix-list.md`.
 - **Next queued tasks for `helium-milestone`:** **`MOD-3`** (`fe8.ui.*` semantic 2D UI & Scene Kit), followed by **`MOD-4`** (`PrepItemTrade` pilot migration) and **`MIG-1`** (Combat, Items & Level-Up migration).
   - *Tip:* `MOD-1..MOD-3` define the core APIs every future screen and modder will use—optionally run High effort for their design or Neon review, then drop back to Medium/Medium.
 

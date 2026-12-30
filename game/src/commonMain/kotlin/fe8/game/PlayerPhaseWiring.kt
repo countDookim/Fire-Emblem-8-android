@@ -1535,14 +1535,15 @@ internal class PlayerPhaseWiring(
         m6hShopSell.hooks.closeHelpBox = { helpBox.closeHelpBox() }
         m6hShopSell.hooks.newKeys = { keys.newKeys }
 
-        // Item, Trade, and Staff interactive submenus / target selectors are not yet wired; keep
-        // safe refusal stand-ins so clicks never spawn orphaned portraits or close the menu dead.
+        // Item, Trade, Staff, Rescue, Drop, Take, Give, Talk, Steal, Armory, and Vendor
+        // interactive submenus / target selectors are not yet wired; keep safe refusal stand-ins
+        // so clicks never spawn orphaned portraits or close the unit menu dead.
         unitMenu.hooks.onItemCommand = { _, _ -> Menu.MENU_ACT_SND6B }
         unitMenu.hooks.onTradeCommand = { _, _ -> Menu.MENU_ACT_SND6B }
-        unitMenu.hooks.onRescueCommand = { _, _ -> m6hRescue.rescueEffect() }
-        unitMenu.hooks.onDropCommand = { _, _ -> m6hRescue.dropEffect() }
-        unitMenu.hooks.onTakeCommand = { _, _ -> m6hTakeGive.takeEffect() }
-        unitMenu.hooks.onGiveCommand = { _, _ -> m6hTakeGive.giveEffect() }
+        unitMenu.hooks.onRescueCommand = { _, _ -> Menu.MENU_ACT_SND6B }
+        unitMenu.hooks.onDropCommand = { _, _ -> Menu.MENU_ACT_SND6B }
+        unitMenu.hooks.onTakeCommand = { _, _ -> Menu.MENU_ACT_SND6B }
+        unitMenu.hooks.onGiveCommand = { _, _ -> Menu.MENU_ACT_SND6B }
         unitMenu.hooks.onSeizeCommand = { _, _ -> m6hSeize.unitActionMenuSeize() }
         unitMenu.hooks.onVisitCommand = { _, item ->
             m6hVisit.visitCommandEffect(0, item.availability)
@@ -1562,16 +1563,12 @@ internal class PlayerPhaseWiring(
             moveLimitView.hideMoveRangeGraphics()
             0
         }
-        unitMenu.hooks.onTalkCommand = { _, item ->
-            m6hTalk.talkCommandEffect(item.availability)
-        }
+        unitMenu.hooks.onTalkCommand = { _, _ -> Menu.MENU_ACT_SND6B }
         unitMenu.hooks.onDoorCommand = { _, _ -> m6hDoorKey.doorCommandEffect() }
         unitMenu.hooks.onChestCommand = { _, _ -> m6hDoorKey.chestCommandEffect() }
-        unitMenu.hooks.onArmoryCommand = { _, _ -> m6hMapShop.armoryCommandEffect() }
-        unitMenu.hooks.onVendorCommand = { _, _ -> m6hMapShop.armoryCommandEffect() }
-        unitMenu.hooks.onStealCommand = { _, item ->
-            m6hSteal.stealCommandEffect(item.availability)
-        }
+        unitMenu.hooks.onArmoryCommand = { _, _ -> Menu.MENU_ACT_SND6B }
+        unitMenu.hooks.onVendorCommand = { _, _ -> Menu.MENU_ACT_SND6B }
+        unitMenu.hooks.onStealCommand = { _, _ -> Menu.MENU_ACT_SND6B }
 
         // Dispatch live M6-H unit actions from PlayerPhase.applyUnitAction.
         phase.hooks.applyOtherAction = { _, actionType ->

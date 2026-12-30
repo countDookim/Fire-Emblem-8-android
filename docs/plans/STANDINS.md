@@ -364,7 +364,7 @@ Total entries: 227 across 55 Kotlin files.
 | Kotlin file | Declaration | Stand-in |
 | --- | --- | --- |
 | `game/src/commonMain/kotlin/fe8/game/Fe8Boot.kt` | `newGameSaveMenu` | Stand-in for `StartSaveMenu` when [realTitleMenu] is false (boots that start past the menu). |
-| `game/src/commonMain/kotlin/fe8/game/PlayerPhaseWiring.kt` | `wireM6HUnitSystems` | Item, Trade, and Staff interactive submenus / target selectors are not yet wired; keep safe refusal stand-ins so clicks never spawn orphaned portraits or close the menu dead. |
+| `game/src/commonMain/kotlin/fe8/game/PlayerPhaseWiring.kt` | `wireM6HUnitSystems` | Item, Trade, Staff, Rescue, Drop, Take, Give, Talk, Steal, Armory, and Vendor interactive submenus / target selectors are not yet wired; keep safe refusal stand-ins so clicks never spawn orphaned p... |
 | `game/src/commonMain/kotlin/fe8/game/bm/BattleAisCommands.kt` | `BattleAisCommands` | Script pointers are GBA addresses, so the C `pScrCurrent + 1` (a `u32 *`) is `+ 4` here. @property hooks the stand-ins of the parts that are not ported. @property anims `gAnims[0..3]`: left front/b... |
 | `game/src/commonMain/kotlin/fe8/game/bm/BattleAisCommands.kt` | `BattleAisHooks` | Later tasks (BA-p3c/d/e) replace the stand-ins with ports, and a loaded mod may replace any of them. |
 | `game/src/commonMain/kotlin/fe8/game/bm/BmContainer.kt` | `getNextUnclearedChapter` | Stand-in until the game wires `WorldMapPath.getNextUnclearedNode`. |

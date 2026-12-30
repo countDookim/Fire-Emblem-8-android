@@ -1,5 +1,7 @@
 package fe8.game
 
+import fe8.data.GameDatabase
+import fe8.data.loader.RomGameDatabaseLoader
 import fe8.game.bm.ActiveUnit
 import fe8.game.bm.BattleDeamonFlag
 import fe8.game.bm.BattleForecastHelp
@@ -648,10 +650,23 @@ public class Fe8Boot(
         }
     }
 
+    /** Lazily decoded [GameDatabase] loaded once from [rom] (when whole-ROM backed). */
+    public val gameDatabase: GameDatabase? by lazy {
+        if (rom.isWholeRom) RomGameDatabaseLoader.load(rom.wholeRomBytes()) else null
+    }
+
     private val sharedBattleGenerate: BattleGenerate by lazy {
         val playSt = control.playSt
         val loader = statsUnitLoader.apply { bmMap = battleBmMap }
-        BattleGenerate(sharedBattle, rom, loader, playSt, rng, Mechanics()).also {
+        BattleGenerate(
+            sharedBattle,
+            rom,
+            loader,
+            playSt,
+            rng,
+            Mechanics(),
+            database = gameDatabase,
+        ).also {
             it.bmMap = battleBmMap
             it.unitTable = units
             it.pidStatsRecordBattleRes = {

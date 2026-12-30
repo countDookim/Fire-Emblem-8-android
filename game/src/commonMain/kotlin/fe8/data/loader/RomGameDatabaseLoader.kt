@@ -61,6 +61,56 @@ public object RomGameDatabaseLoader {
     private const val EFFECTIVENESS_MONSTERS_ADDR = 0x088ADF39
 
     /**
+     * Vanilla decomp symbolic names for combat-special items (`include/constants/items.h`).
+     * Ensures raw-ROM [load] resolves the same symbolic lookups in `fe8.domain.combat.*`
+     * as VFS JSON loading. Caller-supplied maps always take precedence.
+     */
+    private val VANILLA_ITEM_NAMES: Map<Int, String> = mapOf(
+        0x10 to "SWORD_LIGHTBRAND",
+        0x11 to "SWORD_RUNESWORD",
+        0x35 to "BALLISTA_REGULAR",
+        0x36 to "BALLISTA_LONG",
+        0x37 to "BALLISTA_KILLER",
+        0x3E to "ANIMA_EXCALIBUR",
+        0x85 to "SWORD_SIEGLINDE",
+        0x87 to "LIGHT_IVALDI",
+        0x8E to "LANCE_VIDOFNIR",
+        0x91 to "SWORD_AUDHULMA",
+        0x92 to "LANCE_SIEGMUND",
+        0x93 to "AXE_GARM",
+        0x94 to "BOW_NIDHOGG",
+        0xA1 to "SWORD_WINDSWORD",
+        0xB5 to "MONSTER_STONE",
+    )
+
+    /**
+     * Vanilla decomp symbolic names for combat-special classes (`include/constants/classes.h`).
+     * Ensures raw-ROM [load] resolves the same symbolic lookups in `fe8.domain.combat.*`
+     * as VFS JSON loading. Caller-supplied maps always take precedence.
+     */
+    private val VANILLA_CLASS_NAMES: Map<Int, String> = mapOf(
+        0x0B to "GENERAL",
+        0x0C to "GENERAL_F",
+        0x1B to "SNIPER",
+        0x1C to "SNIPER_F",
+        0x23 to "WYVERN_KNIGHT",
+        0x24 to "WYVERN_KNIGHT_F",
+        0x2B to "BISHOP",
+        0x2C to "BISHOP_F",
+        0x34 to "GORGONEGG2",
+        0x4F to "NECROMANCER",
+        0x51 to "PHANTOM",
+        0x53 to "ENTOUMBED",
+        0x62 to "GORGONEGG",
+        0x66 to "DEMON_KING",
+    )
+
+    private fun mergeDefaults(
+        defaults: Map<Int, String>,
+        overrides: Map<Int, String>,
+    ): Map<Int, String> = if (overrides.isEmpty()) defaults else defaults + overrides
+
+    /**
      * Decodes all core Fire Emblem 8 tables from [rom] into an immutable [GameDatabase],
      * optionally applying VFS JSON tables and/or mod overrides from [vfs].
      *
@@ -90,12 +140,14 @@ public object RomGameDatabaseLoader {
             )
         }
 
+        val effectiveItemNames = mergeDefaults(VANILLA_ITEM_NAMES, itemNames)
+        val effectiveClassNames = mergeDefaults(VANILLA_CLASS_NAMES, classNames)
         val items = Array(ITEM_COUNT) { i ->
-            readItem(rom, i, itemNames)
+            readItem(rom, i, effectiveItemNames)
         }
         val classesById = arrayOfNulls<ClassDef>(CLASS_COUNT + 1)
         for (i in 0 until CLASS_COUNT) {
-            classesById[i + 1] = readClass(rom, i + 1, classNames, itemNames)
+            classesById[i + 1] = readClass(rom, i + 1, effectiveClassNames, effectiveItemNames)
         }
         val charactersById = arrayOfNulls<CharacterDef>(CHARACTER_COUNT + 1)
         for (i in 0 until CHARACTER_COUNT) {

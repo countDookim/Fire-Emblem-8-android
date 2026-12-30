@@ -435,6 +435,24 @@ public class CombatContext(
     /** Pre-allocated hit log pool (**0 B/frame**). */
     public val hits: Array<CombatHit> = Array(maxHits) { CombatHit() }
 
+    /** Damage computed on the most recently resolved hit (`gBattleStats.damage`). */
+    public var lastDamage: Int = 0
+
+    /** Attacker's attack stat on the most recently resolved hit (`gBattleStats.attack`). */
+    public var lastAttack: Int = 0
+
+    /** Defender's defense stat on the most recently resolved hit (`gBattleStats.defense`). */
+    public var lastDefense: Int = 0
+
+    /** Attacker's effective hit rate on the most recently resolved hit (`gBattleStats.hitRate`). */
+    public var lastHitRate: Int = 0
+
+    /** Attacker's effective crit rate on the latest resolved hit (`gBattleStats.critRate`). */
+    public var lastCritRate: Int = 0
+
+    /** Attacker's silencer rate on the most recently resolved hit (`gBattleStats.silencerRate`). */
+    public var lastSilencerRate: Int = 0
+
     /**
      * Number of real hit entries populated in `hits[0 until hitCount]`.
      *
@@ -450,6 +468,12 @@ public class CombatContext(
             hits[i].clear()
         }
         hitCount = 0
+        lastDamage = 0
+        lastAttack = 0
+        lastDefense = 0
+        lastHitRate = 0
+        lastCritRate = 0
+        lastSilencerRate = 0
     }
 
     /** Returns the next available [CombatHit] entry, or `null` if the pool is full. */

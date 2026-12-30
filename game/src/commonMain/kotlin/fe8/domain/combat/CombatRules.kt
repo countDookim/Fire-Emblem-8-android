@@ -27,8 +27,28 @@ public interface CombatRng {
     /** Rolls a 2-RN check returning `true` when `(rn1 + rn2) / 2 < threshold`. */
     public fun roll2Rn(threshold: Int): Boolean
 
+    /** Rolls a 1-RN critical-hit check (defaults to [roll1Rn]). */
+    public fun rollCrit1Rn(threshold: Int): Boolean = roll1Rn(threshold)
+
+    /** Rolls a 1-RN class/weapon skill check (defaults to [roll1Rn]). */
+    public fun rollSkill1Rn(threshold: Int): Boolean = roll1Rn(threshold)
+
     /** Returns the next raw RN value in `0..99`. */
     public fun nextRn100(): Int
+}
+
+/**
+ * Optional strategy determining whether the opening melee strike triggers a Triangle Attack.
+ *
+ * Spec: `src/bmbattle.c` (`BattleCheckTriangleAttack`).
+ */
+public fun interface TriangleAttackChecker {
+    /** Returns `true` when two eligible allies flank [defender] for [attacker]'s strike. */
+    public fun isTriangleAttack(
+        attacker: Combatant,
+        defender: Combatant,
+        ctx: CombatContext,
+    ): Boolean
 }
 
 /**
@@ -508,6 +528,8 @@ public class CombatResolver(
     public val formula: BattleFormula = VanillaBattleFormula(db),
     /** Optional moddable skill hook (defaults to [SkillHook.NONE]). */
     public val skillHook: SkillHook = SkillHook.NONE,
+    /** Optional Triangle Attack adjacency checker (defaults to disabled). */
+    public val triangleAttackChecker: TriangleAttackChecker? = null,
 ) {
     private val windswordId: Int = db.itemByName("SWORD_WINDSWORD")?.index ?: -1
     private val lightbrandId: Int = db.itemByName("SWORD_LIGHTBRAND")?.index ?: -1
@@ -555,6 +577,19 @@ public class CombatResolver(
         initTargetCanCounter(ctx)
 
         formula.computeWeaponTriangle(ctx.actor, ctx.target, db)
+        resolvePrepared(ctx, rng, unwind)
+    }
+
+    /**
+     * Computes stats, effective stats, optional [skillHook] adjustments, and (when [unwind] is
+     * `true`) round hits for a [CombatContext] whose combatants, terrain, weapon setup, and
+     * weapon-triangle bonuses have already been populated.
+     */
+    public fun resolvePrepared(
+        ctx: CombatContext,
+        rng: CombatRng,
+        unwind: Boolean = true,
+    ) {
         formula.computeUnitStats(ctx.actor, ctx.target, db, ctx)
         formula.computeUnitStats(ctx.target, ctx.actor, db, ctx)
         formula.computeEffectiveStats(ctx.actor, ctx.target, db)
@@ -776,31 +811,55 @@ public class CombatResolver(
             hit.isRetaliation = true
         }
 
+        var effAttack = attacker.battleAttack
+        var effDefense = defender.battleDefense
+        var effHitRate = attacker.battleEffectiveHitRate
+        var effCritRate = attacker.battleEffectiveCritRate
+        val effSilencerRate = attacker.battleSilencerRate
+
+        // Triangle Attack (opening melee strike only, non-berserk, non-arena).
+        if (ctx.range == 1 &&
+            hit.isBegin &&
+            attacker.status != UnitStatus.BERSERK &&
+            !ctx.isArena &&
+            (attacker.hasUnitAttribute(UnitAttribute.TRIANGLE_ATTACK_PEGASI) ||
+                attacker.hasUnitAttribute(UnitAttribute.TRIANGLE_ATTACK_ARMORS)) &&
+            triangleAttackChecker?.isTriangleAttack(attacker, defender, ctx) == true
+        ) {
+            hit.add(CombatHitFlag.TRIANGLE_ATTACK)
+            effHitRate = 100
+            effCritRate = 100
+        }
+
+        ctx.lastDamage = 0
+        ctx.lastAttack = effAttack
+        ctx.lastDefense = effDefense
+        ctx.lastHitRate = effHitRate
+        ctx.lastCritRate = effCritRate
+        ctx.lastSilencerRate = effSilencerRate
+
         // SureShot (Sniper class skill, non-ballista).
         checkSureShot(attacker, hit, ctx, rng)
 
         val hitSuccess = if (hit.has(CombatHitFlag.SURESHOT) || ctx.isSimulating) {
             true
         } else {
-            rng.roll2Rn(attacker.battleEffectiveHitRate)
+            rng.roll2Rn(effHitRate)
         }
 
         var rawDamage = 0
         if (!hitSuccess) {
             hit.add(CombatHitFlag.MISS)
         } else {
-            var attack = attacker.battleAttack
-            var defense = defender.battleDefense
-
             checkGreatShield(attacker, defender, hit, ctx, rng)
             if (!hit.has(CombatHitFlag.GREAT_SHIELD)) {
                 checkPierce(attacker, hit, ctx, rng)
             }
             if (hit.has(CombatHitFlag.PIERCE)) {
-                defense = 0
+                effDefense = 0
             }
 
-            rawDamage = attack - defense
+            rawDamage = effAttack - effDefense
             if (hit.has(CombatHitFlag.GREAT_SHIELD)) {
                 rawDamage = 0
             }
@@ -808,7 +867,7 @@ public class CombatResolver(
             val isCrit = if (ctx.isSimulating) {
                 false
             } else {
-                rng.roll1Rn(attacker.battleEffectiveCritRate)
+                rng.rollCrit1Rn(effCritRate)
             }
             if (isCrit) {
                 if (checkSilencer(attacker, defender, ctx, rng)) {
@@ -856,7 +915,7 @@ public class CombatResolver(
 
             val devilBackfire = wEffect == WeaponEffect.DEVIL &&
                 !ctx.isSimulating &&
-                rng.roll1Rn(31 - attacker.lck)
+                rng.rollSkill1Rn(31 - attacker.lck)
             if (devilBackfire) {
                 hit.add(CombatHitFlag.DEVIL)
                 attacker.currentHp = (attacker.currentHp - rawDamage).coerceAtLeast(0)
@@ -883,6 +942,7 @@ public class CombatResolver(
             }
         }
 
+        ctx.lastDamage = rawDamage
         hit.hpChange = rawDamage
 
         if (!hit.has(CombatHitFlag.MISS) ||
@@ -930,7 +990,7 @@ public class CombatResolver(
         if (itemId == ballistaRegularId || itemId == ballistaLongId || itemId == ballistaKillerId) {
             return
         }
-        if (rng.roll1Rn(attacker.levelPrevious)) {
+        if (rng.rollSkill1Rn(attacker.levelPrevious)) {
             hit.add(CombatHitFlag.SURESHOT)
         }
     }
@@ -944,7 +1004,7 @@ public class CombatResolver(
         if (hasSkillFlag(hit) || ctx.isSimulating) return
         val classId = attacker.classDef?.classId ?: return
         if (classId != wyvernKnightId && classId != wyvernKnightFId) return
-        if (rng.roll1Rn(attacker.levelPrevious)) {
+        if (rng.rollSkill1Rn(attacker.levelPrevious)) {
             hit.add(CombatHitFlag.PIERCE)
         }
     }
@@ -960,7 +1020,7 @@ public class CombatResolver(
         if (attacker.weaponDef?.weaponEffect == WeaponEffect.POISON) return
         val classId = defender.classDef?.classId ?: return
         if (classId != generalId && classId != generalFId) return
-        if (rng.roll1Rn(attacker.levelPrevious)) {
+        if (rng.rollSkill1Rn(attacker.levelPrevious)) {
             hit.add(CombatHitFlag.GREAT_SHIELD)
         }
     }
@@ -978,7 +1038,7 @@ public class CombatResolver(
         ) {
             return false
         }
-        return rng.roll1Rn(attacker.battleSilencerRate)
+        return rng.rollSkill1Rn(attacker.battleSilencerRate)
     }
 
     private fun hasSkillFlag(hit: CombatHit): Boolean =

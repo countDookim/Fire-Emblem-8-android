@@ -1,9 +1,28 @@
 package fe8.game.bm
 
+import fe8.data.GameDatabase
+import fe8.data.WeaponType
+import fe8.data.loader.RomGameDatabaseLoader
+import fe8.domain.Faction
+import fe8.domain.GameUnit
+import fe8.domain.UnitStatus
+import fe8.domain.combat.BattleFormula
+import fe8.domain.combat.CombatContext
+import fe8.domain.combat.CombatHit
+import fe8.domain.combat.CombatHitFlag
+import fe8.domain.combat.CombatResolver
+import fe8.domain.combat.CombatRng
+import fe8.domain.combat.Combatant
+import fe8.domain.combat.LevelUpGains
+import fe8.domain.combat.SkillHook
+import fe8.domain.combat.TriangleAttackChecker
+import fe8.domain.combat.VanillaBattleFormula
+import fe8.domain.combat.VanillaExpAndGrowthRules
 import fe8.game.RomView
 import fe8.game.bm.StructCodec.put8
 import fe8.game.bm.StructCodec.s8
 import fe8.game.bm.StructCodec.u32
+import fe8.game.bridge.LegacyEwramBridge
 import gbafe.core.mechanics.Mechanics
 import gbafe.core.rng.RngService
 import kotlin.math.abs
@@ -31,6 +50,9 @@ import kotlin.math.abs
  * @param playSt `gPlaySt` (`faction`).
  * @param rng the random number generator handed to [Mechanics.battleRolls].
  * @param mechanics the active battle roll strategy.
+ * @param database optional pre-loaded [GameDatabase]; lazily decoded when [rom] is a whole ROM.
+ * @param battleFormula optional moddable [BattleFormula] overriding [VanillaBattleFormula].
+ * @param skillHook optional moddable [SkillHook] invoked during combat resolution.
  */
 public class BattleGenerate(
     private val battle: BmBattle,
@@ -39,8 +61,78 @@ public class BattleGenerate(
     private val playSt: PlaySt,
     private val rng: RngService,
     private val mechanics: Mechanics,
+    private val database: GameDatabase? = null,
+    private val battleFormula: BattleFormula? = null,
+    private val skillHook: SkillHook = SkillHook.NONE,
 ) {
     private val items = ItemInfo(rom)
+
+    private val resolvedDb: GameDatabase? by lazy {
+        database ?: if (rom.isWholeRom) RomGameDatabaseLoader.load(rom.wholeRomBytes()) else null
+    }
+
+    private val resolvedFormula: BattleFormula? by lazy {
+        battleFormula ?: resolvedDb?.let { VanillaBattleFormula(it) }
+    }
+
+    private val triangleChecker = TriangleAttackChecker { _, _, _ ->
+        battleCheckTriangleAttack(battle.actor, battle.target)
+    }
+
+    private val combatResolver: CombatResolver? by lazy {
+        val db = resolvedDb ?: return@lazy null
+        val formula = resolvedFormula ?: return@lazy null
+        CombatResolver(db, formula, skillHook, triangleChecker)
+    }
+
+    private val combatCtx: CombatContext = CombatContext(BATTLE_HIT_MAX)
+    private val levelUpGains: LevelUpGains = LevelUpGains()
+    private val supportBonusBuf: IntArray = IntArray(6)
+    private val actorUnitsByFaction: Array<GameUnit> = Array(Faction.COUNT) {
+        val faction = Faction.entries[it]
+        GameUnit(faction.firstUnitId, faction)
+    }
+    private val targetUnitsByFaction: Array<GameUnit> = Array(Faction.COUNT) {
+        val faction = Faction.entries[it]
+        GameUnit(faction.firstUnitId, faction)
+    }
+    private val capUnitsByFaction: Array<GameUnit> = Array(Faction.COUNT) {
+        val faction = Faction.entries[it]
+        GameUnit(faction.firstUnitId, faction)
+    }
+
+    private val combatRng: CombatRng = object : CombatRng {
+        override fun roll1Rn(threshold: Int): Boolean {
+            if ((battle.stats.config and BattleStats.CONFIG_SIMULATE) != 0) return false
+            return mechanics.battleRolls.skill(rng, threshold)
+        }
+
+        override fun roll2Rn(threshold: Int): Boolean {
+            if ((battle.stats.config and BattleStats.CONFIG_SIMULATE) != 0) return true
+            return mechanics.battleRolls.hit(rng, threshold)
+        }
+
+        override fun rollCrit1Rn(threshold: Int): Boolean {
+            if ((battle.stats.config and BattleStats.CONFIG_SIMULATE) != 0) return false
+            return mechanics.battleRolls.crit(rng, threshold)
+        }
+
+        override fun rollSkill1Rn(threshold: Int): Boolean = roll1Rn(threshold)
+
+        override fun nextRn100(): Int = rng.next100()
+    }
+
+    /**
+     * Unconditional RNG adapter for level-up growth rolls (`GetStatIncrease`), which always
+     * draw from the primary RNG regardless of `BATTLE_CONFIG_SIMULATE` or battle-roll mods.
+     */
+    private val levelUpRng: CombatRng = object : CombatRng {
+        override fun roll1Rn(threshold: Int): Boolean = rng.roll1(threshold)
+
+        override fun roll2Rn(threshold: Int): Boolean = rng.roll2(threshold)
+
+        override fun nextRn100(): Int = rng.next100()
+    }
 
     /** `gBattleHitArray`: [BATTLE_HIT_MAX] hits plus room for the terminating hit. */
     public val hitArray: IntArray = IntArray(BATTLE_HIT_MAX + 1)
@@ -96,6 +188,9 @@ public class BattleGenerate(
      */
     public fun checkBattleUnitLevelUp(unit: BattleUnit) {
         if (!canBattleUnitGainLevels(unit) || unit.exp < 100) return
+        val db = checkNotNull(resolvedDb) {
+            "GameDatabase required for checkBattleUnitLevelUp"
+        }
         val b = unit.bytes
         unit.exp -= 100
         val level = b[OFF_LEVEL] + 1
@@ -109,74 +204,42 @@ public class BattleGenerate(
             unit.expGain -= unit.exp
             unit.exp = UNIT_EXP_DISABLED
         }
-        val growthBonus = if ((u32(b, OFF_STATE) and US_GROWTH_BOOST) != 0) 5 else 0
-        val character = u32(b, OFF_CHARACTER)
-        // Growths are at CharacterData 0x1C..0x22: HP, Pow, Skl, Spd, Def, Res, Lck.
-        var total = 0
-        for (i in 0 until 7) {
-            val gain = loader.getStatIncrease(rom.u8(character + 0x1C + i) + growthBonus)
-            setStatGain(unit, i, gain)
-            total += gain
-        }
-        if (total == 0) {
-            pass@ for (pass in 0 until 2) {
-                for (i in 0 until 7) {
-                    val gain = loader.getStatIncrease(rom.u8(character + 0x1C + i))
-                    setStatGain(unit, i, gain)
-                    if (gain != 0) break@pass
-                }
-            }
-        }
-        checkBattleUnitStatCaps(unit)
-    }
-
-    /** `bu->changeHP` .. `bu->changeLck` by index 0..6. */
-    private fun setStatGain(unit: BattleUnit, index: Int, gain: Int) {
-        when (index) {
-            0 -> unit.changeHP = gain
-            1 -> unit.changePow = gain
-            2 -> unit.changeSkl = gain
-            3 -> unit.changeSpd = gain
-            4 -> unit.changeDef = gain
-            5 -> unit.changeRes = gain
-            else -> unit.changeLck = gain
-        }
-    }
-
-    /** `bu->changeHP` .. `bu->changeLck` by index 0..6. */
-    private fun statGain(unit: BattleUnit, index: Int): Int = when (index) {
-        0 -> unit.changeHP
-        1 -> unit.changePow
-        2 -> unit.changeSkl
-        3 -> unit.changeSpd
-        4 -> unit.changeDef
-        5 -> unit.changeRes
-        else -> unit.changeLck
-    }
-
-    private fun checkBattleUnitStatCaps(unit: BattleUnit) {
         val table = unitTable
-        val bytes: ByteArray
-        val at: Int
+        val capBytes: ByteArray
+        val capAt: Int
         if (table != null) {
-            bytes = table.bytes
-            at = table.unitOffset(s8(unit.bytes, OFF_INDEX))
+            capBytes = table.bytes
+            capAt = table.unitOffset(s8(b, OFF_INDEX))
         } else {
-            bytes = unit.bytes
-            at = 0
+            capBytes = b
+            capAt = 0
         }
-        val cls = u32(bytes, at + OFF_CLASS)
-        val red = (s8(bytes, at + OFF_INDEX) and 0xC0) == FACTION_RED
-        for (i in 0 until 7) {
-            val stat = s8(bytes, at + (if (i == 0) OFF_MAX_HP else 0x13 + i))
-            // UNIT_MHP_MAX, the class maxima of Pow..Res (ClassData 0x14..0x18), UNIT_LCK_MAX.
-            val max = when (i) {
-                0 -> if (red) 120 else 60
-                6 -> 30
-                else -> rom.u8(cls + 0x13 + i).toByte().toInt()
-            }
-            if (stat + statGain(unit, i) > max) setStatGain(unit, i, max - stat)
+        val capFaction = Faction.fromBaseId(s8(capBytes, capAt + OFF_INDEX) and 0xC0)
+            ?: Faction.BLUE
+        val capUnit = capUnitsByFaction[capFaction.factionId]
+        LegacyEwramBridge.syncUnitFromBytes(capBytes, capAt, rom, capUnit)
+        // Growth boost flag lives on the battle unit snapshot (`US_GROWTH_BOOST`).
+        capUnit.stateMask = u32(b, OFF_STATE)
+        val characterDef = checkNotNull(db.character(capUnit.characterId)) {
+            "Missing character definition ${capUnit.characterId}"
         }
+        val classDef = checkNotNull(db.characterClass(capUnit.classId)) {
+            "Missing class definition ${capUnit.classId}"
+        }
+        VanillaExpAndGrowthRules.rollLevelUp(
+            unit = capUnit,
+            character = characterDef,
+            classDef = classDef,
+            rng = levelUpRng,
+            outGains = levelUpGains,
+        )
+        unit.changeHP = levelUpGains.hp
+        unit.changePow = levelUpGains.pow
+        unit.changeSkl = levelUpGains.skl
+        unit.changeSpd = levelUpGains.spd
+        unit.changeDef = levelUpGains.def
+        unit.changeRes = levelUpGains.res
+        unit.changeLck = levelUpGains.lck
     }
 
     /**
@@ -636,304 +699,194 @@ public class BattleGenerate(
      * ported.
      */
     public fun battleGenerate() {
-        battle.computeBattleUnitStats(battle.actor, battle.target)
-        battle.computeBattleUnitStats(battle.target, battle.actor)
-        battle.computeBattleUnitEffectiveStats(battle.actor, battle.target)
-        battle.computeBattleUnitEffectiveStats(battle.target, battle.actor)
-        if ((battle.stats.config and BattleStats.CONFIG_REAL) != 0 && scriptedBattleHits != null) {
+        val db = checkNotNull(resolvedDb) { "GameDatabase required for battleGenerate" }
+        val resolver = checkNotNull(combatResolver) {
+            "CombatResolver required for battleGenerate"
+        }
+        val scripted = (battle.stats.config and BattleStats.CONFIG_REAL) != 0 &&
+            scriptedBattleHits != null
+
+        combatCtx.range = battle.stats.range
+        combatCtx.isSimulating = (battle.stats.config and BattleStats.CONFIG_SIMULATE) != 0
+        combatCtx.isArena = (battle.stats.config and BattleStats.CONFIG_ARENA) != 0 &&
+            playSt.chapterWeatherId == 0
+        combatCtx.isUiPreview = (battle.stats.config and BattleStats.CONFIG_BIT2) != 0
+        combatCtx.chapterIndex = playSt.chapterIndex
+        combatCtx.activeFaction = Faction.fromBaseId(playSt.faction)
+        combatCtx.clearHits()
+
+        syncBattleUnitToCombatant(battle.actor, actorUnitsByFaction, combatCtx.actor, db)
+        syncBattleUnitToCombatant(battle.target, targetUnitsByFaction, combatCtx.target, db)
+
+        resolver.resolvePrepared(combatCtx, combatRng, unwind = !scripted)
+
+        syncCombatantToBattleUnit(combatCtx.actor, battle.actor)
+        syncCombatantToBattleUnit(combatCtx.target, battle.target)
+
+        if (scripted) {
             battleUnwindScripted()
         } else {
-            battleUnwind()
+            syncHitsFromContext()
         }
-    }
-
-    /**
-     * Ported from src/bmbattle.c: BattleUnwind
-     *
-     * Generates the hits of a random battle: the actor strikes (a brave weapon twice), the target
-     * retaliates unless the battle already ended, and the faster unit (by the follow-up speed
-     * threshold) strikes once more. The first hit gets BEGIN, the entry after the last one END.
-     */
-    public fun battleUnwind() {
-        clearBattleHits()
-        battleGetBattleUnitOrder()
-        addInfo(hitIterator, INFO_BEGIN)
-        if (!battleGenerateRoundHits(orderAttacker, orderDefender)) {
-            addAttributes(hitIterator, ATTR_RETALIATE)
-            if (!battleGenerateRoundHits(orderDefender, orderAttacker) &&
-                battleGetFollowUpOrder()
-            ) {
-                setAttributes(hitIterator, ATTR_FOLLOWUP)
-                battleGenerateRoundHits(orderAttacker, orderDefender)
-            }
-        }
-        addInfo(hitIterator, INFO_END)
-    }
-
-    /**
-     * Ported from src/bmbattle.c: BattleGetBattleUnitOrder
-     *
-     * Sets the striking order to actor first (the out parameters of the C are [orderAttacker]
-     * and [orderDefender]).
-     */
-    public fun battleGetBattleUnitOrder() {
-        orderAttacker = battle.actor
-        orderDefender = battle.target
     }
 
     /**
      * Ported from src/bmbattle.c: BattleGetFollowUpOrder
      *
-     * Whether a follow-up strike happens: the target must not be faster than 250, the speeds must
-     * differ by [BATTLE_FOLLOWUP_SPEED_THRESHOLD] or more, and the faster unit's pre-battle
-     * weapon must not halve HP nor be the Monster stone. Sets the order to the faster unit
-     * first.
+     * Delegates follow-up eligibility and turn order to the active [BattleFormula].
      */
     public fun battleGetFollowUpOrder(): Boolean {
-        val actor = battle.actor
-        val target = battle.target
-        if (target.battleSpeed > 250) return false
-        if (abs(actor.battleSpeed - target.battleSpeed) < BATTLE_FOLLOWUP_SPEED_THRESHOLD) {
-            return false
+        val db = checkNotNull(resolvedDb) { "GameDatabase required for battleGetFollowUpOrder" }
+        val formula = checkNotNull(resolvedFormula) {
+            "BattleFormula required for battleGetFollowUpOrder"
         }
-        if (actor.battleSpeed > target.battleSpeed) {
-            orderAttacker = actor
-            orderDefender = target
+        syncBattleUnitToCombatant(battle.actor, actorUnitsByFaction, combatCtx.actor, db)
+        syncBattleUnitToCombatant(battle.target, targetUnitsByFaction, combatCtx.target, db)
+        combatCtx.actor.battleSpeed = battle.actor.battleSpeed
+        combatCtx.target.battleSpeed = battle.target.battleSpeed
+        if (!formula.canFollowUp(combatCtx.actor, combatCtx.target)) return false
+        if (formula.actorFollowsUp(combatCtx.actor, combatCtx.target)) {
+            orderAttacker = battle.actor
+            orderDefender = battle.target
         } else {
-            orderAttacker = target
-            orderDefender = actor
+            orderAttacker = battle.target
+            orderDefender = battle.actor
         }
-        if (items.getItemWeaponEffect(orderAttacker.weaponBefore) == WPN_EFFECT_HPHALVE) {
-            return false
-        }
-        if (items.getItemIndex(orderAttacker.weapon) == ITEM_MONSTER_STONE) return false
         return true
     }
 
-    /**
-     * Ported from src/bmbattle.c: BattleGenerateRoundHits
-     *
-     * Generates the hits of one strike round of [attacker] (none without a weapon; a brave
-     * weapon twice), each carrying the round's attributes (low 16 bits only, as the C does).
-     * True when a hit ended the battle. (Not verified: the no-weapon return, the brave second
-     * strike and a battle ending in the actor's own round; no capture takes them.)
-     */
-    public fun battleGenerateRoundHits(attacker: BattleUnit, defender: BattleUnit): Boolean {
-        if (attacker.weapon == 0) return false
-        val attrs = attributes(hitArray[hitIterator]) and 0xFFFF
-        val count = getBattleUnitHitCount(attacker)
+    private fun syncBattleUnitToCombatant(
+        bu: BattleUnit,
+        unitPool: Array<GameUnit>,
+        c: Combatant,
+        db: GameDatabase,
+    ) {
+        c.clear()
+        val faction = Faction.fromBaseId(s8(bu.bytes, OFF_INDEX) and 0xC0) ?: Faction.BLUE
+        val unit = unitPool[faction.factionId]
+        LegacyEwramBridge.syncUnitFromBytes(bu.bytes, 0, rom, unit)
+        c.sourceUnit = unit
+        c.characterDef = db.character(unit.characterId)
+        c.classDef = db.characterClass(unit.classId)
+        c.maxHp = s8(bu.bytes, OFF_MAX_HP)
+        c.hpInitial = bu.hpInitial
+        c.currentHp = s8(bu.bytes, OFF_CUR_HP)
+        c.pow = s8(bu.bytes, OFF_POW)
+        c.skl = s8(bu.bytes, OFF_SKL)
+        c.spd = s8(bu.bytes, OFF_SPD)
+        c.def = s8(bu.bytes, OFF_DEF)
+        c.res = s8(bu.bytes, OFF_RES)
+        c.lck = s8(bu.bytes, OFF_LCK)
+        // BattleUnit stores full computed Con in OFF_CON_BONUS (initBattleUnit already summed it).
+        c.con = s8(bu.bytes, OFF_CON_BONUS)
+        c.levelPrevious = bu.levelPrevious
+        c.expPrevious = bu.expPrevious
+        c.status = unit.status
+        c.statusOut = if (bu.statusOut < 0) null else UnitStatus.fromId(bu.statusOut)
+        c.stateMask = unit.stateMask
+        c.terrainId = bu.terrainId
+        c.terrainAvoid = bu.terrainAvoid
+        c.terrainDefense = bu.terrainDefense
+        c.terrainResistance = bu.terrainResistance
+
+        val weapon = LegacyEwramBridge.decodeItem16(bu.weapon)
+        val weaponBefore = LegacyEwramBridge.decodeItem16(bu.weaponBefore)
+        c.weaponSlot = if (bu.weaponSlotIndex == 0xFF) -1 else bu.weaponSlotIndex
+        c.weapon = weapon
+        c.weaponBefore = weaponBefore
+        c.weaponDef = if (weapon.isNotEmpty) db.item(weapon.itemId) else null
+        c.weaponBeforeDef = if (weaponBefore.isNotEmpty) db.item(weaponBefore.itemId) else null
+        c.weaponAttributes = bu.weaponAttributes
+        c.weaponType = WeaponType.fromIndex(bu.weaponType)
+        c.canCounter = bu.canCounter != 0
+        c.wTriangleHitBonus = bu.wTriangleHitBonus
+        c.wTriangleDmgBonus = bu.wTriangleDmgBonus
+
+        c.nonZeroDamage = bu.nonZeroDamage != 0
+        c.weaponBroke = bu.weaponBroke != 0
+        c.wexpMultiplier = bu.wexpMultiplier
+        c.expGain = bu.expGain
+
+        if (!combatCtx.isArena) {
+            battle.getUnitSupportBonuses(bu.bytes, 0, supportBonusBuf)
+            c.supportAttack = supportBonusBuf[0]
+            c.supportDefense = supportBonusBuf[1]
+            c.supportHit = supportBonusBuf[2]
+            c.supportAvoid = supportBonusBuf[3]
+            c.supportCrit = supportBonusBuf[4]
+            c.supportDodge = supportBonusBuf[5]
+        }
+    }
+
+    private fun syncCombatantToBattleUnit(c: Combatant, bu: BattleUnit) {
+        put8(bu.bytes, OFF_CUR_HP, c.currentHp)
+        StructCodec.put32(bu.bytes, OFF_STATE, c.stateMask)
+        bu.weapon = LegacyEwramBridge.encodeItem16(c.weapon)
+        bu.weaponAttributes = c.weaponAttributes
+        bu.weaponType = c.weaponType?.index ?: 0xFF
+        bu.wTriangleHitBonus = c.wTriangleHitBonus
+        bu.wTriangleDmgBonus = c.wTriangleDmgBonus
+        bu.battleAttack = c.battleAttack
+        bu.battleDefense = c.battleDefense
+        bu.battleSpeed = c.battleSpeed
+        bu.battleHitRate = c.battleHitRate
+        bu.battleAvoidRate = c.battleAvoidRate
+        bu.battleCritRate = c.battleCritRate
+        bu.battleDodgeRate = c.battleDodgeRate
+        bu.battleEffectiveHitRate = c.battleEffectiveHitRate
+        bu.battleEffectiveCritRate = c.battleEffectiveCritRate
+        bu.battleSilencerRate = c.battleSilencerRate
+        bu.nonZeroDamage = if (c.nonZeroDamage) 1 else 0
+        bu.weaponBroke = if (c.weaponBroke) 1 else 0
+        bu.wexpMultiplier = c.wexpMultiplier
+        bu.expGain = c.expGain
+        bu.statusOut = c.statusOut?.id ?: -1
+    }
+
+    private fun syncHitsFromContext() {
+        clearBattleHits()
+        val count = combatCtx.hitCount
         for (i in 0 until count) {
-            addAttributes(hitIterator, attrs)
-            if (battleGenerateHit(attacker, defender)) return true
+            hitArray[i] = packCombatHit(combatCtx.hits[i])
         }
-        return false
+        if (count < combatCtx.hits.size) {
+            hitArray[count] = packCombatHit(combatCtx.hits[count])
+        }
+        hitIterator = count
+        battle.stats.damage = combatCtx.lastDamage
+        battle.stats.attack = combatCtx.lastAttack
+        battle.stats.defense = combatCtx.lastDefense
+        battle.stats.hitRate = combatCtx.lastHitRate
+        battle.stats.critRate = combatCtx.lastCritRate
+        battle.stats.silencerRate = combatCtx.lastSilencerRate
     }
 
-    /**
-     * Ported from src/bmbattle.c: GetBattleUnitHitCount
-     *
-     * The strikes per round: 1, doubled by a brave weapon.
-     */
-    public fun getBattleUnitHitCount(attacker: BattleUnit): Int =
-        1 shl (if (battleCheckBraveEffect(attacker)) 1 else 0)
+    private fun packCombatHit(hit: CombatHit): Int {
+        var attrs = 0
+        val mask = hit.attributes
+        if ((mask and CombatHitFlag.CRIT.mask) != 0) attrs = attrs or ATTR_CRIT
+        if ((mask and CombatHitFlag.MISS.mask) != 0) attrs = attrs or ATTR_MISS
+        if ((mask and CombatHitFlag.FOLLOWUP.mask) != 0) attrs = attrs or ATTR_FOLLOWUP
+        if ((mask and CombatHitFlag.RETALIATE.mask) != 0) attrs = attrs or ATTR_RETALIATE
+        if ((mask and CombatHitFlag.BRAVE.mask) != 0) attrs = attrs or ATTR_BRAVE
+        if ((mask and CombatHitFlag.DEVIL.mask) != 0) attrs = attrs or ATTR_DEVIL
+        if ((mask and CombatHitFlag.HP_DRAIN.mask) != 0) attrs = attrs or ATTR_HPSTEAL
+        if ((mask and CombatHitFlag.POISON.mask) != 0) attrs = attrs or ATTR_POISON
+        if ((mask and CombatHitFlag.PETRIFY.mask) != 0) attrs = attrs or ATTR_PETRIFY
+        if ((mask and CombatHitFlag.HP_HALVE.mask) != 0) attrs = attrs or ATTR_HPHALVE
+        if ((mask and CombatHitFlag.SURESHOT.mask) != 0) attrs = attrs or ATTR_SURESHOT
+        if ((mask and CombatHitFlag.PIERCE.mask) != 0) attrs = attrs or ATTR_PIERCE
+        if ((mask and CombatHitFlag.GREAT_SHIELD.mask) != 0) attrs = attrs or ATTR_GREATSHLD
+        if ((mask and CombatHitFlag.SILENCER.mask) != 0) attrs = attrs or ATTR_SILENCER
+        if ((mask and CombatHitFlag.TRIANGLE_ATTACK.mask) != 0) attrs = attrs or ATTR_TATTACK
 
-    /**
-     * Ported from src/bmbattle.c: BattleCheckBraveEffect
-     *
-     * Marks the current hit BRAVE and returns true for a brave weapon. (Not verified: the brave
-     * branch; no capture has a brave weapon, only the not-brave path is covered.)
-     */
-    private fun battleCheckBraveEffect(attacker: BattleUnit): Boolean {
-        if ((attacker.weaponAttributes and ItemInfo.IA_BRAVE) == 0) return false
-        addAttributes(hitIterator, ATTR_BRAVE)
-        return true
-    }
-
-    /**
-     * Ported from src/bmbattle.c: BattleCheckSureShot
-     *
-     * A sniper (not on a ballista) rolls the skill for a sure shot. (Not verified: the sniper
-     * branch; no capture has a sniper, only the not-a-sniper path, which rolls nothing, is
-     * covered.)
-     */
-    private fun battleCheckSureShot(attacker: BattleUnit) {
-        if ((hitArray[hitIterator] and (ATTR_SURESHOT or ATTR_PIERCE or ATTR_GREATSHLD)) != 0) {
-            return
-        }
-        val cls = classNumber(attacker)
-        if (cls == CLASS_SNIPER || cls == CLASS_SNIPER_F) {
-            when (items.getItemIndex(attacker.weapon)) {
-                ITEM_BALLISTA_REGULAR, ITEM_BALLISTA_LONG, ITEM_BALLISTA_KILLER -> {}
-                else -> if (battleRoll1Rn(unitLevel(attacker), false, crit = false)) {
-                    addAttributes(hitIterator, ATTR_SURESHOT)
-                }
-            }
-        }
-    }
-
-    /**
-     * Ported from src/bmbattle.c: BattleCheckPierce
-     *
-     * A wyvern knight rolls the skill for a pierce. (Not verified: the wyvern knight branch; no
-     * capture has one, only the path that rolls nothing is covered.)
-     */
-    private fun battleCheckPierce(attacker: BattleUnit) {
-        if ((hitArray[hitIterator] and (ATTR_SURESHOT or ATTR_PIERCE or ATTR_GREATSHLD)) != 0) {
-            return
-        }
-        val cls = classNumber(attacker)
-        if (cls == CLASS_WYVERN_KNIGHT || cls == CLASS_WYVERN_KNIGHT_F) {
-            if (battleRoll1Rn(unitLevel(attacker), false, crit = false)) {
-                addAttributes(hitIterator, ATTR_PIERCE)
-            }
-        }
-    }
-
-    /**
-     * Ported from src/bmbattle.c: BattleCheckGreatShield
-     *
-     * A general defender rolls the skill for a great shield. (Not verified: the general branch;
-     * no capture has a general defender, only the path that rolls nothing is covered.)
-     */
-    private fun battleCheckGreatShield(attacker: BattleUnit, defender: BattleUnit) {
-        if ((hitArray[hitIterator] and
-                (ATTR_MISS or ATTR_SURESHOT or ATTR_PIERCE or ATTR_GREATSHLD)) != 0
-        ) {
-            return
-        }
-        if (items.getItemWeaponEffect(attacker.weapon) == WPN_EFFECT_POISON) return
-        val cls = classNumber(defender)
-        if (cls == CLASS_GENERAL || cls == CLASS_GENERAL_F) {
-            if (battleRoll1Rn(unitLevel(attacker), false, crit = false)) {
-                addAttributes(hitIterator, ATTR_GREATSHLD)
-            }
-        }
-    }
-
-    /**
-     * Transcribed from src/bmbattle.c: BattleCheckSilencer
-     *   (not verified: no traced crit roll succeeds, so no mutation of it changes captured data)
-     *
-     * Whether a critical hit is a silencer (instant kill) instead: never against `CLASS_DEMON_KING`
-     * nor the `CLASS_NECROMANCER` of `CHAPTER_E_21`, otherwise by the silencer rate.
-     */
-    private fun battleCheckSilencer(defender: BattleUnit): Boolean {
-        val cls = classNumber(defender)
-        if (cls == CLASS_DEMON_KING) return false
-        if (cls == CLASS_NECROMANCER &&
-            (playSt.chapterIndex == CHAPTER_E_21 || playSt.chapterIndex == CHAPTER_I_21)
-        ) {
-            return false
-        }
-        return battleRoll1Rn(battle.stats.silencerRate, false, crit = false)
-    }
-
-    /**
-     * Ported from src/bmbattle.c: BattleCheckPetrify
-     *
-     * The Monster stone deals no damage. (Not verified: the Monster stone branch; no capture
-     * has one, only the damage-kept path is covered.)
-     */
-    private fun battleCheckPetrify(attacker: BattleUnit) {
-        if (items.getItemIndex(attacker.weapon) == ITEM_MONSTER_STONE) battle.stats.damage = 0
-    }
-
-    /**
-     * Ported from src/bmbattle.c: BattleGenerateHitAttributes
-     *
-     * Rolls the current hit: sure shot, hit (2 RN; a miss ends it), great shield, pierce, damage
-     * (attack minus defense, none for a great shield), crit (silencer or triple damage), the
-     * damage clamped to 0..[BATTLE_MAX_DAMAGE] and the petrify check. Marks [attacker] as having
-     * dealt damage. The branches of the checks no capture takes are marked on each.
-     */
-    public fun battleGenerateHitAttributes(attacker: BattleUnit, defender: BattleUnit) {
-        val stats = battle.stats
-        stats.damage = 0
-        battleCheckSureShot(attacker)
-        if ((hitArray[hitIterator] and ATTR_SURESHOT) == 0) {
-            if (!battleRoll2Rn(stats.hitRate, true)) {
-                addAttributes(hitIterator, ATTR_MISS)
-                return
-            }
-        }
-        val attack = stats.attack.toShort().toInt()
-        var defense = stats.defense.toShort().toInt()
-        battleCheckGreatShield(attacker, defender)
-        if ((hitArray[hitIterator] and ATTR_GREATSHLD) == 0) battleCheckPierce(attacker)
-        if ((hitArray[hitIterator] and ATTR_PIERCE) != 0) defense = 0
-        stats.damage = attack - defense
-        if ((hitArray[hitIterator] and ATTR_GREATSHLD) != 0) stats.damage = 0
-        if (battleRoll1Rn(stats.critRate, false, crit = true)) {
-            if (battleCheckSilencer(defender)) {
-                addAttributes(hitIterator, ATTR_SILENCER)
-                stats.damage = BATTLE_MAX_DAMAGE
-                hitArray[hitIterator] = hitArray[hitIterator] and ATTR_GREATSHLD.inv()
-            } else {
-                addAttributes(hitIterator, ATTR_CRIT)
-                stats.damage = stats.damage * 3
-            }
-        }
-        if (stats.damage > BATTLE_MAX_DAMAGE) stats.damage = BATTLE_MAX_DAMAGE
-        if (stats.damage < 0) stats.damage = 0
-        battleCheckPetrify(attacker)
-        if (stats.damage != 0) attacker.nonZeroDamage = 1
-    }
-
-    /**
-     * Transcribed from src/bmbattle.c: BattleGenerateHitTriangleAttack
-     *   (not verified: no traced attacker has a triangle attack class attribute, so the first
-     *   check returns every time and no mutation of the rest, nor of the scan, changes data)
-     *
-     * A triangle attack (two allies next to the defender, see `BattleCheckTriangleAttack`) on the
-     * first hit of a range 1 battle makes it hit and crit for sure.
-     */
-    private fun battleGenerateHitTriangleAttack(attacker: BattleUnit, defender: BattleUnit) {
-        val stats = battle.stats
-        val attributes = rom.u32(u32(attacker.bytes, OFF_CHARACTER) + 0x28) or
-            rom.u32(u32(attacker.bytes, OFF_CLASS) + 0x28)
-        if ((attributes and CA_TRIANGLEATTACK_ANY) == 0) return
-        if (stats.range != 1) return
-        if ((info(hitArray[hitIterator]) and INFO_BEGIN) == 0) return
-        if (attacker.unitStatusIndex == STATUS_BERSERK) return
-        if ((stats.config and BattleStats.CONFIG_ARENA) != 0) return
-        if (!battleCheckTriangleAttack(attacker, defender)) return
-        addAttributes(hitIterator, ATTR_TATTACK)
-        stats.critRate = 100
-        stats.hitRate = 100
-    }
-
-    /**
-     * Ported from src/bmbattle.c: BattleGenerateHit
-     *
-     * Generates one hit of [attacker] on [defender] at the iterator: updates the stats, rolls
-     * the attributes, applies the effects and advances the iterator. A strike by the target is
-     * flagged RETALIATION. A hit that leaves a unit at 0 HP (FINISHES, plus KILLS_TARGET when the
-     * target died) or petrifies the defender ends the battle: true. (Not verified: the petrify
-     * ending and the actor dying; no capture takes them.)
-     */
-    public fun battleGenerateHit(attacker: BattleUnit, defender: BattleUnit): Boolean {
-        if (attacker === battle.target) addInfo(hitIterator, INFO_RETALIATION)
-        battleUpdateBattleStats(attacker, defender)
-        battleGenerateHitTriangleAttack(attacker, defender)
-        battleGenerateHitAttributes(attacker, defender)
-        battleGenerateHitEffects(attacker, defender)
-        if (curHp(attacker) == 0 || curHp(defender) == 0) {
-            attacker.wexpMultiplier++
-            addInfo(hitIterator, INFO_FINISHES)
-            if (curHp(battle.target) != 0) {
-                hitIterator++
-                return true
-            }
-            addInfo(hitIterator, INFO_KILLS_TARGET)
-            hitIterator++
-            return true
-        } else if (defender.statusOut == STATUS_PETRIFY || defender.statusOut == STATUS_13) {
-            addInfo(hitIterator, INFO_FINISHES)
-            hitIterator++
-            return true
-        }
-        hitIterator++
-        return false
+        var info = 0
+        if (hit.isBegin) info = info or INFO_BEGIN
+        if (hit.isFinish) info = info or INFO_FINISHES
+        if (hit.isKillsTarget) info = info or INFO_KILLS_TARGET
+        if (hit.isRetaliation) info = info or INFO_RETALIATION
+        if (hit.isEnd) info = info or INFO_END
+        return hit(attrs, info, hit.hpChange)
     }
 
     /**
@@ -1229,33 +1182,13 @@ public class BattleGenerate(
     }
 
     /**
-     * Ported from src/bmbattle.c: BattleRoll2RN
-     *
-     * The hit roll (`Roll2RN`: two random numbers averaged) of the active
-     * [Mechanics.battleRolls]; [simResult] in a simulated battle.
-     */
-    private fun battleRoll2Rn(threshold: Int, simResult: Boolean): Boolean {
-        if ((battle.stats.config and BattleStats.CONFIG_SIMULATE) != 0) return simResult
-        return mechanics.battleRolls.hit(rng, threshold)
-    }
-
-    /**
-     * Ported from src/bmitem.c: GetItemAfterUse
-     *
-     * The item word after one use: the uses (high byte) drop by one, and the item is gone (0)
-     * when none are left. Unbreakable items are unchanged.
+     * `uses << 8 | itemId` after one use (`src/bmitem.c: GetItemAfterUse`).
      */
     private fun getItemAfterUse(item: Int): Int {
         if ((items.getItemAttributes(item) and ItemInfo.IA_UNBREAKABLE) != 0) return item
         val used = item - (1 shl 8)
         return if (used < (1 shl 8)) 0 else used
     }
-
-    /** `UNIT_CLASS_ID`: the class number of the battle unit's class. */
-    private fun classNumber(unit: BattleUnit): Int = rom.u8(u32(unit.bytes, OFF_CLASS) + 4)
-
-    /** The `level` of the battle unit's unit struct. */
-    private fun unitLevel(unit: BattleUnit): Int = unit.bytes[OFF_LEVEL].toInt()
 
     /** The current HP of [unit] (signed byte). */
     private fun curHp(unit: BattleUnit): Int = s8(unit.bytes, OFF_CUR_HP)
@@ -1266,11 +1199,6 @@ public class BattleGenerate(
     /** ORs [bits] (`ATTR_*`) into the attribute bits of the hit at [index]. */
     private fun addAttributes(index: Int, bits: Int) {
         hitArray[index] = hitArray[index] or bits
-    }
-
-    /** Replaces the attribute bits of the hit at [index] with [bits] (`ATTR_*`). */
-    private fun setAttributes(index: Int, bits: Int) {
-        hitArray[index] = (hitArray[index] and 0x7FFFF.inv()) or bits
     }
 
     /** ORs [bits] (`INFO_*`) into the info field of the hit at [index]. */
@@ -1336,27 +1264,11 @@ public class BattleGenerate(
         private const val ATTR_SURESHOT = 1 shl 14
         private const val ATTR_GREATSHLD = 1 shl 15
         private const val ATTR_PIERCE = 1 shl 16
-        private const val CLASS_GENERAL = 0x0B
-        private const val CLASS_GENERAL_F = 0x0C
-        private const val CLASS_SNIPER = 0x1B
-        private const val CLASS_SNIPER_F = 0x1C
-        private const val CLASS_WYVERN_KNIGHT = 0x23
-        private const val CLASS_WYVERN_KNIGHT_F = 0x24
-        private const val CLASS_NECROMANCER = 0x4F
-        private const val ITEM_BALLISTA_REGULAR = 0x35
-        private const val ITEM_BALLISTA_LONG = 0x36
-        private const val ITEM_BALLISTA_KILLER = 0x37
-        private const val ITEM_MONSTER_STONE = 0xB5
-        private const val CHAPTER_E_21 = 0x15
-        private const val CHAPTER_I_21 = 0x22
         private const val CA_TRIANGLEATTACK_ANY = (1 shl 21) or (1 shl 22)
-        private const val STATUS_BERSERK = 4
         private const val OFF_CHARACTER = 0x00
         private const val OFF_LEVEL = 0x08
         private const val OFF_EXP = 0x09
         private const val FACTION_BLUE = 0x00
-        private const val FACTION_RED = 0x80
-        private const val US_GROWTH_BOOST = 1 shl 13
         private const val UNIT_EXP_DISABLED = 0xFF
         private const val PLAY_FLAG_EXTRA_MAP = 1 shl 7
         private const val CA_THIEF = 1 shl 3
@@ -1369,6 +1281,7 @@ public class BattleGenerate(
         private const val CLASS_PHANTOM = 0x51
         private const val CLASS_ENTOUMBED = 0x53
         private const val CLASS_GORGONEGG = 0x62
+        private const val CLASS_WYVERN_KNIGHT_F = 0x24
         // More `BATTLE_HIT_ATTR_*` bits, set by the weapon effects of the hit.
         /** `BATTLE_HIT_ATTR_POISON`: the hit poisons the target. */
         public const val ATTR_POISON: Int = 1 shl 6
@@ -1405,7 +1318,13 @@ public class BattleGenerate(
         private const val OFF_STATE = 0x0C
         private const val OFF_MAX_HP = 0x12
         private const val OFF_CUR_HP = 0x13
+        private const val OFF_POW = 0x14
+        private const val OFF_SKL = 0x15
+        private const val OFF_SPD = 0x16
+        private const val OFF_DEF = 0x17
+        private const val OFF_RES = 0x18
         private const val OFF_LCK = 0x19
+        private const val OFF_CON_BONUS = 0x1A
         private const val OFF_ITEMS = 0x1E
     }
 }

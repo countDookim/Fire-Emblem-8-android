@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 754 across 131 decomp files (missing reason: 0).
+Total entries: 752 across 131 decomp files (missing reason: 0).
 
 ## src/bmunit.c (33)
 
@@ -264,7 +264,7 @@ Total entries: 754 across 131 decomp files (missing reason: 0).
 | `sub_80BE3E8` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapMu.kt` | no @VerifiesPort test names it |
 | `MapMU_SetUnitChar` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapMu.kt` | no @VerifiesPort test names it |
 
-## src/bmbattle.c (20)
+## src/bmbattle.c (18)
 
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
@@ -272,8 +272,6 @@ Total entries: 754 across 131 decomp files (missing reason: 0).
 | `GetSoloAnimPreconfType` | `game/src/commonMain/kotlin/fe8/game/bm/BanimSetup.kt` | see [getBattleAnimPreconfType] |
 | `GetUnitExpMultiplier` | `game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt` | no assassin in the captures, and the kill bonus it multiplies is 0 there |
 | `BattleCheckTriangleAttack` | `game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt` | no capture has a triangle attack |
-| `BattleCheckSilencer` | `game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt` | no traced crit roll succeeds, so no mutation of it changes captured data |
-| `BattleGenerateHitTriangleAttack` | `game/src/commonMain/kotlin/fe8/game/bm/BattleGenerate.kt` | no traced attacker has a triangle attack class attribute, so the first check returns every time and no mutation of the rest, nor of the scan, changes data |
 | `sub_802C334` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | `sUnknown_0203A60C` is already 0 before and after `f3804` `UnitBeginAction` in `ram_trace_prologue_clear` and is never written non-zero in the decomp, so a no-op survives against the capture |
 | `InitBattleUnitWithoutBonuses` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | not called by the traced battle |
 | `SetBattleUnitWeaponBallista` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | not called by the traced battle |

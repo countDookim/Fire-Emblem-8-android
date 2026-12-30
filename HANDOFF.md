@@ -1,13 +1,13 @@
 # HANDOFF
 
-_Updated 2026-12-30 15:35Z — **`MOD-4` pilot migration (`PrepItemTradeScreen` + `TradeLogic`) complete locally and ready for Neon review.**
+_Updated 2026-12-30 15:50Z — **`MOD-4` Neon review fixes complete locally and ready for Neon review.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
 - **Branch:** `master` (ahead of `origin/master` with `MOD-4`, ready for Neon review; **not pushed**).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Completed this slice:** Investigated **`BUG-dev4b`** (`Options` exit flash: Prologue, `camera=(32,16)`, Ch1 `ram_trace_prologue_end`, mGBA `displayio`, 5-bit `f1575` pixel parity, and `GpuBackend`/`GpuFrame` are all clean; needs device recording/steps to repro). Completed **`MOD-4`** (pilot migration): replaced legacy `fe8.game.prep.PrepItemTrade` (482 lines + 30-method `*Hooks`) with pure Kotlin `fe8.domain.prep.TradeLogic` and `fe8.ui.prep.PrepItemTradeScreen` (direct-touch + `0 B/frame`), deleted legacy `PrepItemTrade.kt`, and verified via `GbaStateCodec` in `PrepItemTradeDifferentialTest` (2/2 break-checks, swap rejection/Link Arena guard, help box, cancel selection, wrap, direct touch, empty-left-inventory case, and `@Tag("serial")` `0 B/frame`). Full verification: `1977` passed, `serialTest --rerun-tasks` green, Dokka clean, `check_no_game_text_in_source` ok, `55/55` Python tests (ADR 0017 layering guard green), `progress.py --write --check` clean (`6.3%`, `24 modern / 379 game files`, legacy `*Hooks`: `26`).
+- **Completed this slice:** Resolved all 4 **`MOD-4`** Neon review fix items on top of `d8200949`: (1) allowed D-pad navigation across non-empty item slots while `helpBoxOpen` is `true` and synced `HandCursor.lastClock` on `INFO`/help-box close (`PrepItemTradeScreen.kt`); (2) cached and rendered both unit names centered in the 48 px top-left (`[0, 48)`) and top-right (`[192, 240)`) header banners (`y = 0`); (3) called `syncSelectionHighlights()` after `TradeLogic.confirm` on pointer taps so the highlight bar follows the tapped slot on rejected swaps; (4) re-ran the full suite and refreshed `README.md` + `docs/port_map.json` via `tools/progress.py --write --check` (`1977` passed, `serialTest --rerun-tasks` green, Dokka clean, `check_no_game_text_in_source` ok, `55/55` Python tests, `6.3%`, `24 modern / 379 game files`, legacy `*Hooks`: `26`, `.cache/neon-fix-list.md` deleted).
 - **Next queued tasks for `helium-milestone`:** **`BUG-dev2b`** (full-screen melee battle anims) or **`MIG-1`** (combat/items/level-up migration) / **`PW-prep-supply-cap`** (Battle Prep Supply/List capture).
 
 ## Pending Owner Device Confirmation (on latest CI APK)

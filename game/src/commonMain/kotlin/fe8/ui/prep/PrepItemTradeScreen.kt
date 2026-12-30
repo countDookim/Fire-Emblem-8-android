@@ -91,9 +91,13 @@ public class PrepItemTradeScreen(
     )
     private val activeCursor = HandCursor()
     private val frozenCursor = HandCursor()
+    private var leftUnitName: String = ""
+    private var rightUnitName: String = ""
 
     override fun onEnter(context: UiContext) {
         TradeLogic.reset(state, leftUnit, rightUnit, initialRightSlot)
+        leftUnitName = unitNameFor(leftUnit)
+        rightUnitName = unitNameFor(rightUnit)
         leftPortrait.show(portraitIdFor(leftUnit), PortraitFacing.LEFT)
         rightPortrait.show(portraitIdFor(rightUnit), PortraitFacing.RIGHT)
         refreshItemLists()
@@ -115,6 +119,7 @@ public class PrepItemTradeScreen(
 
         if (input.isPressed(UiAction.INFO)) {
             TradeLogic.toggleHelpBox(state)
+            syncCursors(context.clock)
             return ScreenTransition.None
         }
 
@@ -122,23 +127,27 @@ public class PrepItemTradeScreen(
             if (input.isPressed(UiAction.CANCEL)) {
                 TradeLogic.cancel(state)
                 context.playSound(UiSound.CANCEL)
+                syncCursors(context.clock)
+                return ScreenTransition.None
             }
-            syncCursors(context.clock)
-            return ScreenTransition.None
-        }
+        } else {
+            if (input.isPressed(UiAction.CONFIRM)) {
+                val outcome = TradeLogic.confirm(state, rules)
+                handleOutcome(outcome, context)
+                syncCursors(context.clock)
+                return ScreenTransition.None
+            }
 
-        if (input.isPressed(UiAction.CONFIRM)) {
-            val outcome = TradeLogic.confirm(state, rules)
-            handleOutcome(outcome, context)
-            syncCursors(context.clock)
-            return ScreenTransition.None
-        }
-
-        if (input.isPressed(UiAction.CANCEL)) {
-            val outcome = TradeLogic.cancel(state)
-            handleOutcome(outcome, context)
-            syncCursors(context.clock)
-            return if (outcome == TradeOutcome.EXIT) ScreenTransition.Pop else ScreenTransition.None
+            if (input.isPressed(UiAction.CANCEL)) {
+                val outcome = TradeLogic.cancel(state)
+                handleOutcome(outcome, context)
+                syncCursors(context.clock)
+                return if (outcome == TradeOutcome.EXIT) {
+                    ScreenTransition.Pop
+                } else {
+                    ScreenTransition.None
+                }
+            }
         }
 
         val moved = when {
@@ -163,10 +172,24 @@ public class PrepItemTradeScreen(
         rightPortrait.draw(renderer)
         leftWindow.draw(renderer, context.windowColor)
         rightWindow.draw(renderer, context.windowColor)
+        drawUnitNames(renderer)
         leftList.draw(renderer)
         rightList.draw(renderer)
         frozenCursor.draw(renderer, context.clock)
         activeCursor.draw(renderer, context.clock)
+    }
+
+    private fun drawUnitNames(renderer: SceneRenderer) {
+        if (leftUnitName.isNotEmpty()) {
+            val leftNameX = (NAME_BANNER_WIDTH_PX - renderer.measureTextWidth(leftUnitName)) / 2
+            renderer.drawText(leftNameX, NAME_BANNER_Y_PX, leftUnitName)
+        }
+        if (rightUnitName.isNotEmpty()) {
+            val rightNameX =
+                RIGHT_NAME_BANNER_X_PX +
+                    (NAME_BANNER_WIDTH_PX - renderer.measureTextWidth(rightUnitName)) / 2
+            renderer.drawText(rightNameX, NAME_BANNER_Y_PX, rightUnitName)
+        }
     }
 
     private fun handlePointerTap(px: Int, py: Int, context: UiContext): ScreenTransition? {
@@ -188,6 +211,7 @@ public class PrepItemTradeScreen(
         }
         val outcome = TradeLogic.confirm(state, rules)
         handleOutcome(outcome, context)
+        syncSelectionHighlights()
         syncCursors(context.clock)
         return ScreenTransition.None
     }
@@ -277,8 +301,17 @@ public class PrepItemTradeScreen(
     private fun portraitIdFor(unit: GameUnit): Int =
         database.character(unit.characterId)?.portraitId ?: 0
 
+    private fun unitNameFor(unit: GameUnit): String {
+        val def = database.character(unit.characterId) ?: return ""
+        return if (textRepo != null) textRepo.message(def.nameTextId) else def.id
+    }
+
     /** Vanilla FE8 trade screen layout metrics matching `src/prep_itemtrade.c`. */
     public companion object {
+        private const val NAME_BANNER_WIDTH_PX = 48
+        private const val NAME_BANNER_Y_PX = 0
+        private const val RIGHT_NAME_BANNER_X_PX = 192
+
         private const val WINDOW_TILE_Y = 8
         private const val WINDOW_WIDTH_TILES = 14
         private const val WINDOW_HEIGHT_TILES = 12

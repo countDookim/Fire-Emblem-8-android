@@ -107,6 +107,7 @@ class PrepItemTradeDifferentialTest {
     private class RecordingRenderer : SceneRenderer {
         val portraits = mutableListOf<String>()
         val windows = mutableListOf<String>()
+        val texts = mutableListOf<String>()
         val icons = mutableListOf<String>()
         val hands = mutableListOf<String>()
         val highlights = mutableListOf<String>()
@@ -114,6 +115,7 @@ class PrepItemTradeDifferentialTest {
         override fun beginFrame(backdropArgb: Int) {
             portraits.clear()
             windows.clear()
+            texts.clear()
             icons.clear()
             hands.clear()
             highlights.clear()
@@ -139,7 +141,9 @@ class PrepItemTradeDifferentialTest {
             color: TextColor,
             rightAlign: Boolean,
             maxWidthPx: Int,
-        ) {}
+        ) {
+            texts += "$xPx,$yPx,$text"
+        }
 
         override fun drawNumberOrBlank(rightXpx: Int, yPx: Int, value: Int, color: TextColor) {}
 
@@ -204,6 +208,20 @@ class PrepItemTradeDifferentialTest {
         assertTrue(renderer.portraits[1].endsWith("174,-4,RIGHT"))
         assertEquals(1, renderer.hands.size, "only active hand before selection")
         assertEquals(unitA.inventory.count + unitB.inventory.count, renderer.icons.size)
+        val leftDef = db.character(unitA.characterId)!!.id
+        val rightDef = db.character(unitB.characterId)!!.id
+        val expectedLeftX = (48 - renderer.measureTextWidth(leftDef)) / 2
+        val expectedRightX = 192 + (48 - renderer.measureTextWidth(rightDef)) / 2
+        assertTrue(
+            renderer.texts.contains("$expectedLeftX,0,$leftDef"),
+            "expected left unit name '$leftDef' centered at ($expectedLeftX,0), got " +
+                "${renderer.texts}",
+        )
+        assertTrue(
+            renderer.texts.contains("$expectedRightX,0,$rightDef"),
+            "expected right unit name '$rightDef' centered at ($expectedRightX,0), got " +
+                "${renderer.texts}",
+        )
 
         // Press A on left slot 0 -> selects slot 0, jumps cursor to right empty slot (3).
         tap(stack, tracker, UiAction.CONFIRM)
@@ -270,26 +288,60 @@ class PrepItemTradeDifferentialTest {
         assertEquals(2, screen.state.cursorSlot)
         assertEquals(UiSound.CURSOR_MOVE_VERTICAL, sounds.last())
 
-        // Open and close help box with R / B.
+        // Open help box with R, navigate with D-pad (never exposing trailing empty slot), close.
         tap(screen, tracker, context, UiAction.INFO)
         assertTrue(screen.state.helpBoxOpen)
+        tap(screen, tracker, context, UiAction.DOWN)
+        assertEquals(0, screen.state.cursorSlot, "DOWN wraps across non-empty items in help box")
+        tap(screen, tracker, context, UiAction.RIGHT)
+        assertEquals(TradePanel.RIGHT, screen.state.cursorPanel)
+        assertEquals(0, screen.state.cursorSlot)
         tap(screen, tracker, context, UiAction.CANCEL)
         assertFalse(screen.state.helpBoxOpen)
 
-        // Select slot 2, attempt rejected swap, confirm inventory unchanged and ERROR played.
+        // Return to left panel, select slot 0, verify help box D-pad skips trailing empty slot.
+        tap(screen, tracker, context, UiAction.LEFT)
         tap(screen, tracker, context, UiAction.CONFIRM)
         assertEquals(TradePanel.LEFT, screen.state.selectedPanel)
+        assertEquals(0, screen.state.selectedSlot)
+        assertEquals(TradePanel.RIGHT, screen.state.cursorPanel)
+        assertEquals(unitB.inventory.count, screen.state.cursorSlot)
+
+        // Attempt rejected swap, confirm inventory unchanged and ERROR played.
         tap(screen, tracker, context, UiAction.CONFIRM)
         assertEquals(1, rejected)
         assertEquals(UiSound.ERROR, sounds.last())
         assertEquals(initialItemsA, itemsOf(unitA))
 
-        // Cancel selection returns cursor to picked slot (2) without exiting.
+        // Open help box on a non-empty slot while selection is active; DOWN stays on non-empty.
+        tap(screen, tracker, context, UiAction.UP)
+        val lastRightItem = unitB.inventory.count - 1
+        assertEquals(lastRightItem, screen.state.cursorSlot)
+        tap(screen, tracker, context, UiAction.INFO)
+        assertTrue(screen.state.helpBoxOpen)
+        tap(screen, tracker, context, UiAction.DOWN)
+        assertEquals(0, screen.state.cursorSlot, "help box must never expose trailing empty slot")
+        tap(screen, tracker, context, UiAction.INFO)
+        assertFalse(screen.state.helpBoxOpen)
+
+        // Rejected pointer tap moves both the hand cursor and the highlight bar to the tapped slot.
+        val renderer = RecordingRenderer()
+        screen.update(tracker.updateMask(0, pointerX = 136, pointerY = 92), context)
+        assertEquals(TradePanel.RIGHT, screen.state.cursorPanel)
+        assertEquals(1, screen.state.cursorSlot)
+        assertEquals(2, rejected)
+        screen.render(renderer, context)
+        assertTrue(
+            renderer.highlights.any { it.startsWith("144,88,") },
+            "highlight bar must follow tapped slot (144,88), got ${renderer.highlights}",
+        )
+
+        // Cancel selection returns cursor to picked slot (0) without exiting.
         val afterCancel = tap(screen, tracker, context, UiAction.CANCEL)
         assertEquals(ScreenTransition.None, afterCancel)
         assertNull(screen.state.selectedPanel)
         assertEquals(TradePanel.LEFT, screen.state.cursorPanel)
-        assertEquals(2, screen.state.cursorSlot)
+        assertEquals(0, screen.state.cursorSlot)
 
         // Direct touch selects slot 0 on left panel.
         screen.update(tracker.updateMask(0, pointerX = 24, pointerY = 76), context)

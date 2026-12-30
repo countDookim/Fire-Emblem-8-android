@@ -102,6 +102,10 @@ public class TalkScene(
     public val lcg: LcgRng,
     /** `gBattleDeamonActive`: nothing sets it until the battle animations are ported (M6-G). */
     private val battleDeamon: BattleDeamonFlag = BattleDeamonFlag(),
+    /** Resolves `GetUnitPortraitId(gActiveUnit)` for `[LoadActive]` (`0xFFFF`) dialogue commands. */
+    private val activeUnitPortrait: () -> Int = {
+        throw NotImplementedError("not ported: GetUnitPortraitId(gActiveUnit)")
+    },
 ) : TextHost, TalkHost, TalkBubbleHost, TalkFaceHost {
     /** The text system of the talk font (`sTalkFont`'s glyph tables). */
     public val text: TextSystem = TextSystem(romBytes, this, Fe8Text.CONFIG)
@@ -719,9 +723,7 @@ public class TalkScene(
 
     override fun advanceLcg(): Int = lcg.advance()
 
-    override fun activeUnitPortraitId(): Int {
-        throw NotImplementedError("not ported: GetUnitPortraitId(gActiveUnit)")
-    }
+    override fun activeUnitPortraitId(): Int = activeUnitPortrait()
 
     /**
      * Blacks out the face's palette bank (`0x16 + slot`, see [startFaceFadeOut]) and fades the

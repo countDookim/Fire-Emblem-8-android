@@ -1,15 +1,14 @@
 # HANDOFF
 
-_Updated 2026-12-30 11:09Z — **`MOD-3` (`fe8.ui.*` semantic 2D UI & Scene Kit) + Neon review fixes complete; ready for Neon re-review.**
+_Updated 2026-12-30 12:16Z — **`BUG-dev5`, `BUG-dev8`, and `BUG-dev9` (`0.1.1006` Priority 0 device bugs) complete; ready for Neon review.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (local `MOD-3` + Neon review fix commits **ready for Neon re-review** — not pushed; rebased onto `origin/master` `ea7953ca` while leaving owner's separate local `app/`/`gba/input/`/`docs/MANUAL_TEST.md`/`docs/TASKS.md` edits untouched).
+- **Branch:** `master` (local `BUG-dev5`/`BUG-dev8`/`BUG-dev9` fix commit **ready for Neon review** — not pushed; rebased onto `origin/master` `a52b4a2b`).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Completed this slice:** **`MOD-3`** + all 6 Neon review fixes — Built `fe8.ui.*` semantic 2D UI & Scene Kit (`UiInput.kt`, `SceneRenderer.kt`, `Screen.kt`, `UiAssets.kt`, `UiComponents.kt`) and isolated `fe8.ui.backend.GbaSceneRenderer` backed directly by `gba.render.RenderState` + `TileSheets` + `SoftwareRenderer` (directly consumable by Android OpenGL ES 3.0 `GpuFrame`) with zero `BgHardware`/`OamBuffer`/`Proc`/`0x08` leakage into screens. Neon review fixes applied: `drawNumberOrBlank` parity (`0` → `"0"`, `< 0`/`0xFF` → `"--"` via optional `fonts/special.{json,png}`), overlay `drawWindow` occluding covered `BG0`+`BG2` tiles, shared `BG_PAL_TEXT` bank for `WHITE..GREEN` + dedicated `BG2` highlight layer (`BLACK` on bank 5), `ItemList.draw` highlighting selected trailing empty slot, literal spec offsets in `UiKitTest` (`108`, `38`), and 100-col wrapping + rebase onto `origin/master`. Verified (`1969` passed, `:testing:serialTest --rerun-tasks` green, Dokka clean, `54/54` Python tests incl. `test_layering.py`). Unblocked `MOD-4` and `BA-variants`.
-- **Next queued tasks for `helium-milestone`:** **`MOD-4`** (`PrepItemTrade` pilot migration onto `fe8.ui.prep.PrepItemTradeScreen` + `fe8.domain.prep.TradeLogic`, deleting legacy `PrepItemTrade.kt`), followed by **`MIG-1`** (Combat, Items & Level-Up migration).
-  - *Tip:* `MOD-1..MOD-3` define the core APIs every future screen and modder will use—optionally run High effort for `MOD-3` Neon review, then drop back to Medium/Medium.
+- **Completed this slice:** **`BUG-dev5`**, **`BUG-dev8`**, and **`BUG-dev9`** — (1) `BUG-dev5`: added `ItemIcon.clearIconGfx` and implemented `UnitListPages` pages 4/WEXP/Support, WEXP sort icon, WEXP column icons, `affinity == -1` dash, and `weapon == 0` text (updated `UnitListSortAndRowsDifferentialTest` to assert stale icon clearing); (2) `BUG-dev8`: wired `TalkScene.activeUnitPortrait` in `Fe8Boot` to `PlayerPhaseWiring.unitPortraitId` (`UnitLoader.getUnitPortraitId`) to fix `NotImplementedError` on `[LoadActive]` (`0xFFFF`) during Ch1 house `Visit` dialogues, and used `active.unit` (falling back to `subjectIndex`) in `VisitAction.startAvailableTileEvent`; (3) `BUG-dev9`: fixed `VisitAction.TILE_COMMAND_SEIZE` from `0x0F` to `0x11` (matching `include/eventinfo.h` and `UnitActionMenu`) so Ch1 `Seize(2, 2)` sets `EVFLAG_WIN`. Added `DeviceBugs01006Test` (all 3 green).
+- **Next queued tasks for `helium-milestone`:** **`BUG-dev1b`** (Class Reel glitched gfx), **`BUG-dev4b`** (Options exit flash), and **`BUG-dev2b`** (full-screen melee battle anims), then **`MOD-4`** (`PrepItemTrade` pilot migration).
 
 ## Pending Owner Device Confirmation (on latest CI APK)
 

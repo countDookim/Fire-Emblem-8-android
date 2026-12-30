@@ -241,14 +241,14 @@ class UnitListSortAndRowsDifferentialTest {
         assertEquals(0xFF, st.weaponIconCache[2])
         h.pages.sub8090358(0)
         assertWeaponCacheMatches(f1385Ew, st.weaponIconCache, "sub_8090358 keeps Page 3 icons")
-        // Verify unentered !iconInUse path triggers ClearIconGfx guard on an unequipped icon.
+        // Verify !iconInUse path clears the stale cached icon slot via ItemIcon.clearIconGfx.
         st.weaponIconCache[2] = 0x10
-        val staleErr = runCatching { h.pages.sub8090358(0) }.exceptionOrNull()
-        assertTrue(
-            staleErr is IllegalStateException,
-            "stale cached icon triggers ClearIconGfx guard",
+        h.pages.sub8090358(0)
+        assertEquals(
+            0xFF,
+            st.weaponIconCache[2],
+            "stale cached icon is cleared to 0xFF",
         )
-        st.weaponIconCache[2] = 0xFF
 
         // 4) Switch back to Page 2, then Str sort (7, 0) at f1470 -> f1480, and (7, 1) at f1485.
         transitionToPage(h, proc, UnitListState.PAGE_2)

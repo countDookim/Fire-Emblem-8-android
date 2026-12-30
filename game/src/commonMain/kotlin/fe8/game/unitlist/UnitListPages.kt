@@ -55,13 +55,16 @@ public class UnitListPages(
     /** Pre-allocated empty tactician buffer passed to [ItemInfo.getItemName]. */
     private val emptyTactician = byteArrayOf(0)
 
+    /** Optional `CanUnitSupportNow(unitId, num)` check used on Support pages (`6..9`). */
+    public var canUnitSupportNow: (unitId: Int, num: Int) -> Boolean = { _, _ -> false }
+
     /**
      * Partially ported from src/unitlistscreen.c: sub_8090238
      *
      * Clears the sort-key label area at BG2 `(21, 1)` and draws `MSG_4FD` followed by the label
-     * matching [key] in [FIELDS], then enables BG2 sync.
+     * matching [key] in [FIELDS] (or the weapon-type icon for `UNITLIST_PAGE_WEXP`), then enables
+     * BG2 sync.
      * Verified: `UNITLIST_SORTKEY_1` and `UNITLIST_SORTKEY_7`.
-     * Excluded: `i == 5` (`UNITLIST_PAGE_WEXP`) weapon-rank icon arm (`j != 0`).
      */
     public fun sub8090238(key: Int) {
         val bg2 = hardware.mapBuffer(BG_2)
@@ -79,12 +82,22 @@ public class UnitListPages(
                     text.drawString(labelText, messages.getStringFromIndex(MSG_SORT_PREFIX))
 
                     if (i == UnitListState.PAGE_WEXP && j != 0) {
-                        error("WEXP sort-key icon arm is excluded in IS-5b")
+                        text.putText(labelText, bg2, tilemapIndex(SORT_LABEL_X, SORT_LABEL_Y))
+                        ItemIcon.drawIcon(
+                            bg2,
+                            tilemapIndex(SORT_LABEL_ICON_X, SORT_LABEL_Y),
+                            j + WEXP_ICON_BASE - 1,
+                            AFFINITY_ICON_PAL_BASE,
+                            drawnIconLookupTable,
+                            iconGfxIdLookupTable,
+                            hardware,
+                            rom,
+                        )
+                    } else {
+                        text.setCursor(labelText, text.getCursor(labelText) + SORT_LABEL_GAP_PX)
+                        text.drawString(labelText, messages.getStringFromIndex(field.labelString))
+                        text.putText(labelText, bg2, tilemapIndex(SORT_LABEL_X, SORT_LABEL_Y))
                     }
-
-                    text.setCursor(labelText, text.getCursor(labelText) + SORT_LABEL_GAP_PX)
-                    text.drawString(labelText, messages.getStringFromIndex(field.labelString))
-                    text.putText(labelText, bg2, tilemapIndex(SORT_LABEL_X, SORT_LABEL_Y))
                     break
                 }
             }
@@ -151,7 +164,8 @@ public class UnitListPages(
                 }
 
                 if (!iconInUse) {
-                    error("ClearIconGfx is not ported")
+                    ItemIcon.clearIconGfx(drawnIconLookupTable, iconGfxIdLookupTable, cached)
+                    cache[slot] = EMPTY_ICON_SLOT
                 }
             }
         }
@@ -173,18 +187,29 @@ public class UnitListPages(
         text.clearText(headerText)
 
         if (page == UnitListState.PAGE_WEXP) {
-            error("UNITLIST_PAGE_WEXP column icons are excluded in IS-5b")
+            for (i in 0 until WEXP_TYPE_COUNT) {
+                ItemIcon.drawIcon(
+                    tm,
+                    tmOffset + HEADER_CLEAR_COL + 2 * i,
+                    i + WEXP_ICON_BASE,
+                    AFFINITY_ICON_PAL_BASE,
+                    drawnIconLookupTable,
+                    iconGfxIdLookupTable,
+                    hardware,
+                    rom,
+                )
+            }
+        } else {
+            val fields = FIELDS[page]
+            var i = 1
+            while (i < FIELD_COL_COUNT && fields[i].xColumn != 0) {
+                text.setCursor(headerText, fields[i].xColumn - HEADER_X_BASE)
+                text.setColor(headerText, TextSystem.COLOR_SYSTEM_WHITE)
+                text.drawString(headerText, messages.getStringFromIndex(fields[i].labelString))
+                i++
+            }
+            text.putText(headerText, tm, tmOffset + HEADER_TEXT_COL)
         }
-
-        val fields = FIELDS[page]
-        var i = 1
-        while (i < FIELD_COL_COUNT && fields[i].xColumn != 0) {
-            text.setCursor(headerText, fields[i].xColumn - HEADER_X_BASE)
-            text.setColor(headerText, TextSystem.COLOR_SYSTEM_WHITE)
-            text.drawString(headerText, messages.getStringFromIndex(fields[i].labelString))
-            i++
-        }
-        text.putText(headerText, tm, tmOffset + HEADER_TEXT_COL)
 
         hardware.enableBgSyncByMask(BG2_SYNC_BIT)
     }
@@ -351,46 +376,60 @@ public class UnitListPages(
 
                 val icon = battle.supportReliance.getUnitAffinityIcon(units.bytes, offset)
                 if (icon == -1) {
-                    error("affinity == -1 is excluded in IS-5b")
+                    text.putSpecialChar(
+                        tm,
+                        rowBase + PAGE2_AFFIN_COL,
+                        TextSystem.COLOR_SYSTEM_BLUE,
+                        SPECIAL_DASH,
+                    )
+                } else {
+                    ItemIcon.drawIcon(
+                        tm,
+                        rowBase + PAGE2_AFFIN_COL,
+                        icon,
+                        AFFINITY_ICON_PAL_BASE,
+                        drawnIconLookupTable,
+                        iconGfxIdLookupTable,
+                        hardware,
+                        rom,
+                    )
                 }
-                ItemIcon.drawIcon(
-                    tm,
-                    rowBase + PAGE2_AFFIN_COL,
-                    icon,
-                    AFFINITY_ICON_PAL_BASE,
-                    drawnIconLookupTable,
-                    iconGfxIdLookupTable,
-                    hardware,
-                    rom,
-                )
             }
 
             UnitListState.PAGE_3 -> {
                 val weapon = unitLoader.getUnitEquippedWeapon(units.bytes, offset)
                 if (weapon == 0) {
-                    error("no-weapon MSG_537 is excluded in IS-5b")
+                    text.putDrawText(
+                        colText0,
+                        tm,
+                        rowBase + PAGE3_WEAPON_NAME_COL,
+                        TextSystem.COLOR_SYSTEM_WHITE,
+                        0,
+                        messages.getStringFromIndex(MSG_NO_WEAPON),
+                    )
+                } else {
+                    val itemName = items.getItemName(weapon, messages, emptyTactician)
+                    text.putDrawText(
+                        colText0,
+                        tm,
+                        rowBase + PAGE3_WEAPON_NAME_COL,
+                        TextSystem.COLOR_SYSTEM_WHITE,
+                        0,
+                        itemName,
+                    )
+                    val iconId = items.getItemIconId(weapon)
+                    ItemIcon.drawIcon(
+                        tm,
+                        rowBase + ROW_COLS_START,
+                        iconId,
+                        WEAPON_ICON_PAL_BASE,
+                        drawnIconLookupTable,
+                        iconGfxIdLookupTable,
+                        hardware,
+                        rom,
+                    )
+                    sub8090324(iconId)
                 }
-                val itemName = items.getItemName(weapon, messages, emptyTactician)
-                text.putDrawText(
-                    colText0,
-                    tm,
-                    rowBase + PAGE3_WEAPON_NAME_COL,
-                    TextSystem.COLOR_SYSTEM_WHITE,
-                    0,
-                    itemName,
-                )
-                val iconId = items.getItemIconId(weapon)
-                ItemIcon.drawIcon(
-                    tm,
-                    rowBase + ROW_COLS_START,
-                    iconId,
-                    WEAPON_ICON_PAL_BASE,
-                    drawnIconLookupTable,
-                    iconGfxIdLookupTable,
-                    hardware,
-                    rom,
-                )
-                sub8090324(iconId)
 
                 text.putNumberOrBlank(
                     tm,
@@ -412,7 +451,132 @@ public class UnitListPages(
                 )
             }
 
-            else -> error("UnitList_PutRow page $page is excluded in IS-5b")
+            UnitListState.PAGE_4 -> {
+                val rescueId = units.rescue(unitId)
+                val rescueName = if ((units.state(unitId) and US_RESCUING) != 0 && rescueId != 0) {
+                    val rescueOff = units.unitOffset(rescueId)
+                    val rescueCharPtr = StructCodec.u32(
+                        units.bytes,
+                        rescueOff + UnitLoader.OFF_CHARACTER,
+                    )
+                    messages.getStringFromIndex(rom.u16(rescueCharPtr))
+                } else {
+                    messages.getStringFromIndex(MSG_NONE)
+                }
+                text.putDrawText(
+                    colText1,
+                    tm,
+                    rowBase + PAGE4_RESCUE_COL,
+                    TextSystem.COLOR_SYSTEM_WHITE,
+                    2,
+                    rescueName,
+                )
+                text.putNumberOrBlank(
+                    tm,
+                    rowBase + PAGE4_MOV_COL,
+                    TextSystem.COLOR_SYSTEM_BLUE,
+                    battle.unitMov(units.bytes, offset),
+                )
+                text.putNumberOrBlank(
+                    tm,
+                    rowBase + PAGE4_CON_COL,
+                    TextSystem.COLOR_SYSTEM_BLUE,
+                    battle.unitCon(units.bytes, offset),
+                )
+                text.putNumberOrBlank(
+                    tm,
+                    rowBase + PAGE4_AID_COL,
+                    TextSystem.COLOR_SYSTEM_BLUE,
+                    units.getUnitAid(unitId),
+                )
+                val statusIdx = units.statusIndex(unitId)
+                val statusTextId = if (statusIdx in STATUS_NAME_TEXT_IDS.indices) {
+                    STATUS_NAME_TEXT_IDS[statusIdx]
+                } else {
+                    MSG_NONE
+                }
+                text.putDrawText(
+                    colText0,
+                    tm,
+                    rowBase + PAGE4_STATUS_COL,
+                    TextSystem.COLOR_SYSTEM_WHITE,
+                    2,
+                    messages.getStringFromIndex(statusTextId),
+                )
+            }
+
+            UnitListState.PAGE_WEXP -> {
+                for (i in 0 until WEXP_TYPE_COUNT) {
+                    val wexp = StructCodec.u8(units.bytes, offset + UnitLoader.OFF_RANKS + i)
+                    val level = items.getWeaponLevelFromExp(wexp)
+                    val color = if (level == ItemInfo.WPN_LEVEL_S) {
+                        TextSystem.COLOR_SYSTEM_GREEN
+                    } else {
+                        TextSystem.COLOR_SYSTEM_BLUE
+                    }
+                    text.putSpecialChar(
+                        tm,
+                        rowBase + PAGE_WEXP_START_COL + 2 * i,
+                        color,
+                        items.getDisplayRankStringFromExp(wexp),
+                    )
+                }
+            }
+
+            else -> {
+                val supportStart = (page - UnitListState.PAGE_SUPPORT) * SUPPORTS_PER_PAGE
+                var supportPassed = 0
+                var num = 0
+                val supportCount = battle.supportReliance.getUnitSupporterCount(unitId)
+                val colText2 = state.rowColTexts[row][2]
+                text.clearText(colText2)
+
+                var i = 0
+                while (i < supportCount && num < SUPPORTS_PER_PAGE) {
+                    if (canUnitSupportNow(unitId, i)) {
+                        if (supportPassed >= supportStart) {
+                            val otherId = battle.supportReliance.getUnitSupporterUnit(unitId, i)
+                            if (otherId != 0) {
+                                val otherOff = units.unitOffset(otherId)
+                                val otherCharPtr = StructCodec.u32(
+                                    units.bytes,
+                                    otherOff + UnitLoader.OFF_CHARACTER,
+                                )
+                                val nameColor =
+                                    if ((units.state(otherId) and US_NOT_DEPLOYED) == 0) {
+                                        TextSystem.COLOR_SYSTEM_WHITE
+                                    } else {
+                                        COLOR_SYSTEM_GRAY
+                                    }
+                                text.putDrawText(
+                                    state.rowColTexts[row][num],
+                                    tm,
+                                    rowBase + PAGE_SUPPORT_START_COL + num * SUPPORT_COL_STRIDE,
+                                    nameColor,
+                                    0,
+                                    messages.getStringFromIndex(rom.u16(otherCharPtr)),
+                                )
+                                num++
+                            }
+                        } else {
+                            supportPassed++
+                        }
+                    }
+                    i++
+                }
+
+                while (num < SUPPORTS_PER_PAGE) {
+                    text.putDrawText(
+                        state.rowColTexts[row][num],
+                        tm,
+                        rowBase + PAGE_SUPPORT_START_COL + num * SUPPORT_COL_STRIDE,
+                        TextSystem.COLOR_SYSTEM_WHITE,
+                        0,
+                        messages.getStringFromIndex(MSG_NONE),
+                    )
+                    num++
+                }
+            }
         }
 
         hardware.enableBgSyncByMask(BG0_SYNC_BIT)
@@ -449,9 +613,19 @@ public class UnitListPages(
         private const val TM_STRIDE = 32
         private const val ROW_HEIGHT_PX = 16
         private const val EMPTY_ICON_SLOT = 0xFF
+        private const val SPECIAL_DASH = 0x14
         private const val SPECIAL_SLASH = 0x16
+        private const val WEXP_TYPE_COUNT = 8
+        private const val WEXP_ICON_BASE = 112
+        private const val SUPPORTS_PER_PAGE = 3
+        private const val US_NOT_DEPLOYED = 1 shl 3
+        private const val US_RESCUING = 1 shl 4
+        private const val COLOR_SYSTEM_GRAY = 1
+        private const val MSG_NONE = 0x536
+        private const val MSG_NO_WEAPON = 0x537
 
         private const val SORT_LABEL_X = 21
+        private const val SORT_LABEL_ICON_X = 25
         private const val SORT_LABEL_Y = 1
         private const val SORT_LABEL_CLEAR_W = 4
         private const val SORT_LABEL_GAP_PX = 4
@@ -493,6 +667,33 @@ public class UnitListPages(
         private const val PAGE3_HIT_COL = 22
         private const val PAGE3_AVO_COL = 26
         private const val WEAPON_ICON_PAL_BASE = 4 shl 12
+
+        private const val PAGE4_MOV_COL = 10
+        private const val PAGE4_CON_COL = 13
+        private const val PAGE4_AID_COL = 16
+        private const val PAGE4_RESCUE_COL = 17
+        private const val PAGE4_STATUS_COL = 23
+
+        private const val PAGE_WEXP_START_COL = 10
+
+        private const val PAGE_SUPPORT_START_COL = 9
+        private const val SUPPORT_COL_STRIDE = 6
+
+        private val STATUS_NAME_TEXT_IDS = intArrayOf(
+            MSG_NONE, // NONE
+            0x514,    // POISON
+            0x515,    // SLEEP
+            0x516,    // SILENCE
+            0x517,    // BERSERK
+            0x51B,    // ATTACK
+            0x51C,    // DEFENSE
+            0x51D,    // CRIT
+            0x51E,    // AVOID
+            0x518,    // SICK
+            0x519,    // RECOVER
+            0x51A,    // PETRIFY
+            0x51A,    // PETRIFY_ALT
+        )
 
         private val EMPTY_FIELD = UnitListScreenField(0, 0, 0, 0)
 

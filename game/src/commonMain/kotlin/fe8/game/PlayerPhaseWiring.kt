@@ -1260,7 +1260,7 @@ internal class PlayerPhaseWiring(
         return units.bytes[o + OFF_POW].toInt() and 0xFF
     }
 
-    private fun unitPortraitId(unitId: Int): Int {
+    internal fun unitPortraitId(unitId: Int): Int {
         val o = units.unitOffset(unitId)
         val charPtr = StructCodec.u32(units.bytes, o)
         return rom.u16(charPtr + 0x06)

@@ -99,7 +99,8 @@ public class VisitAction(
         val info = hooks.searchAvailableTileEvent(x, y) ?: return
         when (info.commandId) {
             TILE_COMMAND_VISIT -> {
-                hooks.setBmMapUnit(x, y, units.charId(active.unitId))
+                val actor = if (active.unit != 0) active.unit else active.action.subjectIndex
+                hooks.setBmMapUnit(x, y, units.charId(actor))
                 if (hooks.isSkirmish()) return
                 hooks.clearActiveEventRegistry()
                 hooks.startEventFromInfo(info, EV_EXEC_CUTSCENE)
@@ -125,8 +126,8 @@ public class VisitAction(
         public const val UNIT_ACTION_VISIT: Int = 0x10
         /** `TILE_COMMAND_NONE`. */
         public const val TILE_COMMAND_NONE: Int = 0x00
-        /** `TILE_COMMAND_SEIZE`. */
-        public const val TILE_COMMAND_SEIZE: Int = 0x0F
+        /** `TILE_COMMAND_SEIZE` (`include/eventinfo.h`). */
+        public const val TILE_COMMAND_SEIZE: Int = 0x11
         /** `TILE_COMMAND_VISIT`. */
         public const val TILE_COMMAND_VISIT: Int = 0x10
         /** `EV_EXEC_CUTSCENE`. */

@@ -62,6 +62,29 @@ public object ItemIcon {
     }
 
     /**
+     * Frees the BG graphics slot occupied by icon [index] (`src/icon.c: ClearIconGfx`), zeroing its
+     * `IconGFXIDLookupTable` and `DrawnIconLookupTable` entries. Safe no-op when [index] is out
+     * of range or not currently loaded.
+     */
+    public fun clearIconGfx(
+        drawnIconLookupTable: ByteArray,
+        iconGfxIdLookupTable: ByteArray,
+        index: Int,
+    ) {
+        if (index !in 0 until MAX_ICON_COUNT) return
+        val refs = index * ICON_ENTRY_SIZE
+        val slot = drawnIconLookupTable[refs + 1].toInt() and 0xFF
+        if (slot != 0) {
+            val slotIndex = slot - 1
+            if (slotIndex in 0 until MAX_ICON_GFX_COUNT) {
+                iconGfxIdLookupTable[slotIndex] = 0
+            }
+            drawnIconLookupTable[refs] = 0
+            drawnIconLookupTable[refs + 1] = 0
+        }
+    }
+
+    /**
      * Returns the BG tile number of the graphics slot [index] (as stored in
      * `DrawnIconLookupTable[].Index`, so 1 or more). Slots count down from tile 0x300 in steps of
      * four tiles (one 16x16 icon), inside the BG icon tile range `BGCHR_ICON_BEGIN` 0x280 to

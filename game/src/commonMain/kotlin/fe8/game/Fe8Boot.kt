@@ -1165,6 +1165,10 @@ public class Fe8Boot(
             },
             rng.lcg,
             battleDeamon,
+            {
+                val unit = activeUnit?.unit ?: 0
+                if (unit != 0) playerWiring?.unitPortraitId(unit) ?: 0 else 0
+            },
         )
     }
 

@@ -297,7 +297,7 @@ public class Fe8Boot(
     private lateinit var opAnimRef: OpAnim
     private lateinit var titleRef: TitleScreen
 
-    /** Title-screen idle Class Reel player wired into [control] (`BA-reel-w2`). */
+    /** Title-screen idle Class Reel player wired into [control] (`BA-reel-w2`, `BUG-dev1b`). */
     public val classReelPlayer: ClassReelPlayer by lazy {
         ClassReelPlayer(
             rom = rom,
@@ -308,6 +308,25 @@ public class Fe8Boot(
             sound = control.sound,
             onSetNextGameAction = { actionId ->
                 (engine.find(control.script)?.state as? GameControl.State)?.nextAction = actionId
+            },
+            getMsgString = { msgId -> talkScene.messages.getStringFromIndex(msgId) },
+            drawShowcaseStats = { stats, hasMagicRank ->
+                val txt = talkScene.text
+                val msgs = talkScene.messages
+                txt.resetTextFont()
+                txt.resetText()
+                val bg0 = hw.mapBuffer(0)
+                val labels = if (hasMagicRank) CLASS_REEL_STAT_LABELS_MAG else CLASS_REEL_STAT_LABELS_STR
+                for (i in 0 until 6) {
+                    val slot = gbafe.text.Text()
+                    txt.initText(slot, 3)
+                    txt.clearText(slot)
+                    txt.setColor(slot, 3) // TEXT_COLOR_SYSTEM_GOLD
+                    txt.setCursor(slot, 0)
+                    txt.drawString(slot, msgs.getStringFromIndex(labels[i]))
+                    txt.putText(slot, bg0, (i * 2 + 1) * 32 + 1)
+                    txt.putNumber(bg0, (i * 2 + 1) * 32 + 5, 0, stats[i]) // TEXT_COLOR_SYSTEM_WHITE
+                }
             },
         )
     }
@@ -2513,3 +2532,7 @@ private const val FACE_DISP_TALK_1 = 1 shl 4
 /** `SONG_2E6` and `SONG_2E7` (`include/constants/songs.h`): box dialogue open/close SFX. */
 private const val SONG_BOX_OPEN = 0x2E6
 private const val SONG_BOX_CLOSE = 0x2E7
+
+/** `gUnknown_08205EDC` (`src/opinfo.c`): HP/Str/Skill/Spd/Def/Res and Mag variant text IDs. */
+private val CLASS_REEL_STAT_LABELS_STR = intArrayOf(0x04E9, 0x04FE, 0x04EC, 0x04ED, 0x04EF, 0x04F0)
+private val CLASS_REEL_STAT_LABELS_MAG = intArrayOf(0x04E9, 0x04FF, 0x04EC, 0x04ED, 0x04EF, 0x04F0)

@@ -1,14 +1,14 @@
 # HANDOFF
 
-_Updated 2026-12-30 13:12Z — **CI fix for flaky `BUG-dev4` allocation check complete; ready for Neon review.**
+_Updated 2026-12-30 13:57Z — **`BUG-dev1b` Class Reel graphics fix complete; ready for Neon review.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (1 local commit ahead of `origin/master` `9c528978`, **ready for Neon review** — not pushed).
+- **Branch:** `master` (1 local commit ahead of `origin/master` `b146ecae`, **ready for Neon review** — not pushed).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Completed this slice:** Resolved Neon CI fix list (`13:04Z`) for failed run `52753279863`: replaced the single-pass `AllocationMeter.current()` check in `DeviceBugRegressionsTest` (`BUG-dev4`) with `if (AllocationMeter.supported)` + `AllocationMeter.measureMin(warmup = 30, iterations = 10)` (confirmed `0 B` across all 3 warmed rounds) and removed `.cache/neon-fix-list.md`. Full verification: `1974` passed, `serialTest --rerun-tasks` green, Dokka clean, `54/54` Python tests, zero diff from `progress.py --write`.
-- **Next queued tasks for `helium-milestone`:** **`BUG-dev1b`** (Class Reel glitched gfx), **`BUG-dev4b`** (Options exit flash), and **`BUG-dev2b`** (full-screen melee battle anims), then **`MOD-4`** (`PrepItemTrade` pilot migration).
+- **Completed this slice:** Fixed **`BUG-dev1b`** (`ClassReelPlayer.kt`, `Fe8Boot.kt`): restored `ClassIntro_Init` mode 1 `INTRO_BG_CONFIG` (`BG2` tile offset `0x8000`, `screenSize=1`, prio 0; `BG0` off until flare), bottom-row-first `BgTilemap.applyTsa`/`applyByteTsa`, real `Copy2dChr` OBJ letter glyphs (`gUnknown_08A2F2C0`) with `"Kn."→"Knight"` expansion, affine letter scaling/fades (`sprites.putExt` + `oam.setObjAffine`), weapon icons (`sSpriteLut_08A2F1D0`), `FlareFX`/`BurstFX`, and showcase mode 0 `InfoBg`/`UiBox`/stats (`drawShowcaseStats`)/`WIN0` wipe-in/`Img_ClassReel_ClassNameLetters`/gauge pips/`gClassDisplayFontData` banner sprites, parallel 400-frame `sub_80B3C14` timer, and clean exit reset (removing placeholder sprite tiles & double sprite push). Verified in `ClassReelWireTest` (2/2 break-checks), `DeviceBugRegressionsTest`, and `TitleIdleBootTest` (`RUN_FRAMES = 14500`). Full verification: `1974` passed, `serialTest --rerun-tasks` green, Dokka clean, `54/54` Python tests, zero diff from `progress.py --write`.
+- **Next queued tasks for `helium-milestone`:** **`BUG-dev4b`** (Options exit flash — note: Prologue `OptionsWireTest` `f1545..f1561` verified clean black `f1551..f1554` & monotonic fade-in `f1555..f1558`; check Ch1/`camera != 0` or Android GL sync next) and **`BUG-dev2b`** (full-screen melee battle anims), then **`MOD-4`** (`PrepItemTrade` pilot migration).
 
 ## Pending Owner Device Confirmation (on latest CI APK)
 
@@ -21,6 +21,7 @@ Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [
 
 ## Recent Milestones
 
+- **2026-12-30 (`BUG-dev4` CI flake fix, pushed at `467a4906`):** Replaced single-pass `AllocationMeter.current()` in `DeviceBugRegressionsTest` with `AllocationMeter.measureMin(warmup = 30, iterations = 10)` (CI green `52758003176`).
 - **2026-12-30 (`BUG-dev5`, `BUG-dev8`, `BUG-dev9`, pushed at `9c528978`):** Fixed UnitList `4`/`WEXP`/`SUPPORT` pages & status indices, Ch1 Visit portrait delegation, Seize command `0x11` & `endingSceneEvents` hook, and `ItemIcon.clearIconGfx` C parity (`1974` passed, `serialTest` green, Dokka clean, `54/54` Python tests).
 - **2026-12-30 (`MOD-3` Neon fixes, ready for Neon re-review):** Fixed `PutNumberOrBlank` (`0` → `"0"`, `< 0`/`0xFF` → `"--"` via `specialFont`), overlay `drawWindow` occlusion on `BG0`+`BG2`, shared `BG_PAL_TEXT` + dedicated `BG2` highlight layer, selected trailing empty slot highlight in `ItemList.draw`, literal `HandCursor` spec assertions, 100-col wraps, and rebase onto `origin/master` (`1969` passed, `serialTest --rerun-tasks` green, Dokka clean, `54/54` Python tests).
 - **2026-12-30 (`MOD-3`, ready for Neon review):** Built `fe8.ui.*` semantic 2D UI & Scene Kit and isolated `fe8.ui.backend.GbaSceneRenderer` backed by `RenderState`/`TileSheets`/`SoftwareRenderer` (and `GpuFrame`-compatible) with authentic 240×160 output, `0 B/frame` steady state (`1966` passed, `serialTest` green, Dokka clean, `54/54` Python tests).

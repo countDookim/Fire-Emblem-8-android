@@ -113,7 +113,8 @@ class DeviceBugRegressionsTest {
 
         val cont = startHook.invoke(controlProc)
         assertFalse(cont, "startClassReel yields while blocking child runs")
-        assertEquals(0, hw.tileDataOffset(2), "setupBackgrounds must reset BG2 tile offset to 0")
+        assertEquals(0x8000, hw.tileDataOffset(2), "ClassIntro_Init sets BG2 tile offset to 0x8000 (affine LensFlare)")
+        assertEquals(1, hw.lcd.dispcnt and 7, "ClassIntro_Init runs in DISPCNT mode 1")
         assertTrue(boot.classReelPlayer.isActive, "ClassReelPlayer must stay active after start")
         assertEquals(initialLock + 1, controlProc.lockCnt, "GameControl must be blocked by child host proc")
 

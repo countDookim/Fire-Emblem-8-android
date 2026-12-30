@@ -114,6 +114,6 @@ class TitleIdleBootTest {
 
     private companion object {
         const val LAST_CAP = 1600
-        const val RUN_FRAMES = 9500
+        const val RUN_FRAMES = 14500
     }
 }

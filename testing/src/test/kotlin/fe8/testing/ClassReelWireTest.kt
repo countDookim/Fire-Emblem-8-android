@@ -153,34 +153,83 @@ class ClassReelWireTest {
 
         var sawNonEmptyBg0 = false
         var sawNonEmptyBg1 = false
+        var sawNonEmptyBg2 = false
         var sawNonEmptyVram = false
         var sawNonEmptyPal = false
         var sawNonEmptyOam = false
+        var sawMode1 = false
+        var sawObjLetterGlyphs = false
         repeat(10) {
             boot.frame()
+            boot.render()
             assertTrue(boot.classReelPlayer.isActive, "ClassReelPlayer must stay active while idle")
+            if ((hw.lcd.dispcnt and 7) == 1) sawMode1 = true
             if (hw.mapBuffer(0).any { it != 0.toShort() }) sawNonEmptyBg0 = true
             if (hw.mapBuffer(1).any { it != 0.toShort() }) sawNonEmptyBg1 = true
+            if (hw.mapBuffer(2).any { it != 0.toShort() }) sawNonEmptyBg2 = true
             if (hw.vram.any { it != 0.toByte() }) sawNonEmptyVram = true
+            if ((0x10000 until 0x10080).any { hw.vram[it] != 0.toByte() }) sawObjLetterGlyphs = true
             if (hw.palette.any { it != 0.toShort() }) sawNonEmptyPal = true
             if (boot.loop.oam.oam.any { it != 0.toShort() } || boot.loop.oam.buffer.any { it != 0.toShort() }) {
                 sawNonEmptyOam = true
             }
         }
+        assertTrue(sawMode1, "Expected ClassIntro to run in DISPCNT mode 1 (affine BG2)")
+        assertEquals(0x4000, hw.lcd.bgCnt[2] and 0xE000, "Expected BG2 screenSize=1, overflow=0")
+        assertEquals(3, hw.lcd.bgCnt[0] and 3, "Expected BG0 priority 3 in ClassIntro")
+        assertEquals(3, hw.lcd.bgCnt[1] and 3, "Expected BG1 priority 3 in ClassIntro")
+        assertEquals(0, hw.lcd.bgCnt[2] and 3, "Expected BG2 priority 0 in ClassIntro")
         assertTrue(sawNonEmptyBg0, "Expected non-empty real ROM Class Reel filigree BG0 tilemap")
         assertTrue(sawNonEmptyBg1, "Expected non-empty real ROM Class Reel NameBg BG1 tilemap")
+        assertTrue(sawNonEmptyBg2, "Expected non-empty real ROM Class Reel LensFlare BG2 affine map")
         assertTrue(sawNonEmptyVram, "Expected non-empty real ROM Class Reel VRAM tiles")
+        assertTrue(sawObjLetterGlyphs, "Expected real Copy2dChr letter glyphs in OBJ VRAM0")
         assertTrue(sawNonEmptyPal, "Expected non-empty real ROM Class Reel palette")
         assertTrue(sawNonEmptyOam, "Expected non-empty Class Reel OAM entries")
 
+        // Verify ClassIntro BG2 byte TSA matches raw ROM headered TSA (bottom row first) and
+        // is not corrupted 16-bit text entries.
+        val romBytes = Files.readAllBytes(romPath)
+        val flareTsaOff = 0x08B18D68 - 0x08000000
+        val expectedBg2 = ShortArray(hw.mapBuffer(2).size)
+        gbafe.render.BgTilemap.applyByteTsa(expectedBg2, romBytes, flareTsaOff, 0, 5)
+        assertTrue(
+            expectedBg2.contentEquals(hw.mapBuffer(2)),
+            "BG2 LensFlare affine tilemap must match BgTilemap.applyByteTsa output",
+        )
+
+        // Advance through intro flare/icon/hold/out and into ClassInfoDisplay showcase.
+        var sawFlareBg2Affine = false
+        var sawShowcaseMode0 = false
+        var sawShowcaseInfoBg = false
+        var sawShowcaseUiBox = false
+        var sawShowcaseLitPixels = false
+        var framesToShowcase = 0
+        while (framesToShowcase++ < 280 && !sawShowcaseMode0) {
+            boot.frame()
+            if (hw.lcd.affine[0] != 0 || hw.lcd.affine[3] != 0) sawFlareBg2Affine = true
+            if ((hw.lcd.dispcnt and 7) == 0) {
+                sawShowcaseMode0 = true
+                repeat(25) { boot.frame() } // open WIN0 past line 80
+                boot.render()
+                sawShowcaseInfoBg = hw.mapBuffer(3).any { it != 0.toShort() }
+                sawShowcaseUiBox = hw.mapBuffer(2).any { it != 0.toShort() }
+                sawShowcaseLitPixels = boot.screen.pixels.any { (it and 0x00FFFFFF) != 0 }
+            }
+        }
+        assertTrue(sawFlareBg2Affine, "Expected ClassIntroFlareFX to update BG2 affine matrix")
+        assertTrue(sawShowcaseMode0, "Expected ClassReel to transition into ClassInfoDisplay mode 0")
+        assertTrue(sawShowcaseInfoBg, "Expected non-empty BG3 InfoBg tilemap in ClassInfoDisplay")
+        assertTrue(sawShowcaseUiBox, "Expected non-empty BG2 UiBox tilemap in ClassInfoDisplay")
+        assertTrue(sawShowcaseLitPixels, "Expected non-black rendered frame in ClassInfoDisplay")
+
         // Measure steady-state allocation across 20 Class Reel frames driven by the blocking child.
-        val before = AllocationMeter.current()
-        repeat(20) {
+        repeat(10) { boot.frame() }
+        val before = AllocationMeter.measureMin(warmup = 20, iterations = 10) {
             boot.frame()
             assertTrue(boot.classReelPlayer.isActive)
         }
-        val after = AllocationMeter.current()
-        assertEquals(0L, after - before, "Steady ClassReelPlayer frame allocated ${after - before} B")
+        assertEquals(0L, before, "Steady ClassReelPlayer frame allocated $before B")
 
         // Press A (bit 0) and confirm Class Reel exits cleanly, unlocking GameControl and stopping EfxAnimeDrv.
         keysToSend = 1
@@ -190,6 +239,8 @@ class ClassReelWireTest {
         }
         assertFalse(boot.classReelPlayer.isActive, "ClassReelPlayer should exit on A button press")
         assertFalse(boot.classReelPlayer.isAnimeDrvActive, "EfxAnimeDrv should stop on Class Reel exit")
+        assertEquals(0, hw.lcd.dispcnt and 7, "DISPCNT mode must reset to 0 on Class Reel exit")
+        assertEquals(0, hw.lcd.dispcnt and 0xE000, "Windows must be cleared on Class Reel exit")
         boot.frame() // runs child PROC_END to decrement parent.lockCnt
         assertEquals(initialLock, gcProc.lockCnt, "GameControl must unlock after Class Reel exits")
         assertEquals(1, boot.classReelPlayer.lastFadeSpeed, "Expected fast BGM fade-out speed 1 on button exit")

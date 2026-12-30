@@ -25,7 +25,7 @@ Install the next CI APK after fixes for `BUG-dev1b`, `BUG-dev2b`, `BUG-dev4b`, `
   - Press `UP` onto the column header to display the hand cursor, move to `Str`, and press `A` to sort ascending/descending (`Eirika <-> Seth`).
   - Move down to row 1 (`Seth`) and press `A` (or `R`) to open the Stat Screen, then press `B` to return to `UnitListScreen`, then `B` to exit back to the map cleanly.
   - **Known limits (`IS-5`):** scrolling lists (`sortedUnitCount > 6`), `UNITLIST_MODE_PREPMENU` / `UNITLIST_MODE_SOLOANIM`, and sort keys other than default/Str are unexercised in Prologue captures and await later chapters (`M6-I`).
-- **BA-reel-w2 (Title-screen idle Class Reel — retest after `BUG-dev1b`):** Leave the title screen idle past its timeout and verify `ClassReelPlayer` renders clean, unglitched ROM filigree, name-BG, lens-flare, and OAM sprites, then press `A`/`B`/`START` to exit cleanly back to the title screen.
+- **BA-reel-w2 (Title-screen idle Class Reel — retest after `BUG-dev1b`):** Leave the title screen idle past its timeout and verify `ClassReelPlayer` renders clean, unglitched ROM intro (mode 1 filigree, name-BG, lens-flare sweep, affine class-name letters, weapon icons) and showcase (info BG, UI box, stat labels/numbers, gauge pips, class-name banner, `WIN0` wipe-in), then press `A`/`B`/`START` to exit cleanly back to the title screen. Known showcase stand-in: unit/terrain mini-anims (`EkrUnitMainMini`/`EkrTerrainfx`) and spell FX are not yet drawn inside the showcase box (no placeholder tile garbage).
 - **BA-w2 (Full-screen melee battle animation — retest after `BUG-dev2b`):** With Options set to battle animations `ON` / `ON_UNIQUE_BG`, initiate combat in Prologue / Ch1 and verify real full-screen melee battle animations play (not map-battle fallback) with no corruption or crash.
 - **IS-7 (`Options` exit — retest after `BUG-dev4b`):** Open `Options` during Player Phase and close with `B`, verifying there is no 1-frame flash of misplaced graphics before the map resumes.
 - **C14-w2 (`M6-H` live unit commands — retest `Visit` & `Seize` after `BUG-dev8`/`BUG-dev9`):**
@@ -38,12 +38,12 @@ Install the next CI APK after fixes for `BUG-dev1b`, `BUG-dev2b`, `BUG-dev4b`, `
 
 ### Fixed locally (pending owner retest on next CI APK)
 
+- **`BUG-dev1b` (`BA-reel-w2` Class Reel glitched graphics):** Fixed locally — restored mode 1 `INTRO_BG_CONFIG`, `BgTilemap.applyTsa`/`applyByteTsa` (bottom-row-first), real `Copy2dChr` intro letter glyphs + affine scaling/fades, weapon icons, `FlareFX`/`BurstFX`, and showcase `InfoBg`/`UiBox`/stats/gauge pips/`gClassDisplayFontData` banner (removed placeholder sprite tiles & double sprite push).
 - **`BUG-dev5` (`IS-5` `UnitListScreen` `RIGHT`/`LEFT` crash):** Fixed locally — implemented `ItemIcon.clearIconGfx`, `UnitListPages` pages 4/WEXP/Support, WEXP icons, `affinity == -1` dash, `weapon == 0` text, `STATUS_NAME_TEXT_IDS` index `12`/`13`, `canUnitSupportNow` wiring, and Support byte-offset lookup.
 - **`BUG-dev8` (`C14-w2` Ch1 `Visit` crash):** Fixed locally — wired `TalkScene.activeUnitPortrait` in `Fe8Boot` to `UnitLoader.getUnitPortraitId` for `[LoadActive]` (`0xFFFF`) portraits in house dialogues, and guarded `VisitAction.startAvailableTileEvent`.
 - **`BUG-dev9` (`C14-w2` Ch1 `Seize` no-op):** Fixed locally — fixed `VisitAction.TILE_COMMAND_SEIZE` (`0x0F` → `0x11`), returned `actionVisitAndSeize() != 0` (`false`) for Visit/Seize, and wired `EventInfos.callEndEvent()` / `maybeCallEndEvent_()` so Ch1 `endingSceneEvents` starts after `Seize`.
 
 ### Confirmed open on `0.1.1006` (`b420cef`, `2026-12-30`, resumed `0.1.1004` save)
-- **`BUG-dev1b` (`BA-reel-w2` Class Reel glitched graphics):** Title idle now launches the real Class Reel (`BUG-dev1` fixed), but its graphics are completely glitched on device.
 - **`BUG-dev4b` (`IS-7` `Options` exit flash persists):** Closing `Options` still shows a brief flash of different misplaced graphics each time before the map restores.
 - **`BUG-dev2b` (`BA-w2` full-screen battle anims disabled via map fallback):** Ch1 no longer crashes (`BUG-dev2` crash/corruption fixed), but turning battle animations `ON` in Options still falls back to map battles because full-screen melee battle-anim rendering is intentionally gated off until sheet rendering & dedicated BG setup are completed.
 

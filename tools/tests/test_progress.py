@@ -4,13 +4,13 @@ Verifies:
   1. System / Feature & Migration progress table sync from `docs/TASKS.md` into `README.md`.
   2. Live Architecture Migration metrics (`fe8.{data,domain,ui}.*` vs legacy `fe8.game.*`, remaining
      hardcoded ROM addresses, remaining `*Hooks` interfaces, and passing tests).
-  3. Legacy `port_map.json` summary integrity and `--check` malformed-KDoc rejection.
+  3. Citation guards on legacy files: malformed KDocs fail `--check`, unknown function names are listed.
+  4. No per-function status is written or printed (ADR 0017).
 """
 from __future__ import annotations
 
 import contextlib
 import io
-import json
 import sys
 import tempfile
 import textwrap
@@ -147,19 +147,17 @@ class ProgressFixtureTest(unittest.TestCase):
         # Anchor rewritten from (#mod) to (docs/TASKS.md#mod)
         self.assertIn("| [`MOD`](docs/TASKS.md#mod) | Modern Core | In progress | Modern | 4 |", readme)
 
-        pm = json.loads((self.root / "docs" / "port_map.json").read_text(encoding="utf-8"))
-        self.assertEqual(
-            pm["migration"],
-            {
-                "modern_files": 2,
-                "legacy_files": 1,
-                "rom_addr_reads": 1,
-                "hooks_interfaces": 1,
-                "total_game_files": 3,
-                "passing_tests": 3,
-            },
-        )
-        self.assertEqual(pm["summary"]["verified"], 1)  # FuncPass only; LinkFn out of scope, FuncSkip skipped
+    def test_write_only_touches_readme_and_reports_no_function_counts(self) -> None:
+        def files() -> dict[str, bytes]:
+            return {p.relative_to(self.root).as_posix(): p.read_bytes()
+                    for p in self.root.rglob("*") if p.is_file()}
+
+        before = files()
+        out = self.run_progress("--write")
+        after = files()
+        self.assertEqual(set(after), set(before))
+        self.assertEqual([f for f in after if after[f] != before[f]], ["README.md"])
+        self.assertNotIn("verified-functions", out)
 
     def test_percentage_and_bar_floor(self) -> None:
         self.assertEqual(progress.pct_text(2, 3), "66.6")
@@ -181,26 +179,31 @@ class ProgressFixtureTest(unittest.TestCase):
         self.assertIn("malformed-kdocs: 1", out.getvalue())
         self.assertIn("a.c: FuncPass", err.getvalue())
 
-    def test_deterministic_ported_order_and_jvm_only_test_count(self) -> None:
-        # Duplicate `Ported from` across two files must always resolve to the lexicographically first path.
+    def test_unknown_function_names_are_listed(self) -> None:
+        self.assertIn("unknown-verifies-names: 0", self.run_progress())
         write(
             self.root,
-            "game/src/commonMain/kotlin/fe8/game/aaa/Earlier.kt",
-            "package fe8.game.aaa\n/** Ported from src/a.c: FuncPass */\nfun dup() {}\n",
+            "game/src/commonMain/kotlin/fe8/game/Typo.kt",
+            "package fe8.game\n/** Ported from src/a.c: FuncPas */\nfun typo() {}\n",
         )
+        write(
+            self.root,
+            "testing/src/test/kotlin/fx/TypoTest.kt",
+            'package fx\n\nclass TypoTest {\n    @VerifiesPort("FuncTypo")\n    @Test fun typo() {}\n}\n',
+        )
+        out = self.run_progress()
+        self.assertIn("unknown-verifies-names: 1", out)
+        self.assertIn("fx.TypoTest#typo: FuncTypo", out)
+        self.assertIn("Typo.kt: FuncPas", out)
+
+    def test_jvm_only_test_count(self) -> None:
         # Android unit-test XMLs outside jvmTest/test/serialTest must not skew CI vs local JVM test count.
         write(
             self.root,
             "app/build/test-results/testDebugUnitTest/TEST-AppTest.xml",
             '<testsuite name="AppTest" tests="1"><testcase name="ok()" classname="AppTest" time="0.0"/></testsuite>\n',
         )
-        self.run_progress("--write")
-        pm = json.loads((self.root / "docs" / "port_map.json").read_text(encoding="utf-8"))
-        self.assertEqual(
-            pm["functions"]["FuncPass"]["kotlin_file"],
-            "game/src/commonMain/kotlin/fe8/game/aaa/Earlier.kt",
-        )
-        self.assertEqual(pm["migration"]["passing_tests"], 3)
+        self.assertIn("**Passing tests:** `3`", self.run_progress())
 
 
 if __name__ == "__main__":

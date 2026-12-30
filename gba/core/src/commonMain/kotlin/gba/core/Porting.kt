@@ -3,10 +3,9 @@ package gba.core
 /**
  * Marks a test as verifying one or more ported decomp functions.
  *
- * `tools/progress.py` scans test sources for this annotation and cross-references the JUnit XML
- * results: a decomp function only counts as *ported* when (1) some main-source KDoc contains
- * `Ported from <file>: <Function>` and (2) at least one test annotated with
- * `@VerifiesPort("<Function>")` **passed** (skipped tests do not count).
+ * Used by legacy `fe8.game.*` tests until their system is migrated (ADR 0017); tests of modern code
+ * do not need it. It is not a progress measure: `tools/progress.py` only lists names that are
+ * missing from `reference/decomp_functions.tsv`.
  *
  * Per `docs/decisions/0006-verification-policy.md`, a verifying test must compare against ground
  * truth that does not come from our own port: mGBA reference data (differential test) or values

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compute System / Feature & Architecture Migration progress, regenerate README.md and docs/port_map.json.
+"""Compute System / Feature & Architecture Migration progress, regenerate README.md.
 
 Per ADR 0017, README.md displays:
   1. Live Architecture Migration metrics scanned from `game/src/{main,commonMain,jvmMain}/kotlin`:
@@ -9,22 +9,20 @@ Per ADR 0017, README.md displays:
      - Passing JVM tests from JUnit XML
   2. The System / Feature & Migration progress table parsed from `docs/TASKS.md` ("## Milestone Summary").
 
-Legacy `Ported from` / `@VerifiesPort` data continues to be written to `docs/port_map.json` and
-validated by `--check` while legacy files are being migrated out.
+No per-function status is counted or stored. Legacy `Ported from` / `@VerifiesPort` citations are only
+checked for format (`--check`) and unknown decomp names while legacy files are being migrated out.
 
     python3 tools/progress.py            # print summary (uses existing build/test-results)
-    python3 tools/progress.py --write    # also rewrite README.md block + docs/port_map.json
+    python3 tools/progress.py --write    # also rewrite README.md block
     python3 tools/progress.py --check    # fail on malformed legacy KDoc citations
 """
 from __future__ import annotations
 
 import argparse
 import csv
-import json
 import re
 import sys
 import xml.etree.ElementTree as ET
-from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -161,18 +159,14 @@ def extract_milestone_table(root: Path = ROOT) -> list[str]:
     return table
 
 
-def find_ported(ref: dict[str, dict], root: Path = ROOT) -> tuple[dict[str, str], list[str]]:
-    ported, unknown = {}, []
+def unknown_ported_names(ref: dict[str, dict], root: Path = ROOT) -> list[str]:
+    out = []
     for p in kotlin_files("main", root):
         for m in PORTED_RX.finditer(p.read_text()):
             for name in (n.strip() for n in m.group(2).split(",")):
-                if not name:
-                    continue
-                if name in ref:
-                    ported.setdefault(name, p.relative_to(root).as_posix())
-                else:
-                    unknown.append(f"{p.relative_to(root)}: {name}")
-    return ported, unknown
+                if name and name not in ref:
+                    out.append(f"{p.relative_to(root)}: {name}")
+    return out
 
 
 def find_malformed_kdocs(root: Path = ROOT) -> list[str]:
@@ -243,29 +237,17 @@ def pct_text(done: int, total: int) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--write", action="store_true", help="rewrite README.md and docs/port_map.json")
+    ap.add_argument("--write", action="store_true", help="rewrite README.md")
     ap.add_argument("--check", action="store_true", help="fail if malformed KDoc citations are found")
     ap.add_argument("--root", type=Path, default=ROOT, help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
     root: Path = args.root
 
     ref = load_reference(root)
-    ported, unknown = find_ported(ref, root)
+    unknown = unknown_ported_names(ref, root)
     malformed = find_malformed_kdocs(root)
     tests = find_verifying_tests(root)
     passed = passed_tests(root)
-    verified_by: dict[str, list[str]] = defaultdict(list)
-    for (cls, method), names in tests.items():
-        if (cls, method) in passed:
-            for n in names:
-                verified_by[n].append(f"{cls}#{method}")
-
-    out_of_scope = {n for n, r in ref.items() if is_out_of_scope(n, r)}
-    all_done = sorted(n for n in ported if verified_by.get(n))
-    done = [n for n in all_done if n not in out_of_scope]
-    pending = sorted(n for n in ported if not verified_by.get(n))
-    total = len(ref)
-    in_scope_total = total - len(out_of_scope)
 
     mig = scan_migration_metrics(root)
     total_game_files = mig["modern_files"] + mig["legacy_files"]
@@ -298,7 +280,6 @@ def main(argv: list[str] | None = None) -> int:
     print(summary_line)
     print(f"modern-files: {mig['modern_files']}, legacy-files: {mig['legacy_files']}, "
           f"rom-addr-reads: {mig['rom_addr_reads']}, hooks-interfaces: {mig['hooks_interfaces']}")
-    print(f"legacy-verified-functions: {len(done)} / {in_scope_total} (pending: {len(pending)})")
     bad = unknown_verifies_names(tests, ref)
     print(f"unknown-verifies-names: {len(bad)}")
     for b in bad:
@@ -319,37 +300,6 @@ def main(argv: list[str] | None = None) -> int:
         else:
             text = block + "\n\n" + text
         readme.write_text(text, encoding="utf-8")
-        decomp_ver_path = root / "reference" / "DECOMP_VERSION"
-        decomp_ver = decomp_ver_path.read_text().split() if decomp_ver_path.is_file() else []
-        port_map = {
-            "generated_by": "tools/progress.py",
-            "decomp": decomp_ver,
-            "migration": {
-                **mig,
-                "total_game_files": total_game_files,
-                "passing_tests": len(passed),
-            },
-            "summary": {
-                "total": total,
-                "in_scope_total": in_scope_total,
-                "out_of_scope": len(out_of_scope),
-                "verified": len(done),
-                "implemented_unverified": len(pending),
-            },
-            "functions": {
-                n: {
-                    "decomp_file": ref[n]["file"],
-                    "system": ref[n]["system"],
-                    "in_scope": n not in out_of_scope,
-                    "kotlin_file": ported[n],
-                    "status": "verified" if n in all_done else "implemented",
-                    "tests": sorted(verified_by.get(n, [])),
-                }
-                for n in sorted(ported)
-            },
-        }
-        (root / "docs").mkdir(exist_ok=True)
-        (root / "docs" / "port_map.json").write_text(json.dumps(port_map, indent=2) + "\n", encoding="utf-8")
     return 1 if args.check and malformed else 0
 
 

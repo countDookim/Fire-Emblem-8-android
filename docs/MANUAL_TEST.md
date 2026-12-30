@@ -9,8 +9,8 @@ needs your ROM, imported on first start.
 
 | | Build | Date | Report |
 |---|---|---|---|
-| Latest APK | 0.1.1004 (`29723705`) | 2026-12-30 | — |
-| Last owner test | 0.1.1004 (`29723705`) | 2026-12-30 | Stat Screen, `R` help boxes, Suspend, Options (text speed & window color), Minimap OK; new bugs: Status `LEFT`/`RIGHT` crash (`BUG-dev5`), Guide missing detail lines 2–4 (`BUG-dev6`), Ch1 units uninteractable + Enemy Phase crash (`BUG-dev7`) |
+| Latest APK | 0.1.1006 (`b420cef`) | 2026-12-30 | — |
+| Last owner test | 0.1.1006 (`b420cef`) | 2026-12-30 | Resumed `0.1.1004` save (save format unchanged). Confirmed fixed/OK: Guide detail lines 1–4 (`BUG-dev6`), Chapter Status (`IS-6`), Ch1 combat & Enemy Phase no longer crash, Ch1 reinforcements & ally death OK, unit menu portrait glitch gone (`BUG-dev3`), units selectable (`BUG-dev7`). Still broken / new bugs: Class Reel glitched graphics (`BUG-dev1b`), battle anims ON still falls back to map battle (`BUG-dev2b`), Options exit flash (`BUG-dev4b`), `Unit` list screen (`IS-5`) crashes after pressing `RIGHT` a few times (`LEFT` untested; `BUG-dev5`, clarified from `Status`), Ch1 `Visit` crashes after house BG loads (`BUG-dev8`), Ch1 `Seize` waits instead of finishing chapter (`BUG-dev9`). `Item`/`Trade`/`Rescue`/`Talk` beep cleanly (interactive submenu/target UIs still unported stand-ins). |
 | Last full pass | 0.1.622 (`22cfc9d`) | 2026-11-12 | HANDOFF "Device status" |
 
 Items are removed from this page once the owner confirms them; the history is in git and in
@@ -18,40 +18,32 @@ Items are removed from this page once the owner confirms them; the history is in
 
 ## 1. Test now
 
-Install the next CI APK after fixes for `BUG-dev1`–`BUG-dev6` land, then retest those fixes and complete the remaining unverified `M6-F` / `M6-G` / `M6-H` checks:
+Install the next CI APK after fixes for `BUG-dev1b`, `BUG-dev2b`, `BUG-dev4b`, `BUG-dev5`, `BUG-dev8`, and `BUG-dev9` land, then retest those fixes and complete the remaining unverified `M6-F` / `M6-G` / `M6-H` checks:
 
-- **IS-5 (Map menu `Unit` / `UnitListScreen`):**
-  - During Prologue Player Phase idle, press `A` on an empty tile to open `gMapMenuDef`, keep slot 0 highlighted, and press `A` to open `UnitListScreen` (`ProcScr_UnitListScreen_Field`, `ProcScr_bmview`, scrolling mural background, page banner, scrollbar, bobbing sort arrow, and spinning page-turn arrows).
-  - Press `RIGHT`/`LEFT` to slide across Pages 1, 2, and 3; press `UP` onto the column header to display the hand cursor, move to `Str`, and press `A` to sort ascending/descending (`Eirika <-> Seth`).
-  - Move down to row 1 (`Seth`) and press `A` (or `R`) to open the Stat Screen, then press `B` to return to `UnitListScreen` with Page 2 row 1 (`Seth`) restored.
-  - Press `B` to exit back to the map, confirming `BG3`, tileset VRAM, palettes, cursor, and `DISPCNT` (`0x1F00`) are restored cleanly.
+- **IS-5 (Map menu `Unit` / `UnitListScreen` — retest `RIGHT`/`LEFT` crash after `BUG-dev5`):**
+  - Open `Unit` from `gMapMenuDef` and press `LEFT` / `RIGHT` repeatedly across all pages (including wrapping) without crashing.
+  - Press `UP` onto the column header to display the hand cursor, move to `Str`, and press `A` to sort ascending/descending (`Eirika <-> Seth`).
+  - Move down to row 1 (`Seth`) and press `A` (or `R`) to open the Stat Screen, then press `B` to return to `UnitListScreen`, then `B` to exit back to the map cleanly.
   - **Known limits (`IS-5`):** scrolling lists (`sortedUnitCount > 6`), `UNITLIST_MODE_PREPMENU` / `UNITLIST_MODE_SOLOANIM`, and sort keys other than default/Str are unexercised in Prologue captures and await later chapters (`M6-I`).
-- **IS-6 (Map menu `Status` / Chapter Status — retest `LEFT`/`RIGHT` after `BUG-dev5`):**
-  - Open `Status` from `gMapMenuDef`, press `RIGHT` / `LEFT` to toggle between Eirika and the enemy boss (`O'Neill`) without crashing, verify `R` help box, and confirm `B` (stay on tile) vs `A` (focus boss tile) exit cleanly.
-- **IS-8 (Map menu `GuideScreen` — retest detail lines 2–4 after `BUG-dev6`):**
-  - Open `Guide` from `gMapMenuDef`, open any entry detail view, and verify all 4 visible lines (lines 1–4) render cleanly and scroll properly with `UP`/`DOWN`/`A`/`LEFT`/`RIGHT`.
-- **BA-w2 (Full-screen melee battle animation):** Open `Options` during Player Phase idle, toggle battle animations (`PLAY_ANIMCONF_ON`, `PLAY_ANIMCONF_ON_UNIQUE_BG`, `PLAY_ANIMCONF_OFF`), and initiate combat on Prologue / Chapter 1 (both Player Phase and Enemy Phase). Verify `OFF` uses map animations while `ON` / `ON_UNIQUE_BG` runs multi-frame `MeleeBattleAnimPlayer` with ROM battle BG, `EkrGauge` HP/stat panels, hit flash, screen quake, SFX/BGM override, and clean return to the map.
-- **BA-reel-w2 (Title-screen idle Class Reel):** Leave the title screen idle past its timeout and verify `ClassReelPlayer` renders real ROM filigree, name-BG, lens-flare, and OAM sprites cleanly, then press `A`/`B`/`START` to exit with fast BGM fade-out back to the title screen.
-- **C14-w2 (`M6-H` live unit-command & phase wiring):**
-  - During Prologue Player Phase idle, select a unit (`Eirika` / `Seth`) and verify the ported `M6-H` unit menu commands (`Item`, `Trade`, `Rescue`, `Drop`, `Take`, `Give`, `Visit`, `Seize`, `Talk`, `Staff`, `Door`, `Chest`, `Steal`, `Armory`, `Vendor`) are registered to real callbacks (no longer `registerMenuStandIns` refusal beeps).
-  - Verify live action execution through `PlayerPhase.applyUnitAction`: injured Vulnerary use (`+10` HP, uses `-1`), Heal staff use (`target HP+`, uses `-1`, plus green staff range preview on hover), Rescue/Drop (sets/clears `US_RESCUING`/`US_RESCUED`/`US_HIDDEN` and links), Door/Chest key opening (`0x1E -> 0x0B`, `0x21 -> 0x20`, uses `-1`), Steal (transfers item from enemy to thief), Talk dispatch, `FogMap` vision refresh on fog chapters (`chapterVisionRange != 0`), and `GreenPhase` phase rotation (`BLUE -> RED -> GREEN -> BLUE`, turn `+1`).
-  - **Honest remaining `M6-H` gaps (not yet ported/wired):** `ItemUse.actionStaffDoorChestUseItem` does not yet handle `ITEM_ELIXIR`; `UnitActionMenu` commands `Arena`, `Ride`, `Exit`, `Play`, `Dance`, `Summon`, `Yobima`, `Support`, `Supply`, `SecretShop`, and `Pick` remain on `registerMenuStandIns`; interactive submenu/target-cursor rendering popups for `UnitItemMenu`, `TradeMenu`, `ShopBuy`/`ShopSell` dialogue screens, and map-change table event triggers await their dedicated proc/UI ports.
+- **BA-reel-w2 (Title-screen idle Class Reel — retest after `BUG-dev1b`):** Leave the title screen idle past its timeout and verify `ClassReelPlayer` renders clean, unglitched ROM filigree, name-BG, lens-flare, and OAM sprites, then press `A`/`B`/`START` to exit cleanly back to the title screen.
+- **BA-w2 (Full-screen melee battle animation — retest after `BUG-dev2b`):** With Options set to battle animations `ON` / `ON_UNIQUE_BG`, initiate combat in Prologue / Ch1 and verify real full-screen melee battle animations play (not map-battle fallback) with no corruption or crash.
+- **IS-7 (`Options` exit — retest after `BUG-dev4b`):** Open `Options` during Player Phase and close with `B`, verifying there is no 1-frame flash of misplaced graphics before the map resumes.
+- **C14-w2 (`M6-H` live unit commands — retest `Visit` & `Seize` after `BUG-dev8`/`BUG-dev9`):**
+  - On Chapter 1, trigger `Visit` at a village/house tile and confirm the interior background, event scene, and map resume complete without crashing (`BUG-dev8`).
+  - On Chapter 1, move Eirika onto the seize tile and choose `Seize`, verifying the chapter victory/end event triggers instead of waiting on the tile (`BUG-dev9`).
+  - `Door` / `Chest` key opening (when reachable in later chapters).
+  - **Honest remaining `M6-H` gaps (not yet wired to interactive UI):** `UnitActionMenu` commands `Item`, `Trade`, `Staff`, `Rescue`, `Drop`, `Take`, `Give`, `Talk`, `Steal`, `Armory`, and `Vendor` currently use safe refusal beeps (`MENU_ACT_SND6B`) in `PlayerPhaseWiring` until their interactive submenu/target-selector UIs are wired (`ItemUse`, `Rescue`, `Talk`, `Steal` execution hooks exist underneath but are not reachable from the unit menu yet); `Arena`, `Ride`, `Exit`, `Play`, `Dance`, `Summon`, `Yobima`, `Support`, `Supply`, `SecretShop`, `Pick`, and `ITEM_ELIXIR` also remain unported.
 
 ## 2. Open bugs
 
-### Needs retest / logcat if still reproducible (`0.1.1004`, `2026-12-30`)
+### Confirmed open on `0.1.1006` (`b420cef`, `2026-12-30`, resumed `0.1.1004` save)
 
-- **`BUG-dev5` (`IS-6` Chapter Status `LEFT`/`RIGHT` crash):** Did not reproduce in JVM (`ChapterStatusWireTest` + `DeviceBugRegressionsTest` across Prologue, null boss, and Chapter 1 Turn 1 with boss Breguet `0x81`, with live `boot.render()`). Retest on the next CI APK and attach Android logcat if it still crashes.
-- **`BUG-dev7` (Ch1 Turn 1 units uninteractable + Enemy Phase crash):** The Enemy Phase crash on `0.1.1004` (`29723705`) predated `b5f7d48c`'s `EvCheck0B_AREA` fix (`BUG-dev2`) and is now fixed on `master`. The unit-selection issue did not reproduce in JVM across `Status`/`Options`/`Guide`/`Minimap`/Suspend-Resume (`selectKind=2`, `unitSelectEnabled=true`). Retest on the next CI APK.
-
-### Fixed locally — pending push & device retest (reported on `0.1.1003`–`0.1.1004`, `2026-12-30`)
-
-- **`BUG-dev6` (`IS-8` — fixed, retest):** `GuideDetails.moveGuideDetailText` now re-decodes detail text after drawing the entry title so all 4 visible lines render cleanly onto BG1.
-
-- **`BUG-dev1` (`BA-reel-w2` — fixed, retest):** Leaving the title screen idle now launches `ClassReelPlayer` inside a blocking child host proc (`sProcScr_ClassReelHost`), runs multiple frames, and exits cleanly back to `OpAnim` on `A`/`B`/`START` press.
-- **`BUG-dev2` (`BA-w2` — safe fallback, retest):** Live battles with animations enabled now fall back cleanly to map battle animations until full battle-anim sheet rendering and dedicated BG setup are ready (eliminating screen corruption and the full-screen battle-anim path crash). Confirm both Prologue and Ch1 Easy/Normal combat run cleanly with no corruption or crash.
-- **`BUG-dev3` (`C14-w2` — fixed, retest):** Pressing `Item`, `Trade`, or `Staff` on the unit menu now plays the refusal beep (`MENU_ACT_SND6B`) cleanly without spawning an orphaned `gFaces[0]` portrait or closing the menu dead.
-- **`BUG-dev4` (`IS-7` — fixed, retest):** Closing `OptionsScreen` now clears `WIN0`, blend, BG0–3 scroll offsets, and BG0–3 tilemaps before map resume so no stray visuals flash on exit.
+- **`BUG-dev5` (`IS-5` `UnitListScreen` `RIGHT` crash):** Clarified by owner: `ChapterStatus` (`IS-6`) works; the crash happens in the **`Unit` list screen** (`UnitListScreen`, `UnitListInput.kt`) when pressing **`RIGHT` a few times** (`LEFT` not yet tested on device) — still reproduces on `0.1.1006`.
+- **`BUG-dev8` (`C14-w2` Ch1 `Visit` crash):** Selecting `Visit` on a Chapter 1 house enters the house, loads the house background, and then crashes.
+- **`BUG-dev9` (`C14-w2` Ch1 `Seize` no-op):** Selecting `Seize` with Eirika on the Chapter 1 seize tile just makes her wait instead of finishing the chapter.
+- **`BUG-dev1b` (`BA-reel-w2` Class Reel glitched graphics):** Title idle now launches the real Class Reel (`BUG-dev1` fixed), but its graphics are completely glitched on device.
+- **`BUG-dev4b` (`IS-7` `Options` exit flash persists):** Closing `Options` still shows a brief flash of different misplaced graphics each time before the map restores.
+- **`BUG-dev2b` (`BA-w2` full-screen battle anims disabled via map fallback):** Ch1 no longer crashes (`BUG-dev2` crash/corruption fixed), but turning battle animations `ON` in Options still falls back to map battles because full-screen melee battle-anim rendering is intentionally gated off until sheet rendering & dedicated BG setup are completed.
 
 ## 3. Known gaps (not bugs)
 
@@ -101,4 +93,5 @@ Retest these only when a change to them is announced.
 - **Game over (PC-8, 0.1.889 / 0.1.1003):** Eirika's death fades to the game-over screen and returns to the title/main menu on A (confirmed again on `0.1.1003`).
 - **Title & save menus (0.1.1003, closes Issue #11 `D-25`..`D-27`, `PC-9`, `PC-11l`, `PC-11m`):** New Game across Easy, Normal, and Hard works; save-slot menu fades in cleanly; `R` save-info help box, `Copy`, `Erase`, and `Restart` confirm boxes all behave as expected.
 - **Prologue to Ch1 gameplay flow (0.1.1003, `PC-10y` / `PC-10` / `PC-w` / `PC-easy-w`):** Easy tutorial popups render cleanly and Easy/Normal Prologue → Ch1 gameplay runs normally outside the battle-animation corruption/crash (`BUG-dev2`).
-- **Info screens & Minimap (0.1.1004, `IS-1`, `IS-2`, `IS-4`, `IS-7`, `IS-9`):** Stat Screen (`L`/`R` cycling, 3 pages, unit switching, `B` snap-back), `R` help boxes (Stat Screen, weapon list, Battle Forecast), map menu `Suspend`/resume, `Options` (text speed & window color persistence; close flash `BUG-dev4` still present on `0.1.1004`), and `Minimap` (`START`) all work as expected.
+- **Info screens & Minimap (0.1.1004–0.1.1006, `IS-1`, `IS-2`, `IS-4`, `IS-6`, `IS-7`, `IS-8`, `IS-9`):** Stat Screen (`L`/`R` cycling, 3 pages, unit switching, `B` snap-back), `R` help boxes (Stat Screen, weapon list, Battle Forecast), map menu `Suspend`/resume, `ChapterStatus` (`IS-6`, confirmed working since `0.1.1003`), `Options` (text speed & window color persistence; exit flash tracked in `BUG-dev4b`), `Guide` (`IS-8`, all 4 detail lines fixed on `0.1.1006`), and `Minimap` (`START`) all work as expected.
+- **Chapter 1 fixes confirmed (`0.1.1006`, resumed `0.1.1004` save):** Scripted Ch1 combat & Enemy Phase no longer crash (`BUG-dev2` crash / `BUG-dev7`), units remain selectable (`BUG-dev7`), Franz dying doesn't crash, Ch1 reinforcements work, and unit menu `Item`/`Trade`/`Rescue` no longer corrupt portraits (`BUG-dev3`).

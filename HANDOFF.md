@@ -1,25 +1,24 @@
 # HANDOFF
 
-_Updated 2026-12-31 19:09Z — **`BUG-dev13b` (standing full-screen battle screen) approved and pushed to `origin/master`.** The fighters do not attack on it yet (`BUG-dev13c`).
+_Updated 2026-12-31 19:38Z — **`BUG-dev13c1` (fighters attack on the battle screen) ready for Neon review.** Committed on `master`, not pushed.
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (synced with `origin/master`; `BUG-dev13c` next).
+- **Branch:** `master` (ahead of `origin/master` with `BUG-dev13c1`, ready for Neon review).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Last completed slice:** **`BUG-dev13b`** (issue #13): `BattleStandingScreen` draws the darkened map (or the terrain picture of the unit-colour setting), platforms, name/weapon boxes and gauge; `BattleStandingScreenFrameTest` matches the mGBA capture apart from the river animation and the tip of the drawn attack (break-checked). `DrawTextGlyphNoClear` added to `TextSystem`. The owner's video (local copy, not committed) confirms the fault and showed a garbled frame entering and leaving each battle, also fixed.
-- **Neon fixes:** the terrain picture index is bounded by the table's `0x45` entries and fails on a bad one (was capped at `0x30`, so a house showed a river); the first battle frame now has the gauge, fighters and display registers, and the first frame after it the map units. The frame tests compare both whole, and the loaded picture with the ROM table (break-checked 6/6). `BUG-dev13c` and `MIG-5` rows updated.
-- **Known limits:** the hand-made strike in `MeleeBattleAnimPlayer` never ran (`newEkrBattle` clears the anim slots) and still does not; fighters are now drawn standing without the anims. The screen lasts 26 frames (6 + 14 + 6), as before. `BanimPrepare` now runs in play; its dragon-status throw was removed. `BUG-dev13c` has the rest.
-- **Next queued tasks:** `BUG-dev13c` (attack animation), then **`MIG-2b`**, `POL-hard` / `PW-prep-map` / `PW-prep-save-cap`. `BUG-dev16` (a Ch4 scripted fight would throw, read from source). `BUG-dev14` waits on a device log.
+- **Last completed slice:** **`BUG-dev13c1`** (issue #13): adjacent fights now play the real animation scripts on the full screen (`BattleFighters`, `BattleFighterEffects`): attacks, dodges, hit flash, shake, HP bar, death fade and sounds. `BattleFighterAnimTest` matches the four anims and both gauges against `ram_trace_prologue_attack` on every frame of both blows, and six captured screens; 3/3 break-checks. The `BUG-dev13c` row was split: see `docs/TASKS.md` for `c2`..`c5` and the archive row for what stays unverified.
+- **Known limits:** no hit pictures (flash, impact, critical, MISS), HP bar pulse, entry/exit or EXP bar; ranged fighters only stand; scripted `FIGHT`s still use the map animation. The screen now lasts as long as the blows (about 6 s for two hits) instead of 26 frames.
+- **Next queued tasks:** `BUG-dev13c2` (hit pictures), `c3`..`c5`, then **`MIG-2b`**, `POL-hard` / `PW-prep-map` / `PW-prep-save-cap`. `BUG-dev16` (a Ch4 scripted fight would throw, read from source). `BUG-dev14` waits on a device log.
 
 ## Pending Owner Device Confirmation (on latest CI APK)
 
 - Confirmed on device: `M6-A`–`M6-F` (boot, Prologue→Ch1, Easy tutorial, title/save menus, game-over, info screens & Minimap).
-- Pending device retest on latest CI APK: `BUG-dev10` (Ch1 post-seize WM), `BUG-dev11` (Ch1 end resume), `BUG-dev12` (crash fixes), `BUG-dev13a` (Prologue duel animates), `BUG-dev13b` (battle screen), `M6-G` (`BUG-dev1c` Class Reel). `BUG-dev4b` (`Options` exit) confirmed fixed (#14). See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
+- Pending device retest on latest CI APK: `BUG-dev10` (Ch1 post-seize WM), `BUG-dev11` (Ch1 end resume), `BUG-dev12` (crash fixes), `BUG-dev13a` (Prologue duel animates), `BUG-dev13b` (battle screen), `BUG-dev13c1` (fighters attack), `M6-G` (`BUG-dev1c` Class Reel). `BUG-dev4b` (`Options` exit) confirmed fixed (#14). See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
 
 ## Open Owner Decisions (none block work)
 
-- **Interim for issue #13:** until `BUG-dev13c` lands, should battle animations `ON` show the map battle (which shows the hit) instead of the full screen with standing fighters? Not changed without an answer (`BUG-dev2` used that fallback; `BUG-dev2b` removed it).
+- **Interim for issue #13:** until `BUG-dev13c4` lands, when animations are `ON`, should ranged attacks show the map battle (which shows the hit) instead of the full screen with standing fighters? Not changed without an answer.
 - `M7` stages:
   `D2`, `D4`, `D5`, `D6`, `D8`, `D9`, `D10` (summarized in [docs/TASKS.md](docs/TASKS.md)).
 

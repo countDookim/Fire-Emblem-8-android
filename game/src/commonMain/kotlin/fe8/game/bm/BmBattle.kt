@@ -69,6 +69,16 @@ public class BmBattle(
         val faction = Faction.fromBaseId(s8(unitBytes, OFF_INDEX) and 0xC0) ?: Faction.BLUE
         val gu = wexpUnitsByFaction[faction.factionId]
         LegacyEwramBridge.syncUnitFromBytes(unitBytes, 0, rom, gu)
+        if (u32(unitBytes, OFF_CHARACTER) == 0) {
+            val classPtr = u32(unitBytes, OFF_CLASS)
+            if (classPtr != 0) {
+                gu.classId = LegacyEwramBridge.resolveDefinitionId(rom, classPtr)
+            }
+            gu.level = s8(unitBytes, OFF_LEVEL)
+            gu.exp = u8(unitBytes, OFF_EXP)
+            gu.maxHp = s8(unitBytes, OFF_MAX_HP)
+            gu.currentHp = s8(unitBytes, OFF_CUR_HP)
+        }
         wexpCombatant.loadFromUnit(gu, db.characterClass(gu.classId), db.character(gu.characterId))
         wexpCombatant.canCounter = unit.canCounter != 0
         wexpCombatant.weapon = LegacyEwramBridge.decodeItem16(unit.weapon)

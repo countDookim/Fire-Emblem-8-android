@@ -13,6 +13,7 @@ import fe8.domain.combat.CombatHitFlag
 import fe8.domain.combat.CombatResolver
 import fe8.domain.combat.CombatRng
 import fe8.domain.combat.Combatant
+import fe8.domain.combat.ExpAndGrowthRules
 import fe8.domain.combat.LevelUpGains
 import fe8.domain.combat.SkillHook
 import fe8.domain.combat.TriangleAttackChecker
@@ -53,6 +54,7 @@ import kotlin.math.abs
  * @param database optional pre-loaded [GameDatabase]; lazily decoded when [rom] is a whole ROM.
  * @param battleFormula optional moddable [BattleFormula] overriding [VanillaBattleFormula].
  * @param skillHook optional moddable [SkillHook] invoked during combat resolution.
+ * @param expRules optional moddable [ExpAndGrowthRules] overriding [VanillaExpAndGrowthRules].
  */
 public class BattleGenerate(
     private val battle: BmBattle,
@@ -64,6 +66,7 @@ public class BattleGenerate(
     private val database: GameDatabase? = null,
     private val battleFormula: BattleFormula? = null,
     private val skillHook: SkillHook = SkillHook.NONE,
+    private val expRules: ExpAndGrowthRules = VanillaExpAndGrowthRules,
 ) {
     private val items = ItemInfo(rom)
 
@@ -113,6 +116,16 @@ public class BattleGenerate(
         val faction = Faction.fromBaseId(s8(b, OFF_INDEX) and 0xC0) ?: Faction.BLUE
         val gu = unitsByFaction[faction.factionId]
         LegacyEwramBridge.syncUnitFromBytes(b, 0, rom, gu)
+        if (u32(b, OFF_CHARACTER) == 0) {
+            val classPtr = u32(b, OFF_CLASS)
+            if (classPtr != 0) {
+                gu.classId = LegacyEwramBridge.resolveDefinitionId(rom, classPtr)
+            }
+            gu.level = s8(b, OFF_LEVEL)
+            gu.exp = StructCodec.u8(b, OFF_EXP)
+            gu.maxHp = s8(b, OFF_MAX_HP)
+            gu.currentHp = s8(b, OFF_CUR_HP)
+        }
         val charDef = db.character(gu.characterId)
         val classDef = db.characterClass(gu.classId)
         out.loadFromUnit(gu, classDef, charDef)
@@ -245,7 +258,7 @@ public class BattleGenerate(
         val classDef = checkNotNull(db.characterClass(capUnit.classId)) {
             "Missing class definition ${capUnit.classId}"
         }
-        VanillaExpAndGrowthRules.rollLevelUp(
+        expRules.rollLevelUp(
             unit = capUnit,
             character = characterDef,
             classDef = classDef,
@@ -307,7 +320,7 @@ public class BattleGenerate(
         val db = resolvedDb
         if (db != null) {
             val gu = syncExpCombatant(unit, actorUnitsByFaction, expActorCombatant, db)
-            return VanillaExpAndGrowthRules.canGainLevels(gu, battle.isLinkArena)
+            return expRules.canGainLevels(gu, battle.isLinkArena)
         }
         if (battle.isLinkArena) return true
         if (unit.exp == UNIT_EXP_DISABLED) return false
@@ -491,7 +504,7 @@ public class BattleGenerate(
         if (db != null) {
             syncExpCombatant(actor, actorUnitsByFaction, expActorCombatant, db)
             syncExpCombatant(target, targetUnitsByFaction, expTargetCombatant, db)
-            return VanillaExpAndGrowthRules.computeBattleExpGain(
+            return expRules.computeBattleExpGain(
                 actor = expActorCombatant,
                 target = expTargetCombatant,
                 ctx = combatCtx,

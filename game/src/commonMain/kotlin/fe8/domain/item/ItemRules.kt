@@ -5,60 +5,11 @@ import fe8.data.GameDatabase
 import fe8.data.ItemAttribute
 import fe8.data.ItemDef
 import fe8.data.UnitAttribute
+import fe8.data.WeaponRank
 import fe8.data.WeaponType
 import fe8.domain.Faction
 import fe8.domain.GameUnit
 import fe8.domain.combat.Combatant
-
-/**
- * Weapon rank tiers and their cumulative experience thresholds.
- *
- * Spec: `include/bmitem.h`, `src/bmitem.c` (`GetWeaponLevelFromExp`).
- */
-public enum class WeaponRank(
-    /** Numeric rank level (`0 = --` through `6 = S`). */
-    public val level: Int,
-    /** Minimum cumulative weapon EXP required for this tier. */
-    public val minExp: Int,
-    /** Display character glyph ID (`TEXT_SPECIAL_*`) used by stat/help windows. */
-    public val specialCharId: Int,
-) {
-    /** Unranked (`--`). */
-    NONE(0, 0, 0x14),
-
-    /** Rank E. */
-    E(1, 1, 0x1D),
-
-    /** Rank D. */
-    D(2, 31, 0x1C),
-
-    /** Rank C. */
-    C(3, 71, 0x1B),
-
-    /** Rank B. */
-    B(4, 121, 0x1A),
-
-    /** Rank A. */
-    A(5, 181, 0x19),
-
-    /** Rank S (mastery; grants +5 hit/+5 crit). */
-    S(6, 251, 0x18),
-    ;
-
-    /** Lookup helpers for [WeaponRank]. */
-    public companion object {
-        /** Maps raw cumulative weapon EXP [wexp] to its [WeaponRank] tier. */
-        public fun fromExp(wexp: Int): WeaponRank = when {
-            wexp < E.minExp -> NONE
-            wexp < D.minExp -> E
-            wexp < C.minExp -> D
-            wexp < B.minExp -> C
-            wexp < A.minExp -> B
-            wexp < S.minExp -> A
-            else -> S
-        }
-    }
-}
 
 /**
  * Pure Kotlin item, weapon-rank, weapon-EXP, and consumable-use rules backed by [GameDatabase]
@@ -83,24 +34,24 @@ public object ItemRules {
                 out[1] = 0
             }
             WeaponRank.E -> {
-                out[0] = wexp - WeaponRank.E.minExp
-                out[1] = WeaponRank.D.minExp - WeaponRank.E.minExp
+                out[0] = wexp - WeaponRank.E.requiredExp
+                out[1] = WeaponRank.D.requiredExp - WeaponRank.E.requiredExp
             }
             WeaponRank.D -> {
-                out[0] = wexp - WeaponRank.D.minExp
-                out[1] = WeaponRank.C.minExp - WeaponRank.D.minExp
+                out[0] = wexp - WeaponRank.D.requiredExp
+                out[1] = WeaponRank.C.requiredExp - WeaponRank.D.requiredExp
             }
             WeaponRank.C -> {
-                out[0] = wexp - WeaponRank.C.minExp
-                out[1] = WeaponRank.B.minExp - WeaponRank.C.minExp
+                out[0] = wexp - WeaponRank.C.requiredExp
+                out[1] = WeaponRank.B.requiredExp - WeaponRank.C.requiredExp
             }
             WeaponRank.B -> {
-                out[0] = wexp - WeaponRank.B.minExp
-                out[1] = WeaponRank.A.minExp - WeaponRank.B.minExp
+                out[0] = wexp - WeaponRank.B.requiredExp
+                out[1] = WeaponRank.A.requiredExp - WeaponRank.B.requiredExp
             }
             WeaponRank.A -> {
-                out[0] = wexp - WeaponRank.A.minExp
-                out[1] = WeaponRank.S.minExp - WeaponRank.A.minExp
+                out[0] = wexp - WeaponRank.A.requiredExp
+                out[1] = WeaponRank.S.requiredExp - WeaponRank.A.requiredExp
             }
         }
     }
@@ -244,17 +195,17 @@ public object ItemRules {
         val cls = combatant.classDef
         for (i in 0 until WeaponType.RANK_SLOT_COUNT) {
             if (i == wType.index) continue
-            if (cls != null && cls.baseRanks[i] == WeaponRank.S.minExp) continue
-            if (unit.weaponRanks[i] < WeaponRank.S.minExp) continue
-            if (result >= WeaponRank.S.minExp) result = WeaponRank.S.minExp - 1
+            if (cls != null && cls.baseRanks[i] == WeaponRank.S.requiredExp) continue
+            if (unit.weaponRanks[i] < WeaponRank.S.requiredExp) continue
+            if (result >= WeaponRank.S.requiredExp) result = WeaponRank.S.requiredExp - 1
             break
         }
         result = when {
             combatant.hasUnitAttribute(UnitAttribute.PROMOTED) ->
-                result.coerceAtMost(WeaponRank.S.minExp)
+                result.coerceAtMost(WeaponRank.S.requiredExp)
             combatant.hasUnitAttribute(UnitAttribute.MAX_LEVEL_10) ->
-                result.coerceAtMost(WeaponRank.C.minExp)
-            else -> result.coerceAtMost(WeaponRank.A.minExp)
+                result.coerceAtMost(WeaponRank.C.requiredExp)
+            else -> result.coerceAtMost(WeaponRank.A.requiredExp)
         }
         return result
     }

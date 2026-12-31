@@ -1,13 +1,13 @@
 # HANDOFF
 
-_Updated 2026-12-31 09:40Z — **`MIG-1c` (`MIG-1`) complete and ready for Neon review.**
+_Updated 2026-12-31 10:01Z — **`MIG-1c` Neon review fixes applied; ready for Neon review.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
 - **Branch:** `master` (ahead of `origin/master` — **ready for Neon review**; **`MIG-2`** prioritized next).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Last completed slice:** **`MIG-1c` (`MIG-1` complete)** — added modern `fe8.domain.item.ItemRules` + `WeaponRank` and battle EXP APIs on `ExpAndGrowthRules`/`VanillaExpAndGrowthRules`, added consumable/heal-staff symbolic names in `RomGameDatabaseLoader`, and wired `BattleGenerate`, `BmBattle` (keeping backward-compatible 6-arg overload), and `ItemUse` to the modern domain rules with `GameDatabase` supplied by `Fe8Boot`. Legacy `BmBattle`, `ItemInfo`, and `ItemUse` remain thin compatibility facades for unmigrated `MIG-2`–`MIG-5` callers. Verified by `ItemRulesAndExpWireTest` (3/3 break-checks caught, `@Tag("serial")` `0 B/frame`), full `:testing:test jvmTest`, `:testing:serialTest --rerun-tasks`, `:dokkaLint`, and `66/66` Python tests.
+- **Last completed slice:** **`MIG-1c` (`MIG-1` complete + Neon review fixes)** — removed duplicate `fe8.domain.item.WeaponRank` in favor of `fe8.data.WeaponRank` (and replaced hardcoded `251` in `VanillaBattleFormula`), wired `GameDatabase` into live `PlayerPhaseWiring.m6hItemUse`, accepted moddable `ExpAndGrowthRules` in `BattleGenerate`, guarded `charPtr == 0` dummy/obstacle units in `BattleGenerate.syncExpCombatant` and `BmBattle.syncWexpCombatant`, expanded `ItemRulesAndExpWireTest` (including live adapter + `charPtr == 0` + `m6hItemUse` + `ExpAndGrowthRules` + `@Tag("serial")` `0 B/frame` tests, 2/2 break-checks caught), and updated `README.md` passing test count (`2014`, `0` diff on `progress.py --write --check`). Full `:testing:test jvmTest`, `:testing:serialTest --rerun-tasks`, `:dokkaLint`, and `66/66` Python tests green.
 - **Next queued tasks:** **`MIG-2`** (`MIGRATE`, unblocked — prioritized next), then `POL-hard` / `PW-prep-map` / `PW-prep-save-cap`.
 
 ## Pending Owner Device Confirmation (on latest CI APK)
@@ -21,6 +21,7 @@ Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [
 
 ## Recent Milestones
 
+- **2026-12-31 (`MIG-1c` Neon review fixes, ready for Neon review):** Reused `fe8.data.WeaponRank` in `ItemRules`/`CombatRules`, wired `gameDatabase` into `PlayerPhaseWiring.m6hItemUse`, added moddable `expRules: ExpAndGrowthRules` to `BattleGenerate`, guarded `charPtr == 0` in `syncExpCombatant`/`syncWexpCombatant`, added live adapter + `0 B/frame` tests in `ItemRulesAndExpWireTest` (2/2 break-checks caught), and synced `README.md` passing test count (`2014` via `progress.py`).
 - **2026-12-31 (`MIG-1c` / `MIG-1` complete, ready for Neon review):** Built `fe8.domain.item.ItemRules` + `WeaponRank` and battle EXP APIs on `VanillaExpAndGrowthRules`; wired `BattleGenerate`, `BmBattle`, and `ItemUse` with `GameDatabase` from `Fe8Boot` (`ItemRulesAndExpWireTest`, 3/3 break-checks, full suite green, `serialTest --rerun-tasks` green, Dokka clean, `66/66` Python tests).
 - **2026-12-30 (`BUG-dev4` CI flake fix, pushed at `467a4906`):** Replaced single-pass `AllocationMeter.current()` in `DeviceBugRegressionsTest` with `AllocationMeter.measureMin(warmup = 30, iterations = 10)` (CI green `52758003176`).
 - **2026-12-30 (`BUG-dev5`, `BUG-dev8`, `BUG-dev9`, pushed at `9c528978`):** Fixed UnitList `4`/`WEXP`/`SUPPORT` pages & status indices, Ch1 Visit portrait delegation, Seize command `0x11` & `endingSceneEvents` hook, and `ItemIcon.clearIconGfx` C parity (`1974` passed, `serialTest` green, Dokka clean, `54/54` Python tests).

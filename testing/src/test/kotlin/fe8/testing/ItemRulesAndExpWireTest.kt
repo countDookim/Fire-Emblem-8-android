@@ -2,28 +2,43 @@ package fe8.testing
 
 import fe8.data.GameDatabase
 import fe8.data.ItemAttribute
+import fe8.data.WeaponRank
 import fe8.data.WeaponType
 import fe8.data.loader.RomGameDatabaseLoader
 import fe8.domain.Faction
 import fe8.domain.GameUnit
 import fe8.domain.ItemStack
 import fe8.domain.combat.CombatContext
+import fe8.domain.combat.CombatRng
 import fe8.domain.combat.Combatant
+import fe8.domain.combat.ExpAndGrowthRules
+import fe8.domain.combat.LevelUpGains
 import fe8.domain.combat.VanillaExpAndGrowthRules
 import fe8.domain.item.ItemRules
-import fe8.domain.item.WeaponRank
+import fe8.game.Fe8Boot
 import fe8.game.RomView
 import fe8.game.bm.ActiveUnit
+import fe8.game.bm.BattleGenerate
+import fe8.game.bm.BattleUnit
+import fe8.game.bm.BmBattle
+import fe8.game.bm.BmSt
 import fe8.game.bm.ItemInfo
 import fe8.game.bm.ItemUse
+import fe8.game.bm.PlaySt
+import fe8.game.bm.UnitLoader
 import fe8.game.bm.UnitTable
+import fe8.game.bridge.LegacyEwramBridge
 import gba.testkit.AllocationMeter
+import gbafe.core.mechanics.Mechanics
+import gbafe.core.rng.RngService
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Tag
@@ -149,7 +164,7 @@ class ItemRulesAndExpWireTest {
 
         // Unpromoted capped at A (181) even when award would exceed.
         assertEquals(
-            WeaponRank.A.minExp,
+            WeaponRank.A.requiredExp,
             ItemRules.updatedWeaponExp(combatant, false, false, false),
         )
         assertTrue(
@@ -162,7 +177,7 @@ class ItemRulesAndExpWireTest {
         assertEquals(-1, ItemRules.updatedWeaponExp(combatant, false, false, false))
         // Arena ignores canCounter check.
         assertEquals(
-            WeaponRank.A.minExp,
+            WeaponRank.A.requiredExp,
             ItemRules.updatedWeaponExp(combatant, true, false, false),
         )
 
@@ -275,10 +290,192 @@ class ItemRulesAndExpWireTest {
     }
 
     @Test
+    fun `PlayerPhaseWiring wires GameDatabase into live m6hItemUse`() {
+        assumeTrue(romFile.isFile, "baserom.gba not present")
+        val runDir = assetsRoot.resolve("reference/out/ram_trace_ch1_item_use")
+        assumeTrue(Files.isDirectory(runDir), "ram_trace_ch1_item_use not present")
+        val boot = Fe8Boot(RomView.ofRom(romFile.readBytes()), { 0 }, RngService())
+        assertNotNull(boot.bmapMain)
+        val wiringField = Fe8Boot::class.java.getDeclaredField("playerWiring")
+            .also { it.isAccessible = true }
+        val wiring = checkNotNull(wiringField.get(boot)) { "playerWiring must be initialized" }
+        val m6hMethod = wiring.javaClass.getDeclaredMethod("getM6hItemUse")
+            .also { it.isAccessible = true }
+        val m6hItemUse = m6hMethod.invoke(wiring) as ItemUse
+        val dbField = ItemUse::class.java.getDeclaredField("database")
+            .also { it.isAccessible = true }
+        assertNotNull(boot.gameDatabase)
+        assertSame(boot.gameDatabase, dbField.get(m6hItemUse))
+
+        val franzBytes = Files.readAllBytes(runDir.resolve("franz.watch.bin")).copyOfRange(0, 0x48)
+        System.arraycopy(franzBytes, 0, boot.units.bytes, boot.units.unitOffset(3), 0x48)
+        assertTrue(m6hItemUse.canUnitUseItem(3, 0x036C))
+        assertFalse(m6hItemUse.canUnitUseItem(3, 0x1E4B)) // Heal staff
+        boot.units.bytes[boot.units.unitOffset(3) + 0x13] =
+            boot.units.bytes[boot.units.unitOffset(3) + 0x12]
+        assertFalse(m6hItemUse.canUnitUseItem(3, 0x036C))
+    }
+
+    @Test
+    fun `BattleGenerate delegates EXP and level-up rules to moddable ExpAndGrowthRules`() {
+        val db = loadDb()
+        val rom = RomView.ofRom(romFile.readBytes())
+        val table = UnitTable(rom)
+        val playSt = PlaySt()
+        val bmSt = BmSt()
+        val rng = RngService()
+        val loader = UnitLoader(table, rom, { 0 }, rng, { false })
+        val battle = BmBattle(rom, table, loader, playSt, bmSt, { _, _ -> 0 }, db)
+
+        var allowGain = true
+        val customExpRules = object : ExpAndGrowthRules {
+            override fun computeStatIncrease(growthPercent: Int, rng: CombatRng): Int = 1
+
+            override fun rollLevelUp(
+                unit: GameUnit,
+                character: fe8.data.CharacterDef,
+                classDef: fe8.data.ClassDef,
+                rng: CombatRng,
+                outGains: LevelUpGains,
+            ) {
+                outGains.hp = 7
+                outGains.pow = 3
+                outGains.skl = 2
+                outGains.spd = 1
+                outGains.def = 0
+                outGains.res = 0
+                outGains.lck = 4
+            }
+
+            override fun canGainLevels(unit: GameUnit, isLinkArena: Boolean): Boolean = allowGain
+
+            override fun computeBattleExpGain(
+                actor: Combatant,
+                target: Combatant,
+                ctx: CombatContext,
+                db: GameDatabase,
+                isLinkArena: Boolean,
+                chapterModeIndex: Int,
+                silencerTriggered: Boolean,
+            ): Int = 42
+        }
+
+        val actor = buildSampleUnit(rom, index = 1, charId = 1, classId = 2, level = 1, exp = 50)
+        val target = buildSampleUnit(rom, index = 0x81, charId = 0x68, classId = 0x3D, level = 2)
+        val moddedGen = BattleGenerate(
+            battle, rom, loader, playSt, RngService(), Mechanics(),
+            database = db, expRules = customExpRules,
+        )
+        val vanillaGen = BattleGenerate(
+            battle, rom, loader, playSt, RngService(), Mechanics(),
+            database = db, expRules = VanillaExpAndGrowthRules,
+        )
+
+        val vanillaExp = vanillaGen.getBattleUnitExpGain(actor, target)
+        assertNotEquals(42, vanillaExp)
+        assertEquals(42, moddedGen.getBattleUnitExpGain(actor, target))
+
+        assertTrue(moddedGen.canBattleUnitGainLevels(actor))
+        allowGain = false
+        assertFalse(moddedGen.canBattleUnitGainLevels(actor))
+        assertTrue(vanillaGen.canBattleUnitGainLevels(actor))
+
+        allowGain = true
+        actor.bytes[0x09] = 100.toByte()
+        moddedGen.checkBattleUnitLevelUp(actor)
+        assertEquals(7, actor.changeHP)
+        assertEquals(3, actor.changePow)
+        assertEquals(2, actor.changeSkl)
+        assertEquals(1, actor.changeSpd)
+        assertEquals(4, actor.changeLck)
+    }
+
+    @Test
+    fun `BmBattle and BattleGenerate adapters handle real and charPtr zero dummy units`() {
+        val db = loadDb()
+        val rom = RomView.ofRom(romFile.readBytes())
+        val table = UnitTable(rom)
+        val playSt = PlaySt()
+        val bmSt = BmSt()
+        val rng = RngService()
+        val loader = UnitLoader(table, rom, { 0 }, rng, { false })
+        val battle = BmBattle(rom, table, loader, playSt, bmSt, { _, _ -> 0 }, db)
+        val gen = BattleGenerate(battle, rom, loader, playSt, RngService(), Mechanics(), db)
+
+        val actor = buildSampleUnit(rom, index = 1, charId = 1, classId = 2, level = 1, exp = 10)
+        actor.bytes[0x28 + WeaponType.SWORD.index] = 29 // E rank -> +2 pushes to D (31)
+        actor.canCounter = 1
+        actor.weapon = 0x2E01 // ITEM_SWORD_IRON (46 uses)
+        actor.weaponAttributes = ItemAttribute.WEAPON.mask
+        actor.weaponType = WeaponType.SWORD.index
+        actor.wexpMultiplier = 2
+
+        assertEquals(31, battle.getBattleUnitUpdatedWeaponExp(actor))
+        assertTrue(battle.hasBattleUnitGainedWeaponLevel(actor))
+        actor.weaponBroke = 1
+        assertTrue(battle.didBattleUnitBreakWeapon(actor))
+        actor.bytes[0x13] = 0 // dead unit cannot report weapon break
+        assertFalse(battle.didBattleUnitBreakWeapon(actor))
+        actor.bytes[0x13] = 20
+
+        // Dummy/obstacle unit: charPtr == 0, exp == 0xFF (disabled), alive (curHP == 15).
+        val dummy = BattleUnit().apply {
+            put32(bytes, 0x00, 0)
+            put32(bytes, 0x04, LegacyEwramBridge.classDataPointer(0x3D))
+            bytes[0x08] = 1
+            bytes[0x09] = 0xFF.toByte()
+            bytes[0x0B] = 0x81.toByte()
+            bytes[0x12] = 20
+            bytes[0x13] = 15
+        }
+        assertFalse(gen.canBattleUnitGainLevels(dummy))
+        assertEquals(0, gen.getUnitKillExpBonus(actor, dummy))
+        assertFalse(battle.didBattleUnitBreakWeapon(dummy))
+        dummy.weaponBroke = 1
+        assertTrue(battle.didBattleUnitBreakWeapon(dummy))
+        dummy.bytes[0x13] = 0
+        assertFalse(battle.didBattleUnitBreakWeapon(dummy))
+    }
+
+    private fun put32(bytes: ByteArray, offset: Int, value: Int) {
+        bytes[offset] = (value and 0xFF).toByte()
+        bytes[offset + 1] = ((value ushr 8) and 0xFF).toByte()
+        bytes[offset + 2] = ((value ushr 16) and 0xFF).toByte()
+        bytes[offset + 3] = ((value ushr 24) and 0xFF).toByte()
+    }
+
+    private fun buildSampleUnit(
+        rom: RomView,
+        index: Int,
+        charId: Int,
+        classId: Int,
+        level: Int,
+        exp: Int = 0,
+    ): BattleUnit = BattleUnit().apply {
+        put32(bytes, 0x00, LegacyEwramBridge.characterDataPointer(charId))
+        put32(bytes, 0x04, LegacyEwramBridge.classDataPointer(classId))
+        bytes[0x08] = level.toByte()
+        bytes[0x09] = exp.toByte()
+        bytes[0x0B] = index.toByte()
+        bytes[0x12] = 20
+        bytes[0x13] = 20
+        bytes[0x14] = 8
+        bytes[0x15] = 8
+        bytes[0x16] = 8
+        bytes[0x17] = 5
+        bytes[0x18] = 3
+        bytes[0x19] = 5
+        nonZeroDamage = 1
+        // Touch rom to match factory signature style for readability.
+        assertTrue(rom.isWholeRom)
+    }
+
+    @Test
     @Tag("serial")
     fun `item and exp domain rules allocate zero bytes in steady state`() {
         val db = loadDb()
         if (!AllocationMeter.supported) return
+        val rom = RomView.ofRom(romFile.readBytes())
         val ctx = CombatContext()
         val unit = GameUnit(1, Faction.BLUE).apply {
             characterId = 1
@@ -312,12 +509,40 @@ class ItemRulesAndExpWireTest {
         }
         val progress = IntArray(2)
 
+        val table = UnitTable(rom)
+        val playSt = PlaySt()
+        val bmSt = BmSt()
+        val rng = RngService()
+        val loader = UnitLoader(table, rom, { 0 }, rng, { false })
+        val battle = BmBattle(rom, table, loader, playSt, bmSt, { _, _ -> 0 }, db)
+        val gen = BattleGenerate(battle, rom, loader, playSt, RngService(), Mechanics(), db)
+        val active = ActiveUnit().apply { unitId = 1 }
+        val itemUse = ItemUse(table, active, ItemInfo(rom), db)
+        val off = table.unitOffset(1)
+        table.bytes[off + 0x12] = 20
+        table.bytes[off + 0x13] = 15
+
+        val buActor = buildSampleUnit(rom, index = 1, charId = 1, classId = 2, level = 5, exp = 10)
+        buActor.bytes[0x28 + WeaponType.SWORD.index] = 10
+        buActor.canCounter = 1
+        buActor.weapon = 0x2E01
+        buActor.weaponAttributes = ItemAttribute.WEAPON.mask
+        buActor.weaponType = WeaponType.SWORD.index
+        buActor.wexpMultiplier = 2
+        val buTarget = buildSampleUnit(rom, index = 0x81, charId = 0x68, classId = 0x3D, level = 2)
+        buTarget.bytes[0x13] = 0
+
         val bytes = AllocationMeter.measureMin(warmup = 30, iterations = 20) {
             ItemRules.weaponExpProgress(42, progress)
             ItemRules.updatedWeaponExp(actor, false, false, false)
             ItemRules.canUseHealItem(unit)
             VanillaExpAndGrowthRules.computeBattleExpGain(actor, target, ctx, db)
+            battle.getBattleUnitUpdatedWeaponExp(buActor)
+            battle.hasBattleUnitGainedWeaponLevel(buActor)
+            battle.didBattleUnitBreakWeapon(buActor)
+            gen.getBattleUnitExpGain(buActor, buTarget)
+            itemUse.canUnitUseItem(1, 0x036C)
         }
-        assertEquals(0L, bytes, "ItemRules + ExpRules allocated $bytes bytes")
+        assertEquals(0L, bytes, "ItemRules + ExpRules + wired adapters allocated $bytes bytes")
     }
 }

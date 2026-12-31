@@ -1,5 +1,6 @@
 package fe8.game
 
+import fe8.data.GameDatabase
 import fe8.game.bm.ActiveUnit
 import fe8.game.bm.AttackMapSelect
 import fe8.game.bm.AttackRange
@@ -221,6 +222,7 @@ internal class PlayerPhaseWiring(
     private val muralBackground: MuralBackground,
     private val getGlobalCompletionCount: () -> Int = { 0 },
     private val refreshUnitSprites: () -> Unit = {},
+    private val database: GameDatabase? = null,
 ) {
     private val items = ItemInfo(rom)
     private val uiHand = UiHand(rom, loop.sprites)
@@ -283,7 +285,7 @@ internal class PlayerPhaseWiring(
     private val attackRange =
         AttackRange(map, units, items, entityMaps, unitLoader)
     /** Wired `M6-H` item-use execution helper (`ItemUse`). */
-    public val m6hItemUse: ItemUse = ItemUse(units, active, items)
+    public val m6hItemUse: ItemUse = ItemUse(units, active, items, database)
 
     /** Wired `M6-H` unit item menu (`UnitItemMenu`). */
     public val m6hItemMenu: UnitItemMenu =

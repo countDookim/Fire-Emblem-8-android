@@ -6,6 +6,7 @@ import fe8.data.GameDatabase
 import fe8.data.ItemAttribute
 import fe8.data.UnitAttribute
 import fe8.data.WeaponEffect
+import fe8.data.WeaponRank
 import fe8.data.WeaponType
 import fe8.domain.Faction
 import fe8.domain.GameUnit
@@ -131,7 +132,6 @@ public class VanillaBattleFormula(
     private val monsterStoneId: Int = db.itemByName("MONSTER_STONE")?.index ?: -1
     private val bishopId: Int = db.classByName("BISHOP")?.classId ?: -1
     private val bishopFId: Int = db.classByName("BISHOP_F")?.classId ?: -1
-    private val sRankExp: Int = 251
 
     private val sacredEffectiveIds: IntArray = intArrayOf(
         db.itemByName("SWORD_AUDHULMA")?.index ?: -1,
@@ -358,7 +358,7 @@ public class VanillaBattleFormula(
         val unit = attacker.sourceUnit ?: return
         val wType = attacker.weaponDef?.weaponType ?: return
         if (wType.index in 0 until WeaponType.RANK_SLOT_COUNT &&
-            unit.weaponRanks[wType.index] >= sRankExp
+            unit.weaponRanks[wType.index] >= WeaponRank.S.requiredExp
         ) {
             attacker.battleHitRate += 5
             attacker.battleCritRate += 5

@@ -2098,6 +2098,7 @@ public class Fe8Boot(
             muralBackground = muralBackground,
             getGlobalCompletionCount = { saveLib.getGlobalCompletionCount() },
             refreshUnitSprites = { refreshSprites() },
+            database = gameDatabase,
         ).also { playerWiring = it }.wire(phase, main, eventInfos)
         // The enemy phase (EP-2a, EP-3a/b): `AiPhaseInit`, the unit order and the decision loop.
         // The script interpreter (EP-4), the attack search (EP-5), the score (EP-6a) and the reach

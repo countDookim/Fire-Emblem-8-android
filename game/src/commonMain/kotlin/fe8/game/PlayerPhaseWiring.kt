@@ -208,6 +208,8 @@ internal class PlayerPhaseWiring(
     private val bMapDispSuspend: () -> Unit = {},
     /** `BMapDispResume` for resuming map display when the stat screen closes. */
     private val bMapDispResume: () -> Unit = {},
+    /** `FlushLCDControl`: shows new display registers within the step that set them. */
+    private val flushLcdControl: () -> Unit = {},
     /** `IsFirstPlaythrough` for BWL record visibility on Page 0. */
     private val isFirstPlaythrough: () -> Boolean = { true },
     /** `gActionData.item` (`u16` packed item ID), read by `StringInsertSpecialPrefixByCtrl`. */
@@ -1772,6 +1774,8 @@ internal class PlayerPhaseWiring(
                 bMapDispSuspend()
             },
             onResumeMap = { bMapDispResume() },
+            putMapSprites = { unitSpritesOam.putUnitSpritesOam() },
+            flushLcdControl = flushLcdControl,
             checkBattleDefeatTalk = { pid -> infos.checkBattleDefeatTalk(pid) },
             displayDefeatTalkForPid = { pid -> infos.displayDefeatTalkForPid(pid) },
         )

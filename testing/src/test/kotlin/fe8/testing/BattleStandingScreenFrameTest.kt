@@ -1,10 +1,14 @@
 package fe8.testing
 
 import fe8.game.Fe8Boot
+import fe8.game.RomView
+import fe8.game.bm.EkrBanimBg
 import fe8.game.bm.MeleeBattleAnimationDispatcher
 import gba.render.FrameBuffer
 import gba.testkit.ReferenceData
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -37,11 +41,13 @@ class BattleStandingScreenFrameTest {
         val replay = AttackReplay(ref, assets, "ram_trace_prologue_attack_gfx", END_FRAME)
         val boot = replay.game
         replay.runUntil { battleRunning(boot) }
+
+        val first = frameOf(boot)
         repeat(FRAMES_INTO_ENTRY) { replay.step() }
+        assertSameButArrows(first, frameOf(boot), "the first frame of the battle")
 
         val standing = replay.run.frameRgb("f01577")
         val entry = replay.run.frameRgb("f01497")
-        boot.render()
         assertMatches(boot.screen, standing, entry) { _, _ -> true }
 
         // The battle proc clears the anims after the entry; the fighters and the gauge stay.
@@ -65,10 +71,10 @@ class BattleStandingScreenFrameTest {
         boot.control.playSt.animationType =
             MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON_UNIQUE_BG
         replay.runUntil { battleRunning(boot) }
-        val opening = skyOf(boot, SKY_ROWS, 0)
+        val first = frameOf(boot)
         repeat(FRAMES_INTO_ENTRY) { replay.step() }
-        // The first frame of the battle already shows the picture, not the map through it.
-        assertEquals(skyOf(boot, SKY_ROWS, 0), opening, "garbled frame on the way in")
+        // The first frame of the battle is already whole: picture, boxes, gauge and fighters.
+        assertSameButArrows(first, frameOf(boot), "the first frame of the battle")
 
         val standing = replay.run.frameRgb("f01577")
         val entry = replay.run.frameRgb("f01497")
@@ -84,21 +90,95 @@ class BattleStandingScreenFrameTest {
         val sky = SKY_ROWS.count() * FrameBuffer.GBA_WIDTH
         assertTrue(changed > sky * 9 / 10, "only $changed of $sky pixels left the map")
 
-        // Likewise the first frame after it shows the map as the next ones do.
+        // Likewise the first frame after it shows the map and its units as the next one does.
         replay.runUntil { !battleRunning(boot) }
-        val closing = skyOf(boot, SKY_ROWS, CLEAR_OF_RIVER)
-        repeat(2) { replay.step() }
-        assertEquals(skyOf(boot, SKY_ROWS, CLEAR_OF_RIVER), closing, "garbled frame on the way out")
+        val closing = frameOf(boot)
+        replay.step()
+        assertSame(closing, frameOf(boot), "the first frame after the battle") { x, y ->
+            x >= MAP_WATER_END_X || y >= MAP_WATER_END_Y
+        }
     }
 
-    /** The pixels of [rows] from column [left] on, where no sprite or box is drawn. */
-    private fun skyOf(boot: Fe8Boot, rows: IntRange, left: Int): List<Int> {
+    @Test
+    fun `the unit colour background is the picture of the target's terrain`() {
+        assumeTrue(ref.available && File(assets, "baserom.gba").isFile, "reference data / ROM")
+        assumeTrue(ProcArrayDump.romNames().isNotEmpty(), "decomp nm file")
+        val rom = RomView.ofRom(File(assets, "baserom.gba").readBytes())
+        val plains = rom.u8(TERRAIN_BACKGROUND + TERRAIN_PLAINS)
+        val house = rom.u8(TERRAIN_BACKGROUND + TERRAIN_HOUSE)
+        // Two different pictures, the house one past the 0x31 entries once assumed.
+        assertEquals(59, house)
+        assertNotEquals(plains, house)
+
+        for ((terrain, value) in listOf(TERRAIN_PLAINS to plains, TERRAIN_HOUSE to house)) {
+            assertBackgroundLoaded(rom, terrain, value)
+        }
+    }
+
+    /** Starts the Prologue attack with the enemies on [terrain] and checks picture [value]. */
+    private fun assertBackgroundLoaded(rom: RomView, terrain: Int, value: Int) {
+        val replay = AttackReplay(ref, assets, "ram_trace_prologue_attack_gfx", END_FRAME)
+        val boot = replay.game
+        replay.runUntil {
+            boot.engine.find(boot.playerPhaseScript)?.scrCur == AttackReplay.IDLE_POSITION
+        }
+        boot.control.playSt.animationType =
+            MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON_UNIQUE_BG
+        // Only tiles under enemies change, which the attacker's path never crosses.
+        for (id in FIRST_ENEMY until LAST_ENEMY) {
+            if (!boot.units.isValid(id)) continue
+            boot.battleBmMap.terrain[boot.units.yPos(id), boot.units.xPos(id)] = terrain
+        }
+        replay.runUntil { battleRunning(boot) }
+
+        val entry = EkrBanimBg.BATTLE_BG_DATA_TABLE_ADDR + (value - 1) * 12
+        val hardware = boot.ui.env.hardware
+        val unpacked = ByteArray(0x8000)
+
+        val tileBytes = rom.decompressInto(rom.u32(entry), unpacked, 0)
+        val tilesAt = EkrBanimBg.BG_IMG_DST_ADDR - 0x06000000
+        assertArrayEquals(
+            unpacked.copyOf(tileBytes),
+            hardware.vram.copyOfRange(tilesAt, tilesAt + tileBytes),
+            "BG3 tiles of terrain $terrain",
+        )
+
+        val paletteBytes = rom.decompressInto(rom.u32(entry + 8), unpacked, 0)
+        val first = EkrBanimBg.BG_PAL_START_ROW * 16
+        val colors = minOf(paletteBytes / 2, 16 * 16 - first)
+        val want = ShortArray(colors) {
+            val low = unpacked[it * 2].toInt() and 0xFF
+            (low or ((unpacked[it * 2 + 1].toInt() and 0xFF) shl 8)).toShort()
+        }
+        assertArrayEquals(
+            want,
+            hardware.palette.copyOfRange(first, first + colors),
+            "BG palettes of terrain $terrain",
+        )
+    }
+
+    private fun frameOf(boot: Fe8Boot): IntArray {
         boot.render()
-        return rows.flatMap { y ->
-            (left until FrameBuffer.GBA_WIDTH).map { x ->
-                boot.screen.pixels[y * boot.screen.width + x]
+        return boot.screen.pixels.copyOf()
+    }
+
+    private fun assertSameButArrows(got: IntArray, want: IntArray, what: String) =
+        assertSame(got, want, what) { x, y -> !isArrow(x, y) }
+
+    private fun assertSame(
+        got: IntArray,
+        want: IntArray,
+        what: String,
+        compared: (x: Int, y: Int) -> Boolean,
+    ) {
+        var different = 0
+        for (y in 0 until FrameBuffer.GBA_HEIGHT) {
+            for (x in 0 until FrameBuffer.GBA_WIDTH) {
+                val at = y * FrameBuffer.GBA_WIDTH + x
+                if (compared(x, y) && got[at] != want[at]) different++
             }
         }
+        assertEquals(0, different, "pixels of $what differ")
     }
 
     private fun assertMatches(
@@ -146,7 +226,16 @@ class BattleStandingScreenFrameTest {
         const val FRAMES_INTO_ENTRY = 3
         const val FRAMES_INTO_BATTLE = 12
         const val PANELS_TOP = 112
-        const val CLEAR_OF_RIVER = 130
+        /** The corner of the map whose river water animates once the map is back. */
+        const val MAP_WATER_END_X = 130
+        const val MAP_WATER_END_Y = 48
+        const val TERRAIN_PLAINS = 0x01
+        const val TERRAIN_HOUSE = 0x05
+
+        /** `gBanimBGLutDefault`, the table of battle tileset 0. */
+        const val TERRAIN_BACKGROUND = 0x0880CD1B
+        const val FIRST_ENEMY = 0x81
+        const val LAST_ENEMY = 0xC0
         val SKY_ROWS = 32..47
         val RIGHT_FIGHTER_X = 96 until 208
         val FIGHTER_Y = 56 until 104

@@ -53,6 +53,10 @@ public class MeleeBattleAnimPlayer(
     private val onSuspendMap: () -> Unit = {},
     /** `BMapDispResume`. */
     private val onResumeMap: () -> Unit = {},
+    /** `PutUnitSpritesOam`: the units of the map that the battle returns to. */
+    private val putMapSprites: () -> Unit = {},
+    /** `FlushLCDControl`. */
+    private val flushLcdControl: () -> Unit = {},
     private val checkBattleDefeatTalk: (pid: Int) -> Boolean = { false },
     private val displayDefeatTalkForPid: (pid: Int) -> Unit = {},
     private val onLevelUpTriggered: () -> Unit = {},
@@ -424,8 +428,8 @@ public class MeleeBattleAnimPlayer(
         }
         override fun battleBgDataPtr(index: Int, offset: Int): Int {
             if (!rom.isWholeRom) return 0
-            val idx = index.coerceIn(0, 0x30)
-            return rom.u32(EkrBanimBg.BATTLE_BG_DATA_TABLE_ADDR + idx * 12 + offset * 4)
+            require(index in 0 until EkrBanimBg.BATTLE_BG_COUNT) { "no battle background $index" }
+            return rom.u32(EkrBanimBg.BATTLE_BG_DATA_TABLE_ADDR + index * 12 + offset * 4)
         }
         override fun lz77UnCompVram(src: Int, dst: Int) {
             if (src != 0 && rom.isWholeRom) {
@@ -630,7 +634,7 @@ public class MeleeBattleAnimPlayer(
         phase = PHASE_ENTRY
         dispatcher.beginBattle(preconfType = preconfType, banimBg = prep.banimBg)
         if (dispatcher.mode == MeleeBattleAnimationDispatcher.Mode.FULL_SCREEN) {
-            present()
+            present { updateAnimPositionsAndDraw() }
             engine.start(script, 3)
         } else {
             phase = PHASE_IDLE
@@ -638,13 +642,16 @@ public class MeleeBattleAnimPlayer(
     }
 
     /**
-     * Shows a screen change in the step that made it: the tilemaps and palette join the tile
-     * graphics already in VRAM, and the sprites of the old screen go. Left to the next VBlank,
-     * the new tiles would show for a frame through the old tilemaps and sprites.
+     * Shows a screen change in the step that made it: the display registers, tilemaps and palette
+     * join the tile graphics already in VRAM, and [drawSprites] replaces the sprites of the old
+     * screen. Left to the next VBlank, the new tiles would show for a frame through the old
+     * screen's state. [drawSprites] runs before the flush, as the gauge also writes to BG0.
      */
-    private fun present() {
+    private inline fun present(drawSprites: () -> Unit) {
+        oam.syncHi() // Empties the shadow buffer and rewinds it.
+        drawSprites()
+        flushLcdControl()
         hw.flushBackgrounds()
-        oam.clear(0, 128)
         oam.syncHi()
     }
 
@@ -898,7 +905,7 @@ public class MeleeBattleAnimPlayer(
         phaseTimer = 0
         onResumeMap()
         onRestoreMapGraphics()
-        present()
+        present(putMapSprites)
         if (!deadEventExist) {
             for (side in 0..1) {
                 if (endHp[side] == 0) {

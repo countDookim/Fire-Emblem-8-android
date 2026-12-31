@@ -193,8 +193,10 @@ public object ItemIcon {
      */
     public fun loadIconPalette(hardware: BgHardware, rom: RomView, index: Int, paletteSlot: Int) {
         val src = ITEM_ICON_PALETTE + index * 0x20
-        val colors = rom.pal(src, 16)
-        colors.copyInto(hardware.palette, paletteSlot * 16)
+        // Copied one by one: the battle screen's icon flash reloads the palette every frame.
+        for (i in 0 until 16) {
+            hardware.palette[paletteSlot * 16 + i] = rom.u16(src + 2 * i).toShort()
+        }
         hardware.enablePaletteSync()
     }
 

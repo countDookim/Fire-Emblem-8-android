@@ -11,9 +11,11 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * Zero bytes per frame on the full-screen battle screen while the MISS or NO DAMAGE letters are up
- * and while only the HP bars pulse, in the attack of `ram_trace_prologue_attack` through the real
- * boot with the soldiers changed so that blows miss or take no HP.
+ * Zero bytes per frame on the full-screen battle screen while the MISS or NO DAMAGE letters are up,
+ * while only the HP bars pulse, while a bar runs under its large HP figure and while an effective
+ * weapon's icon flashes, in the attack of `ram_trace_prologue_attack` through the real boot with
+ * the soldiers changed so that blows miss or take no HP, and for the flash the Rapier made
+ * effective against them.
  */
 @Tag("serial")
 class BattleHitPicturesAllocationTest {
@@ -23,10 +25,26 @@ class BattleHitPicturesAllocationTest {
     )
 
     @Test
-    fun `the MISS letters and the bar pulse allocate nothing`() = assertSteady(SPEED)
+    fun `the MISS letters and the bar pulse allocate nothing`() =
+        assertSteady { units, unit -> units[unit + SPEED] = OUT_OF_REACH }
 
     @Test
-    fun `the NO DAMAGE letters and the bar pulse allocate nothing`() = assertSteady(DEFENSE)
+    fun `the NO DAMAGE letters and the bar pulse allocate nothing`() =
+        assertSteady { units, unit -> units[unit + DEFENSE] = OUT_OF_REACH }
+
+    /** As the NO DAMAGE fight, with the Rapier's list of effective classes naming the soldiers. */
+    @Test
+    fun `an effective weapon's flashing icon allocates nothing`() =
+        assertSteady(patchRom = ::rapierAgainstFighters, flashes = true) { units, unit ->
+            units[unit + DEFENSE] = OUT_OF_REACH
+        }
+
+    private fun rapierAgainstFighters(rom: ByteArray) {
+        val pointer = ITEM_TABLE + ITEM_RAPIER * ITEM_SIZE + ITEM_EFFECTIVENESS
+        var list = 0
+        for (i in 2 downTo 0) list = (list shl 8) or (rom[pointer + i].toInt() and 0xFF)
+        rom[list] = CLASS_FIGHTER
+    }
 
     /** What one replay of the fight did on each frame of its battle screen. */
     private class Pass {
@@ -37,16 +55,26 @@ class BattleHitPicturesAllocationTest {
 
         /** The frames that started an animation script, as a blow or its end does. */
         val switched = BooleanArray(FIGHT_LIMIT)
+
+        /** The frames that drew an HP figure large, as a running bar does. */
+        val running = BooleanArray(FIGHT_LIMIT)
+
+        /** The frames on which the right side's weapon icon took another colour. */
+        val flashing = BooleanArray(FIGHT_LIMIT)
         var frames = 0
     }
 
-    private fun assertSteady(field: Int) {
+    private fun assertSteady(
+        patchRom: (ByteArray) -> Unit = {},
+        flashes: Boolean = false,
+        change: (ByteArray, Int) -> Unit,
+    ) {
         assumeTrue(ref.available && File(assets, "baserom.gba").isFile, "reference data / ROM")
         assumeTrue(ProcArrayDump.romNames().isNotEmpty(), "decomp nm file")
         if (!AllocationMeter.supported) return
         // The frames of one fight differ, so the same frame is compared over several replays and
         // counts as allocating only if it does in all of them (see `AllocationMeter`).
-        val passes = List(PASSES) { fight(field) }
+        val passes = List(PASSES) { fight(patchRom, change) }
         val first = passes.first()
         val bytes = LongArray(first.frames) { frame -> passes.minOf { it.bytes[frame] } }
 
@@ -66,19 +94,28 @@ class BattleHitPicturesAllocationTest {
         }
         assertTrue(pulsing.size >= MIN_PULSE_FRAMES, "steady pulse frames: $pulsing")
         assertEquals(emptyList<String>(), allocating(pulsing), "frames with the bar pulse only")
+
+        // The first frames of a bar also start the blow's effects.
+        val running = (BAR_START until first.frames).filter { frame ->
+            (frame - BAR_START..frame).all { first.running[it] } && !first.switched[frame]
+        }
+        assertTrue(running.size >= MIN_RUNNING_FRAMES, "steady running frames: $running")
+        assertEquals(emptyList<String>(), allocating(running), "frames with a running bar")
+
+        if (!flashes) return
+        val flashing = (pulsing + running).filter { first.flashing[it] }
+        assertTrue(flashing.size >= MIN_FLASH_FRAMES, "steady flash frames: $flashing")
     }
 
-    /** One replay with byte [field] of every soldier set far above what Eirika can beat. */
-    private fun fight(field: Int): Pass {
-        val replay = AttackReplay(ref, assets, RUN, END_FRAME)
+    /** One replay with every soldier changed by [change], given the unit table and its offset. */
+    private fun fight(patchRom: (ByteArray) -> Unit, change: (ByteArray, Int) -> Unit): Pass {
+        val replay = AttackReplay(ref, assets, RUN, END_FRAME, patchRom = patchRom)
         val boot = replay.game
         replay.runUntil {
             boot.engine.find(boot.playerPhaseScript)?.scrCur == AttackReplay.IDLE_POSITION
         }
         for (id in FIRST_ENEMY until LAST_ENEMY) {
-            if (boot.units.isValid(id)) {
-                boot.units.bytes[boot.units.unitOffset(id) + field] = OUT_OF_REACH
-            }
+            if (boot.units.isValid(id)) change(boot.units.bytes, boot.units.unitOffset(id))
         }
         fun inBattle() =
             boot.battleAnim?.currentMainUpdate == EkrBattleMainLoop.MainUpdate.IN_BATTLE
@@ -87,6 +124,9 @@ class BattleHitPicturesAllocationTest {
         val scripts = IntArray(player.anims.size)
         val rounds = IntArray(player.anims.size)
         val pass = Pass()
+        val palette = boot.ui.env.hardware.palette
+        fun icon() = (ICON_ROW until ICON_ROW + 16).sumOf { palette[it].toInt() }
+        var colours = icon()
         while (inBattle()) {
             val frame = pass.frames++
             val before = AllocationMeter.current()
@@ -101,10 +141,18 @@ class BattleHitPicturesAllocationTest {
                 scripts[i] = anim.pScrStart
                 rounds[i] = round
             }
+            val now = icon()
+            pass.flashing[frame] = now != colours
+            colours = now
             val oam = boot.loop.oam.oam
             pass.letters[frame] = (0 until OBJECTS).any {
                 val attribute = oam[it * 4 + 2].toInt() and LETTERS_MASK
                 attribute == LETTERS_LEFT || attribute == LETTERS_RIGHT
+            }
+            pass.running[frame] = (0 until OBJECTS).any {
+                val tile = oam[it * 4 + 2].toInt() and 0x3FF
+                oam[it * 4].toInt() and AFFINE_DOUBLE == AFFINE_DOUBLE &&
+                    (tile == FIGURE_LEFT || tile == FIGURE_RIGHT)
             }
         }
         return pass
@@ -123,6 +171,20 @@ class BattleHitPicturesAllocationTest {
         const val OUT_OF_REACH: Byte = 100
 
         const val OBJECTS = 128
+        /** `gItemData` (a ROM file offset), and what makes the Rapier effective. */
+        const val ITEM_TABLE = 0x809B10
+        const val ITEM_SIZE = 0x24
+        const val ITEM_RAPIER = 0x09
+        const val ITEM_EFFECTIVENESS = 0x10
+        const val CLASS_FIGHTER: Byte = 0x3F
+
+        /** The palette row of the right weapon's icon. */
+        const val ICON_ROW = 0x1E * 16
+
+        /** The double-size affine bits of attribute 0, and the HP figures' tiles. */
+        const val AFFINE_DOUBLE = 0x300
+        const val FIGURE_LEFT = 0x1CE
+        const val FIGURE_RIGHT = 0x1EE
 
         /** Attribute 2 without the low five tile bits: palette 6 or 5 from tile 0x100. */
         const val LETTERS_MASK = 0xFFE0
@@ -135,5 +197,10 @@ class BattleHitPicturesAllocationTest {
 
         const val MIN_LETTER_FRAMES = 40
         const val MIN_PULSE_FRAMES = 80
+        const val MIN_RUNNING_FRAMES = 10
+        const val MIN_FLASH_FRAMES = 20
+
+        /** Frames of a running bar before the steady ones. */
+        const val BAR_START = 6
     }
 }

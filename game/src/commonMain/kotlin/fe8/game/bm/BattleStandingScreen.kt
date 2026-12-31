@@ -24,10 +24,12 @@ import gbafe.text.TextSystem
  * @param prep the values of the battle, filled before [open].
  * @param gaugeHp `gEkrGaugeHp[2]`, lowered by the HP bar effect while the screen is up.
  */
-public class BattleStandingScreen(
+internal class BattleStandingScreen(
     private val rom: RomView,
     private val hw: BgHardware,
     private val oam: OamBuffer,
+    /** Puts the scaled HP figure, which has affine matrices. */
+    private val painter: BattleSprites,
     private val text: TextSystem,
     private val messages: MsgStrings,
     private val items: ItemInfo,
@@ -51,7 +53,9 @@ public class BattleStandingScreen(
     /** The `AnimSpriteData` lists of the gauge, copied from the ROM by [open]. */
     private val gaugeSprites = ByteArray(GAUGE_SPRITES_END - GAUGE_SPRITES)
     private val spriteScratch = ShortArray(4)
-    private val barTiles = ShortArray(12)
+
+    /** The digits, bars and large figure of a running HP bar. */
+    private val running = BattleRunningGauge(rom, hw)
     private val digits = ShortArray(3)
     private val validSides = BooleanArray(2)
     private var offsetX = 0
@@ -183,14 +187,11 @@ public class BattleStandingScreen(
             }
 
             override fun updateHpDigits(d0: Int, d1: Int, d2: Int, d3: Int) {
-                putDigit(0x1CE, d0)
-                putDigit(0x1CF, d1)
-                putDigit(0x1EE, d2)
-                putDigit(0x1EF, d3)
+                running.stageDigits(d0, d1, d2, d3)
             }
 
             override fun updateHpBarTiles(side: Int, upperRow: Boolean, barHp: Int, barMax: Int) {
-                putHpBarRow(side + (if (upperRow) 0 else 2), barHp, barMax)
+                running.stageHpBarRow(side + (if (upperRow) 0 else 2), barHp, barMax)
             }
 
             override fun displayArrowAnim(
@@ -201,7 +202,13 @@ public class BattleStandingScreen(
                 oamBase: Int,
                 rotScale: Boolean,
             ) {
-                putSprites(SPRITES_ARROW, x, y, oam2Base)
+                // The "arrow" is the side's HP figure, drawn large while its bar runs.
+                if (rotScale) {
+                    val figure = running.largeFigure
+                    painter.display(figure, 0, x + offsetX, y + offsetY, oamBase, oam2Base)
+                } else {
+                    putSprites(SPRITES_ARROW, x, y, oam2Base)
+                }
             }
 
             override fun displayHpBar(side: Int, upperRow: Boolean, x: Int, y: Int, oam2Base: Int) {
@@ -252,6 +259,7 @@ public class BattleStandingScreen(
             GAUGE_SPRITES - RomView.ROM_BASE,
             GAUGE_SPRITES_END - RomView.ROM_BASE,
         )
+        running.reset()
         validSides[0] = prep.valid[0] != 0
         validSides[1] = prep.valid[1] != 0
         EfxUtils.efxPalBlackInOut(hw.palette, MAP_PAL_FIRST, MAP_PAL_COUNT, MAP_PAL_FADE)
@@ -292,6 +300,11 @@ public class BattleStandingScreen(
         gauge.setInitFlag()
     }
 
+    /** The VBlank copy of the HP digits and bars the last [drawGauge] changed. */
+    fun syncTiles() {
+        running.syncTiles()
+    }
+
     /** `EndEkrGauge`, `EndEkrDispUP`. */
     public fun close() {
         gauge.endEkrGauge()
@@ -329,18 +342,6 @@ public class BattleStandingScreen(
         modDec(value, digits)
         for (i in 0 until 3) putDigit(tile + i, digits[i].toInt())
         hw.vram.fill(0, OBJ_VRAM + (tile + 3) * TILE_BYTES, OBJ_VRAM + (tile + 4) * TILE_BYTES)
-    }
-
-    /** `sub_8071068` + `sub_8050E40`: HP bar row [row] (left and right, upper then lower). */
-    private fun putHpBarRow(row: Int, hp: Int, max: Int) {
-        EfxUtils.sub8071068(barTiles, 0, hp, max)
-        val dst = OBJ_VRAM + HP_BAR_VRAM + row * HP_BAR_ROW_BYTES
-        for (i in 0 until HP_BAR_TILES) {
-            val tile = barTiles[i].toInt() and 0xFFFF
-            val source = if (tile == 0xFF) 0xF else tile
-            copyTile(GFX_HP_BAR + source * TILE_BYTES, dst + i * TILE_BYTES)
-        }
-        hw.vram.fill(0, dst + 12 * TILE_BYTES, dst + 13 * TILE_BYTES)
     }
 
     private fun copyTile(src: Int, dst: Int) {
@@ -492,10 +493,6 @@ public class BattleStandingScreen(
         const val TEXT_CHR = 0xC4
         const val PLATFORM_CHR = 640
 
-        const val HP_BAR_VRAM = 0x3000
-        const val HP_BAR_ROW_BYTES = 0x200
-        const val HP_BAR_TILES = 11
-
         const val PLATFORM_ORIGIN = 0x35A
         const val PLATFORM_VIEW = 0x2B5
         const val PLATFORM_STRIDE = 0x42
@@ -520,7 +517,6 @@ public class BattleStandingScreen(
         const val IMG_WTA_ARROW_1 = 0x08802674
         const val IMG_WTA_ARROW_2 = 0x08802698
         const val GFX_DIGITS = 0x088026E4
-        const val GFX_HP_BAR = 0x08802904
 
         const val PAL_PANELS = 0x08802558
         const val PAL_SIDE = 0x08802884

@@ -12,8 +12,9 @@ import gbafe.render.OamBuffer
  * What a blow starts on the full-screen battle screen: the HP bar running down (and then the
  * drainer's running up), the struck fighter and its HP bar flashing, the screen shaking, the
  * dodge wait of a miss, the shudder of a blow that does no damage, the death blink and fade, and
- * the battle sounds. The HP bars pulse ([BattleHpBarPulse]) and [pictures] draws the flash, the
- * impact, critical, MISS and NO DAMAGE pictures.
+ * the battle sounds. The HP bars pulse ([BattleHpBarPulse]), an effective weapon's icon flashes
+ * ([BattleWeaponFlash]) and [pictures] draws the flash, the impact, critical, MISS and NO DAMAGE
+ * pictures.
  *
  * Spec: `src/banim-ekrutils.c`, `src/banim-efxhpbar.c`, `src/banim-efxbattle.c`,
  * `src/banim-efxflashunit.c`, `src/banim-efxdeath.c`, `src/banim-efxsound.c`.
@@ -62,6 +63,7 @@ internal class BattleFighterEffects(
     private val hpBar = EfxHpBar(HpBarEnv(), init.anims, gaugeHp) { prep.efxHp(it) }
     private val hits: EfxHitEffects = EfxHitEffects(HitEnv())
     private val hpBarPulse = BattleHpBarPulse(rom, hw, prep.factionPal, gaugeHp)
+    private val weaponFlash = BattleWeaponFlash(rom, hw, prep.effectiveness)
 
     /** The pictures of the blows. */
     val pictures: BattleHitPictures = BattleHitPictures(
@@ -163,6 +165,11 @@ internal class BattleFighterEffects(
     /** `NewEfxHpBarColorChange`, which runs until the battle screen closes. */
     fun startHpBarPulse() {
         tree3.add(hpBarPulse.start())
+    }
+
+    /** `NewEfxWeaponIcon`, which runs until the battle screen closes. */
+    fun startWeaponFlash() {
+        tree3.add(weaponFlash.start())
     }
 
     /** `NewEfxQuake(kind)`. */

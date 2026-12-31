@@ -9,7 +9,7 @@ import gbafe.render.OamBuffer
  * The pictures a blow puts on the full-screen battle screen: the white flash, the impact or
  * critical picture on BG1 (with their piercing variants) and the MISS or NO DAMAGE letters.
  *
- * The mage's casting picture and the skill backgrounds are not drawn yet (`BUG-dev13c2b`).
+ * The mage's casting picture and the skill backgrounds are not drawn yet (`BUG-dev13c2c`).
  *
  * Spec: `src/banim-efxhit.c`, `src/banim-efxflashbg.c`, `src/banim-ekrutils.c`,
  * `src/banim-efxutils.c`.

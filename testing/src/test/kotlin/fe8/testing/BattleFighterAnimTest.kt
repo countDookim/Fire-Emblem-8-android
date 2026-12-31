@@ -81,11 +81,12 @@ class BattleFighterAnimTest {
                 compare("BG1 entry $at", u16(BG1_MAP + 2 * at), bg1[at].toInt() and 0xFFFF)
             }
             if (hardware.paletteRam.all { it == WHITE }) whiteFrames++
-            // The run also holds every tenth screen, which shows the three impact pictures.
+            // The run also holds every tenth screen: the three impact pictures, and the panels
+            // shaking under a blow with the running HP figure large.
             if (frame % 10 == 0 && frame != AFTER_LAG_FRAME) {
                 boot.render()
                 val screen = run.frameRgb("f%05d".format(frame))
-                compare("pixels above the gauge", 0, differentPixels(boot, screen, GAUGE_TOP))
+                compare("pixels of the screen", 0, differentPixels(boot, screen))
             }
             val pictured = bg1.any { it.toInt() != 0 }
             if (pictured) pictureFrames += frame
@@ -523,6 +524,42 @@ class BattleFighterAnimTest {
         assertEquals(rows, shown, "palettes of the picture")
     }
 
+    @Test
+    fun `the icon of an effective weapon flashes while the other stays`() {
+        // The Rapier is effective against a General's armour; the General's lance is not against
+        // Eirika (`Spec: src/banim-efxflashobj.c`, `efxWeaponIcon`).
+        val left = ArrayList<List<Short>>()
+        val right = ArrayList<List<Short>>()
+        fight(eachFrame = { boot ->
+            val palette = boot.ui.env.hardware.palette
+            left += palette.copyOfRange(ICON_ROW_LEFT, ICON_ROW_LEFT + 16).toList()
+            right += palette.copyOfRange(ICON_ROW_RIGHT, ICON_ROW_RIGHT + 16).toList()
+        }) { boot, enemy -> becomes(boot, enemy, CLASS_GENERAL, ITEM_IRON_LANCE) }
+        val plain = paletteRow(ICON_PALETTE, 0)
+        assertTrue(left.all { it == plain }, "the icon that is not effective changed")
+        // The blend of each frame: (value, ticks) of the decomp's table, which starts over.
+        val cycle = listOf(
+            0 to 1, 4 to 2, 7 to 1, 10 to 1, 13 to 1, 16 to 2, 13 to 3, 10 to 3, 7 to 4, 4 to 5,
+            0 to 9,
+        ).flatMap { (value, ticks) -> List(ticks) { value } }
+        val start = right.indexOfFirst { it != plain }
+        assertTrue(start >= 0, "the effective weapon's icon never flashed")
+        for (i in 0 until cycle.size * 2) {
+            val want = plain.map { whiter(it, cycle[(i + 1) % cycle.size]) }
+            assertEquals(want, right[start + i], "frame $i of the flash")
+        }
+    }
+
+    /** [color] blended towards white by [step] of 16. */
+    private fun whiter(color: Short, step: Int): Short {
+        var out = 0
+        for (shift in 0..10 step 5) {
+            val channel = color.toInt() shr shift and 0x1F
+            out = out or (channel + ((0x1F - channel) * step * 2 shr 5) shl shift)
+        }
+        return out.toShort()
+    }
+
     /** A soldier as a Wyvern Knight whose Pierce roll, on its level, cannot fail. */
     private fun piercingWyvern(boot: Fe8Boot, enemy: Int) {
         becomes(boot, enemy, CLASS_WYVERN_KNIGHT, ITEM_IRON_LANCE)
@@ -700,15 +737,10 @@ class BattleFighterAnimTest {
         )
     }
 
-    /** The pixels above row [bottom] that are not the captured [want]. */
-    private fun differentPixels(
-        boot: Fe8Boot,
-        want: ByteArray,
-        bottom: Int = FrameBuffer.GBA_HEIGHT,
-        masked: Boolean = true,
-    ): Int {
+    /** The pixels that are not the captured [want]. */
+    private fun differentPixels(boot: Fe8Boot, want: ByteArray, masked: Boolean = true): Int {
         var different = 0
-        for (y in 0 until bottom) {
+        for (y in 0 until FrameBuffer.GBA_HEIGHT) {
             for (x in 0 until FrameBuffer.GBA_WIDTH) {
                 if (masked && isMasked(x, y)) continue
                 val at = (y * FrameBuffer.GBA_WIDTH + x) * 3
@@ -745,9 +777,6 @@ class BattleFighterAnimTest {
         const val HP_BAR_ROW = 16 + 0xB
         val PULSE_ROWS = listOf(HP_BAR_ROW, HP_BAR_ROW + 1)
         const val MIN_PICTURE_FRAMES = 40
-
-        /** The rows below hold the gauge, whose running HP figure is not drawn large. */
-        const val GAUGE_TOP = 105
 
         /** The port's third flash ends a frame after the console's, which lost one to lag. */
         const val AFTER_LAG_FRAME = 1790
@@ -832,6 +861,11 @@ class BattleFighterAnimTest {
         const val ITEM_EFFECT = 0x1F
         const val FLASH_PALETTE = 0x802D24
         const val FIGHTER_PALETTE = 0x100 + 0x7 * 16
+
+        /** `item_icon_palette`, and the palette rows of the two weapon icons. */
+        const val ICON_PALETTE = 0x085996F4
+        const val ICON_ROW_LEFT = 0x1D * 16
+        const val ICON_ROW_RIGHT = 0x1E * 16
 
         /** Frames a screen of standing fighters stays in battle. */
         const val STANDING_FRAMES = 20

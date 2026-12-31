@@ -27,7 +27,9 @@ import gbafe.render.OamBuffer
 internal class BattleFighters(
     private val rom: RomView,
     private val hw: BgHardware,
-    private val oam: OamBuffer,
+    oam: OamBuffer,
+    /** Puts the fighters' sprite lists. */
+    private val painter: BattleSprites,
     private val prep: BanimPrepare,
     private val battle: BmBattle,
     items: ItemInfo,
@@ -88,10 +90,6 @@ internal class BattleFighters(
 
     /** A skill background was started and ends on the next [step]. */
     private var skillEnding = false
-
-    /** `gOamAffinePutId`. */
-    private var affinePut = 0
-    private val spriteEntry = ShortArray(4)
 
     private val display: (Anim) -> Unit = { draw(it) }
     private val sort: () -> Unit = { pool.sort() }
@@ -174,11 +172,6 @@ internal class BattleFighters(
             if (anim.state != 0 && anim.state and ANIM_HIDDEN == 0) draw(anim)
             anim = anim.pNext
         }
-    }
-
-    /** Starts the affine matrices over, as `SyncHiOam` does each frame. */
-    fun resetAffine() {
-        affinePut = 0
     }
 
     /** `AnimClearAll`. */
@@ -283,45 +276,18 @@ internal class BattleFighters(
         return EfxSound.properAnimSoundLocation(sprites[side], at)
     }
 
-    /** `AnimDisplayPrivate`: the affine matrices and objects of the frame [anim] shows. */
+    /** The affine matrices and objects of the frame [anim] shows. */
     private fun draw(anim: Anim) {
-        val side = if (anim.state2 and POS_RIGHT == 0) 0 else 1
-        val bytes = sprites[side]
-        var at = anim.pSpriteData - (SPRITE_ADDR + side * SPRITE_STRIDE)
-        if (at < 0 || at + SPRITE_ENTRY_BYTES > bytes.size) return
-        val affineBase = affinePut
-        if (half(bytes, at + 2) == 0xFFFF) {
-            val count = half(bytes, at)
-            for (i in 0 until count) {
-                oam.setObjAffine(
-                    affinePut++,
-                    half(bytes, at + 4),
-                    half(bytes, at + 6),
-                    half(bytes, at + 8),
-                    half(bytes, at + 10),
-                )
-                at += SPRITE_ENTRY_BYTES
-            }
-        }
-        while (at + SPRITE_ENTRY_BYTES <= bytes.size) {
-            val attr0 = half(bytes, at)
-            var attr1 = half(bytes, at + 2)
-            if (attr0 == 1 && attr1 == 0) break
-            var x = half(bytes, at + 6).toShort() + anim.xPosition
-            val y = half(bytes, at + 8).toShort() + anim.yPosition
-            if (x > 0x100 || x < -0x40 || y > 0xA0 || y < -0x40) x = 0x180
-            if (attr0 and OAM0_AFFINE != 0) attr1 += affineBase shl 9
-            spriteEntry[0] = 1
-            spriteEntry[1] = (attr0 + anim.oamBase).toShort()
-            spriteEntry[2] = attr1.toShort()
-            spriteEntry[3] = (half(bytes, at + 4) and 0xF3FF).toShort()
-            oam.putHi(x and 0x1FF, y and 0xFF, spriteEntry, anim.oam2Base)
-            at += SPRITE_ENTRY_BYTES
-        }
+        val side = position(anim)
+        painter.display(
+            sprites[side],
+            anim.pSpriteData - (SPRITE_ADDR + side * SPRITE_STRIDE),
+            anim.xPosition,
+            anim.yPosition,
+            anim.oamBase,
+            anim.oam2Base,
+        )
     }
-
-    private fun half(bytes: ByteArray, at: Int): Int =
-        (bytes[at].toInt() and 0xFF) or ((bytes[at + 1].toInt() and 0xFF) shl 8)
 
     private fun position(anim: Anim): Int = if (anim.state2 and POS_RIGHT == 0) 0 else 1
 
@@ -504,11 +470,11 @@ internal class BattleFighters(
         override val banimExpPrevious: IntArray get() = prep.expPrevious
     }
 
-    /** Status flashing and the effective-weapon icon are not drawn. */
+    /** Status flashing is not drawn. */
     private inner class RoundHooks : EkrBattleRound.Hooks {
         override fun newEfxStatusUnit(anim: Anim) = Unit
 
-        override fun newEfxWeaponIcon() = Unit
+        override fun newEfxWeaponIcon() = effects.startWeaponFlash()
 
         override fun disableEfxStatusUnits(anim: Anim) = Unit
 
@@ -555,7 +521,6 @@ internal class BattleFighters(
         const val ANIM_HIDDEN = 1 shl 1
         const val FRONT_FRAME = 1 shl 8
         const val POS_RIGHT = 1 shl 9
-        const val OAM0_AFFINE = 1 shl 8
 
         const val TAKE_BACK = 1 shl 0
         const val HIT_APPLIED = 1 shl 3

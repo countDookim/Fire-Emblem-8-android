@@ -62,8 +62,9 @@ public object EfxUtils {
     ): Int {
         val sx = xScale.toShort().toInt()
         val sy = yScale.toShort().toInt()
-        val pa = (0x10000 / sx).toShort().toInt()
-        val pd = (0x10000 / sy).toShort().toInt()
+        // `ObjAffineSet` without rotation puts the scales into the matrix as they are.
+        val pa = sx
+        val pd = sy
         val affHdr = 0xFFFF0004.toInt()
         var idx = 0
         fun write(h: Int, w1: Int, w2: Int, w3: Int, w4: Int) {
@@ -304,6 +305,25 @@ public object EfxUtils {
             arg > 0x5D -> BARFX_TILE_CONF_3[arg - 0x5E]
             else -> 0x11
         }.toShort()
+    }
+
+    /**
+     * Blends [length] 16-color palette rows starting at [line] towards white by [ref] (`0..16`).
+     *
+     * Ported from src/banim-efxutils.c: EfxPalWhiteInOut
+     */
+    public fun efxPalWhiteInOut(palBuf: ShortArray, line: Int, length: Int, ref: Int) {
+        val scaledRef = (ref * 0x20) / 0x10
+        for (i in line * 0x10 until (line + length) * 0x10) {
+            val c = palBuf[i].toInt() and 0xFFFF
+            var r = c and 0x1F
+            var g = (c ushr 5) and 0x1F
+            var b = (c ushr 10) and 0x1F
+            r += ((0x1F - r) * scaledRef) shr 5
+            g += ((0x1F - g) * scaledRef) shr 5
+            b += ((0x1F - b) * scaledRef) shr 5
+            palBuf[i] = (r or (g shl 5) or (b shl 10)).toShort()
+        }
     }
 
     /**

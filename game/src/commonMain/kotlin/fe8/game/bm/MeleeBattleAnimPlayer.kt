@@ -29,8 +29,9 @@ import gbafe.text.TextSystem
  * blow starts an effect.
  *
  * A fight between adjacent units plays its blows. In other fights the fighters only stand. The
- * entry and exit transitions, the hit pictures, spells, ranged panning, dragons, arena, hensei
- * and the skill/triangle variants are not done (`docs/TASKS.md`, `docs/MANUAL_TEST.md`).
+ * entry and exit transitions, status flashing, skill and casting pictures, spells, ranged panning,
+ * dragons, arena, hensei and the triangle variants are not done (`docs/TASKS.md`,
+ * `docs/MANUAL_TEST.md`).
  */
 public class MeleeBattleAnimPlayer(
     private val engine: ProcEngine,
@@ -82,9 +83,13 @@ public class MeleeBattleAnimPlayer(
     /** `gEkrGaugeHp[2]` (0 = left, 1 = right). */
     public val gaugeHp: IntArray = IntArray(2)
 
-    private val fighters = BattleFighters(rom, hw, oam, prep, battle, items, sound, gaugeHp) {
-        engine.start(flashScript, VSYNC_TREE)
-    }
+    /** Puts the sprite lists of the fighters and the gauge's scaled figure. */
+    private val battleSprites = BattleSprites(oam)
+
+    private val fighters =
+        BattleFighters(rom, hw, oam, battleSprites, prep, battle, items, sound, gaugeHp) {
+            engine.start(flashScript, VSYNC_TREE)
+        }
 
     /** `ProcScr_efxFlashBG`, run by the VBlank before the display sync. */
     private val flashScript: ProcScript by lazy {
@@ -137,7 +142,7 @@ public class MeleeBattleAnimPlayer(
 
     /** The platforms, boxes and gauge around the fighters. */
     private val standingScreen = BattleStandingScreen(
-        rom, hw, oam, text, messages, items, prep, battle, gaugeHp,
+        rom, hw, oam, battleSprites, text, messages, items, prep, battle, gaugeHp,
         { fighters.effects.hitNow }, clock,
     )
 
@@ -279,19 +284,20 @@ public class MeleeBattleAnimPlayer(
                 keys.heldKeys
             }
             override fun clearSprites() {
+                // The step starts: the VBlank before it copied the gauge's tiles.
+                standingScreen.syncTiles()
                 sprites.clear()
-                fighters.resetAffine()
+                battleSprites.resetAffine()
             }
             override fun unregisterEfxSoundSeExist() {
                 fighters.effects.sound.unregisterSoundSeExist()
             }
             override fun runProcTree(tree: Int) {
                 when (tree) {
-                    3 -> {
-                        // The gauge's proc is the oldest one, so its sprites come first in OAM.
-                        standingScreen.drawGauge(fighters.effects.gaugeX, fighters.effects.gaugeY)
-                        if (fightersRun) fighters.step()
-                    }
+                    // `ekrGauge`: during the battle it runs after the effects of tree 3, so it
+                    // shakes with the frame's panels.
+                    1 -> standingScreen.drawGauge(fighters.effects.gaugeX, fighters.effects.gaugeY)
+                    3 -> if (fightersRun) fighters.step()
                     4 -> if (fightersRun) fighters.effects.runFlashes()
                 }
             }
@@ -351,6 +357,7 @@ public class MeleeBattleAnimPlayer(
         if (dispatcher.mode == MeleeBattleAnimationDispatcher.Mode.FULL_SCREEN) {
             present {
                 standingScreen.drawGauge(0, 0)
+                standingScreen.syncTiles()
                 fighters.draw()
             }
             engine.start(script, 3)
@@ -390,7 +397,7 @@ public class MeleeBattleAnimPlayer(
         saveDisplayState()
         onSuspendMap()
         standingScreen.open()
-        fighters.resetAffine()
+        battleSprites.resetAffine()
         fighters.load(prep.initialHitSide)
         playing = fighters.isPlayable
     }

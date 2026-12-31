@@ -107,6 +107,37 @@ class UnitListSortAndRowsDifferentialTest {
     }
 
     @Test
+    fun `every column sorts both ways without throwing`() {
+        val h = createHarness()
+        h.seedFrame(1248)
+        h.runFrames(1249..1290)
+        val state = h.unitList.state
+        fun order(key: Int, direction: Int): List<Int> {
+            h.sort.sortUnitList(key, direction)
+            return (0 until state.sortedUnitCount).map { state.sortedUnits[it].unitId }
+        }
+
+        for (key in UnitListSort.SORTKEY_1..UnitListSort.SORTKEY_SOLO_ANIMATION) {
+            for (direction in 0..1) {
+                assertEquals(setOf(SETH, EIRIKA), order(key, direction).toSet(), "key $key")
+            }
+        }
+        // Name is ascending on the first press; numeric columns put the largest first.
+        assertEquals(listOf(EIRIKA, SETH), order(1, 0), "name ascending")
+        assertEquals(listOf(SETH, EIRIKA), order(1, 1), "name descending")
+        // Current HP depends on the damage taken so far, so take the expectation from the units.
+        val byHp = listOf(SETH, EIRIKA).sortedByDescending { h.units.currentHp(it) }
+        assertEquals(byHp, order(5, 0), "HP largest first")
+        assertEquals(byHp.reversed(), order(5, 1), "HP smallest first")
+        for (key in listOf(6, 18, 19, 20)) {
+            assertEquals(listOf(SETH, EIRIKA), order(key, 0), "key $key largest first")
+            assertEquals(listOf(EIRIKA, SETH), order(key, 1), "key $key smallest first")
+        }
+        assertFalse(h.sort.sortUnitList(20, 1), "already sorted returns false")
+        assertFalse(h.sort.sortUnitList(0, 0), "an unknown key leaves the list alone")
+    }
+
+    @Test
     @VerifiesPort("sub_8090238", "UnitList_DrawColumnNames", "sub_8092298", "UnitList_PutRow")
     fun `Page 1 entry f1290 BG0, BG2, and BG VRAM match trace`() {
         val h = createHarness()
@@ -725,6 +756,8 @@ class UnitListSortAndRowsDifferentialTest {
     }
 
     private companion object {
+        const val SETH = 1
+        const val EIRIKA = 2
         const val RUN = "ram_trace_prologue_unit_list"
         const val ROM_BASE = 0x08000000
         const val EWRAM_BASE = 0x02000000

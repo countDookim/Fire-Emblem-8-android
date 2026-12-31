@@ -20,11 +20,15 @@ import fe8.game.guide.GuideListScroll
 import fe8.game.guide.GuideScreen
 import fe8.game.guide.GuideState
 import fe8.game.opinfo.ClassReel
+import fe8.game.ui.HelpBoxState
 import fe8.game.ui.Menu
 import gba.core.sram.SaveStorage
 import gba.testkit.AllocationMeter
 import gba.testkit.ReferenceData
 import gbafe.core.rng.RngService
+import gbafe.proc.ProcScript
+import gbafe.proc.ProcScripts
+import org.junit.jupiter.api.Assertions.assertSame
 import java.io.File
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -93,6 +97,62 @@ class DeviceBugRegressionsTest {
         assertEquals(16, boot.engine.find(boot.playerPhaseScript)?.scrCur, "idle player phase")
         ready = true
         return boot
+    }
+
+    @Test
+    fun `BUG-dev12 a delayed face end leaves a help box that reused the face proc alone`() {
+        assumeInputs()
+        val rig = TalkRig(romBytes(), File(ref.root, "ram_trace_prologue_resume"))
+        // Display bit 12: no mouth or blink children, so the face frees a single proc slot.
+        val face = checkNotNull(rig.face.startFace(0, 2, 0, 0, 1 shl 12))
+        rig.face.endFaceIn8Frames(face)
+        rig.face.endFace(face)
+        val helpBox = rig.engine.start(
+            ProcScript("stand-in help box", listOf(ProcScripts.block(), ProcScripts.end())) {
+                HelpBoxState()
+            },
+            3,
+        )
+        assertSame(face, helpBox, "the freed face slot is reused")
+
+        repeat(10) { for (tree in 0 until 8) rig.engine.run(rig.engine.root(tree)) }
+
+        assertEquals("stand-in help box", helpBox.script?.name)
+    }
+
+    @Test
+    fun `BUG-dev12 R opens help on the map menu and on the unit action menu`() {
+        assumeInputs()
+        val keysRef = intArrayOf(0)
+        val boot = bootAtPlayerPhase(keysRef)
+        fun press(key: Int) {
+            keysRef[0] = key
+            repeat(2) { boot.frame() }
+            keysRef[0] = 0
+            repeat(60) { boot.frame() }
+        }
+        fun live(name: String) = boot.engine.procs.any { it.script?.name == name }
+        fun openHelpAndClose(menu: String) {
+            assertTrue(live("sProc_Menu"), "$menu is open")
+            press(R_BUTTON)
+            assertTrue(live("gProcScr_HelpBox"), "$menu help box is showing")
+            press(B_BUTTON)
+            assertTrue(live("sProc_Menu"), "$menu is back")
+            press(B_BUTTON)
+            assertFalse(live("sProc_Menu"), "$menu closed")
+        }
+        val eirika = boot.units.index(1)
+        val x = boot.units.xPos(eirika)
+        val y = boot.units.yPos(eirika)
+
+        boot.loop.bmSt.placeCursor(0, 0)
+        press(A_BUTTON)
+        openHelpAndClose("map menu")
+
+        boot.loop.bmSt.placeCursor(x, y)
+        press(A_BUTTON) // selects the unit
+        press(A_BUTTON) // moves it onto its own tile, opening the action menu
+        openHelpAndClose("unit action menu")
     }
 
     @Test
@@ -797,5 +857,11 @@ class DeviceBugRegressionsTest {
         assertTrue(lcd.blendCoeffB == 9, "onEnd must restore BLDALPHA coeff B")
         assertTrue(lcd.blendY == 3, "onEnd must restore BLDY")
         assertTrue(hw.modifiedPalette, "onEnd must call enablePaletteSync()")
+    }
+
+    private companion object {
+        const val R_BUTTON = 0x100
+        const val B_BUTTON = 0x002
+        const val A_BUTTON = 0x001
     }
 }

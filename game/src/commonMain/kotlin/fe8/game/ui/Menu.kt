@@ -81,6 +81,9 @@ public class Menu(
          */
         public var displayFrozenUiHand: (Int, Int) -> Unit = { _, _ -> }
 
+        /** `StartHelpBox(x, y, msgId)` ([HelpBox.startHelpBox]): the help text of a menu entry. */
+        public var startHelpBox: (x: Int, y: Int, msgId: Int) -> Unit = { _, _, _ -> }
+
         /** `LoadHelpBoxGfx(vram, palId)` ([HelpBox.loadHelpBoxGfx]): loads help-box tiles and palette. */
         public var loadHelpBoxGfx: (vram: Int, palId: Int) -> Unit = { _, _ -> }
 
@@ -289,6 +292,7 @@ public class Menu(
             MenuFunc { menu, item, _, _ -> menuCancelSelect(menu!!, item!!) }
         callbacks[MENU_AUTO_HELP_BOX_SELECT] =
             MenuFunc { menu, _, _, _ -> menuAutoHelpBoxSelect(menu!!) }
+        callbacks[MENU_STD_HELP_BOX] = MenuFunc { _, item, _, _ -> menuStdHelpBox(item!!) }
     }
 
     /** Sign-extends the low byte, for the `s8` fields of `MenuRect`. */
@@ -925,6 +929,17 @@ public class Menu(
     }
 
     /**
+     * The `onHelpBox` callback of the unit action, map and item sub menus: opens, or moves, the
+     * help box with the entry's `helpMsgId` next to the entry.
+     *
+     * Ported from src/uimenu.c: MenuStdHelpBox
+     */
+    public fun menuStdHelpBox(item: MenuItemProc): Int {
+        hooks.startHelpBox(item.xTile * 8, item.yTile * 8, rom.u16(item.def + ITEM_DEF_HELP_MSG))
+        return 0
+    }
+
+    /**
      * R-press callback that switches [menu] to [menuAutoHelpBoxScript] (`sProc_MenuAutoHelpBox`).
      *
      * Ported from src/uimenu.c: MenuAutoHelpBoxSelect
@@ -1022,6 +1037,12 @@ public class Menu(
 
         /** ROM address of `MenuAutoHelpBoxSelect` (thumb: the address has bit 0 set). */
         public const val MENU_AUTO_HELP_BOX_SELECT: Int = 0x0804F521
+
+        /** ROM address of `MenuStdHelpBox` (thumb: the address has bit 0 set). */
+        public const val MENU_STD_HELP_BOX: Int = 0x0804F459
+
+        /** `offsetof(struct MenuItemDef, helpMsgId)`. */
+        private const val ITEM_DEF_HELP_MSG = 0x06
 
         /** `offsetof(struct MenuDef, onHelpBox)`. */
         private const val DEF_ON_HELP_BOX = 0x20

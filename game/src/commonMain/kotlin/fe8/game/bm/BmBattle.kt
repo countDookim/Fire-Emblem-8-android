@@ -905,6 +905,18 @@ public class BmBattle(
         s8(bytes, offset + OFF_LCK) +
             items.getItemLckBonus(loader.getUnitEquippedWeapon(bytes, offset))
 
+    /** `GetUnitMaxHp` of the unit at [offset] of [bytes] (see [UnitLoader.getUnitMaxHp]). */
+    internal fun getUnitMaxHp(bytes: ByteArray, offset: Int): Int =
+        loader.getUnitMaxHp(bytes, offset)
+
+    /** `GetUnitCurrentHp`, which also clamps the stored HP to the maximum. */
+    internal fun getUnitCurrentHp(bytes: ByteArray, offset: Int): Int =
+        loader.getUnitCurrentHp(bytes, offset)
+
+    /** `GetUnitEquippedWeapon`: the item word of the first weapon the unit can wield, or 0. */
+    internal fun getUnitEquippedWeapon(bytes: ByteArray, offset: Int): Int =
+        loader.getUnitEquippedWeapon(bytes, offset)
+
     /** `UNIT_CON_BASE`: class base con plus character base con. */
     internal fun unitConBase(bytes: ByteArray, offset: Int): Int =
         rom.u8(u32(bytes, offset + OFF_CLASS) + 0x11).toByte() +

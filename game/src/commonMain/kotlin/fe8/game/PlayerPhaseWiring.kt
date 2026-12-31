@@ -269,6 +269,7 @@ internal class PlayerPhaseWiring(
         it.hooks.gameClock = clock
         it.hooks.loadHelpBoxGfx = helpBox::loadHelpBoxGfx
         it.hooks.closeHelpBox = helpBox::closeHelpBox
+        it.hooks.startHelpBox = { x, y, msgId -> helpBox.startHelpBox(x, y, msgId) }
     }
 
     /** The range squares of the movement and attack range. */

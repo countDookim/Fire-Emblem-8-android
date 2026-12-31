@@ -338,14 +338,16 @@ public class TalkFace(
     }
 
     /**
-     * [endFace] of the face [proc] was started for. A target that is no longer in its slot (ended
-     * and the slot freed or reused meanwhile) is left alone; the original would end freed memory.
+     * [endFace] of the face [proc] was started for. A target that is no longer a face in its slot
+     * (ended meanwhile, its proc possibly reused by something else such as a help box) is left
+     * alone; the original would end freed memory.
      *
      * Ported from src/face.c: EndFacePtr
      */
     public fun endFacePtr(proc: Proc) {
         val target = (proc.state as FaceEndState).target ?: return
-        if (gFaces[(target.state as FaceState).faceSlot] !== target) return
+        val face = target.state as? FaceState ?: return
+        if (gFaces[face.faceSlot] !== target) return
         endFace(target)
     }
 

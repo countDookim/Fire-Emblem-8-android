@@ -154,15 +154,24 @@ public object EkrMissRound {
     ): ProcSubAnimeEmulator = ProcSubAnimeEmulator(x, y, animScr, type, oam2Base, oamBase)
 
     /**
+     * The display callback of [ekrsubAnimeEmulatorMain]. Its parameters are primitives, so the
+     * call made on every frame allocates nothing.
+     */
+    public fun interface SpriteDraw {
+        /** Draws the sprite list at ROM address [sprite] at [x], [y]. */
+        public fun draw(sprite: Int, x: Int, y: Int, oam2Base: Int, oamBase: Int)
+    }
+
+    private val drawNothing = SpriteDraw { _, _, _, _, _ -> }
+
+    /**
      * Steps `ProcEkrSubAnimeEmulator`; returns `true` when `type == 0` breaks on STOP.
      *
      * Ported from src/banim-efxutils.c: EkrsubAnimeEmulatorMain
      */
     public fun ekrsubAnimeEmulatorMain(
         proc: ProcSubAnimeEmulator,
-        onDisplay: (sprite: Int, x: Int, y: Int, oam2Base: Int, oamBase: Int) -> Unit = {
-            _, _, _, _, _ ->
-        },
+        onDisplay: SpriteDraw = drawNothing,
     ): Boolean {
         if (proc.timer == 0) {
             val inst = proc.animScr[proc.scrCur]
@@ -191,7 +200,7 @@ public object EkrMissRound {
         }
         proc.timer -= 1
         if (proc.valid == 0 && proc.sprite != 0) {
-            onDisplay(
+            onDisplay.draw(
                 proc.sprite,
                 proc.x1 + proc.x2,
                 proc.y1 + proc.y2,

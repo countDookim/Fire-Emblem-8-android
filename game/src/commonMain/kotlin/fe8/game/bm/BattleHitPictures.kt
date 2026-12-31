@@ -45,6 +45,11 @@ internal class BattleHitPictures(
 
     private val tsa = ByteArray(TSA_BYTES)
     private val letters = ShortArray(4)
+    private val drawLetters = EkrMissRound.SpriteDraw { pointer, x, y, base, _ ->
+        MeleeBattleAnimPlayer.putAnimSprites(
+            oam, rom.wholeRomBytes(), pointer - RomView.ROM_BASE, x, y, base, letters,
+        )
+    }
     private var impact = IMPACT
     private var critical = CRITICAL
 
@@ -120,18 +125,13 @@ internal class BattleHitPictures(
         val sprite = EkrMissRound.newEkrsubAnimeEmulator(
             anim.xPosition, anim.yPosition - LETTERS_HEIGHT, words, HOLD_LAST, oam2Base, 0,
         )
-        val draw = { pointer: Int, x: Int, y: Int, base: Int, _: Int ->
-            MeleeBattleAnimPlayer.putAnimSprites(
-                oam, rom.wholeRomBytes(), pointer - RomView.ROM_BASE, x, y, base, letters,
-            )
-        }
         var timer = 0
         startEffect {
             sprite.x2 = anim.xPosition - sprite.x1
             if (++timer > LETTERS_FRAMES) {
                 true
             } else {
-                EkrMissRound.ekrsubAnimeEmulatorMain(sprite, draw)
+                EkrMissRound.ekrsubAnimeEmulatorMain(sprite, drawLetters)
             }
         }
     }

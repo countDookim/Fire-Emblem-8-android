@@ -264,6 +264,82 @@ class BattleFighterAnimTest {
     }
 
     @Test
+    fun `MISS stands over the soldier who dodged`() {
+        letters(SCRIPT_MISS, LEFT) { boot, enemy -> boot.units.bytes[enemy + SPEED] = 100 }
+    }
+
+    @Test
+    fun `NO DAMAGE stands over the soldier whose armour held`() {
+        letters(SCRIPT_NO_DAMAGE, LEFT) { boot, enemy -> boot.units.bytes[enemy + DEFENSE] = 100 }
+    }
+
+    @Test
+    fun `NO DAMAGE over Eirika takes the right side's palette`() {
+        letters(SCRIPT_NO_DAMAGE, RIGHT, setUp = { unit(it, EIRIKA)[DEFENSE] = 100 })
+    }
+
+    /**
+     * Runs a fight and checks that on each frame with letters in [side]'s palette they are one of
+     * the sprite lists of the ROM animation [script], 0x28 above that side's fighter
+     * (`Spec: src/banim-efxhit.c`, `NewEfxDamageMojiEffectOBJ`), with their tiles loaded.
+     */
+    private fun letters(
+        script: Int,
+        side: Int,
+        setUp: (AttackReplay) -> Unit = {},
+        change: (Fe8Boot, Int) -> Unit = { _, _ -> },
+    ) {
+        assumeTrue(File(assets, "baserom.gba").isFile, "ROM")
+        val rom = RomView.ofRom(File(assets, "baserom.gba").readBytes())
+        val sprites = generateSequence(script) { it + 4 }.map { rom.u32(it) }
+            .takeWhile { it != ANIM_STOP }.filter { it >= 0 }.map { it and SPRITE_ADDRESS }
+            .toSet()
+        val tiles = ByteArray(rom.u32(IMG_LETTERS) ushr 8)
+        rom.decompressInto(IMG_LETTERS, tiles, 0)
+        val attribute = if (side == LEFT) LETTERS_LEFT else LETTERS_RIGHT
+        var x = 0
+        var y = 0
+        var frames = 0
+        fight(setUp = setUp, eachFrame = { boot ->
+            val oam = boot.loop.oam.oam
+            val shown = (0 until 128).filter {
+                oam[it * 4 + 2].toInt() and LETTERS_MASK == attribute
+            }.map { at -> List(3) { oam[at * 4 + it].toInt() and 0xFFFF } }
+            if (shown.isNotEmpty()) {
+                // The objects on screen are those of the frame before.
+                val want = sprites.map { objectsOf(rom, it, x, y - LETTERS_HEIGHT, attribute) }
+                assertTrue(shown in want, "letters $shown over ($x, $y), want one of $want")
+                val vram = boot.ui.env.hardware.vram
+                val loaded = vram.copyOfRange(LETTERS_VRAM, LETTERS_VRAM + tiles.size)
+                assertTrue(loaded.contentEquals(tiles), "the letters' tiles are not loaded")
+                frames++
+            }
+            boot.battleAnim?.anims?.get(side * 2)?.let {
+                x = it.xPosition
+                y = it.yPosition
+            }
+        }, change = change)
+        assertTrue(frames > 0 && frames % LETTER_FRAMES == 0, "frames of letters: $frames")
+    }
+
+    /** The three attributes of each object of the sprite list at [address], put at [x], [y]. */
+    private fun objectsOf(
+        rom: RomView,
+        address: Int,
+        x: Int,
+        y: Int,
+        attr2: Int,
+    ): List<List<Int>> = generateSequence(address) { it + 12 }
+        .takeWhile { rom.u16(it) != 1 || rom.u16(it + 2) != 0 }
+        .map { at ->
+            listOf(
+                (rom.u16(at) and 0xC000) or ((y + rom.u16(at + 8)) and 0xFF),
+                (rom.u16(at + 2) and 0xF000) or ((x + rom.u16(at + 6)) and 0x1FF),
+                (rom.u16(at + 4) and 0xF3FF) + attr2,
+            )
+        }.toList()
+
+    @Test
     fun `a critical blow plays the critical attack and its picture`() {
         // Luck this far below zero makes every blow against the soldiers critical.
         val picture = picture(CRITICAL_MAP, mirrored = true)
@@ -365,16 +441,49 @@ class BattleFighterAnimTest {
             unit(replay, EIRIKA)[CUR_HP] = 60
         }, eachFrame = { boot ->
             if (boot.ui.env.hardware.mapBuffer(1).contentEquals(picture)) pierced++
-        }) { boot, enemy ->
-            becomes(boot, enemy, CLASS_WYVERN_KNIGHT, ITEM_IRON_LANCE)
-            boot.units.bytes[enemy + LEVEL] = 100
-            boot.units.bytes[enemy + SKILL] = 100
-            boot.units.bytes[enemy + LANCE_RANK] = -5 // Rank S.
-            boot.units.bytes[enemy + MAX_HP] = 60
-            boot.units.bytes[enemy + CUR_HP] = 60
-        }
+        }, change = ::piercingWyvern)
         assertTrue(outcome.roundFlags and ROUND_PIERCE != 0, "no Pierce round")
         assertTrue(pierced > 0, "the piercing impact's first tilemap was not shown")
+    }
+
+    @Test
+    fun `a critical blow that pierces plays the piercing critical picture`() {
+        // The soldiers always pierce, and Eirika's luck makes their blows critical.
+        val picture = picture(PIERCE_CRITICAL_MAP, mirrored = false)
+        var pictured = 0
+        val shown = ArrayList<List<Short>>()
+        val outcome = fight(setUp = { replay ->
+            unit(replay, EIRIKA)[LUCK] = -100
+            unit(replay, EIRIKA)[MAX_HP] = 60
+            unit(replay, EIRIKA)[CUR_HP] = 60
+        }, eachFrame = { boot ->
+            val hardware = boot.ui.env.hardware
+            val shows = hardware.mapBuffer(1).contentEquals(picture)
+            if (shows) pictured++
+            // The palette runs on after the picture is cleared; the last row then stays.
+            if ((shows || shown.isNotEmpty()) && shown.size <= PIERCE_CRITICAL_TICKS) {
+                shown += hardware.palette.copyOfRange(16, 32).toList()
+            }
+        }, change = ::piercingWyvern)
+        assertTrue(ROUND_CRIT_CLOSE in outcome.roundTypes, "no critical: ${outcome.roundTypes}")
+        assertTrue(outcome.roundFlags and ROUND_PIERCE != 0, "no Pierce round")
+        assertEquals(CRITICAL_LENGTH, pictured, "frames of the piercing critical picture")
+        // Row 0 comes with the picture; then each row lasts its ticks
+        // (`Spec: src/banim-efxhit.c`, `NewEfxPierceCriticalEffectBGCOL`).
+        val durations = listOf(2, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 4, 4)
+        val order = listOf(0) + durations.flatMapIndexed { row, ticks -> List(ticks) { row } }
+        val rows = order.map { paletteRow(PIERCE_CRITICAL_PALETTE, it) }
+        assertEquals(rows, shown, "palettes of the picture")
+    }
+
+    /** A soldier as a Wyvern Knight whose Pierce roll, on its level, cannot fail. */
+    private fun piercingWyvern(boot: Fe8Boot, enemy: Int) {
+        becomes(boot, enemy, CLASS_WYVERN_KNIGHT, ITEM_IRON_LANCE)
+        boot.units.bytes[enemy + LEVEL] = 100
+        boot.units.bytes[enemy + SKILL] = 100
+        boot.units.bytes[enemy + LANCE_RANK] = -5 // Rank S.
+        boot.units.bytes[enemy + MAX_HP] = 60
+        boot.units.bytes[enemy + CUR_HP] = 60
     }
 
     /** Attribute 2 of every object in OAM. */
@@ -604,11 +713,32 @@ class BattleFighterAnimTest {
         val LETTERS_ND = listOf(0x6100, 0x6102)
         const val LETTER_FRAMES = 50
 
+        /** `AnimScr_Miss`, `AnimScr_NoDamage`, the word ending them and their sprite pointers. */
+        const val SCRIPT_MISS = 0x085C8218
+        const val SCRIPT_NO_DAMAGE = 0x085C81A4
+        const val ANIM_STOP = 0x80000000.toInt()
+        const val SPRITE_ADDRESS = 0x0FFFFFFC
+
+        /** `Img_NODAMGEMIS`, where its tiles go, and the letters' attribute 2 on each side. */
+        const val IMG_LETTERS = 0x085BA0B8
+        const val LETTERS_VRAM = 0x12000
+        const val LETTERS_HEIGHT = 0x28
+        const val LETTERS_MASK = 0xFFE0
+        const val LETTERS_LEFT = 0x6100
+        const val LETTERS_RIGHT = 0x5100
+        const val LEFT = 0
+        const val RIGHT = 1
+
         /** `Tsa_EfxCriricalEffectBG_L`, its palettes and the first piercing impact tilemap. */
         const val CRITICAL_MAP = 0x085E8308
         const val CRITICAL_PALETTE = 0x085E8108
         const val PIERCE_MAP = 0x085D1490
         const val CRITICAL_LENGTH = 17
+
+        /** `TsaL_EfxPierceCriticalEffectBG`, its palettes and the ticks of its 16 rows. */
+        const val PIERCE_CRITICAL_MAP = 0x085D0A20
+        const val PIERCE_CRITICAL_PALETTE = 0x085D0820
+        const val PIERCE_CRITICAL_TICKS = 31
         const val FIRST_ENEMY = 0x81
         const val LAST_ENEMY = 0xC0
         const val CUR_HP = 0x13

@@ -167,4 +167,6 @@ internal val M4A_UNCOVERED_RUNS: Set<String> = setOf(
     "ram_trace_prep_items_trade",
     // PW-prep-supply-cap: chapter6.sav slot 1 PrepItemSupply & PrepItemListScreen run.
     "ram_trace_prep_supply_and_list",
+    // PW-prep-map-cap: chapter6.sav slot 1 PrepMapMenu_OnViewMap & PrepMapMenu_OnFormation swap run.
+    "ram_trace_prep_map_formation",
 )

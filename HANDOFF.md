@@ -1,14 +1,14 @@
 # HANDOFF
 
-_Updated 2026-12-31 08:17Z — **`PW-prep-supply` approved and pushed to `origin/master`.**
+_Updated 2026-12-31 08:41Z — **`PW-prep-map-cap` complete, ready for Neon review.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (synced with `origin/master` — clean).
+- **Branch:** `master` (ahead of `origin/master` by `PW-prep-map-cap` — ready for Neon review; **`PW-prep-map`** unblocked next).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Last completed slice:** **`PW-prep-supply`** — built modern `fe8.domain.prep.ConvoyRules` (`PrepItemCategory`, `ConvoyFilterRules`, `PrepItemEntry`, `ConvoyItemList`, `ConvoyRules`), `fe8.ui.prep.PrepSupplyScreen`, and `fe8.ui.prep.PrepItemListScreen` (`Spec: src/bmcontainer.c, src/prep_itemsupply.c, src/prep_itemlist.c, src/prep_utils.c, src/prep_itemscreen.c`). Approved and pushed after resolving all Neon review findings (`2011` passed, break-checked, `@Tag("serial")` `0 B/frame`, Dokka clean, `66/66` Python tests).
-- **Next queued tasks:** **`PW-prep-map-cap`** (`CAP`), **`PW-prep-save-cap`** (`CAP`), or **`MIG-1c`** (combat/item ROM reads).
+- **Last completed slice:** **`PW-prep-map-cap`** — captured natural `chapter6.sav` slot 1 Preparations `PrepMapMenu_OnViewMap` & `PrepMapMenu_OnFormation` run `ram_trace_prep_map_formation` (2604 frames: `PrepScreenProc_StartMapMenu`, `PrepMapMenu_OnViewMap`, `PrepMapMenu_OnFormation` with 9 deployable tiles in `gBmMapRange`, locked-unit check on `CHARACTER_EIRIKA` `(5,12)`, pickup & cancel on `CHARACTER_SETH` `(5,10)`, invalid-target rejection on `(5,12)`, mid-animation `f02504` with 2 live `sProcScr_PrepUnitSwap` procs, and completed swap `f02604` exchanging `CHARACTER_SETH` and unit `idx 2` between `(5,10)` and `(3,10)`) in `Fire-Emblem-8-rom` (`bc5e578`), published `assets-bc5e578` (`--latest`, 7 assets), synced `.assets/`, registered in `M4aRuns.kt`, and unblocked `PW-prep-map`.
+- **Next queued tasks:** **`PW-prep-map`** (`BUILD`, now unblocked), **`PW-prep-save-cap`** (`CAP`), or **`MIG-1c`** (combat/item ROM reads).
 
 ## Pending Owner Device Confirmation (on latest CI APK)
 

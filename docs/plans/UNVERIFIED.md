@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 750 across 132 decomp files (missing reason: 0).
+Total entries: 751 across 132 decomp files (missing reason: 0).
 
 ## src/bmunit.c (33)
 
@@ -800,6 +800,15 @@ Total entries: 750 across 132 decomp files (missing reason: 0).
 | `EndGmPalFade` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapPaletteFade.kt` | no @VerifiesPort test names it |
 | `StartGmPalFade_` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapPaletteFade.kt` | no @VerifiesPort test names it |
 
+## src/banim-battleparse.c (4)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `GetBanimTerrainGround` | `game/src/commonMain/kotlin/fe8/game/bm/BanimPrepare.kt` | every capture is in tileset 0, so the tileset choice is not seen; only two terrains are |
+| `GetBanimBackgroundIndex` | `game/src/commonMain/kotlin/fe8/game/bm/BanimPrepare.kt` | no capture compares a battle with the unit-colour background setting |
+| `GetSpellAnimId` | `game/src/commonMain/kotlin/fe8/game/bm/BanimPrepare.kt` | the captured weapons all have the animation id 0, so the class choice of the generic id is not seen |
+| `UnsetMapStaffAnim` | `game/src/commonMain/kotlin/fe8/game/bm/BanimPrepare.kt` | no captured battle uses a map staff |
+
 ## src/banim-efxutils.c (4)
 
 | Function | Kotlin file | Reason |
@@ -889,14 +898,6 @@ Total entries: 750 across 132 decomp files (missing reason: 0).
 | `WMFaceCtrl_Init` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapFace.kt` | fresh-state trace only |
 | `StartWMFaceCtrl` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapFace.kt` | the proc fields of its init are compared with the trace, the parent link is not |
 | `HideWmFace` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapFace.kt` | the world map exit checks only the blend targets; no face is shown there, so the loop over the wrappers never runs |
-
-## src/banim-battleparse.c (3)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `GetBanimTerrainGround` | `game/src/commonMain/kotlin/fe8/game/bm/BanimPrepare.kt` | every capture is in tileset 0, so the tileset choice is not seen; only two terrains are |
-| `GetSpellAnimId` | `game/src/commonMain/kotlin/fe8/game/bm/BanimPrepare.kt` | the captured weapons all have the animation id 0, so the class choice of the generic id is not seen |
-| `UnsetMapStaffAnim` | `game/src/commonMain/kotlin/fe8/game/bm/BanimPrepare.kt` | no captured battle uses a map staff |
 
 ## src/banim-ekrcmd.c (3)
 

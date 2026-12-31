@@ -169,9 +169,8 @@ class MeleeBattleAnimationWireTest {
         }
     }
 
-    @Test
-    @Tag("serial")
-    fun fe8BootPrologueCombatWithAnimOnRunsMultiFrameAndZeroSteadyAlloc() {
+    /** A boot idle in the Prologue with a battle of Eirika against a brigand filled in by hand. */
+    private fun bootWithFakedBattle(): Fe8Boot {
         val ref = ReferenceData.fromEnvironment()
         val romFile = assetsDir.resolve("baserom.gba").toFile()
         assumeTrue(ref.available && romFile.isFile, "reference data / ROM not present")
@@ -205,18 +204,7 @@ class MeleeBattleAnimationWireTest {
         }
         idle = true
 
-        // BUG-dev2b: ON enables full-screen melee battle animations; OFF falls back to map anims.
-        assertEquals(0x0875A794, EkrBanimBg.BATTLE_BG_DATA_TABLE_ADDR)
-        val mapAnim = checkNotNull(boot.mapAnim)
-        boot.control.playSt.animationType = MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_OFF
-        assertFalse(mapAnim.hooks.battleAnimationsOn())
         boot.control.playSt.animationType = MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON
-        assertTrue(mapAnim.hooks.battleAnimationsOn())
-        boot.control.playSt.animationType =
-            MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON_UNIQUE_BG
-        assertTrue(mapAnim.hooks.battleAnimationsOn())
-        boot.control.playSt.animationType = MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON
-
         val battle = boot.sharedBattle
         battle.stats.config = 0
         // CLASS_EIRIKA_LORD (0x01) + ITEM_RAPIER (0x09) vs CLASS_BRIGAND (0x3E) + ITEM_AXE_IRON.
@@ -245,6 +233,40 @@ class MeleeBattleAnimationWireTest {
         battle.target.weaponBefore = 0x1F
         battle.target.battleEffectiveHitRate = 60
         battle.target.battleEffectiveCritRate = 0
+        return boot
+    }
+
+    @Test
+    fun aFightAtARangeShowsStandingFightersAndEnds() {
+        val boot = bootWithFakedBattle()
+        boot.sharedBattle.target.bytes[0x10] = 2 // xPos: two tiles from the attacker.
+        checkNotNull(boot.mapAnim).hooks.startFullScreenBattleAnim()
+        var frames = 0
+        while (boot.engine.procs.any { it.script?.name == "sProcScr_Fe8MeleeBattleAnim" }) {
+            boot.frame()
+            check(++frames < 60) { "the standing battle screen did not end" }
+        }
+        // Entry, the standing wait and the exit: no blows are played at a range.
+        assertEquals(RANGED_FRAMES, frames)
+    }
+
+    @Test
+    @Tag("serial")
+    fun fe8BootPrologueCombatWithAnimOnRunsMultiFrameAndZeroSteadyAlloc() {
+        val boot = bootWithFakedBattle()
+        val mapAnim = checkNotNull(boot.mapAnim)
+        val battle = boot.sharedBattle
+
+        // BUG-dev2b: ON enables full-screen melee battle animations; OFF falls back to map anims.
+        assertEquals(0x0875A794, EkrBanimBg.BATTLE_BG_DATA_TABLE_ADDR)
+        boot.control.playSt.animationType = MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_OFF
+        assertFalse(mapAnim.hooks.battleAnimationsOn())
+        boot.control.playSt.animationType = MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON
+        assertTrue(mapAnim.hooks.battleAnimationsOn())
+        boot.control.playSt.animationType =
+            MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON_UNIQUE_BG
+        assertTrue(mapAnim.hooks.battleAnimationsOn())
+        boot.control.playSt.animationType = MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON
 
         val hw = boot.ui.env.hardware
         val savedBg3Cnt = hw.lcd.bgCnt[3]
@@ -278,7 +300,7 @@ class MeleeBattleAnimationWireTest {
         var steadyDelta = 0L
 
         while (boot.engine.procs.any { it.script?.name == "sProcScr_Fe8MeleeBattleAnim" }) {
-            if (!steadyMeasured && battleFrames == 10 && AllocationMeter.supported) {
+            if (!steadyMeasured && battleFrames == STEADY_FRAME && AllocationMeter.supported) {
                 steadyDelta = AllocationMeter.measureMin(warmup = 3, iterations = 1) {
                     boot.frame()
                 }
@@ -302,10 +324,12 @@ class MeleeBattleAnimationWireTest {
             ) {
                 sawNonEmptyOam = true
             }
-            check(battleFrames < 250) { "Battle animation did not terminate cleanly" }
+            // The faked battle has no hit list, so it plays a string of blows without damage;
+            // it must still end by itself, before the player's own limit.
+            check(battleFrames < 1500) { "Battle animation did not terminate cleanly" }
         }
 
-        assertTrue(battleFrames >= 20, "Expected multi-frame battle anim, ran only $battleFrames")
+        assertTrue(battleFrames >= 100, "Expected the fighters' blows, ran only $battleFrames")
         assertTrue(sawNonEmptyBg0, "Expected non-empty battle BG0 gauge tilemap")
         assertTrue(sawNonEmptyBg3, "Expected non-empty battle BG3 background tilemap")
         assertTrue(sawNonEmptyVram, "Expected non-empty battle OBJ VRAM")
@@ -365,6 +389,14 @@ class MeleeBattleAnimationWireTest {
         val expectedAttr2 = 0x0005 + (chrBase or (palBank shl 12) or (2 shl 10))
         assertEquals(expectedAttr2, attr2)
         assertEquals(palBank, (attr2 ushr 12) and 0xF)
+    }
+
+    private companion object {
+        /** A frame of the battle proc's wait before the first blow, the fighters moving. */
+        const val STEADY_FRAME = 20
+
+        /** Six entry frames, fourteen standing, six to leave, and the closing step. */
+        const val RANGED_FRAMES = 27
     }
 
     private fun writeLe16(bytes: ByteArray, offset: Int, value: Int) {

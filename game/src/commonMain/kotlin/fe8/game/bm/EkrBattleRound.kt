@@ -166,6 +166,9 @@ public class EkrBattleRound(
         /** `ekrBattlePostEkrDragonIntro`. */
         POST_DRAGON_INTRO,
 
+        /** `ekrBattle_8050290`. */
+        WAIT_8050290,
+
         /** `ekrBattleSetFlashingEffect`. */
         SET_FLASHING_EFFECT,
 
@@ -264,6 +267,7 @@ public class EkrBattleRound(
             IdleCb.PREPARE_DRAGON_INTRO -> prepareDragonIntro()
             IdleCb.EXEC_DRAGON_INTRO -> execDragonIntro()
             IdleCb.POST_DRAGON_INTRO -> postDragonIntro()
+            IdleCb.WAIT_8050290 -> wait8050290()
             IdleCb.SET_FLASHING_EFFECT -> setFlashingEffect()
             IdleCb.EXEC_TRIANGLE_ATK -> execTriangleAtk()
             IdleCb.TRIGGER_NEW_ROUND_START -> triggerNewRoundStart()
@@ -340,15 +344,32 @@ public class EkrBattleRound(
     /**
      * Ported from src/banim-ekrbattle.c: ekrBattlePostEkrDragonIntro
      *
-     * Verified for `gEkrInitialHitSide == gEkrInitPosReal`; the other arm
-     * (`NewEfxFarAttackWithDistance`, `ekrBattle_8050290`) is not ported and throws.
+     * Verified for `gEkrInitialHitSide == gEkrInitPosReal`. When the other side strikes first,
+     * the view pans over (`NewEfxFarAttackWithDistance`, which does nothing for adjacent
+     * fighters) and waits in `ekrBattle_8050290`; the pan of a ranged fight is not ported and
+     * throws.
      */
     public fun postDragonIntro() {
         val env = env()
         if (env.initialHitSide != env.initPosReal) {
-            TODO("ekrBattlePostEkrDragonIntro: far attack arm not ported")
+            startFarAttack()
+            procTimer = 0
+            idleCb = IdleCb.WAIT_8050290
         } else {
             idleCb = IdleCb.SET_FLASHING_EFFECT
+        }
+    }
+
+    /** Ported from src/banim-ekrbattle.c: ekrBattle_8050290 */
+    public fun wait8050290() {
+        if (++procTimer == 8) idleCb = IdleCb.SET_FLASHING_EFFECT
+    }
+
+    /** `NewEfxFarAttackWithDistance`: nothing unless the fighters are apart. */
+    private fun startFarAttack() {
+        val distance = env().distanceType
+        if (distance == DISTANCE_FAR || distance == DISTANCE_FARFAR) {
+            TODO("NewEfxFarAttackWithDistance: far attack arm not ported")
         }
     }
 
@@ -468,7 +489,7 @@ public class EkrBattleRound(
      *
      * Verified for the arm that falls through to `ekrBattle_WaitForPostBattleAct` with no
      * far attack (dragon not dead, `pos == gEkrInitPosReal` or no speedup); the three wait
-     * returns are Transcribed. The far-attack arm (`NewEfxFarAttackWithDistance`) throws.
+     * returns are Transcribed. The far-attack pan of a ranged fight throws.
      */
     public fun battleEnd8050600() {
         val env = env()
@@ -484,7 +505,7 @@ public class EkrBattleRound(
         val pos = if (env.banimExpGain[POS_L] != 0) POS_L else POS_R
         if (pos != env.initPosReal) procSpeedup = true
 
-        if (procSpeedup) TODO("ekrBattle_8050600: far attack arm not ported")
+        if (procSpeedup) startFarAttack()
     }
 
     /**

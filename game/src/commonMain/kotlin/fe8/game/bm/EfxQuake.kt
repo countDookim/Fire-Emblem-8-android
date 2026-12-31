@@ -84,6 +84,12 @@ public class EfxQuake(
     public var hitQuakeExist: Int = 0
         private set
 
+    /** The quake part of `EkrEfxStatusClear`: no shake is running. */
+    public fun reset() {
+        quakeExist = 0
+        hitQuakeExist = 0
+    }
+
     /**
      * Partially ported from src/banim-efxbattle.c: NewEfxQuake
      * (unexercised: `gEfxFarAttackExist == 1` early-return arm and kinds outside `0..3`).

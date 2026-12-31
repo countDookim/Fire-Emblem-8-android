@@ -136,6 +136,10 @@ public class BanimPrepare(
     /** `gBanimUniquePaletteDisabled[2]` (s16). */
     public val uniquePaletteDisabled: IntArray = IntArray(2)
 
+    /** `GetEfxHp`: the `gEfxHpLut` entry [index], 0 past the end of the table. */
+    public fun efxHp(index: Int): Int =
+        if (index >= 0 && index < setup.efxHpLut.size) setup.getEfxHp(index) else 0
+
     /** Ported from src/banim-ekrarena.c: SetBanimArenaFlag. Stores [flag]. */
     public fun setBanimArenaFlag(flag: Int) {
         arenaFlag = flag

@@ -53,6 +53,9 @@ public class EfxHitEffects(
         /** `NewEfxAvoid(anim)`. */
         public fun startAvoid(anim: Anim)
 
+        /** `NewEfxNoDamage(anim, ...)`: a landed blow that takes no HP. */
+        public fun startNoDamage(anim: Anim) {}
+
         /** `SpellFx_ClearBG1Position()`. */
         public fun clearBg1Position()
 
@@ -124,7 +127,7 @@ public class EfxHitEffects(
 
     /**
      * Partially ported from src/banim-ekrutils.c: StartBattleAnimHitEffects
-     * (unexercised: poison, devil, critical-hit, and `val1 == val2` no-damage arms).
+     * (not ported: the poison status; unexercised: the devil, critical-hit and no-damage arms).
      */
     public fun startBattleAnimHitEffects(
         anim: Anim,
@@ -137,16 +140,23 @@ public class EfxHitEffects(
         val animTarget = env.animAt(if (left) 0 else 2)
         when (type) {
             EKR_HITTED -> {
-                val side = env.animPosition(animTarget)
+                // A devil axe turns the blow on its owner.
+                val devil = (env.roundFlag(animAttacker) or env.roundFlag(animTarget)) and
+                    ANIM_ROUND_DEVIL != 0
+                val struck = if (devil) animAttacker else animTarget
+                val striker = if (devil) animTarget else animAttacker
+                val side = env.animPosition(struck)
                 val off = env.hpLutOff(side)
                 val hpBefore = env.efxHp(off * 2 + side)
                 val hpAfter = env.efxHp((off + 1) * 2 + side)
                 if (hpBefore != hpAfter) {
-                    env.startHpBar(animTarget)
-                    val kind = if (env.isRoundCrit(animAttacker)) critQuakeKind else normalQuakeKind
-                    env.startHitQuake(animTarget, animAttacker, kind)
-                    env.startFlashHpBar(animTarget, 0, FLASH_HP_DURATION)
-                    env.startFlashUnit(animTarget, 0, FLASH_UNIT_DURATION, 0)
+                    env.startHpBar(struck)
+                    val kind = if (env.isRoundCrit(striker)) critQuakeKind else normalQuakeKind
+                    env.startHitQuake(struck, striker, kind)
+                    env.startFlashHpBar(struck, 0, FLASH_HP_DURATION)
+                    env.startFlashUnit(struck, 0, FLASH_UNIT_DURATION, 0)
+                } else {
+                    env.startNoDamage(struck)
                 }
             }
 
@@ -251,6 +261,7 @@ public class EfxHitEffects(
         const val FLASH_HP_DURATION: Int = 5
         const val FLASH_UNIT_DURATION: Int = 8
         const val ANIM_ROUND_PIERCE: Int = 0x0200
+        const val ANIM_ROUND_DEVIL: Int = 0x8000
         const val NORMAL_FLASH_TICK: Int = 1
         const val NORMAL_FLASH_DURATION: Int = 4
         const val NORMAL_BG_TICK: Int = 4

@@ -373,6 +373,9 @@ internal class PlayerPhaseWiring(
 
     /** The map animation API; set by [wireAction]. */
     internal lateinit var mapAnim: MapAnimApi
+
+    /** The full-screen battle animation. */
+    internal lateinit var battleAnim: MeleeBattleAnimPlayer
         private set
     private val menuItemPanel = MenuItemPanel(
         engine, units, battle, items, unitLoader, bm, talk.text, talk.messages, hw, rom,
@@ -1779,6 +1782,7 @@ internal class PlayerPhaseWiring(
             checkBattleDefeatTalk = { pid -> infos.checkBattleDefeatTalk(pid) },
             displayDefeatTalkForPid = { pid -> infos.displayDefeatTalkForPid(pid) },
         )
+        battleAnim = meleeBattleAnimPlayer
         combat.hooks.doesBmxFadeExist = gbafe.proc.ProcBoolFunc { p ->
             meleeBattleAnimPlayer.isActive || h.doesBmxFadeExist.invoke(p)
         }

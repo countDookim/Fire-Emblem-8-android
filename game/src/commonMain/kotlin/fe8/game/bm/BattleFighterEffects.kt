@@ -1,0 +1,560 @@
+package fe8.game.bm
+
+import fe8.game.RomView
+import fe8.game.SoundWrapper
+import gbafe.anim.Anim
+import gbafe.anim.AnimPool
+import gbafe.render.BgHardware
+
+/**
+ * What a blow starts on the full-screen battle screen: the HP bar running down, the struck
+ * fighter and its HP bar flashing, the screen shaking, the dodge wait of a miss, the shudder of a
+ * blow that does no damage, the death blink and fade, and the battle sounds.
+ *
+ * The pictures of the hit itself (white flash, impact, critical, MISS and NO DAMAGE) are not
+ * drawn yet (`BUG-dev13c2`).
+ *
+ * Spec: `src/banim-ekrutils.c`, `src/banim-efxhpbar.c`, `src/banim-efxbattle.c`,
+ * `src/banim-efxflashunit.c`, `src/banim-efxdeath.c`, `src/banim-efxsound.c`.
+ *
+ * @param gaugeHp `gEkrGaugeHp[2]`, lowered by the HP bar.
+ * @param init the fighters' anims and positions.
+ * @param valid `gBanimValid[2]`, cleared for a fighter that has died.
+ */
+internal class BattleFighterEffects(
+    private val rom: RomView,
+    private val hw: BgHardware,
+    private val prep: BanimPrepare,
+    private val battle: BmBattle,
+    private val items: ItemInfo,
+    music: SoundWrapper,
+    private val gaugeHp: IntArray,
+    private val init: BanimInit,
+    private val pool: AnimPool,
+    private val valid: BooleanArray,
+) {
+    /** The effect procs of `PROC_TREE_3`, each returning true when it ends. */
+    private val tree3 = ArrayList<() -> Boolean>(16)
+
+    /** The flash procs of `PROC_TREE_4`, run after the animation commands. */
+    private val tree4 = ArrayList<() -> Boolean>(8)
+
+    private val paletteBackup = Array(2) { ShortArray(16) }
+
+    /** How far a hit's shake moves the gauge sideways. */
+    var gaugeX: Int = 0
+        private set
+
+    /** Vertical part of [gaugeX]. */
+    var gaugeY: Int = 0
+        private set
+
+    val sound = EfxSound(SoundEnv(music))
+    private val flash = EfxFlashUnit(FlashEnv())
+    private val quake = EfxQuake(QuakeEnv())
+    private val death = EfxDeath(DeathHooks())
+    private val hpBar = EfxHpBar(HpBarEnv(), init.anims, gaugeHp) { prep.efxHp(it) }
+    private val hits = EfxHitEffects(HitEnv())
+
+    /** `gEkrHitNow[2]`: 1 while a side's HP bar runs. */
+    val hitNow: IntArray get() = hpBar.hitNow
+
+    /** `gEkrHpBarCount`: not 0 while a blow is still playing. */
+    val hpBarCount: Int get() = hpBar.hpBarCount
+
+    /** `CheckEkrHitDone`. */
+    val isHitDone: Boolean get() = hpBar.checkEkrHitDone()
+
+    /** The number of running `PROC_TREE_3` effects, for [run]. */
+    val count: Int get() = tree3.size
+
+    /** `EkrEfxStatusClear`. */
+    fun reset() {
+        tree3.clear()
+        tree4.clear()
+        quake.reset()
+        hpBar.hpBarCount = 0
+        hpBar.hpLutOff.fill(0)
+        hpBar.hitNow.fill(0)
+        gaugeX = 0
+        gaugeY = 0
+    }
+
+    /** Keeps the fighter palette of [side] for the end of a flash. */
+    fun backUpPalette(side: Int) {
+        val base = 0x100 + (0x7 + side * 2) * 16
+        for (i in 0 until 16) paletteBackup[side][i] = hw.palette[base + i]
+    }
+
+    /** Runs the first [running] effects of `PROC_TREE_3`; those they start wait a frame. */
+    fun run(running: Int) {
+        var left = running
+        var i = 0
+        while (i < left) {
+            if (tree3[i]()) {
+                tree3.removeAt(i)
+                left--
+            } else {
+                i++
+            }
+        }
+    }
+
+    /** Runs the flash procs (`PROC_TREE_4`). */
+    fun runFlashes() {
+        var i = 0
+        while (i < tree4.size) {
+            if (tree4[i]()) tree4.removeAt(i) else i++
+        }
+    }
+
+    /** `GetBattleAnimRoundType`: the round type at [index] of `gAnimRoundData`, -1 for none. */
+    fun roundType(index: Int): Int {
+        val word = roundData(index)
+        return if (word == NO_ROUND) -1 else word and 0xFF
+    }
+
+    /** `GetRoundFlagByAnim`: the `ANIM_ROUND_*` flags of the round [anim] is in. */
+    fun roundFlag(anim: Anim): Int {
+        val word = roundData((anim.nextRoundId - 1) * 2 + position(anim))
+        return if (word == NO_ROUND) 0 else word and 0xFF00
+    }
+
+    /** `GetAnimRoundTypeAnotherSide`. */
+    fun roundTypeOfOtherSide(anim: Anim): Int =
+        roundType((anim.nextRoundId - 1) * 2 + (1 xor position(anim)))
+
+    /** `GetEfxHpChangeType` of [anim]'s side for the next blow it takes. */
+    fun hpChangeType(anim: Anim): Int = sound.getEfxHpChangeType(anim)
+
+    /** `StartBattleAnimHitEffectsDefault` on the struck fighter [anim]. */
+    fun startHit(anim: Anim, miss: Boolean) {
+        hits.startBattleAnimHitEffectsDefault(anim, if (miss) 1 else 0)
+    }
+
+    /** `NewEfxQuake(kind)`. */
+    fun startQuake(kind: Int) {
+        val proc = quake.newEfxQuake(kind) ?: return
+        tree3.add { quake.quakeLoop(proc) }
+    }
+
+    private fun roundData(index: Int): Int =
+        if (index < 0 || index >= prep.animRoundData.size) NO_ROUND else prep.animRoundData[index]
+
+    private fun position(anim: Anim): Int = if (anim.state2 and POS_RIGHT == 0) 0 else 1
+
+    private fun otherSide(anim: Anim): Anim = init.anims[(1 xor position(anim)) * 2] ?: anim
+
+    private fun playAt(songId: Int, x: Int) {
+        sound.efxPlaySe(songId, 0x100)
+        sound.m4aPlayWithPostionCtrl(songId, x, 1)
+    }
+
+    /** `EfxHpBar_MoveCameraOnEnd` and `EfxHpBar_WaitCameraMove`, the tail of three procs. */
+    private fun cameraSteps(anim: Anim): () -> Boolean {
+        val proc = EfxHpBar.ProcEfxHpBar()
+        proc.animThis = anim
+        proc.scrCur = 3
+        return { !hpBar.step(proc) }
+    }
+
+    /** `NewEfxAvoid`. */
+    private fun startAvoid(anim: Anim) {
+        val proc = EkrMissRound.newEfxAvoid(anim, AvoidEnv()) ?: return
+        val tail = cameraSteps(anim)
+        var done = false
+        tree3.add {
+            if (done) {
+                tail()
+            } else {
+                done = EkrMissRound.efxAvoidMain(proc)
+                false
+            }
+        }
+    }
+
+    /** `NewEfxNoDamage` and `NewEfxNoDamageYure` on the struck fighter [anim]. */
+    private fun startNoDamage(anim: Anim) {
+        if (roundFlag(anim) and GREAT_SHIELD != 0) return
+        val side = position(anim)
+        val attacker = if ((side == 0) == prep.leftIsActor) battle.target else battle.actor
+        if (items.getItemIndex(attacker.weaponBefore) == ITEM_MONSTER_STONE) return
+        hpBar.hpBarCount++
+        val tail = cameraSteps(anim)
+        var timer = 0
+        tree3.add {
+            if (timer < NO_DAMAGE_FRAMES) {
+                if (++timer == NO_DAMAGE_FRAMES) hpBar.hpLutOff[side]++
+                false
+            } else {
+                tail()
+            }
+        }
+        var step = 0
+        tree3.add {
+            val offset = rom.u16(NO_DAMAGE_SHAKE + step * 2).toShort().toInt()
+            val shake = if (offset == -1) 0 else if (side == 1) -offset else offset
+            for (i in side * 2..side * 2 + 1) {
+                init.anims[i]?.xPosition = init.xPosReal[side] - init.bgPosition + shake
+            }
+            step++
+            offset == -1
+        }
+    }
+
+    private fun quakeVector(address: Int): ShortArray {
+        var length = 0
+        while (rom.u16(address + length * 2) != 0x7FFF) length += 2
+        return ShortArray(length + 2) { rom.u16(address + it * 2).toShort() }
+    }
+
+    /** What a blow asks for. The picture-only calls do nothing until `BUG-dev13c2`. */
+    private inner class HitEnv : EfxHitEffects.Env {
+        override fun animPosition(anim: Anim): Int = position(anim)
+
+        override fun anotherSide(anim: Anim): Anim = otherSide(anim)
+
+        override fun animAt(index: Int): Anim = checkNotNull(init.anims[index])
+
+        override fun roundFlag(anim: Anim): Int = this@BattleFighterEffects.roundFlag(anim)
+
+        override fun isRoundCrit(anim: Anim): Boolean =
+            EfxCriticalAndRoundChecks.checkRoundCrit(anim)
+
+        override fun hpLutOff(side: Int): Int = hpBar.hpLutOff[side]
+
+        override fun efxHp(index: Int): Int = prep.efxHp(index)
+
+        override val distanceType: Int get() = prep.distanceType
+
+        override fun startHpBar(anim: Anim) {
+            val proc = hpBar.newEfxHpBar(anim) ?: return
+            tree3.add { !hpBar.step(proc) }
+        }
+
+        override fun startHitQuake(animTarget: Anim, animAttacker: Anim, kind: Int) {
+            val proc = quake.newEfxHitQuake(animTarget, animAttacker, kind) ?: return
+            tree3.add { quake.hitQuakeLoop(proc) }
+        }
+
+        override fun startFlashHpBar(anim: Anim, duration1: Int, duration2: Int) {
+            // Without a delay the proc goes straight to the flash.
+            val proc = flash.newEfxFlashHpBar(anim, duration1, duration2)
+            var flashed = false
+            tree4.add {
+                if (flashed) {
+                    flash.flashHpBarRestorePal(proc)
+                } else {
+                    flashed = flash.flashHpBarMain1(proc)
+                    false
+                }
+            }
+        }
+
+        override fun startFlashUnit(anim: Anim, duration1: Int, duration2: Int, colorKind: Int) {
+            val proc = flash.newEfxFlashUnit(anim, duration1, duration2, colorKind)
+            var flashed = false
+            tree4.add {
+                if (flashed) {
+                    flash.flashUnitRestorePal(proc)
+                } else {
+                    flashed = flash.flashUnitMain(proc)
+                    false
+                }
+            }
+        }
+
+        override fun startAvoid(anim: Anim) = this@BattleFighterEffects.startAvoid(anim)
+
+        override fun startNoDamage(anim: Anim) = this@BattleFighterEffects.startNoDamage(anim)
+
+        override fun clearBg1Position() = Unit
+
+        override fun startFlashBgWhite(anim: Anim, duration: Int) = Unit
+
+        override fun startNormalEffectBg(anim: Anim) = Unit
+
+        override fun startDamageMojiObj(anim: Anim, hitted: Int) = Unit
+
+        override fun loadNoDamageMissGfx() = Unit
+
+        override fun initNormalEffectBgGfx() = Unit
+
+        override fun writeBgMap(anim: Anim, frameIndex: Int) = Unit
+
+        override fun clearBg1() = Unit
+
+        override fun setDefaultColorEffects() = Unit
+
+        override fun advanceFrameLut(proc: EfxHitEffects.ProcEfxBg): Int = -1
+    }
+
+    private inner class HpBarEnv : EfxHpBar.Env {
+        override fun roundFlag(anim: Anim): Int = this@BattleFighterEffects.roundFlag(anim)
+
+        override fun ekrPid(side: Int): Int = prep.pids[side]
+
+        override fun newEfxDead(animFront: Anim, animBack: Anim) {
+            val proc = death.newEfxDead(animFront, animBack)
+            var waiting = true
+            tree3.add {
+                if (waiting) {
+                    waiting = !death.deadWaitAndStartPika(proc)
+                    false
+                } else {
+                    death.deadMain(proc)
+                }
+            }
+        }
+
+        override fun setBanimValid(side: Int, valid: Boolean) {
+            this@BattleFighterEffects.valid[side] = valid
+        }
+
+        override fun nextRoundIsRound2(proc: EfxHpBar.ProcEfxHpBar): Boolean {
+            val other = otherSide(checkNotNull(proc.animThis))
+            val next = roundType(other.nextRoundId * 2 + position(other))
+            return EfxCriticalAndRoundChecks.checkRound2(next)
+        }
+
+        override fun distanceType(): Int = prep.distanceType
+
+        override fun onCameraSync(proc: EfxHpBar.ProcEfxHpBar) {
+            hw.enableBgSyncByMask(1 shl 2)
+        }
+    }
+
+    private inner class AvoidEnv : EkrMissRound.AvoidEnv {
+        override var hpBarCount: Int
+            get() = hpBar.hpBarCount
+            set(value) {
+                hpBar.hpBarCount = value
+            }
+        override val gAnims: Array<Anim?> get() = init.anims
+
+        override fun startDamageMojiEffect(anim: Anim?, hitted: Int) = Unit
+
+        override fun playSeAt(songId: Int, volume: Int, x: Int) = playAt(songId, x)
+    }
+
+    private inner class DeathHooks : EfxDeath.Hooks {
+        override fun addHpBarCount(delta: Int) {
+            hpBar.hpBarCount += delta
+        }
+
+        override fun setDeadExist(value: Int) = Unit
+
+        override fun disableEfxStatusUnits(anim: Anim) {
+            anim.state3 = anim.state3 and 0xFF
+        }
+
+        override fun isBackgroundAndSpellIdle(): Boolean = true
+
+        override fun animSort() = pool.sort()
+
+        override fun setBlendConfig(effect: Int, coeffA: Int, coeffB: Int, coeffY: Int) {
+            hw.lcd.setBlendConfig(effect, coeffA, coeffB, coeffY)
+        }
+
+        override fun setBlendTargetA(bg0: Int, bg1: Int, bg2: Int, bg3: Int, obj: Int) {
+            hw.lcd.setBlendTargetA(bg0, bg1, bg2, bg3, obj)
+        }
+
+        override fun setBlendTargetB(bg0: Int, bg1: Int, bg2: Int, bg3: Int, obj: Int) {
+            hw.lcd.setBlendTargetB(bg0, bg1, bg2, bg3, obj)
+        }
+
+        override fun setTarget2BackdropOn(enabled: Boolean) {
+            hw.lcd.setBlendBackdropB(if (enabled) 1 else 0)
+        }
+
+        override fun setDefaultColorEffects() {
+            hw.lcd.setBlendConfig(0, 0, 0, 0)
+            hw.lcd.setBlendTargetA(0, 0, 0, 0, 0)
+            hw.lcd.setBlendTargetB(0, 0, 0, 0, 0)
+            hw.lcd.setBlendBackdropA(0)
+            hw.lcd.setBlendBackdropB(0)
+        }
+
+        override fun playDeadSfx(xPosition: Int) = playAt(SONG_D6, xPosition)
+
+        override fun onStartDeadPika(anim1: Anim, anim2: Anim) {
+            val proc = death.newEfxDeadPika(anim1, anim2)
+            tree3.add { death.deadPikaMain(proc) }
+        }
+
+        override fun onStartDeadAlpha(anim1: Anim, anim2: Anim) {
+            val proc = death.newEfxDeadAlpha(anim1, anim2)
+            tree3.add { death.deadAlphaMain(proc) }
+        }
+    }
+
+    private inner class FlashEnv : EfxFlashUnit.Env {
+        override fun animPosition(anim: Anim): Int = position(anim)
+
+        override fun copyFlashUnitPalette(pos: Int) {
+            copyPalette(PAL_UNIT_FLASHING, 0x100 + (0x7 + pos * 2) * 16)
+        }
+
+        override fun restoreUnitPalette(pos: Int) {
+            val destination = 0x100 + (0x7 + pos * 2) * 16
+            for (i in 0 until 16) hw.palette[destination + i] = paletteBackup[pos][i]
+        }
+
+        override fun enablePaletteSync() = hw.enablePaletteSync()
+
+        override fun gaugeHp(pos: Int): Int = this@BattleFighterEffects.gaugeHp[pos]
+
+        override fun factionPal(pos: Int): Int = prep.factionPal[pos]
+
+        override fun copyFlashHpBarPalette(pos: Int, purple: Boolean) {
+            val source = if (purple) PAL_HP_BAR_PURPLE else PAL_HP_BAR_GREEN
+            copyPalette(source, 0x100 + (0xB + pos) * 16)
+        }
+
+        override fun restoreHpBarPalette(pos: Int, purple: Boolean, factionPal: Int) {
+            val source = if (purple) PAL_HP_BAR_PURPLE else PAL_HP_BAR + factionPal * 0x20
+            copyPalette(source, 0x100 + (0xB + pos) * 16)
+        }
+
+        private fun copyPalette(source: Int, destination: Int) {
+            for (i in 0 until 16) hw.palette[destination + i] = rom.u16(source + i * 2).toShort()
+        }
+    }
+
+    private inner class QuakeEnv : EfxQuake.Env {
+        override val farAttackExist: Int get() = 0
+        override val distanceType: Int get() = prep.distanceType
+        override val bgPosition: Int get() = init.bgPosition
+        override val bg0QuakeX: Int get() = 0
+        override val bg0QuakeY: Int get() = 0
+
+        override fun xPosReal(side: Int): Int = init.xPosReal[side]
+
+        override fun yPosReal(side: Int): Int = init.yPosReal[side]
+
+        override fun setBg2QuakeVec(x: Int, y: Int) = Unit
+
+        override fun setBgPosition(bg: Int, x: Int, y: Int) = hw.lcd.setBgPosition(bg, x, y)
+
+        override fun setFrontAnimPosition(side: Int, x: Int, y: Int) {
+            for (i in side * 2..side * 2 + 1) {
+                val anim = init.anims[i] ?: continue
+                anim.xPosition = x.toShort().toInt()
+                anim.yPosition = y.toShort().toInt()
+            }
+        }
+
+        override fun setGaugeOffset(x: Int, y: Int) {
+            gaugeX = x
+            gaugeY = y
+        }
+
+        /** The original keeps these and only redraws the boxes, which BG0 already moves. */
+        override fun setDispUpPosition(x: Int, y: Int) = Unit
+
+        override fun quakeVec(kind: Int): ShortArray =
+            quakeVector(QUAKE_VECTORS[if (kind in 0..6) kind else 0])
+
+        override fun hitQuakeVec(kind: Int): ShortArray =
+            quakeVector(HIT_QUAKE_VECTORS[if (kind in 0..5) kind else 0])
+
+        override fun frontAnim(side: Int): Anim? = init.anims[side * 2]
+    }
+
+    private inner class SoundEnv(private val music: SoundWrapper) : EfxSound.Env {
+        override val isBmFlag5Set: Boolean get() = false
+        override val isArenaBattle: Boolean get() = false
+        override val isLinkArenaBattle: Boolean get() = false
+        override val isHensei: Boolean get() = false
+        override val distanceType: Int get() = prep.distanceType
+        override val initialHitSide: Int get() = prep.initialHitSide
+        override val leftCharId: Int get() = prep.pids[0]
+        override val isLeftBlue: Boolean get() = prep.factionPal[0] == 0
+        override val rightWeaponBefore: Int get() = weapon(1)
+        override val actorWeaponBefore: Int get() = battle.actor.weaponBefore
+        override val targetWeaponBefore: Int get() = battle.target.weaponBefore
+
+        private fun weapon(side: Int): Int =
+            if ((side == 0) == prep.leftIsActor) {
+                battle.actor.weaponBefore
+            } else {
+                battle.target.weaponBefore
+            }
+
+        override fun banimFactionPal(side: Int): Int = prep.factionPal[side]
+        override fun isBanimValid(side: Int): Boolean = valid[side]
+        override fun banimTerrain(side: Int): Int = prep.terrain[side]
+        override fun banimCon(side: Int): Int = prep.con[side]
+        override fun banimIdx(side: Int): Int = prep.idx[side]
+        override fun animPosition(anim: Anim): Int = position(anim)
+        override fun anotherSide(anim: Anim): Anim = otherSide(anim)
+        override fun aisLayerId(anim: Anim): Int = if (anim.state2 and FRONT_FRAME == 0) 0 else 1
+        override fun roundFlag(anim: Anim): Int = this@BattleFighterEffects.roundFlag(anim)
+        override fun isRoundCrit(anim: Anim): Boolean =
+            EfxCriticalAndRoundChecks.checkRoundCrit(anim)
+        override fun hpLutOff(side: Int): Int = hpBar.hpLutOff[side]
+        override fun efxHp(index: Int): Int = prep.efxHp(index)
+
+        override fun lookupBanimSong(tableIndex: Int, soundType: Int, offset: Int): Int {
+            val table = SONG_TABLES[tableIndex - 1]
+            return rom.u16(rom.u32(table + soundType * 4) + offset * 2)
+        }
+
+        override fun setBgmVolume(volume: Int) = music.setBgmVolume(volume)
+
+        override fun playSoundEffect(songId: Int) = music.playSoundEffect(songId)
+
+        override fun setSeVolume(volume: Int) = music.setSeVolume(volume)
+
+        override fun overrideBgm(songId: Int) = music.overrideBgm(songId)
+
+        override fun restoreBgm() = music.restoreBgm()
+
+        override fun makeBgmOverridePersist() = music.makeBgmOverridePersist()
+
+        /** The m4a mixer pans each song itself. */
+        override fun setSongPan(songId: Int, pan: Int) = Unit
+
+        override fun screenToPan(x: Int): Int = (x - 120).coerceIn(-0x78, 0x78)
+
+        override fun startSoundSeProc(songId: Int, volume: Int) {
+            music.setBgmVolume(volume)
+            music.playSoundEffect(songId)
+        }
+
+        override fun setDefaultMaxNumChannels() = music.setDefaultMaxNumChannels()
+    }
+
+    private companion object {
+        const val NO_ROUND = 0xFFFF
+        const val FRONT_FRAME = 1 shl 8
+        const val POS_RIGHT = 1 shl 9
+        const val GREAT_SHIELD = 0x0400
+        const val ITEM_MONSTER_STONE = 0xB5
+        const val NO_DAMAGE_FRAMES = 8
+        const val NO_DAMAGE_SHAKE = 0x080DA438
+        const val SONG_D6 = 0xD6
+
+        const val PAL_HP_BAR = 0x08802B04
+        const val PAL_HP_BAR_GREEN = 0x08802B84
+        const val PAL_HP_BAR_PURPLE = 0x08802C84
+        const val PAL_UNIT_FLASHING = 0x08802D24
+
+        /** `gBanimSongTable1`..`8`, each a list per terrain sound type. */
+        val SONG_TABLES = intArrayOf(
+            0x08758D20, 0x08758D3C, 0x08758D58, 0x08758D74,
+            0x08758E00, 0x08758E8C, 0x08758F18, 0x08758FA4,
+        )
+
+        /** The offset lists of `NewEfxQuake`'s kinds. */
+        val QUAKE_VECTORS = intArrayOf(
+            0x080DA4BA, 0x080DA4DC, 0x080DA526, 0x080DA570, 0x080DA5BA, 0x080DA604, 0x080DA66E,
+        )
+
+        /** The offset lists of `NewEfxHitQuake`'s kinds. */
+        val HIT_QUAKE_VECTORS = intArrayOf(
+            0x080DA4BA, 0x080DA4DC, 0x080DA526, 0x080DA570, 0x080DA9F8, 0x080DAA8E,
+        )
+    }
+}

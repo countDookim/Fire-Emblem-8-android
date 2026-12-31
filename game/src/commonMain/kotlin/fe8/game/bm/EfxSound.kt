@@ -291,6 +291,62 @@ public class EfxSound(
         return num / weight
     }
 
+    /** The commands of `EfxPlaySEwithCmdCtrl` that always play the same song, -1 for none. */
+    private fun singleSong(cmd: Int): Int = when (cmd) {
+        47 -> 0x2F8
+        51 -> 0xE7
+        54 -> 0xCE
+        55 -> 0xCF
+        56 -> 0xCB
+        58 -> 0x2D3
+        59 -> 0x2D4
+        62 -> 0xF1
+        63 -> 0x136
+        64 -> 0x117
+        65 -> 0xEB
+        66 -> 0xEA
+        67 -> 0x2CF
+        68 -> 0x2D0
+        69 -> 0x2D1
+        70 -> 0x2D2
+        72 -> 0xED
+        73 -> 0x135
+        74 -> 0x134
+        75 -> 0x2DD
+        76 -> 0x2DE
+        77 -> 0x2DF
+        79 -> 0x2F7
+        80 -> 0x2E8
+        86 -> 0x325
+        87 -> 0x326
+        88 -> 0x327
+        90 -> 0x32A
+        91 -> 0x32B
+        92 -> 0x32C
+        94 -> 0x32E
+        95 -> 0x332
+        96 -> 0x3B7
+        97 -> 0x32F
+        98 -> 0x330
+        99 -> 0x331
+        100 -> 0x320
+        101 -> 0x321
+        104 -> 0x3C0
+        106 -> 0x3C2
+        107 -> 0x3C3
+        108 -> 0x3C4
+        115 -> 0x322
+        116 -> 0x37D
+        117 -> 0x329
+        118 -> 0x37A
+        119 -> 0x37B
+        120 -> 0x2E4
+        121 -> 0x37C
+        122 -> 0x37F
+        123 -> 0xDE
+        else -> -1
+    }
+
     /**
      * Triggers the battle sound effect for AIS command [cmd] on [anim].
      *
@@ -349,7 +405,19 @@ public class EfxSound(
                 songId = if (pos == 0) SONG_263 - 1 else SONG_263
                 volume = 0x80
             }
-            else -> songId = -1
+            // The four classes of banim indices 0xBC..0xBF have their own entry.
+            52 -> songId = if (env.banimIdx(1 - pos) in 0xBC..0xBF) {
+                env.lookupBanimSong(1, soundType, pos + 4)
+            } else {
+                env.lookupBanimSong(1, soundType, pos + val2 * 2)
+            }
+            53 -> songId = if (pos == 0) SONG_265 - 1 else SONG_265
+            89 -> songId = env.lookupBanimSong(5, soundType, pos + val2 * 2)
+            93 -> songId = env.lookupBanimSong(6, soundType, pos + val2 * 2)
+            102 -> songId = env.lookupBanimSong(7, soundType, pos + val2 * 2)
+            103 -> songId = env.lookupBanimSong(8, soundType, pos + val2 * 2)
+            in 109..112 -> songId = env.lookupBanimSong(1, soundType, pos + (cmd - 109) * 2)
+            else -> songId = singleSong(cmd)
         }
 
         if (songId != -1) {
@@ -555,6 +623,9 @@ public class EfxSound(
 
         /** `SONG_D8`. */
         public const val SONG_D8: Int = 0xD8
+
+        /** `SONG_265`; the left side plays the song before it. */
+        public const val SONG_265: Int = 0x265
 
         /** `SONG_263`. */
         public const val SONG_263: Int = 0x263

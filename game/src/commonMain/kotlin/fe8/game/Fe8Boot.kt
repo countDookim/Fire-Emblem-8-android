@@ -1574,6 +1574,10 @@ public class Fe8Boot(
     public val mapAnim: fe8.game.bm.MapAnimApi?
         get() = playerWiring?.mapAnim
 
+    /** The full-screen battle animation, once the battle map is wired. */
+    public val battleAnim: fe8.game.bm.MeleeBattleAnimPlayer?
+        get() = playerWiring?.battleAnim
+
     /** The live `RescueActions` wired into `PlayerPhaseWiring` (null before whole-ROM wire). */
     public val wiredRescueActions: RescueActions?
         get() = playerWiring?.m6hRescue

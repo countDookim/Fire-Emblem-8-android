@@ -34,6 +34,8 @@ public class BattleStandingScreen(
     private val prep: BanimPrepare,
     private val battle: BmBattle,
     private val gaugeHp: IntArray,
+    /** `gEkrHitNow[2]`: the gauge's arrow moves while a side's HP bar runs. */
+    private val hitNow: () -> IntArray,
     private val clock: IntSupplier,
 ) {
     /** `gBanimFont`: the font of the name and weapon boxes. */
@@ -95,7 +97,7 @@ public class BattleStandingScreen(
             override val distanceType: Int get() = prep.distanceType
             override val maxHp: IntArray get() = prep.maxHp
             override val wtaBonus: IntArray get() = prep.wtaBonus
-            override val hitNow: IntArray = IntArray(2)
+            override val hitNow: IntArray get() = this@BattleStandingScreen.hitNow()
             override val banimValid: BooleanArray get() = validSides
         },
         hooks = object : EkrGauge.Hooks {

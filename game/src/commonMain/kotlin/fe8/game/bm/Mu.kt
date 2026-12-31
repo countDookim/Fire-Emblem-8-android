@@ -744,9 +744,9 @@ public class Mu(
             proc.yQ4 = (proc.yQ4 and 0xF.inv()).toShort().toInt()
         }
         if (proc.camB && procs.find(camMoveScript) == null) {
-            bm.cameraX = Camera.getCameraAdjustedX(bm, proc.xQ4 shr MU_SUBPIXEL_PRECISION)
+            bm.cameraX = bm.followingCameraX(proc.xQ4 shr MU_SUBPIXEL_PRECISION)
                 .toShort().toInt()
-            bm.cameraY = Camera.getCameraAdjustedY(bm, proc.yQ4 shr MU_SUBPIXEL_PRECISION)
+            bm.cameraY = bm.followingCameraY(proc.yQ4 shr MU_SUBPIXEL_PRECISION)
                 .toShort().toInt()
         }
         if (proc.moveConfig and MU_CONFIG_SPEED_NORMAL == 0) updateMuStepSounds(proc)

@@ -448,7 +448,7 @@ public class CpPerform(
      */
     public fun aiRefreshMap() {
         active.unit = active.action.subjectIndex
-        Camera.setCursorMapPosition(bm, decision.xMove, decision.yMove)
+        bm.placeCursor(decision.xMove, decision.yMove)
         hooks.renderBmMapOnBg2?.run()
         phase.moveActiveUnit(decision.xMove, decision.yMove)
         entityMaps.refreshEntityBmMaps()

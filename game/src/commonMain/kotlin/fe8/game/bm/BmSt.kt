@@ -1,5 +1,10 @@
 package fe8.game.bm
 
+import fe8.domain.map.CameraPolicy
+import fe8.domain.map.MapAxis
+import fe8.domain.map.MapCamera
+import fe8.domain.map.TILE_PIXELS
+import fe8.domain.map.VanillaCameraPolicy
 import fe8.game.bm.StructCodec.put16
 import fe8.game.bm.StructCodec.put32
 import fe8.game.bm.StructCodec.put8
@@ -18,7 +23,13 @@ import fe8.game.bm.StructCodec.u8
  * fields hold their sign-extended value, unsigned ones their zero-extended value (a `u32` holds
  * its 32 bits in the [Int]). `Vec2` members are split into `...X` / `...Y`.
  */
-public class BmSt {
+public class BmSt : MapCamera {
+    /**
+     * How the map camera tracks the cursor, units and scripted shots. Not part of the struct:
+     * [decode] and [encode] leave it alone, so a mod's policy survives suspend and resume.
+     */
+    public var cameraPolicy: CameraPolicy = VanillaCameraPolicy
+
     /**
      * `main_loop_ended` (s8, 0x00): set to 1 at the end of each main loop frame (the map's
      * `OnMain` in src/bm.c and the battle animation loops) and cleared when the next VBlank
@@ -66,10 +77,10 @@ public class BmSt {
     public var unk08: Int = 0
 
     /** `camera.x` (s16, 0x0C): the map camera's left edge in map pixels. */
-    public var cameraX: Int = 0
+    override var cameraX: Int = 0
 
     /** `camera.y` (s16, 0x0E): the map camera's top edge in map pixels. */
-    public var cameraY: Int = 0
+    override var cameraY: Int = 0
 
     /**
      * `cameraPrevious.x` (s16, 0x10): `camera.x` at the last map redraw; the map render compares
@@ -128,12 +139,12 @@ public class BmSt {
      * `cameraMax.x` (s16, 0x28): the largest `camera.x`: map width * 16 - 240 (`DISPLAY_WIDTH`,
      * src/bmmap.c).
      */
-    public var cameraMaxX: Int = 0
+    override var cameraMaxX: Int = 0
 
     /**
      * `cameraMax.y` (s16, 0x2A): the largest `camera.y`: map height * 16 - 160 (`DISPLAY_HEIGHT`).
      */
-    public var cameraMaxY: Int = 0
+    override var cameraMaxY: Int = 0
 
     /**
      * `um_tmp_item` (u16, 0x2C): the item the unit menu's current entry shows (src/bmmenu.c sets
@@ -151,22 +162,22 @@ public class BmSt {
     public var unk30: Int = 0
 
     /**
-     * `unk32` (s16, 0x32): the camera x offset within a 16-pixel tile (0..15) during the camera's
-     * stepped scroll (src/bm.c); 0 when aligned.
+     * `unk32` (s16, 0x32): the camera x offset within a 16-pixel tile (0..15) during the
+     * camera's stepped scroll (src/bm.c); 0 when aligned.
      */
-    public var unk32: Int = 0
+    override var stepScrollOffsetX: Int = 0
 
     /** `unk34` (s16, 0x34): the same for the y axis (0..15). */
-    public var unk34: Int = 0
+    override var stepScrollOffsetY: Int = 0
 
     /**
      * `unk36` (s8, 0x36): the camera's x step per frame (signed) while it scrolls to a tile
      * boundary (src/bm.c).
      */
-    public var unk36: Int = 0
+    override var stepScrollDeltaX: Int = 0
 
     /** `unk37` (s8, 0x37): the camera's y step per frame (signed). */
-    public var unk37: Int = 0
+    override var stepScrollDeltaY: Int = 0
 
     /**
      * `altBlendACa` (u8, 0x38): first alpha blend weight (`Ca`, of 16) of pair A, which effects
@@ -241,10 +252,10 @@ public class BmSt {
         umTmpItem = u16(bytes, offset + 0x2C)
         itemUnk2E = u16(bytes, offset + 0x2E)
         unk30 = u16(bytes, offset + 0x30)
-        unk32 = s16(bytes, offset + 0x32)
-        unk34 = s16(bytes, offset + 0x34)
-        unk36 = s8(bytes, offset + 0x36)
-        unk37 = s8(bytes, offset + 0x37)
+        stepScrollOffsetX = s16(bytes, offset + 0x32)
+        stepScrollOffsetY = s16(bytes, offset + 0x34)
+        stepScrollDeltaX = s8(bytes, offset + 0x36)
+        stepScrollDeltaY = s8(bytes, offset + 0x37)
         altBlendACa = u8(bytes, offset + 0x38)
         altBlendACb = u8(bytes, offset + 0x39)
         altBlendBCa = u8(bytes, offset + 0x3A)
@@ -284,10 +295,10 @@ public class BmSt {
         put16(bytes, offset + 0x2C, umTmpItem)
         put16(bytes, offset + 0x2E, itemUnk2E)
         put16(bytes, offset + 0x30, unk30)
-        put16(bytes, offset + 0x32, unk32)
-        put16(bytes, offset + 0x34, unk34)
-        put8(bytes, offset + 0x36, unk36)
-        put8(bytes, offset + 0x37, unk37)
+        put16(bytes, offset + 0x32, stepScrollOffsetX)
+        put16(bytes, offset + 0x34, stepScrollOffsetY)
+        put8(bytes, offset + 0x36, stepScrollDeltaX)
+        put8(bytes, offset + 0x37, stepScrollDeltaY)
         put8(bytes, offset + 0x38, altBlendACa)
         put8(bytes, offset + 0x39, altBlendACb)
         put8(bytes, offset + 0x3A, altBlendBCa)
@@ -297,6 +308,37 @@ public class BmSt {
         put8(bytes, offset + 0x3E, swapActionRangeCount)
         put8(bytes, offset + 0x3F, unk3F)
     }
+
+    /**
+     * Puts the player cursor on map tile ([x], [y]) and snaps its target and drawn positions to
+     * it, so the cursor jumps there instead of gliding.
+     *
+     * Ported from src/bm.c: SetCursorMapPosition
+     */
+    public fun placeCursor(x: Int, y: Int) {
+        playerCursorX = x.toShort().toInt()
+        playerCursorY = y.toShort().toInt()
+        cursorTargetX = (x * TILE_PIXELS).toShort().toInt()
+        cursorTargetY = (y * TILE_PIXELS).toShort().toInt()
+        playerCursorDisplayX = cursorTargetX
+        playerCursorDisplayY = cursorTargetY
+    }
+
+    /** The [cameraX] that keeps map pixel column [x] in view under [cameraPolicy]. */
+    public fun followingCameraX(x: Int): Int =
+        cameraPolicy.follow(MapAxis.HORIZONTAL, cameraX, x, cameraMaxX)
+
+    /** The [cameraY] that keeps map pixel row [y] in view under [cameraPolicy]. */
+    public fun followingCameraY(y: Int): Int =
+        cameraPolicy.follow(MapAxis.VERTICAL, cameraY, y, cameraMaxY)
+
+    /** The [cameraX] that centres map pixel column [x] under [cameraPolicy]. */
+    public fun centeredCameraX(x: Int): Int =
+        cameraPolicy.center(MapAxis.HORIZONTAL, x, cameraMaxX)
+
+    /** The [cameraY] that centres map pixel row [y] under [cameraPolicy]. */
+    public fun centeredCameraY(y: Int): Int =
+        cameraPolicy.center(MapAxis.VERTICAL, y, cameraMaxY)
 
     /** Struct size and layout constants. */
     public companion object {

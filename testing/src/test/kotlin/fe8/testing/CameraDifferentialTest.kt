@@ -1,17 +1,17 @@
 package fe8.testing
 
+import fe8.domain.map.MapAxis
+import fe8.domain.map.VanillaCameraPolicy
 import fe8.game.bm.BmSt
-import fe8.game.bm.Camera
 import gba.core.VerifiesPort
 import gba.testkit.ReferenceData
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 
 /**
- * [Camera] against mGBA RAM and against the C formulas.
+ * [fe8.domain.map.VanillaCameraPolicy] against mGBA RAM and against the C formulas.
  *
  * Ground truth: reference run `ram_trace_first_phase` (a dump per frame, chapter 0 player phase on
  * a 15x10 map, so `cameraMax` is (0, 0) and the camera never leaves (0, 0)). Only
@@ -57,7 +57,7 @@ class CameraDifferentialTest {
                 after.cursorTargetY == after.playerCursorY * 16
             if (!jumped || !snapped) continue
             // The game's argument is the new cursor position; target/display are what is checked.
-            Camera.setCursorMapPosition(before, after.playerCursorX, after.playerCursorY)
+            before.placeCursor(after.playerCursorX, after.playerCursorY)
             val at = "$prevName -> $name"
             assertEquals(after.playerCursorX, before.playerCursorX, "cursor.x $at")
             assertEquals(after.playerCursorY, before.playerCursorY, "cursor.y $at")
@@ -82,12 +82,12 @@ class CameraDifferentialTest {
             val mapX = mapSizeOf(ewram, 0)
             val cx = bm.playerCursorX
             val cy = bm.playerCursorY
-            assertEquals((mapX * 16 - Camera.DISPLAY_WIDTH).coerceAtLeast(0), bm.cameraMaxX, name)
-            assertEquals(bm.cameraX, Camera.getCameraAdjustedX(bm, cx * 16), name)
-            assertEquals(bm.cameraY, Camera.getCameraAdjustedY(bm, cy * 16), name)
-            assertFalse(Camera.isCameraNotWatchingPosition(bm, cx, cy), name)
-            assertEquals(bm.cameraX, Camera.getCameraCenteredX(bm, cx * 16 + 8), name)
-            assertEquals(bm.cameraY, Camera.getCameraCenteredY(bm, cy * 16 + 8), name)
+            val widest = (mapX * 16 - MapAxis.HORIZONTAL.viewPixels).coerceAtLeast(0)
+            assertEquals(widest, bm.cameraMaxX, name)
+            assertEquals(bm.cameraX, bm.followingCameraX(cx * 16), name)
+            assertEquals(bm.cameraY, bm.followingCameraY(cy * 16), name)
+            assertEquals(bm.cameraX, bm.centeredCameraX(cx * 16 + 8), name)
+            assertEquals(bm.cameraY, bm.centeredCameraY(cy * 16 + 8), name)
             checked++
         }
         assertTrue(checked > 100, "checked $checked dumps")
@@ -111,20 +111,28 @@ class CameraDifferentialTest {
     fun `adjusted camera matches the C formula over every map size`() {
         for (mapW in 15..64) {
             for (mapH in 10..64) {
-                val maxX = mapW * 16 - Camera.DISPLAY_WIDTH
-                val maxY = mapH * 16 - Camera.DISPLAY_HEIGHT
+                val maxX = mapW * 16 - MapAxis.HORIZONTAL.viewPixels
+                val maxY = mapH * 16 - MapAxis.VERTICAL.viewPixels
                 for (camX in 0..maxX step 16) {
                     for (px in -16..(mapW * 16) step 8) {
                         val bm = bm(camX, 0, maxX, maxY)
-                        val want = scrolled(camX, px, Camera.MARGIN_LEFT, Camera.MARGIN_RIGHT, maxX)
-                        assertEquals(want, Camera.getCameraAdjustedX(bm, px), "x $mapW $camX $px")
+                        val want = scrolled(
+                            camX, px, VanillaCameraPolicy.leadingMargin(MapAxis.HORIZONTAL),
+                            VanillaCameraPolicy.trailingMargin(MapAxis.HORIZONTAL),
+                            maxX,
+                        )
+                        assertEquals(want, bm.followingCameraX(px), "x $mapW $camX $px")
                     }
                 }
                 for (camY in 0..maxY step 16) {
                     for (py in -16..(mapH * 16) step 8) {
                         val bm = bm(0, camY, maxX, maxY)
-                        val want = scrolled(camY, py, Camera.MARGIN_TOP, Camera.MARGIN_BOTTOM, maxY)
-                        assertEquals(want, Camera.getCameraAdjustedY(bm, py), "y $mapH $camY $py")
+                        val want = scrolled(
+                            camY, py, VanillaCameraPolicy.leadingMargin(MapAxis.VERTICAL),
+                            VanillaCameraPolicy.trailingMargin(MapAxis.VERTICAL),
+                            maxY,
+                        )
+                        assertEquals(want, bm.followingCameraY(py), "y $mapH $camY $py")
                     }
                 }
             }
@@ -134,19 +142,19 @@ class CameraDifferentialTest {
     @Test
     fun `centered camera is clamped and tile aligned over every map size`() {
         for (mapW in 15..64) {
-            val maxX = mapW * 16 - Camera.DISPLAY_WIDTH
+            val maxX = mapW * 16 - MapAxis.HORIZONTAL.viewPixels
             val bm = bm(0, 0, maxX, 0)
             for (px in -32..(mapW * 16 + 32)) {
                 val want = (px - 120).coerceIn(0, maxX) / 16 * 16
-                assertEquals(want, Camera.getCameraCenteredX(bm, px), "x $mapW p=$px")
+                assertEquals(want, bm.centeredCameraX(px), "x $mapW p=$px")
             }
         }
         for (mapH in 10..64) {
-            val maxY = mapH * 16 - Camera.DISPLAY_HEIGHT
+            val maxY = mapH * 16 - MapAxis.VERTICAL.viewPixels
             val bm = bm(0, 0, 0, maxY)
             for (py in -32..(mapH * 16 + 32)) {
                 val want = (py - 80).coerceIn(0, maxY) / 16 * 16
-                assertEquals(want, Camera.getCameraCenteredY(bm, py), "y $mapH p=$py")
+                assertEquals(want, bm.centeredCameraY(py), "y $mapH p=$py")
             }
         }
     }
@@ -156,39 +164,29 @@ class CameraDifferentialTest {
         for (mapW in 15..64) {
             for (x in 0 until mapW) {
                 val want = if (maxOf(x - 7, 0) + 8 > mapW - 1) mapW - 15 else maxOf(x - 7, 0)
-                assertEquals(want, Camera.storeAdjustedCameraPositionX(x, mapW), "x $mapW $x")
+                val got = VanillaCameraPolicy.frameTile(MapAxis.HORIZONTAL, x, mapW)
+                assertEquals(want, got, "x $mapW $x")
             }
         }
         for (mapH in 10..64) {
             for (y in 0 until mapH) {
                 val want = if (maxOf(y - 5, 0) + 4 > mapH - 1) mapH - 10 else maxOf(y - 5, 0)
-                assertEquals(want, Camera.storeAdjustedCameraPositionY(y, mapH), "y $mapH $y")
+                val got = VanillaCameraPolicy.frameTile(MapAxis.VERTICAL, y, mapH)
+                assertEquals(want, got, "y $mapH $y")
             }
         }
         // Spot values. The clamp tests camera + 8 (not + 15), so cursor column 8 on a 15 wide map
         // still gives camera column 1 although cameraMax.x is 0; a narrow map goes negative.
-        assertEquals(1, Camera.storeAdjustedCameraPositionX(8, 15))
-        assertEquals(0, Camera.storeAdjustedCameraPositionX(14, 15))
-        assertEquals(-5, Camera.storeAdjustedCameraPositionX(9, 10))
-        assertEquals(-6, Camera.storeAdjustedCameraPositionY(3, 4))
-    }
-
-    @Test
-    fun `is camera not watching reports whether the camera must move`() {
-        val bm = bm(0, 0, 160, 160)
-        assertFalse(Camera.isCameraNotWatchingPosition(bm, 3, 2))
-        assertTrue(Camera.isCameraNotWatchingPosition(bm, 20, 2))
-        assertTrue(Camera.isCameraNotWatchingPosition(bm, 3, 12))
-        bm.cameraX = 160
-        bm.cameraY = 80
-        assertFalse(Camera.isCameraNotWatchingPosition(bm, 14, 7))
-        assertTrue(Camera.isCameraNotWatchingPosition(bm, 14, 13))
+        assertEquals(1, VanillaCameraPolicy.frameTile(MapAxis.HORIZONTAL, 8, 15))
+        assertEquals(0, VanillaCameraPolicy.frameTile(MapAxis.HORIZONTAL, 14, 15))
+        assertEquals(-5, VanillaCameraPolicy.frameTile(MapAxis.HORIZONTAL, 9, 10))
+        assertEquals(-6, VanillaCameraPolicy.frameTile(MapAxis.VERTICAL, 3, 4))
     }
 
     @Test
     fun `set cursor map position truncates to s16`() {
         val bm = BmSt()
-        Camera.setCursorMapPosition(bm, 4, 5)
+        bm.placeCursor(4, 5)
         assertEquals(
             listOf(4, 5, 64, 80, 64, 80),
             listOf(
@@ -196,7 +194,7 @@ class CameraDifferentialTest {
                 bm.playerCursorDisplayX, bm.playerCursorDisplayY,
             ),
         )
-        Camera.setCursorMapPosition(bm, 0x0800, -1)
+        bm.placeCursor(0x0800, -1)
         assertEquals(-32768, bm.cursorTargetX)
         assertEquals(-16, bm.cursorTargetY)
     }

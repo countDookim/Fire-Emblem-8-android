@@ -60,11 +60,23 @@ touch. A custom scheme must not be limited to synthesizing a sequence of GBA but
 M7-28 designs context/legality checks, registration and dispatch, with UI/world coordinate transforms
 from M7-27. Do not describe `UiElements` production coverage as complete before it is wired and tested.
 
-## Camera (planned)
-Vanilla retains original scrolling/framing and 240×160 presentation. Mods can replace tracking, zoom and
-viewport dimensions. World, camera, viewport and UI coordinates need explicit transforms so picking and
-new control schemes remain correct under custom views. Current rendering is still fixed-size; M7-27
-splits camera policy, viewport rendering and input-coordinate work into separate verified tasks.
+## Camera
+Vanilla retains original scrolling/framing and 240×160 presentation. Tracking on the battle map is
+replaceable through `fe8.domain.map.CameraPolicy`: the scroll margins, centring, scripted shots and the
+speed of scripted glides. There is no mod loader yet, so a policy is assigned in code
+(`Fe8Boot.cameraPolicy`).
+
+```kotlin
+object CenteringPolicy : CameraPolicy {
+    override fun leadingMargin(axis: MapAxis) = axis.viewPixels / 2 - TILE_PIXELS / 2
+    override fun trailingMargin(axis: MapAxis) = axis.viewPixels / 2 + TILE_PIXELS / 2
+}
+boot.cameraPolicy = CenteringPolicy
+```
+
+Still planned: zoom and viewport dimensions. World, camera, viewport and UI coordinates need explicit
+transforms so picking and new control schemes remain correct under custom views. Current rendering is
+still fixed-size; M7-27 splits viewport rendering and input-coordinate work into separate verified tasks.
 
 ## Executable logic and author API (planned)
 Load mod-authored AI/camera/control/rule code without recompiling the app. `.fe8s` remains the event-script

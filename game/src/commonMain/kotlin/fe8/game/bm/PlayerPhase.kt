@@ -1,5 +1,6 @@
 package fe8.game.bm
 
+import fe8.domain.map.followCursor
 import gbafe.input.KeyStatus
 import gbafe.proc.Proc
 import gbafe.proc.ProcBoolFunc
@@ -796,7 +797,7 @@ public class PlayerPhase(
             render.renderBmMap()
         }
         val unit = active.unit
-        Camera.setCursorMapPosition(bm, units.xPos(unit), units.yPos(unit))
+        bm.placeCursor(units.xPos(unit), units.yPos(unit))
         playSt.xCursor = bm.playerCursorX
         playSt.yCursor = bm.playerCursorY
         if (tryMakeCantoUnit(proc)) {
@@ -1206,7 +1207,7 @@ public class PlayerPhase(
             }
             ACT_RESET_CURSOR -> if (active.unit != 0) {
                 camMove.ensureCameraOntoPosition(proc, active.moveOriginX, active.moveOriginY)
-                Camera.setCursorMapPosition(bm, active.moveOriginX, active.moveOriginY)
+                bm.placeCursor(active.moveOriginX, active.moveOriginY)
                 hooks.playSoundEffect.play(SONG_CANCEL)
             }
             ACT_EVENT -> {}
@@ -1235,7 +1236,7 @@ public class PlayerPhase(
             units.setState(active.unit, units.state(active.unit) and US_HIDDEN.inv())
             if ((units.index(active.unit) and 0xC0) == 0) {
                 camMove.ensureCameraOntoPosition(proc, active.moveOriginX, active.moveOriginY)
-                Camera.setCursorMapPosition(bm, active.moveOriginX, active.moveOriginY)
+                bm.placeCursor(active.moveOriginX, active.moveOriginY)
             }
         }
         bm.gameStateBits = bm.gameStateBits and BM_FLAG_3.inv()
@@ -1281,7 +1282,7 @@ public class PlayerPhase(
         val ux = units.xPos(unitId)
         val uy = units.yPos(unitId)
         camMove.ensureCameraOntoPosition(proc, ux, uy)
-        Camera.setCursorMapPosition(bm, ux, uy)
+        bm.placeCursor(ux, uy)
         return true
     }
 
@@ -1383,7 +1384,7 @@ public class PlayerPhase(
         units.setState(active.unit, units.state(active.unit) and US_HIDDEN.inv())
         active.moveOriginX = units.xPos(active.unit)
         active.moveOriginY = units.yPos(active.unit)
-        Camera.setCursorMapPosition(bm, active.moveOriginX, active.moveOriginY)
+        bm.placeCursor(active.moveOriginX, active.moveOriginY)
         entityBmMaps.refreshEntityBmMaps()
         hooks.refreshUnitSprites.invoke(playerPhaseProc)
     }
@@ -1627,70 +1628,15 @@ public class PlayerPhase(
     /**
      * Ported from src/bm.c: HandleMoveCameraWithMapCursor
      *
-     * Scrolls the camera [step] pixels per axis when the display cursor is outside the scroll
-     * margins (clamping at 0 and `cameraMax`), remembering the direction and the offset into the
-     * tile in `unk32`/`unk34`/`unk36`/`unk37`; when nothing scrolled it finishes the move to the
-     * next 16 pixel boundary.
+     * Scrolls the view [step] pixels per axis after the display cursor, under the margins of the
+     * map's [BmSt.cameraPolicy] (see [followCursor]).
      *
      * Verified on the scroll and clamp paths; the tile-finish branch and the exact `cameraMax`
      * boundary of the x clamp are not reached by any reference run (they need a direction
      * reversal or a camera stop mid-tile).
      */
     public fun handleMoveCameraWithMapCursor(step: Int) {
-        var isUpdated = false
-        val xc = bm.playerCursorDisplayX
-        val yc = bm.playerCursorDisplayY
-
-        if (bm.cameraX + Camera.MARGIN_LEFT > xc) {
-            if (xc - Camera.MARGIN_LEFT < 0) {
-                bm.cameraX = 0
-            } else {
-                isUpdated = true
-                bm.cameraX = s16(bm.cameraX - step)
-                bm.unk36 = s8(-step)
-                bm.unk32 = s16(bm.cameraX and 0xF)
-            }
-        }
-        if (bm.cameraX + Camera.MARGIN_RIGHT < xc) {
-            if (xc - Camera.MARGIN_RIGHT > bm.cameraMaxX) {
-                bm.cameraX = bm.cameraMaxX
-            } else {
-                isUpdated = true
-                bm.cameraX = s16(bm.cameraX + step)
-                bm.unk36 = s8(step)
-                bm.unk32 = s16(bm.cameraX and 0xF)
-            }
-        }
-        if (bm.cameraY + Camera.MARGIN_TOP > yc) {
-            if (yc - Camera.MARGIN_TOP < 0) {
-                bm.cameraY = 0
-            } else {
-                isUpdated = true
-                bm.cameraY = s16(bm.cameraY - step)
-                bm.unk37 = s8(-step)
-                bm.unk34 = s16(bm.cameraY and 0xF)
-            }
-        }
-        if (bm.cameraY + Camera.MARGIN_BOTTOM < yc) {
-            if (yc - Camera.MARGIN_BOTTOM > bm.cameraMaxY) {
-                bm.cameraY = bm.cameraMaxY
-            } else {
-                isUpdated = true
-                bm.cameraY = s16(bm.cameraY + step)
-                bm.unk37 = s8(step)
-                bm.unk34 = s16(bm.cameraY and 0xF)
-            }
-        }
-        if (!isUpdated) {
-            if (bm.unk32 != 0) {
-                bm.unk32 = s16((bm.unk32 + bm.unk36) and 0xF)
-                bm.cameraX = s16(bm.cameraX + bm.unk36)
-            }
-            if (bm.unk34 != 0) {
-                bm.unk34 = s16((bm.unk34 + bm.unk37) and 0xF)
-                bm.cameraY = s16(bm.cameraY + bm.unk37)
-            }
-        }
+        bm.followCursor(bm.cameraPolicy, bm.playerCursorDisplayX, bm.playerCursorDisplayY, step)
     }
 
     /** Constants. */

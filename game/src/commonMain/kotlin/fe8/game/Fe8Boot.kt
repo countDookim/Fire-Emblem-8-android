@@ -2,6 +2,7 @@ package fe8.game
 
 import fe8.data.GameDatabase
 import fe8.data.loader.RomGameDatabaseLoader
+import fe8.domain.map.CameraPolicy
 import fe8.game.bm.ActiveUnit
 import fe8.game.bm.BattleDeamonFlag
 import fe8.game.bm.BattleForecastHelp
@@ -253,6 +254,16 @@ public class Fe8Boot(
 ) {
     /** Test hook: told the command code of every event command that runs a no-op release stub. */
     public var onEventStub: ((code: Int) -> Unit)? = null
+
+    /**
+     * How the battle map camera tracks the cursor, units and scripted shots; mods replace it to
+     * change the framing. Vanilla by default.
+     */
+    public var cameraPolicy: CameraPolicy
+        get() = loop.bmSt.cameraPolicy
+        set(value) {
+            loop.bmSt.cameraPolicy = value
+        }
 
     /** `gKeyStatusPtr`. */
     public val keys: KeyStatus = KeyStatus()

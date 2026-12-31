@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 752 across 131 decomp files (missing reason: 0).
+Total entries: 749 across 131 decomp files (missing reason: 0).
 
 ## src/bmunit.c (33)
 
@@ -483,23 +483,6 @@ Total entries: 752 across 131 decomp files (missing reason: 0).
 | `MapRoute_TransitionLoop` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRoute.kt` | the transition never starts in the Prologue capture |
 | `MapRoute_TransitionEnd` | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapRoute.kt` | the transition never starts in the Prologue capture |
 
-## src/bm.c (12)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `BmMain_ResumePlayerPhase` | `game/src/commonMain/kotlin/fe8/game/bm/BMapMain.kt` | no test checks it against a trace yet |
-| `BmMain_StartIntroFx` | `game/src/commonMain/kotlin/fe8/game/bm/BMapMain.kt` | `PrologueEndingWireTest` sees the Chapter 1 intro start through it at f9872 of `ram_trace_prologue_end`, but the chapter 0x38 and chapter 6 + flag 0x88 branches are exercised by no capture |
-| `UndeployEveryone` | `game/src/commonMain/kotlin/fe8/game/bm/BMapMain.kt` | at `f25422 -> f25423` of PC-cap1 the flag it clears is cleared again by [unsetEventId84] and no unit has `US_NOT_DEPLOYED`, so a break of either survives; only both together fail |
-| `GotoChapterWithoutSave` | `game/src/commonMain/kotlin/fe8/game/bm/BMapMain.kt` | no test checks it against a trace yet |
-| `SetEventId_0x84` | `game/src/commonMain/kotlin/fe8/game/bm/BMapMain.kt` | flag 0x84 is already set at `f10293` of PC-cap1, so no capture separates it from a no-op |
-| `UnsetEventId_0x84` | `game/src/commonMain/kotlin/fe8/game/bm/BMapMain.kt` | [undeployEveryone] clears the flag first in the same frame at `f25423` of PC-cap1 |
-| `sub_8015D84` | `game/src/commonMain/kotlin/fe8/game/bm/CamMove.kt` | no reference run starts it |
-| `CameraMove_8015EDC` | `game/src/commonMain/kotlin/fe8/game/bm/CamMove.kt` | no reference run starts it |
-| `StoreAdjustedCameraPositions` | `game/src/commonMain/kotlin/fe8/game/bm/Camera.kt` | needs a scripted camera or unit menu after scrolling, which no trace has |
-| `StoreAdjustedCameraPositions` | `game/src/commonMain/kotlin/fe8/game/bm/Camera.kt` | needs a scripted camera or unit menu after scrolling, which no trace has |
-| `IsCameraNotWatchingPosition` | `game/src/commonMain/kotlin/fe8/game/bm/Camera.kt` | needs a scripted camera or unit menu after scrolling, which no trace has |
-| `LoadObjUIGfx` | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | no trace dump holds the OBJ UI tiles of a talk |
-
 ## src/bmlib.c (12)
 
 | Function | Kotlin file | Reason |
@@ -578,6 +561,20 @@ Total entries: 752 across 131 decomp files (missing reason: 0).
 | `ProcScr_HelpBoxIntro` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the procs watch cannot tag a script; the script position matches the capture every frame |
 | `ResetHelpBoxInitSize` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBox.kt` | the shared help box differential tests compare the box size only through the drawn tiles |
 | `DrawHelpBoxStaffLabels` | `game/src/commonMain/kotlin/fe8/game/ui/HelpBoxExtInfo.kt` | HB_EXTINFO_STAFF uncaptured in IS-cap1 |
+
+## src/bm.c (9)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `BmMain_ResumePlayerPhase` | `game/src/commonMain/kotlin/fe8/game/bm/BMapMain.kt` | no test checks it against a trace yet |
+| `BmMain_StartIntroFx` | `game/src/commonMain/kotlin/fe8/game/bm/BMapMain.kt` | `PrologueEndingWireTest` sees the Chapter 1 intro start through it at f9872 of `ram_trace_prologue_end`, but the chapter 0x38 and chapter 6 + flag 0x88 branches are exercised by no capture |
+| `UndeployEveryone` | `game/src/commonMain/kotlin/fe8/game/bm/BMapMain.kt` | at `f25422 -> f25423` of PC-cap1 the flag it clears is cleared again by [unsetEventId84] and no unit has `US_NOT_DEPLOYED`, so a break of either survives; only both together fail |
+| `GotoChapterWithoutSave` | `game/src/commonMain/kotlin/fe8/game/bm/BMapMain.kt` | no test checks it against a trace yet |
+| `SetEventId_0x84` | `game/src/commonMain/kotlin/fe8/game/bm/BMapMain.kt` | flag 0x84 is already set at `f10293` of PC-cap1, so no capture separates it from a no-op |
+| `UnsetEventId_0x84` | `game/src/commonMain/kotlin/fe8/game/bm/BMapMain.kt` | [undeployEveryone] clears the flag first in the same frame at `f25423` of PC-cap1 |
+| `sub_8015D84` | `game/src/commonMain/kotlin/fe8/game/bm/CamMove.kt` | no reference run starts it |
+| `CameraMove_8015EDC` | `game/src/commonMain/kotlin/fe8/game/bm/CamMove.kt` | no reference run starts it |
+| `LoadObjUIGfx` | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | no trace dump holds the OBJ UI tiles of a talk |
 
 ## src/bmio.c (9)
 

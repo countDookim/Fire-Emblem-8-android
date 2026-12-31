@@ -85,7 +85,7 @@ public class ResetCursorPosition(
         val ux = units.xPos(unit)
         val uy = units.yPos(unit)
         camMove.ensureCameraOntoPosition(proc, ux, uy)
-        Camera.setCursorMapPosition(bm, ux, uy)
+        bm.placeCursor(ux, uy)
     }
 
     /**
@@ -160,7 +160,7 @@ public class ResetCursorPosition(
         }
         if (x >= 0 && y >= 0) {
             camMove.ensureCameraOntoPosition(proc, x, y)
-            Camera.setCursorMapPosition(bm, x, y)
+            bm.placeCursor(x, y)
         }
     }
 

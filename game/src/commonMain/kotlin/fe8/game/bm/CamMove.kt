@@ -1,5 +1,9 @@
 package fe8.game.bm
 
+import fe8.domain.map.CameraGlide
+import fe8.domain.map.CameraPolicy
+import fe8.domain.map.MapAxis
+import fe8.domain.map.TILE_PIXELS
 import gbafe.proc.Proc
 import gbafe.proc.ProcEngine
 import gbafe.proc.ProcFunc
@@ -107,13 +111,12 @@ public class CamMove(
      * Ported from src/bm.c: CamMove_OnInit
      *
      * Picks the longer axis as the calibration and fills [animTable] with the steps that cover
-     * it: step `speed >> 1` with `speed` rising by 1 a step up to 16 (so 0, 1, 1, 2, 2, ... 8,
-     * 8, ...), and a last entry holding what is left over. [Fields.frame] becomes the index of
-     * that last entry, which [onLoop] plays first, then the others down to index 1.
+     * it (see [CameraGlide.planSteps]; vanilla 0, 1, 1, 2, 2, ... 8, 8, ... and the remainder).
+     * [Fields.frame] becomes the index of the last entry, which [onLoop] plays first, then the
+     * others down to index 1.
      */
     public fun onInit() {
         val camFields = fields
-        var speed = 1
         val xDiff = abs(camFields.toX - camFields.fromX)
         val yDiff = abs(camFields.toY - camFields.fromY)
         if (xDiff > yDiff) {
@@ -123,19 +126,8 @@ public class CamMove(
             camFields.xCalibrated = 0
             camFields.calibration = s16(yDiff)
         }
-        var remainingDistance = camFields.calibration
-        var stepIndex = 0
-        while (true) {
-            if (remainingDistance - (speed shr 1) < 0) {
-                animTable[stepIndex] = remainingDistance.toByte()
-                break
-            }
-            remainingDistance -= speed shr 1
-            animTable[stepIndex] = (speed shr 1).toByte()
-            if (speed < 16) speed++
-            stepIndex++
-        }
-        camFields.frame = stepIndex
+        camFields.frame =
+            CameraGlide.planSteps(bm.cameraPolicy, camFields.calibration, animTable)
         camFields.distance = camFields.calibration
     }
 
@@ -158,8 +150,10 @@ public class CamMove(
         camFields.distance = s16(camFields.distance - animTable[camFields.frame--])
         val distance = camFields.distance
         val calibration = camFields.calibration
-        bm.cameraX = s16(camFields.toX + (camFields.fromX - camFields.toX) * distance / calibration)
-        bm.cameraY = s16(camFields.toY + (camFields.fromY - camFields.toY) * distance / calibration)
+        bm.cameraX =
+            s16(CameraGlide.position(camFields.fromX, camFields.toX, distance, calibration))
+        bm.cameraY =
+            s16(CameraGlide.position(camFields.fromY, camFields.toY, distance, calibration))
     }
 
     /**
@@ -185,7 +179,7 @@ public class CamMove(
      * Ported from src/bm.c: EnsureCameraOntoPosition
      *
      * Starts a CamMove (blocking [parent] unless null) onto the camera that keeps map position
-     * ([x], [y]) in view (see [Camera.getCameraAdjustedX]), unless the camera is already there
+     * ([x], [y]) in view (see [CameraPolicy.follow]), unless the camera is already there
      * or a CamMove exists. Called whenever the game wants the map to follow a unit: the start
      * of a phase, a unit about to act or be attacked, the unit menu, item use and the camera
      * event command.
@@ -193,8 +187,8 @@ public class CamMove(
      * @return true (C `1`) if a move was started.
      */
     public fun ensureCameraOntoPosition(parent: Proc?, x: Int, y: Int): Boolean {
-        val targetCameraX = Camera.getCameraAdjustedX(bm, x * 16)
-        val targetCameraY = Camera.getCameraAdjustedY(bm, y * 16)
+        val targetCameraX = bm.followingCameraX(x * 16)
+        val targetCameraY = bm.followingCameraY(y * 16)
         if (targetCameraX == bm.cameraX && targetCameraY == bm.cameraY) return false
         if (engine.find(script) != null) return false
         begin(parent, targetCameraX, targetCameraY)
@@ -206,12 +200,12 @@ public class CamMove(
     /**
      * Transcribed from src/bm.c: sub_8015D84 (not verified: no reference run starts it)
      *
-     * Like [ensureCameraOntoPosition] but targets the camera
-     * [Camera.storeAdjustedCameraPositionX]/Y (a 15x10 tile window around the position, clamped
-     * to the map of [mapSizeX] x [mapSizeY] tiles), so the position is centred rather than
-     * just brought inside the scroll margins. In the decomp only the event camera command
-     * (`Event26_CameraControl`, src/eventscr.c) calls it, when the command's flag byte is
-     * nonzero; the map size is passed in by the port, the C reads `gBmMapSize`.
+     * Like [ensureCameraOntoPosition] but targets the shot of [CameraPolicy.frameTile] (a 15x10
+     * tile window around the position, clamped to the map of [mapSizeX] x [mapSizeY] tiles), so
+     * the position is centred rather than just brought inside the scroll margins. In the decomp
+     * only the event camera command (`Event26_CameraControl`, src/eventscr.c) calls it, when the
+     * command's flag byte is nonzero; the map size is passed in by the port, the C reads
+     * `gBmMapSize`.
      *
      * @return true (C `1`) if a move was started.
      */
@@ -222,8 +216,10 @@ public class CamMove(
         mapSizeX: Int,
         mapSizeY: Int,
     ): Boolean {
-        val targetCameraX = Camera.storeAdjustedCameraPositionX(x, mapSizeX) * 16
-        val targetCameraY = Camera.storeAdjustedCameraPositionY(y, mapSizeY) * 16
+        val targetCameraX = bm.cameraPolicy.frameTile(MapAxis.HORIZONTAL, x, mapSizeX) *
+            TILE_PIXELS
+        val targetCameraY = bm.cameraPolicy.frameTile(MapAxis.VERTICAL, y, mapSizeY) *
+            TILE_PIXELS
         if (targetCameraX == bm.cameraX && targetCameraY == bm.cameraY) return false
         if (engine.find(script) != null) return false
         begin(parent, targetCameraX, targetCameraY)

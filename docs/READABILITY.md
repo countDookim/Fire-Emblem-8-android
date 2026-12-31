@@ -68,7 +68,7 @@ fe8.game.worldmap files that had none (sizes on that date).
 | game | fe8.game (Fe8Boot lines 1-680) | 1 | 680 | done 2026-11-09 ee10196; audit done 2026-11-14 807d1b8d |
 | game | fe8.game (Fe8Boot lines 681-1350) | 1 | 670 | done 2026-11-09 ee10196; audit done 2026-11-14 60960a1a |
 | game | fe8.game.bm (PlaySt, PlayConfig, BmSt, StructCodec) | 4 | 727 | done 2026-11-10 bac8ed1; audit done 2026-11-13 d2196f8 |
-| game | fe8.game.bm (Camera, CamMove, MapCursor, ResetCursorPosition, MapMusic) | 5 | 711 | done 2026-11-10 bac8ed1; audit done 2026-11-13 3efb79c |
+| game | fe8.game.bm (CamMove, MapCursor, ResetCursorPosition, MapMusic) | 4 | 711 | done 2026-11-10 bac8ed1; audit done 2026-11-13 3efb79c |
 | game | fe8.game.bm (BmMap, BmMapRender, EntityBmMaps) | 3 | 720 | done 2026-11-10 bac8ed1; audit done 2026-11-13 fdfa97f |
 | game | fe8.game.bm (BMapMain, BattleMapKind) | 2 | 653 | done 2026-11-10 bac8ed1; audit done 2026-11-13 0996517 |
 | game | fe8.game.bm (ChapterData, ChapterMapGfx) | 2 | 370 | done 2026-11-10 bac8ed1; audit done 2026-11-13 ce5b043 |

@@ -1,7 +1,6 @@
 package fe8.game.event
 
 import fe8.game.bm.BmSt
-import fe8.game.bm.Camera
 import fe8.game.bm.PlaySt
 import fe8.game.event.EventConst.EVC_ADVANCE_YIELD
 import fe8.game.event.EventConst.EV_STATE_GFXLOCKED
@@ -75,8 +74,8 @@ public class EventChangeMap(
         restartBattleMap()
 
         // Tile coordinates to pixels (16 per tile).
-        bmSt.cameraX = Camera.getCameraCenteredX(bmSt, x * 16)
-        bmSt.cameraY = Camera.getCameraCenteredY(bmSt, y * 16)
+        bmSt.cameraX = bmSt.centeredCameraX(x * 16)
+        bmSt.cameraY = bmSt.centeredCameraY(y * 16)
 
         refreshEntityBmMaps()
         renderBmMap()

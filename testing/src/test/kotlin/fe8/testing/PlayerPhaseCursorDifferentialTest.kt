@@ -1,15 +1,16 @@
 package fe8.testing
 
+import fe8.domain.map.MapAxis
+import fe8.domain.map.VanillaCameraPolicy
 import fe8.game.RomView
 import fe8.game.bm.BmMap
 import fe8.game.bm.BmMapRender
 import fe8.game.bm.BmSt
-import fe8.game.bm.Camera
 import fe8.game.bm.CamMove
 import fe8.game.bm.ChapterData
 import fe8.game.bm.EntityBmMaps
-import fe8.game.bm.PlayerPhase
 import fe8.game.bm.PlaySt
+import fe8.game.bm.PlayerPhase
 import fe8.game.bm.UnitTable
 import gba.core.VerifiesPort
 import gba.testkit.ReferenceData
@@ -111,8 +112,8 @@ class PlayerPhaseCursorDifferentialTest {
             keys.readFrom(keyStruct(f))
             val displayBefore = bm.playerCursorDisplayX + bm.playerCursorDisplayY
             val camXBefore = bm.cameraX
-            val unk32Before = bm.unk32
-            val unk34Before = bm.unk34
+            val stepScrollOffsetXBefore = bm.stepScrollOffsetX
+            val stepScrollOffsetYBefore = bm.stepScrollOffsetY
             val curXBefore = bm.playerCursorX
             val curYBefore = bm.playerCursorY
             val camYBefore = bm.cameraY
@@ -128,27 +129,27 @@ class PlayerPhaseCursorDifferentialTest {
             assertEquals(want.gameStateBits, bm.gameStateBits, "$at gameStateBits")
             assertEquals(want.cursorTargetX, bm.cursorTargetX, "$at target x")
             assertEquals(want.cursorTargetY, bm.cursorTargetY, "$at target y")
-            assertEquals(want.unk32, bm.unk32, "$at unk32")
-            assertEquals(want.unk34, bm.unk34, "$at unk34")
-            assertEquals(want.unk36, bm.unk36, "$at unk36")
-            assertEquals(want.unk37, bm.unk37, "$at unk37")
+            assertEquals(want.stepScrollOffsetX, bm.stepScrollOffsetX, "$at stepScrollOffsetX")
+            assertEquals(want.stepScrollOffsetY, bm.stepScrollOffsetY, "$at stepScrollOffsetY")
+            assertEquals(want.stepScrollDeltaX, bm.stepScrollDeltaX, "$at stepScrollDeltaX")
+            assertEquals(want.stepScrollDeltaY, bm.stepScrollDeltaY, "$at stepScrollDeltaY")
             c.compared++
             if (curXBefore != bm.playerCursorX && curYBefore != bm.playerCursorY) c.diagonals++
             if (bm.cameraMaxX > 0 && bm.cameraX == bm.cameraMaxX &&
-                bm.playerCursorDisplayX - Camera.MARGIN_RIGHT >= bm.cameraMaxX
+                bm.playerCursorDisplayX - RIGHT >= bm.cameraMaxX
             ) {
                 c.xClamps++
             }
-            // The tile-finish branches run when no scroll margin is crossed but unk32/unk34 != 0.
+            // The tile-finish branches run when no margin is crossed but a step offset is set.
             val xc = bm.playerCursorDisplayX
             val yc = bm.playerCursorDisplayY
-            if (unk32Before != 0 && camXBefore + Camera.MARGIN_LEFT <= xc &&
-                camXBefore + Camera.MARGIN_RIGHT >= xc
+            if (stepScrollOffsetXBefore != 0 && camXBefore + LEFT <= xc &&
+                camXBefore + RIGHT >= xc
             ) {
                 c.finishX++
             }
-            if (unk34Before != 0 && camYBefore + Camera.MARGIN_TOP <= yc &&
-                camYBefore + Camera.MARGIN_BOTTOM >= yc
+            if (stepScrollOffsetYBefore != 0 && camYBefore + TOP <= yc &&
+                camYBefore + BOTTOM >= yc
             ) {
                 c.finishY++
             }
@@ -176,6 +177,10 @@ class PlayerPhaseCursorDifferentialTest {
     }
 
     private companion object {
+        val LEFT = VanillaCameraPolicy.leadingMargin(MapAxis.HORIZONTAL)
+        val RIGHT = VanillaCameraPolicy.trailingMargin(MapAxis.HORIZONTAL)
+        val TOP = VanillaCameraPolicy.leadingMargin(MapAxis.VERTICAL)
+        val BOTTOM = VanillaCameraPolicy.trailingMargin(MapAxis.VERTICAL)
         const val EWRAM = 0x02000000
         const val BM_ST = 0x0202BCB0
         const val PLAY_ST = 0x0202BCF0

@@ -4,7 +4,6 @@ import fe8.game.RomView
 import fe8.game.bm.BattleMapNodes
 import fe8.game.bm.BmSt
 import fe8.game.bm.CamMove
-import fe8.game.bm.Camera
 import fe8.game.bm.PlaySt
 import fe8.game.bm.ResetCursorPosition
 import fe8.game.bm.UnitTable
@@ -146,7 +145,7 @@ class CamMoveDifferentialTest {
         fun startEnsure(x: Int, y: Int) {
             seed(first - 1)
             camMove.ensureCameraOntoPosition(null, x, y)
-            Camera.setCursorMapPosition(bm, x, y)
+            bm.placeCursor(x, y)
             runRoots()
         }
 

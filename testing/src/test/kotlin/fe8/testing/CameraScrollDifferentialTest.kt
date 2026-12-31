@@ -1,7 +1,6 @@
 package fe8.testing
 
 import fe8.game.bm.BmSt
-import fe8.game.bm.Camera
 import gba.core.VerifiesPort
 import gba.testkit.ReferenceData
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -11,7 +10,8 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * [Camera] against the per-frame RAM dumps (`r<frame>`) of the scrolling reference runs.
+ * [BmSt] camera helpers against the per-frame RAM dumps (`r<frame>`) of the scrolling reference
+ * runs.
  *
  * Isolated transitions (inputs in the dump before the camera moves, output in a later dump):
  * - `ram_trace_ch2_scroll` f1145..f1149: GameCtrl_StartResumedGame sets the camera to
@@ -24,8 +24,8 @@ import java.io.File
  *   CamMove whose target is GetCameraAdjusted{X,Y}(16 * cursor): x stays inside the margins, y
  *   clamps at 0. The proc ends with the camera exactly on its target.
  *
- * Not reached by any run: IsCameraNotWatchingPosition (bmmenu.c, bmitemuse.c) and
- * StoreAdjustedCameraPositions (sub_8015D84 CamMove, SetSomeRealCamPos), so those stay untagged.
+ * Not reached by any run: the scripted shot of StoreAdjustedCameraPositions (sub_8015D84
+ * CamMove, SetSomeRealCamPos), so that stays untagged.
  * The `ram_trace_ch6_fog` cursor holds only run HandleMoveCameraWithMapCursor, which does not
  * call these functions.
  */
@@ -67,12 +67,12 @@ class CameraScrollDifferentialTest {
         assertTrue(after.cameraY > 0 && after.cameraY < after.cameraMaxY, "unclamped y")
         assertEquals(
             after.cameraX,
-            Camera.getCameraCenteredX(after, 16 * after.playerCursorX),
+            after.centeredCameraX(16 * after.playerCursorX),
             "camera.x at f$f",
         )
         assertEquals(
             after.cameraY,
-            Camera.getCameraCenteredY(after, 16 * after.playerCursorY),
+            after.centeredCameraY(16 * after.playerCursorY),
             "camera.y at f$f",
         )
     }
@@ -96,8 +96,8 @@ class CameraScrollDifferentialTest {
         val y = (iwram[slot + 2].toInt() and 0xFF) or ((iwram[slot + 3].toInt() and 0xFF) shl 8)
         assertEquals(14, x)
         assertEquals(10, y)
-        assertEquals(after.cameraX, Camera.getCameraCenteredX(after, x * 16), "camera.x at f$f")
-        assertEquals(after.cameraY, Camera.getCameraCenteredY(after, y * 16), "camera.y at f$f")
+        assertEquals(after.cameraX, after.centeredCameraX(x * 16), "camera.x at f$f")
+        assertEquals(after.cameraY, after.centeredCameraY(y * 16), "camera.y at f$f")
         // Neither axis is clamped, so the centring itself is what is compared.
         assertTrue(after.cameraX in 1 until after.cameraMaxX, "x unclamped ${after.cameraX}")
         assertTrue(after.cameraY in 1 until after.cameraMaxY, "y unclamped ${after.cameraY}")
@@ -124,8 +124,8 @@ class CameraScrollDifferentialTest {
         val at = "f${frames[s]} -> f${frames[e]}"
         assertTrue(!sameCamera(from, to), "camera moved")
         assertTrue(to.cameraY == 0 && from.cameraY > 0, "y clamps at 0 (${from.cameraY})")
-        assertEquals(to.cameraX, Camera.getCameraAdjustedX(from, 16 * from.playerCursorX), at)
-        assertEquals(to.cameraY, Camera.getCameraAdjustedY(from, 16 * from.playerCursorY), at)
+        assertEquals(to.cameraX, from.followingCameraX(16 * from.playerCursorX), at)
+        assertEquals(to.cameraY, from.followingCameraY(16 * from.playerCursorY), at)
     }
 
     private companion object {

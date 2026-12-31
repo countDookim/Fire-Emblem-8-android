@@ -1,5 +1,6 @@
 package fe8.game.bm
 
+import fe8.domain.map.MapAxis
 import fe8.game.RomView
 import fe8.game.SoundWrapper
 import gbafe.core.math.Interpolate
@@ -912,7 +913,7 @@ public class ChapterIntro(
      * chapter's start position. Why the intro sets it first is not known.
      */
     private fun initCameraYPos() {
-        bmSt.cameraY = Camera.DISPLAY_HEIGHT * 4
+        bmSt.cameraY = MapAxis.VERTICAL.viewPixels * 4
     }
 
     /**
@@ -943,10 +944,10 @@ public class ChapterIntro(
         chapterMapGfx.unpackChapterMapGraphics(chapter)
         unitSprites.applyUnitSpritePalettes()
         chapterMapGfx.loadObjUiGfx()
-        var v = Camera.getCameraCenteredX(bmSt, chapterData.initialPosX(chapter) * 16)
+        var v = bmSt.centeredCameraX(chapterData.initialPosX(chapter) * 16)
         v = (v + 0xF) and 0x1F0
         bmSt.cameraX = v
-        v = Camera.getCameraCenteredY(bmSt, chapterData.initialPosY(chapter) * 16)
+        v = bmSt.centeredCameraY(chapterData.initialPosY(chapter) * 16)
         v = (v + 0xF) and 0x3F0
         bmSt.cameraY = v
         entityBmMaps.refreshEntityBmMaps()

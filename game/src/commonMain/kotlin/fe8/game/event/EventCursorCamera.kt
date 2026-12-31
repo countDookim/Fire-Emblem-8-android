@@ -1,7 +1,6 @@
 package fe8.game.event
 
 import fe8.game.bm.BmSt
-import fe8.game.bm.Camera
 import fe8.game.event.EventConst.EVC_ADVANCE_CONTINUE
 import fe8.game.event.EventConst.EVC_ADVANCE_YIELD
 import fe8.game.event.EventConst.EVC_ERROR
@@ -152,7 +151,7 @@ public class EventCursorCamera(
             (proc.evStateBits and EV_STATE_FADEDIN) != 0
         ) {
             hooks.setSomeRealCamPos(x, y, moveStyle)
-            Camera.setCursorMapPosition(bm, x, y)
+            bm.placeCursor(x, y)
             hooks.renderBmMap()
             return@EventHandler EVC_ADVANCE_CONTINUE
         }
@@ -161,7 +160,7 @@ public class EventCursorCamera(
         } else {
             hooks.cameraOntoPositionCentred(proc, x, y)
         }
-        Camera.setCursorMapPosition(bm, x, y)
+        bm.placeCursor(x, y)
         EVC_ADVANCE_YIELD
     }
 
@@ -234,7 +233,7 @@ public class EventCursorCamera(
                     x = (state.slots[0xB] and 0xFFFF).toByte().toInt()
                     y = (state.slots[0xB] ushr 16).toByte().toInt()
                 }
-                Camera.setCursorMapPosition(bm, x, y)
+                bm.placeCursor(x, y)
             }
         }
         EVC_ADVANCE_CONTINUE

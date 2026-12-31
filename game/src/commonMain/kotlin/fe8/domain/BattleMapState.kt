@@ -1,5 +1,7 @@
 package fe8.domain
 
+import fe8.domain.map.MapCamera
+
 /**
  * Transient runtime state for the active chapter map screen (camera, cursor, locks, and
  * per-move action flags), replacing raw `BmSt`.
@@ -8,7 +10,7 @@ package fe8.domain
  *
  * Spec: `include/types.h` (`struct BmSt`), `src/bmio.c` (`ClearBattleMapState`), `src/bm.c`.
  */
-public class BattleMapState {
+public class BattleMapState : MapCamera {
     /** Set when the main loop finishes a frame and cleared on the next VBlank tick. */
     public var mainLoopEnded: Boolean = false
 
@@ -22,10 +24,10 @@ public class BattleMapState {
     public var flagsMask: Int = 0
 
     /** Current camera left edge in map pixels. */
-    public var cameraX: Int = 0
+    override var cameraX: Int = 0
 
     /** Current camera top edge in map pixels. */
-    public var cameraY: Int = 0
+    override var cameraY: Int = 0
 
     /** Camera left edge at the previous map redraw. */
     public var cameraPrevX: Int = 0
@@ -64,10 +66,10 @@ public class BattleMapState {
     public var mapRenderOriginY: Int = 0
 
     /** Maximum valid [cameraX] in map pixels. */
-    public var cameraMaxX: Int = 0
+    override var cameraMaxX: Int = 0
 
     /** Maximum valid [cameraY] in map pixels. */
-    public var cameraMaxY: Int = 0
+    override var cameraMaxY: Int = 0
 
     /** Temporary item displayed by the active unit menu entry (e.g., Dance). */
     public var menuTempItem: ItemStack = ItemStack.EMPTY
@@ -76,16 +78,16 @@ public class BattleMapState {
     public var pendingConvoyItem: ItemStack = ItemStack.EMPTY
 
     /** Horizontal sub-tile offset (0..15) during stepped camera scrolling. */
-    public var stepScrollOffsetX: Int = 0
+    override var stepScrollOffsetX: Int = 0
 
     /** Vertical sub-tile offset (0..15) during stepped camera scrolling. */
-    public var stepScrollOffsetY: Int = 0
+    override var stepScrollOffsetY: Int = 0
 
     /** Horizontal per-frame pixel step during stepped camera scrolling. */
-    public var stepScrollDeltaX: Int = 0
+    override var stepScrollDeltaX: Int = 0
 
     /** Vertical per-frame pixel step during stepped camera scrolling. */
-    public var stepScrollDeltaY: Int = 0
+    override var stepScrollDeltaY: Int = 0
 
     /** First alpha weight (of 16) for scanline-band blend pair A. */
     public var altBlendACa: Int = 0

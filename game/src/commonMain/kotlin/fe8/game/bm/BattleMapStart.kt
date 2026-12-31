@@ -413,7 +413,7 @@ public class BattleMapStart(
         hardware.setupBackgrounds(null, playSt.chapterWeatherId == ChapterMapGfx.WEATHER_CLOUDS)
 
         clearBattleMapState()
-        Camera.setCursorMapPosition(bmSt, playSt.xCursor, playSt.yCursor)
+        bmSt.placeCursor(playSt.xCursor, playSt.yCursor)
 
         hooks.readGameSaveCoreGfx()
         hooks.applyUnitSpritePalettes()
@@ -427,8 +427,8 @@ public class BattleMapStart(
 
         val mapMain = startBMapMain(gameCtrl)
 
-        bmSt.cameraX = Camera.getCameraCenteredX(bmSt, 16 * bmSt.playerCursorX)
-        bmSt.cameraY = Camera.getCameraCenteredY(bmSt, 16 * bmSt.playerCursorY)
+        bmSt.cameraX = bmSt.centeredCameraX(16 * bmSt.playerCursorX)
+        bmSt.cameraY = bmSt.centeredCameraY(16 * bmSt.playerCursorY)
 
         resumeMapMain(mapMain, hooks.suspendPointType())
 

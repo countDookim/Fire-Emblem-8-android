@@ -30,10 +30,7 @@ public class SpacialSe(
      */
     public fun playSeSpacial(song: Int, x: Int) {
         sound.playSoundEffect(song)
-        val m4a = sound.sound ?: return
-        val player = m4a.players[m4a.songs.player(song and 0xFFFF)]
-        m4a.sequencer.immInit(player)
-        m4a.sequencer.panpotControl(player, 0xFFFF, screen2Pan(x))
+        sound.panSong(song, screen2Pan(x))
     }
 
     private companion object {

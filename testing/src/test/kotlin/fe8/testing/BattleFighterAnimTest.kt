@@ -4,6 +4,7 @@ import fe8.game.Fe8Boot
 import fe8.game.bm.EkrBattleMainLoop
 import fe8.game.bm.EkrBattleRound
 import gba.audio.M4aPlayer
+import gba.audio.M4aTrack
 import gba.render.FrameBuffer
 import gba.testkit.ReferenceData
 import gbafe.anim.Anim
@@ -99,14 +100,69 @@ class BattleFighterAnimTest {
 
         val want = SongStarts(captured(FIRST_FRAME - 1))
         val got = SongStarts(m4a.players)
+        val wantPans = ArrayList<String>()
+        val gotPans = ArrayList<String>()
+        var panned = 0
         for (frame in FIRST_FRAME..LAST_FRAME) {
             if (frame in LAG_FRAMES) continue
             replay.step()
-            want.add(frame, captured(frame))
+            val theirs = captured(frame)
+            want.add(frame, theirs)
             got.add(frame, m4a.players)
+            for (i in FIRST_EFFECT_PLAYER until theirs.size) {
+                for (t in 0 until theirs[i].trackCount) {
+                    val track = theirs[i].tracks[t]
+                    if (track.flags and M4aTrack.FLG_EXIST == 0) continue
+                    if (track.panX != 0) panned++
+                    wantPans += "f$frame player $i track $t pan ${track.panX}"
+                    gotPans += "f$frame player $i track $t pan ${m4a.players[i].tracks[t].panX}"
+                }
+            }
         }
         assertTrue(want.starts.size >= MIN_STARTS, "captured starts: ${want.starts}")
         assertEquals(want.starts, got.starts, "songs started (frame, player, song header)")
+        assertTrue(panned > 0, "the capture pans no effect track")
+        val wrong = wantPans.indices.filter { wantPans[it] != gotPans[it] }
+        assertEquals(emptyList<String>(), wrong.take(8).map { "${wantPans[it]}: ${gotPans[it]}" })
+    }
+
+    @Test
+    fun `a second sound of one frame starts a frame later, centred`() {
+        // A critical blow asks for its own sound and the hit's in the same command; the game
+        // queues the second, after it was panned, and its start clears the pan.
+        val starts = ArrayList<Pair<Int, Int>>()
+        val pans = HashMap<Int, Int>()
+        var headers = IntArray(0)
+        var frame = 0
+        var critFrame = -1
+        var hitFrame = -1
+        fight(withSound = true, eachFrame = { boot ->
+            val m4a = checkNotNull(boot.m4a)
+            val players = m4a.players
+            if (headers.isEmpty()) headers = IntArray(players.size) { players[it].songHeader }
+            for (i in FIRST_EFFECT_PLAYER until players.size) {
+                val header = players[i].songHeader
+                if (header == headers[i]) continue
+                headers[i] = header
+                val pan = players[i].tracks[0].panX
+                if (critFrame < 0 && header == m4a.songs.header(SONG_CRITICAL_HIT)) {
+                    critFrame = frame
+                    pans[SONG_CRITICAL_HIT] = pan
+                }
+                if (hitFrame < 0 && critFrame >= 0 &&
+                    header == m4a.songs.header(SONG_FIRST_HIT)
+                ) {
+                    hitFrame = frame
+                    pans[SONG_FIRST_HIT] = pan
+                }
+                starts += frame to header
+            }
+            frame++
+        }) { boot, enemy -> boot.units.bytes[enemy + LUCK] = -100 }
+        assertTrue(critFrame >= 0 && hitFrame >= 0, "the critical hit's songs: $starts ")
+        assertEquals(critFrame + 1, hitFrame, "the hit's song waits a frame")
+        assertTrue(pans.getValue(SONG_CRITICAL_HIT) != 0, "the critical's song is panned")
+        assertEquals(0, pans.getValue(SONG_FIRST_HIT), "the queued song is centred")
     }
 
     /** The songs the sound effect players start: a new header, or its clock starting over. */
@@ -251,6 +307,33 @@ class BattleFighterAnimTest {
         assertTrue(outcome.frames <= STANDING_FRAMES, "ran ${outcome.frames} frames")
     }
 
+    @Test
+    fun `a Great Shield round waits for its skill background and ends`() {
+        // The shield turns on the attacker's level% roll.
+        val level100: (AttackReplay) -> Unit = { replay -> unit(replay, EIRIKA)[LEVEL] = 100 }
+        val outcome = fight(setUp = level100) { boot, enemy ->
+            becomes(boot, enemy, CLASS_GENERAL, ITEM_IRON_LANCE)
+        }
+        assertTrue(outcome.roundFlags and ROUND_GREAT_SHIELD != 0, "no Great Shield round")
+    }
+
+    @Test
+    fun `a Pierce round waits for its skill background and ends`() {
+        // Eirika survives: the soldiers' level% roll pierces and her blows do not kill.
+        val outcome = fight(setUp = { replay ->
+            unit(replay, EIRIKA)[MAX_HP] = 60
+            unit(replay, EIRIKA)[CUR_HP] = 60
+        }) { boot, enemy ->
+            becomes(boot, enemy, CLASS_WYVERN_KNIGHT, ITEM_IRON_LANCE)
+            boot.units.bytes[enemy + LEVEL] = 100
+            boot.units.bytes[enemy + SKILL] = 100
+            boot.units.bytes[enemy + LANCE_RANK] = -5 // Rank S.
+            boot.units.bytes[enemy + MAX_HP] = 60
+            boot.units.bytes[enemy + CUR_HP] = 60
+        }
+        assertTrue(outcome.roundFlags and ROUND_PIERCE != 0, "no Pierce round")
+    }
+
     /** Gives the unit at [offset] the class [classId] and only the weapon [item]. */
     private fun becomes(boot: Fe8Boot, offset: Int, classId: Int, item: Int) {
         val address = CLASS_TABLE + (classId - 1) * CLASS_SIZE
@@ -315,6 +398,8 @@ class BattleFighterAnimTest {
         val gauges1: List<Int>,
         /** The sides whose fighter took the flash palette. */
         val flashed: Set<Int>,
+        /** The `ANIM_ROUND_*` flags of all the battle's rounds. */
+        val roundFlags: Int,
         val frames: Int,
     )
 
@@ -331,11 +416,13 @@ class BattleFighterAnimTest {
         combatEnds: Boolean = true,
         patchRom: (ByteArray) -> Unit = {},
         setUp: (AttackReplay) -> Unit = {},
+        withSound: Boolean = false,
+        eachFrame: (Fe8Boot) -> Unit = {},
         change: (Fe8Boot, Int) -> Unit = { _, _ -> },
     ): Outcome {
         assumeTrue(ref.available && File(assets, "baserom.gba").isFile, "reference data / ROM")
         assumeTrue(ProcArrayDump.romNames().isNotEmpty(), "decomp nm file")
-        val replay = AttackReplay(ref, assets, RUN, END_FRAME, patchRom = patchRom)
+        val replay = AttackReplay(ref, assets, RUN, END_FRAME, withSound, patchRom)
         val boot = replay.game
         replay.runUntil {
             boot.engine.find(boot.playerPhaseScript)?.scrCur == AttackReplay.IDLE_POSITION
@@ -358,6 +445,7 @@ class BattleFighterAnimTest {
         val gauges = listOf(ArrayList<Int>(), ArrayList<Int>())
         val flashed = HashSet<Int>()
         var frames = 0
+        val roundFlags = player.animRoundData.filter { it != NO_ROUND }.fold(0, Int::or) and 0xFF00
         while (inBattle(replay)) {
             if (player.anims[0] != null) states = player.anims.map { it?.state ?: 0 }
             for (anim in player.anims) anim?.let { roundTypes += it.currentRoundType }
@@ -367,6 +455,7 @@ class BattleFighterAnimTest {
                 if (flash.indices.all { palette[row + it] == flash[it] }) flashed += side
             }
             replay.step()
+            eachFrame(boot)
             assertTrue(++frames < FIGHT_LIMIT, "the fight did not end by itself")
         }
         val battle = boot.sharedBattle
@@ -376,7 +465,9 @@ class BattleFighterAnimTest {
             assertEquals(battle.actor.bytes[CUR_HP].toInt(), got[1], "gauge of Eirika")
         }
         if (combatEnds) replay.runToCombatEnd()
-        return Outcome(got, startHp0, states, roundTypes, gauges[0], gauges[1], flashed, frames)
+        return Outcome(
+            got, startHp0, states, roundTypes, gauges[0], gauges[1], flashed, roundFlags, frames,
+        )
     }
 
     /** The river's animation and the weapon triangle arrows, which the game clock animates. */
@@ -411,6 +502,16 @@ class BattleFighterAnimTest {
         const val CLASS_PTR = 0x04
         const val ITEMS = 0x1E
         const val DARK_RANK = 0x2F
+        const val LEVEL = 0x08
+        const val LANCE_RANK = 0x29
+        const val ITEM_IRON_LANCE = 0x14
+        const val CLASS_GENERAL = 0x0B
+        const val CLASS_WYVERN_KNIGHT = 0x23
+        const val SONG_CRITICAL_HIT = 0xD8
+        const val SONG_FIRST_HIT = 0xD2
+        const val ROUND_PIERCE = 0x0200
+        const val ROUND_GREAT_SHIELD = 0x0400
+        const val NO_ROUND = 0xFFFF
 
         const val EIRIKA = 2
         const val EIRIKA_SIDE = 1

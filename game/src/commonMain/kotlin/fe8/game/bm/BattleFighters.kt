@@ -69,8 +69,9 @@ internal class BattleFighters(
     val anims: Array<Anim?> get() = init.anims
 
     /** What the blows start. Defeat talk waits until the battle screen closes. */
-    val effects =
-        BattleFighterEffects(rom, hw, prep, battle, items, sound, gaugeHp, init, pool, valid)
+    val effects = BattleFighterEffects(
+        rom, hw, prep, battle, items, sound, gaugeHp, init, pool, valid, ::soundLocation,
+    )
 
     private val reader = ScriptReader { address -> scriptWord(address) }
     private val ais = BattleAisCommands(AisHooks(), init.anims)
@@ -81,6 +82,9 @@ internal class BattleFighters(
     private val pendingSheet = arrayOfNulls<Anim>(2)
     private var initPending = false
     private var waitFlag = 0
+
+    /** A skill background was started and ends on the next [step]. */
+    private var skillEnding = false
 
     /** `gOamAffinePutId`. */
     private var affinePut = 0
@@ -112,6 +116,7 @@ internal class BattleFighters(
         effects.reset()
         pendingSheet.fill(null)
         waitFlag = 0
+        skillEnding = false
         init.distanceType = prep.distanceType
         init.bgPosition = when {
             initialViewSide == 1 -> 0
@@ -145,6 +150,7 @@ internal class BattleFighters(
         // The effects started by this run of `ekrBattle` run from the next one.
         val running = effects.count
         if (!isOver) round.runIdle()
+        if (skillEnding) endSkillBackground()
         effects.run(running)
     }
 
@@ -266,6 +272,14 @@ internal class BattleFighters(
             ((bytes[at + 2].toInt() and 0xFF) shl 16) or ((bytes[at + 3].toInt() and 0xFF) shl 24)
     }
 
+    /** `GetProperAnimSoundLocation` of the frame [anim] shows. */
+    private fun soundLocation(anim: Anim): Int {
+        val side = position(anim)
+        val at = anim.pSpriteData - (SPRITE_ADDR + side * SPRITE_STRIDE)
+        if (at < 0 || at + SPRITE_ENTRY_BYTES > sprites[side].size) return Int.MAX_VALUE
+        return EfxSound.properAnimSoundLocation(sprites[side], at)
+    }
+
     /** `AnimDisplayPrivate`: the affine matrices and objects of the frame [anim] shows. */
     private fun draw(anim: Anim) {
         val side = if (anim.state2 and POS_RIGHT == 0) 0 else 1
@@ -366,10 +380,17 @@ internal class BattleFighters(
 
         override fun roundFlag(anim: Anim): Int = effects.roundFlag(anim)
 
-        /** The skill backgrounds are not drawn, so the wait for them ends at once. */
-        override fun newEfxSkillType01Bg(anim: Anim) = endBlocking(anim)
+        /**
+         * The skill backgrounds are not drawn, so the wait for them ends on the next [step]. It
+         * cannot end inside `C07`, which has already passed its word and would skip another.
+         */
+        override fun newEfxSkillType01Bg(anim: Anim) {
+            skillEnding = true
+        }
 
-        override fun newEfxSkillCommonBg(anim: Anim, kind: Int) = endBlocking(anim)
+        override fun newEfxSkillCommonBg(anim: Anim, kind: Int) {
+            skillEnding = true
+        }
 
         override fun command(anim: Anim, id: Int, state: BattleAisHooks.ExecState) {
             when (id) {
@@ -416,6 +437,12 @@ internal class BattleFighters(
     private fun endBlocking(anim: Anim) {
         val first = position(anim) * 2
         for (i in first..first + 1) anims[i]?.let { it.state3 = it.state3 or BLOCK_END }
+    }
+
+    /** `EfxSkillResetAnimState`, which both skill backgrounds call for both sides at their end. */
+    private fun endSkillBackground() {
+        skillEnding = false
+        for (anim in anims) anim?.let { it.state3 = it.state3 or BLOCK_END }
     }
 
     /**

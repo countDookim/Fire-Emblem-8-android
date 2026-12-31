@@ -68,11 +68,11 @@ public class EfxSound(
         /** `GetEfxHp(index)`. */
         public fun efxHp(index: Int): Int
 
-        /** `GetAnimSpriteRotScaleX(header)`. */
-        public fun spriteRotScaleX(header: Int): Int = 1
-
-        /** `GetAnimSpriteRotScaleY(header)`. */
-        public fun spriteRotScaleY(header: Int): Int = 1
+        /**
+         * `GetProperAnimSoundLocation`: how far the middle of the picture [anim] shows is from
+         * the anim's own x, see [properAnimSoundLocation].
+         */
+        public fun animSoundLocation(anim: Anim): Int
 
         /** Lookup in `gBanimSongTable1..8` (`tableIndex` in `1..8`). */
         public fun lookupBanimSong(tableIndex: Int, soundType: Int, offset: Int): Int
@@ -209,8 +209,8 @@ public class EfxSound(
     /**
      * Applies stereo panning for [songId] based on screen X coordinate [x].
      *
-     * Transcribed from src/banim-efxsound.c: M4aPlayWithPostionCtrl (not verified: track panX
-     * not in watch)
+     * Transcribed from src/banim-efxsound.c: M4aPlayWithPostionCtrl (not verified: the `flag` 0
+     * arm; the pans of the other arm match `ram_trace_prologue_attack`)
      */
     public fun m4aPlayWithPostionCtrl(songId: Int, x: Int, flag: Int): Int? {
         if (env.isBmFlag5Set) return null
@@ -276,20 +276,10 @@ public class EfxSound(
         return EFX_HPT_NOT_CHANGE
     }
 
-    /**
-     * Weighted horizontal center of an anim sprite frame for stereo pan placement.
-     *
-     * Transcribed from src/banim-efxsound.c: GetProperAnimSoundLocation (not verified:
-     * per-sprite weight inputs not in watch)
-     */
-    public fun getProperAnimSoundLocation(anim: Anim): Int {
-        val x = anim.xPosition
-        val sx = env.spriteRotScaleX(0).toShort().toInt()
-        val sy = env.spriteRotScaleY(0).toShort().toInt()
-        val weight = sx * sy
-        if (weight == 0) return Int.MAX_VALUE
-        val num = weight * (x + ((sx shl 16) shr 17))
-        return num / weight
+    /** `IsAnimSoundInPositionMaybe`: true while [anim]'s picture is on its own side. */
+    private fun isAnimSoundInPosition(anim: Anim): Boolean {
+        val soundPos = env.animSoundLocation(anim) + anim.xPosition
+        return if (env.animPosition(anim) == 0) soundPos <= 0x58 else soundPos > 0x97
     }
 
     /** The commands of `EfxPlaySEwithCmdCtrl` that always play the same song, -1 for none. */
@@ -381,10 +371,12 @@ public class EfxSound(
 
         val pos = env.animPosition(anim)
         val terrain = env.banimTerrain(pos)
-        val soundType = getEfxSoundType1FromTerrain(terrain)
+        var soundType = getEfxSoundType1FromTerrain(terrain)
+        // A fighter that has left its bridge sounds as over the water.
+        if (terrain == TERRAIN_BRIDGE_14 && !isAnimSoundInPosition(anim)) soundType = 2
         val baseCon = env.banimCon(pos)
         val val2 = getEfxSoundType2FromBaseCon(baseCon)
-        var soundPos = anim.xPosition
+        var soundPos = env.animSoundLocation(anim) + anim.xPosition
         var volume = 0x100
         var songId = -1
 
@@ -413,7 +405,7 @@ public class EfxSound(
                     EFX_HPT_NOT_CHANGE -> SONG_2CE
                     else -> -1
                 }
-                soundPos = anim2.xPosition
+                soundPos = env.animSoundLocation(anim2) + anim2.xPosition
             }
             34 -> songId = SONG_C9
             35 -> songId = SONG_C8
@@ -677,6 +669,47 @@ public class EfxSound(
             soundType: Int,
             offset: Int,
         ): Int = rom.u16(rom.u32(SONG_TABLES[tableIndex - 1] + soundType * 4) + offset * 2)
+
+        /**
+         * `GetProperAnimSoundLocation` for the sprite list at [offset] of [sprites]: the mean of
+         * the objects' horizontal centres, each weighted by its area, relative to the anim's x.
+         * An empty list gives `0x7FFFFFFF`.
+         *
+         * Spec: src/banim-efxsound.c: GetProperAnimSoundLocation.
+         */
+        internal fun properAnimSoundLocation(sprites: ByteArray, offset: Int): Int {
+            fun half(at: Int): Int =
+                (sprites[at].toInt() and 0xFF) or ((sprites[at + 1].toInt() and 0xFF) shl 8)
+            var at = offset
+            // The affine matrices come before the objects.
+            if (half(at + 2) == 0xFFFF) at += half(at) * SPRITE_ENTRY_BYTES
+            var weighted = 0
+            var total = 0
+            while (at + SPRITE_ENTRY_BYTES <= sprites.size) {
+                val attr0 = half(at)
+                val attr1 = half(at + 2)
+                if (attr0 == 1 && attr1 == 0) break
+                val shapeAndSize = (attr0 ushr 14) * 4 + (attr1 ushr 14)
+                val width = SPRITE_WIDTHS[shapeAndSize]
+                val area = width * SPRITE_HEIGHTS[shapeAndSize]
+                weighted += area * (half(at + 6).toShort() + (width shr 1))
+                total += area
+                at += SPRITE_ENTRY_BYTES
+            }
+            return if (total == 0) Int.MAX_VALUE else weighted / total
+        }
+
+        private const val SPRITE_ENTRY_BYTES: Int = 12
+
+        /** `gAnimSpriteRotScalePosX`: object widths by shape, then size. */
+        private val SPRITE_WIDTHS =
+            intArrayOf(8, 16, 32, 64, 16, 32, 32, 64, 8, 8, 16, 32, -1, -1, -1, -1)
+
+        /** `gAnimSpriteRotScalePosY`: object heights by shape, then size. */
+        private val SPRITE_HEIGHTS =
+            intArrayOf(8, 16, 32, 64, 8, 8, 16, 32, 16, 32, 32, 64, -1, -1, -1, -1)
+
+        private const val TERRAIN_BRIDGE_14: Int = 0x14
 
         private const val CMD_MAGFCAST_CRITICAL: Int = 47
         private const val CMD_NO_SOUND_59: Int = 59

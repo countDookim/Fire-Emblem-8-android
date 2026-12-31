@@ -392,6 +392,17 @@ public class SoundWrapper(
     }
 
     /**
+     * `m4aMPlayImmInit` and `m4aMPlayPanpotControl`: restarts the tracks of the player of [song]
+     * at once and moves all of them to [pan] (negative is left).
+     */
+    internal fun panSong(song: Int, pan: Int) {
+        val m4a = sound ?: return
+        val player = m4a.players[m4a.songs.player(song and 0xFFFF)]
+        m4a.sequencer.immInit(player)
+        m4a.sequencer.panpotControl(player, 0xFFFF, pan)
+    }
+
+    /**
      * `Sound_SetDefaultMaxNumChannels`: 7 channels, `maxChannels` = -1.
      *
      * Ported from src/soundwrapper.c: Sound_SetDefaultMaxNumChannels

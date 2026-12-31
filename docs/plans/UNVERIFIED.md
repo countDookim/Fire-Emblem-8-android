@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 751 across 132 decomp files (missing reason: 0).
+Total entries: 750 across 132 decomp files (missing reason: 0).
 
 ## src/bmunit.c (33)
 
@@ -704,17 +704,6 @@ Total entries: 751 across 132 decomp files (missing reason: 0).
 | `sub_80AB56C` | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveDrawEffects.kt` | the bottom deactivation check unk_04 > 0xB3F is never taken and unk_0a += unk_0d is unobservable because unk_0d stays 0 across PC-cap1; active drawing/clipping, velocity/acceleration updates, horizontal/top deactivation, LCG spawning up to 19 particles, and layer 14 OAM output match PC-cap1 |
 | `sub_80AAF6C` | `game/src/commonMain/kotlin/fe8/game/savemenu/SaveDrawSlots.kt` | early exit only, `unk_46 == 0` is the only case PC-cap1 runs; the rest runs [Hooks.extraOptions] |
 
-## src/banim-efxsound.c (6)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `Loop6C_efxSoundSE` | `game/src/commonMain/kotlin/fe8/game/bm/EfxSound.kt` | wait proc not active on boundary dumps in BA-cap1 |
-| `M4aPlayWithPostionCtrl` | `game/src/commonMain/kotlin/fe8/game/bm/EfxSound.kt` | track panX not in watch |
-| `GetEfxSoundType2FromBaseCon` | `game/src/commonMain/kotlin/fe8/game/bm/EfxSound.kt` | terrain table song lookup not traced |
-| `GetProperAnimSoundLocation` | `game/src/commonMain/kotlin/fe8/game/bm/EfxSound.kt` | per-sprite weight inputs not in watch |
-| `EfxPlaySEwithCmdCtrl` | `game/src/commonMain/kotlin/fe8/game/bm/EfxSound.kt` | individual command dispatches not captured via tracecall in BA-cap1 |
-| `EfxPlayHittedSFX` | `game/src/commonMain/kotlin/fe8/game/bm/EfxSound.kt` | hit SFX dispatch not captured via tracecall in BA-cap1 |
-
 ## src/bmreliance.c (6)
 
 | Function | Kotlin file | Reason |
@@ -769,6 +758,16 @@ Total entries: 751 across 132 decomp files (missing reason: 0).
 | `PopupProc_PlaySound` | `game/src/commonMain/kotlin/fe8/game/ui/Popup.kt` | the trace has no record of the sound effect call |
 | `ProcScr_PopupUpdateIcon` | `game/src/commonMain/kotlin/fe8/game/ui/PopupScript.kt` | no @VerifiesPort test names it |
 | `ProcScr_Popup` | `game/src/commonMain/kotlin/fe8/game/ui/PopupScript.kt` | no @VerifiesPort test names it |
+
+## src/banim-efxsound.c (5)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `Loop6C_efxSoundSE` | `game/src/commonMain/kotlin/fe8/game/bm/EfxSound.kt` | wait proc not active on boundary dumps in BA-cap1 |
+| `M4aPlayWithPostionCtrl` | `game/src/commonMain/kotlin/fe8/game/bm/EfxSound.kt` | the `flag` 0 arm; the pans of the other arm match `ram_trace_prologue_attack` |
+| `GetEfxSoundType2FromBaseCon` | `game/src/commonMain/kotlin/fe8/game/bm/EfxSound.kt` | terrain table song lookup not traced |
+| `EfxPlaySEwithCmdCtrl` | `game/src/commonMain/kotlin/fe8/game/bm/EfxSound.kt` | individual command dispatches not captured via tracecall in BA-cap1 |
+| `EfxPlayHittedSFX` | `game/src/commonMain/kotlin/fe8/game/bm/EfxSound.kt` | hit SFX dispatch not captured via tracecall in BA-cap1 |
 
 ## src/bmmap.c (5)
 

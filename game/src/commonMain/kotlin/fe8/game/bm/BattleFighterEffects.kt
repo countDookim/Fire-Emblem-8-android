@@ -2,6 +2,7 @@ package fe8.game.bm
 
 import fe8.game.RomView
 import fe8.game.SoundWrapper
+import fe8.game.SpacialSe
 import gbafe.anim.Anim
 import gbafe.anim.AnimPool
 import gbafe.render.BgHardware
@@ -21,6 +22,7 @@ import gbafe.render.BgHardware
  * @param gaugeHp `gEkrGaugeHp[2]`, lowered by the HP bar.
  * @param init the fighters' anims and positions.
  * @param valid `gBanimValid[2]`, cleared for a fighter that has died.
+ * @param soundLocation `GetProperAnimSoundLocation`, which reads the fighters' sprite lists.
  */
 internal class BattleFighterEffects(
     private val rom: RomView,
@@ -33,6 +35,7 @@ internal class BattleFighterEffects(
     private val init: BanimInit,
     private val pool: AnimPool,
     private val valid: BooleanArray,
+    private val soundLocation: (Anim) -> Int,
 ) {
     /** The effect procs of `PROC_TREE_3`, each returning true when it ends. */
     private val tree3 = ArrayList<() -> Boolean>(16)
@@ -494,6 +497,8 @@ internal class BattleFighterEffects(
     }
 
     private inner class SoundEnv(private val music: SoundWrapper) : EfxSound.Env {
+        private val spatial = SpacialSe(music)
+
         override val isBmFlag5Set: Boolean get() = false
         override val isArenaBattle: Boolean get() = false
         override val isLinkArenaBattle: Boolean get() = false
@@ -535,14 +540,15 @@ internal class BattleFighterEffects(
 
         override fun makeBgmOverridePersist() = music.makeBgmOverridePersist()
 
-        /** The m4a mixer pans each song itself. */
-        override fun setSongPan(songId: Int, pan: Int) = Unit
+        override fun animSoundLocation(anim: Anim): Int = soundLocation(anim)
 
-        override fun screenToPan(x: Int): Int = (x - 120).coerceIn(-0x78, 0x78)
+        override fun setSongPan(songId: Int, pan: Int) = music.panSong(songId, pan)
+
+        override fun screenToPan(x: Int): Int = spatial.screen2Pan(x)
 
         override fun startSoundSeProc(songId: Int, volume: Int) {
-            music.setBgmVolume(volume)
-            music.playSoundEffect(songId)
+            val proc = EfxSound.ProcSoundSe(songId, volume)
+            tree3.add { sound.loop6CEfxSoundSe(proc) }
         }
 
         override fun setDefaultMaxNumChannels() = music.setDefaultMaxNumChannels()

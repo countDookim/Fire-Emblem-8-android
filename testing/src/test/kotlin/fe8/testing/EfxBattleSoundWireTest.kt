@@ -74,6 +74,7 @@ class EfxBattleSoundWireTest {
         override fun overrideBgm(songId: Int) = soundWrapper.overrideBgm(songId)
         override fun restoreBgm() = soundWrapper.restoreBgm()
         override fun makeBgmOverridePersist() = soundWrapper.makeBgmOverridePersist()
+        override fun animSoundLocation(anim: Anim): Int = 0
         override fun setSongPan(songId: Int, pan: Int) {}
         override fun screenToPan(x: Int): Int = 0
         override fun startSoundSeProc(songId: Int, volume: Int) {}
@@ -192,6 +193,52 @@ class EfxBattleSoundWireTest {
         layer = 1
         assertEquals(-1, play(47), "the front layer is silent")
         assertEquals(-1, play(54), "the front layer is silent")
+    }
+
+    /**
+     * Over `TERRAIN_BRIDGE_14` a fighter whose picture has left its side of the screen takes the
+     * water sounds (type 2) instead of the bridge's (type 5).
+     */
+    @Test
+    fun `a fighter that leaves its bridge sounds as over the water`() {
+        var side = 0
+        var location = 0
+        var terrain = 0x14
+        var soundType = -1
+        var pan = 0
+        val sound = EfxSound(
+            object : EfxSound.Env by quietEnv() {
+                override fun animPosition(anim: Anim): Int = side
+                override fun banimTerrain(side: Int): Int = terrain
+                override fun animSoundLocation(anim: Anim): Int = location
+                override fun setSongPan(songId: Int, value: Int) {
+                    pan = value
+                }
+                override fun lookupBanimSong(tableIndex: Int, type: Int, offset: Int): Int {
+                    soundType = type
+                    return 0x100
+                }
+            },
+        )
+
+        /** The terrain sound type of a step by a fighter of [at] whose picture is at [x]. */
+        fun typeAt(at: Int, x: Int): Int {
+            side = at
+            val anim = Anim()
+            anim.xPosition = x - location
+            sound.efxPlaySeWithCmdCtrl(anim, 27)
+            return soundType
+        }
+
+        location = 8
+        assertEquals(5, typeAt(0, 0x58), "left fighter at its edge")
+        assertEquals(2, typeAt(0, 0x59), "left fighter past it")
+        assertEquals(5, typeAt(1, 0x98), "right fighter at its edge")
+        assertEquals(2, typeAt(1, 0x97), "right fighter past it")
+        // The pan is that of the picture's middle, here x 0x97.
+        assertEquals(0x78 - (0xF0 - 0x97) * (0xF0 - 0x97) / 0x78, pan)
+        terrain = 0x13
+        assertEquals(5, typeAt(1, 0x40), "a bridge of the other kind has no water arm")
     }
 
     @Test

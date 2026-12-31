@@ -90,6 +90,9 @@ public class MeleeBattleAnimPlayer(
     /** `gAnims[0..3]`: left front/back, right front/back. */
     public val anims: Array<Anim?> get() = fighters.anims
 
+    /** `gAnimRoundData`: per round the type and `ANIM_ROUND_*` flags of each side, 0xFFFF none. */
+    public val animRoundData: IntArray get() = prep.animRoundData
+
     /** Whether the fighters of the current battle play their blows. */
     private var playing: Boolean = false
 

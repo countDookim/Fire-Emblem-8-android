@@ -20,6 +20,11 @@ Items are removed from this page once the owner confirms them; the history is in
 
 Install the next CI APK after fixes for `BUG-dev4b`, `BUG-dev11`, `BUG-dev10`, `BUG-dev2b`, and `BUG-dev1c` land, then retest:
 
+- **Crash fixes (`BUG-dev12`, needs the next APK):**
+  - In Player Phase, open the map menu and press `R`; a help box appears, and `B` closes it. Repeat on a unit's action menu. Before this fix both crashed the app.
+  - Map menu `Unit`: move to the column headers and press `A` repeatedly on each column of every page; the list re-sorts both ways without crashing.
+  - Play the Prologue opening in Easy mode, pressing `A` and `B` through the tutorial boxes.
+  - If the app still crashes, note the difficulty, the battle animation option and, if possible, `adb logcat` output (`BUG-dev14`, issue #12).
 - **IS-7 (`Options` exit — retest after `BUG-dev4b`):** Open `Options` during Player Phase and close with `B`, verifying map unit sprites render cleanly on the very first fade-in frame with no brief corrupted-sprite flash before the map resumes.
 - **Ch1 post-seize world map & resume (`BUG-dev10`, `BUG-dev11`):**
   - Seize on Chapter 1 and watch the post-battle world map scene play cleanly without getting stuck or skipping to the end (`BUG-dev10`).

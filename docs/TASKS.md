@@ -15,7 +15,7 @@ Completed history: [TASKS-done-archive.md](plans/TASKS-done-archive.md). High-le
 | `M6-F` | Info screens (`StatScreen`, `HelpBox`, `UnitListScreen`, `ChapterStatus`, `Options`, `Guide`, `Minimap`) | `IS-1/2/4/5/6/7/8/9` confirmed on device (`BUG-dev5` & `BUG-dev4b` fixed) | Legacy (`MIG-2/5`) | 0 |
 | `M6-G` | Full-screen melee battle anims & title Class Reel | Class Reel graphics + showcase mini-anims/terrain/desc fixed (`BUG-dev1b`/`BUG-dev1c`, pending device retest); battle anims restored (`BUG-dev2b`, pending device retest); 2 variant tasks left | Legacy (`MIG-5`) | 0 |
 | `M6-H` | Chapters 1–4 mechanics (items, trade, rescue, visit, seize, shops, fog, green phase) | Ch1 reinforcements/death/Visit/Seize confirmed (`BUG-dev8`/`BUG-dev9` fixed); post-seize WM stuck/skip (`BUG-dev10`) & resume crash (`BUG-dev11`); `Item`/`Trade`/`Rescue`/`Talk` UIs still stand-in beeps | Legacy (`MIG-1..3`) | 0 |
-| `BUG` | **Device Bugs (`0.1.1010+`)** (all open bugs fixed: `BUG-dev1c`/`BUG-dev2b`/`BUG-dev11`/`BUG-dev10`/`BUG-dev4b`/`BUG-dev5`/`BUG-dev8`/`BUG-dev9`/`BUG-dev1b`) | 0 open | Legacy wiring / rendering fixes | 0 |
+| `BUG` | **Device Bugs (`0.1.1027`)** (three reachable crashes fixed in `BUG-dev12`; the reported crash itself is not reproduced yet) | Crash (#12) and battle anims (#13) open | Legacy wiring / rendering fixes | 2 |
 | [`MOD`](#mod) | **Modern Core Foundation** (`fe8.data`, `fe8.domain`, `fe8.ui`, `GbaStateCodec`, `PrepItemTrade` pilot) | Infrastructure + pilot complete | **Modern (`fe8.{data,domain,ui}.*`)** | 0 |
 | [`MIG`](#mig) | **Strangler-Fig Legacy Migration** (Combat, Map/Camera, AI, Events/Saves/WM, retire `Fe8Boot`/EWRAM) | Behavior preserved bit-exact | **Migrates legacy → Modern** | 4 |
 | [`M6-I`](#m6-i) | Battle Preparations & Free-Roam WorldMap | Menu/Deploy/Items/Supply/Map-cap done; Use/Map/Save/WM open | **Modern (`BUILD` on `MOD`)** | 9 |
@@ -30,11 +30,13 @@ Completed history: [TASKS-done-archive.md](plans/TASKS-done-archive.md). High-le
 <a id="bugs"></a>
 ## Device Bugs (Priority 0)
 
-**Goal:** Fix device-reported regressions before further feature/migration work. *(All tracked device bugs fixed — archived in [TASKS-done-archive.md](plans/TASKS-done-archive.md).)*
+**Goal:** Fix device-reported regressions before further feature/migration work. Fixed bugs are archived in [TASKS-done-archive.md](plans/TASKS-done-archive.md).
 
 | # | ID | Kind | Deps | Scope & Confirmed Root Cause | Verification & Acceptance | Status |
 |---:|---|---|---|---|---|---|
-| — | — | — | — | No open device bugs (`BUG-dev1c` archived) | See [TASKS-done-archive.md](plans/TASKS-done-archive.md) | `done` |
+| 1 | `BUG-dev13` | `MIGRATE` | — | **Battle animations glitched on `0.1.1027`** (issue #13, owner video): with and without battle backgrounds; the Prologue's scripted Seth vs Valter battle is still skipped (`Spec: src/banim-*.c, src/eventscr.c`) | Behavioral + frame tests against an mGBA capture; owner device check | `todo` |
+| 2 | `BUG-dev14` | `MIGRATE` | owner log | **Crash at the end of the Prologue and on reloading an older save** (issue #12, `0.1.1027`). Not reproduced headlessly: scripted Normal-mode boss kill, ending, world map, Chapter 1 and reload run cleanly on the JVM at about 25 MB heap. Needs `adb logcat` output, the difficulty chosen and the battle animation option | Reproducing test, then owner device check | `blocked: needs device log` |
+| 3 | `BUG-dev15` | `MIGRATE` | — | `UnitItemMenu.G_ITEM_DISCARD_CONFIRM_MENU_DEF` holds the address of `gItemMenuDef`; `Discard` must open `gYesNoSelectionMenuDef`. Unreachable until the `Item` command is wired | Test that `Discard` opens the Yes/No menu | `todo (low)` |
 
 ---
 

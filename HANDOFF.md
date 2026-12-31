@@ -1,19 +1,19 @@
 # HANDOFF
 
-_Updated 2026-12-31 12:35Z — **`MIG-2a` (battle map camera) approved and pushed to `origin/master`.**
+_Updated 2026-12-31 16:17Z — **`BUG-dev12` crash fixes committed locally, ready for Neon review. Issue #12 is not yet reproduced.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (synced with `origin/master`; `MIG-2b` next).
+- **Branch:** `master`, ahead of `origin/master` with `BUG-dev12`, **ready for Neon review** (not pushed).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Last completed slice:** **`MIG-2a`** (`a8222bc8`): new `fe8.domain.map` (`CameraPolicy`/`VanillaCameraPolicy`, `MapCamera.followCursor`, `CameraGlide`), legacy `Camera` and the camera math in `PlayerPhase`/`CamMove` deleted, `BmSt.unk32`..`unk37` renamed to `stepScroll*`, mods assign `Fe8Boot.cameraPolicy`. No vanilla behavior change. `CameraPolicyTest` added (3/3 break-checks caught). `:testing:test jvmTest`, `serialTest --rerun-tasks`, `:dokkaLint` and Python guards green.
-- **Next queued tasks:** the rest of **`MIG-2`** (`MIG-2b` onward: map render, semantic input, `PlayerPhase`, info screens), then `POL-hard` / `PW-prep-map` / `PW-prep-save-cap`.
+- **Last completed slice:** **`BUG-dev12`** (`f29b939e`), taken ahead of `MIG-2b` because of new owner reports (#12 crash, #13 battle anims, #14 `Options` confirmed fixed). Fuzzing live play found and fixed three crashes: `R` help on map / unit action / item sub menus, unit list sorting, and a recycled face proc in the tutorial Prologue. 35 further fuzz seeds ran clean. **The #12 crash itself (end of Prologue, reload of an older save) is not reproduced** (`BUG-dev14`, needs a device log). `:testing:test jvmTest`, `serialTest --rerun-tasks`, `:dokkaLint` and Python guards green.
+- **Next queued tasks:** `BUG-dev13` (battle animations, #13), then **`MIG-2b`**, `POL-hard` / `PW-prep-map` / `PW-prep-save-cap`. `BUG-dev14` waits on a device log.
 
 ## Pending Owner Device Confirmation (on latest CI APK)
 
 - Confirmed on device: `M6-A`–`M6-F` (boot, Prologue→Ch1, Easy tutorial, title/save menus, game-over, info screens & Minimap; `IS-7` `BUG-dev4b` exit-flash fix pending retest).
-- Pending device retest on latest CI APK: `BUG-dev4b` (`Options` exit), `BUG-dev10` (Ch1 post-seize WM), `BUG-dev11` (Ch1 end resume), `M6-G` (`BUG-dev2b` melee battle anims, `BUG-dev1c` Class Reel). See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
+- Pending device retest on latest CI APK: `BUG-dev10` (Ch1 post-seize WM), `BUG-dev11` (Ch1 end resume), `BUG-dev12` (crash fixes), `M6-G` (`BUG-dev1c` Class Reel). `BUG-dev4b` (`Options` exit) confirmed fixed (#14). See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
 
 ## Open Owner Decisions (`M7` advanced stages only — nothing blocks `MOD`, `M6-I`, or `MIG`)
 

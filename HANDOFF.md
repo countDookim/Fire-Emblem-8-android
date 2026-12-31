@@ -1,11 +1,11 @@
 # HANDOFF
 
-_Updated 2026-12-31 12:29Z — **`MIG-2a` (battle map camera) committed locally, ready for Neon review.**
+_Updated 2026-12-31 12:35Z — **`MIG-2a` (battle map camera) approved and pushed to `origin/master`.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master`, ahead of `origin/master` with `MIG-2a`, **ready for Neon review** (not pushed).
+- **Branch:** `master` (synced with `origin/master`; `MIG-2b` next).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
 - **Last completed slice:** **`MIG-2a`** (`a8222bc8`): new `fe8.domain.map` (`CameraPolicy`/`VanillaCameraPolicy`, `MapCamera.followCursor`, `CameraGlide`), legacy `Camera` and the camera math in `PlayerPhase`/`CamMove` deleted, `BmSt.unk32`..`unk37` renamed to `stepScroll*`, mods assign `Fe8Boot.cameraPolicy`. No vanilla behavior change. `CameraPolicyTest` added (3/3 break-checks caught). `:testing:test jvmTest`, `serialTest --rerun-tasks`, `:dokkaLint` and Python guards green.
 - **Next queued tasks:** the rest of **`MIG-2`** (`MIG-2b` onward: map render, semantic input, `PlayerPhase`, info screens), then `POL-hard` / `PW-prep-map` / `PW-prep-save-cap`.

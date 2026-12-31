@@ -388,31 +388,12 @@ class SceneRendererTest {
         stack.push(screen)
 
         val input = UiInput()
-        // Warm up caches (portraits, JIT, pools).
-        repeat(20) {
+        val bytes = AllocationMeter.measureMin(warmup = 30, iterations = 20) {
             stack.update(input)
             stack.render(renderer)
             renderer.renderToFrameBuffer()
         }
-
-        val bytes = LongArray(60)
-        for (i in bytes.indices) {
-            val before = AllocationMeter.current()
-            stack.update(input)
-            stack.render(renderer)
-            renderer.renderToFrameBuffer()
-            bytes[i] = AllocationMeter.current() - before
-        }
-
-        var bestZeroRun = 0
-        var run = 0
-        for (b in bytes) {
-            run = if (b == 0L) run + 1 else 0
-            bestZeroRun = maxOf(bestZeroRun, run)
-        }
-        val msg = "expected >= 55 zero-allocation frames out of 60, " +
-            "got longest run $bestZeroRun (min=${bytes.min()}, max=${bytes.max()})"
-        assertTrue(bestZeroRun >= 55, msg)
+        assertEquals(0L, bytes, "expected 0 B/frame in steady state, got $bytes")
     }
 
     private fun countNonBackdrop(

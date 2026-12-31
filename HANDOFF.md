@@ -1,14 +1,14 @@
 # HANDOFF
 
-_Updated 2026-12-31 08:41Z — **`PW-prep-map-cap` complete, ready for Neon review.**
+_Updated 2026-12-31 09:16Z — **`PW-prep-map-cap` Neon fixes complete, ready for Neon review.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (ahead of `origin/master` by `PW-prep-map-cap` — ready for Neon review; **`PW-prep-map`** unblocked next).
+- **Branch:** `master` (ahead of `origin/master` by `PW-prep-map-cap` + Neon fixes — ready for Neon review; **`MIG-1c`** prioritized next).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Last completed slice:** **`PW-prep-map-cap`** — captured natural `chapter6.sav` slot 1 Preparations `PrepMapMenu_OnViewMap` & `PrepMapMenu_OnFormation` run `ram_trace_prep_map_formation` (2604 frames: `PrepScreenProc_StartMapMenu`, `PrepMapMenu_OnViewMap`, `PrepMapMenu_OnFormation` with 9 deployable tiles in `gBmMapRange`, locked-unit check on `CHARACTER_EIRIKA` `(5,12)`, pickup & cancel on `CHARACTER_SETH` `(5,10)`, invalid-target rejection on `(5,12)`, mid-animation `f02504` with 2 live `sProcScr_PrepUnitSwap` procs, and completed swap `f02604` exchanging `CHARACTER_SETH` and unit `idx 2` between `(5,10)` and `(3,10)`) in `Fire-Emblem-8-rom` (`bc5e578`), published `assets-bc5e578` (`--latest`, 7 assets), synced `.assets/`, registered in `M4aRuns.kt`, and unblocked `PW-prep-map`.
-- **Next queued tasks:** **`PW-prep-map`** (`BUILD`, now unblocked), **`PW-prep-save-cap`** (`CAP`), or **`MIG-1c`** (combat/item ROM reads).
+- **Last completed slice:** **`PW-prep-map-cap`** — captured natural `chapter6.sav` slot 1 Preparations `PrepMapMenu_OnViewMap` & `PrepMapMenu_OnFormation` run `ram_trace_prep_map_formation` (2604 frames) in `Fire-Emblem-8-rom` (`bc5e578`), published `assets-bc5e578` (`--latest`, 7 assets), fixed 3-line `MANIFEST.sha1` (`baserom.gba`, `mgba-harness`, `reference.tar.xz`), force-synced `.assets/` (`153` runs verified), cleaned `Fire-Emblem-8-rom` working tree, registered in `M4aRuns.kt`, and switched `SceneRendererTest` to `AllocationMeter.measureMin(warmup = 30, iterations = 20)` (`2011` passed, `serialTest --rerun-tasks` green, Dokka clean, `66/66` Python tests).
+- **Next queued tasks:** **`MIG-1c`** (prioritized: combat/item ROM reads & remaining `MIG-*` items), then **`PW-prep-map`** (`BUILD`, unblocked) and **`PW-prep-save-cap`** (`CAP`).
 
 ## Pending Owner Device Confirmation (on latest CI APK)
 

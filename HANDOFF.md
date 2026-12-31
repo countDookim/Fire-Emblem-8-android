@@ -1,14 +1,14 @@
 # HANDOFF
 
-_Updated 2026-12-31 10:05Z — **`MIG-1c` (`MIG-1` complete) approved and pushed to `origin/master`.**
+_Updated 2026-12-31 12:29Z — **`MIG-2a` (battle map camera) committed locally, ready for Neon review.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (synced with `origin/master` — clean; **`MIG-2`** prioritized next).
+- **Branch:** `master`, ahead of `origin/master` with `MIG-2a`, **ready for Neon review** (not pushed).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Last completed slice:** **`MIG-1c` (`MIG-1` complete + Neon review fixes)** — removed duplicate `fe8.domain.item.WeaponRank` in favor of `fe8.data.WeaponRank` (and replaced hardcoded `251` in `VanillaBattleFormula`), wired `GameDatabase` into live `PlayerPhaseWiring.m6hItemUse`, accepted moddable `ExpAndGrowthRules` in `BattleGenerate`, guarded `charPtr == 0` dummy/obstacle units in `BattleGenerate.syncExpCombatant` and `BmBattle.syncWexpCombatant`, expanded `ItemRulesAndExpWireTest` (including live adapter + `charPtr == 0` + `m6hItemUse` + `ExpAndGrowthRules` + `@Tag("serial")` `0 B/frame` tests, 2/2 break-checks caught), and updated `README.md` passing test count (`2014`, `0` diff on `progress.py --write --check`). Full `:testing:test jvmTest`, `:testing:serialTest --rerun-tasks`, `:dokkaLint`, and `66/66` Python tests green.
-- **Next queued tasks:** **`MIG-2`** (`MIGRATE`, unblocked — prioritized next), then `POL-hard` / `PW-prep-map` / `PW-prep-save-cap`.
+- **Last completed slice:** **`MIG-2a`** (`a8222bc8`): new `fe8.domain.map` (`CameraPolicy`/`VanillaCameraPolicy`, `MapCamera.followCursor`, `CameraGlide`), legacy `Camera` and the camera math in `PlayerPhase`/`CamMove` deleted, `BmSt.unk32`..`unk37` renamed to `stepScroll*`, mods assign `Fe8Boot.cameraPolicy`. No vanilla behavior change. `CameraPolicyTest` added (3/3 break-checks caught). `:testing:test jvmTest`, `serialTest --rerun-tasks`, `:dokkaLint` and Python guards green.
+- **Next queued tasks:** the rest of **`MIG-2`** (`MIG-2b` onward: map render, semantic input, `PlayerPhase`, info screens), then `POL-hard` / `PW-prep-map` / `PW-prep-save-cap`.
 
 ## Pending Owner Device Confirmation (on latest CI APK)
 

@@ -7,7 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 749 across 131 decomp files (missing reason: 0).
+Total entries: 750 across 132 decomp files (missing reason: 0).
 
 ## src/bmunit.c (33)
 
@@ -1328,6 +1328,12 @@ Total entries: 749 across 131 decomp files (missing reason: 0).
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
 | `sub_807B4D0` | `game/src/commonMain/kotlin/fe8/game/bm/MapAnimApi.kt` | its only effect is the sprite animation layer, the display hook [Hooks.setMuAnimLayer], in no captured value |
+
+## src/mapanim_eventbattle.c (1)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `MapEventBattle_OnEnd` | `game/src/commonMain/kotlin/fe8/game/bm/MapAnimApi.kt` | display reloads only |
 
 ## src/msg.c (1)
 

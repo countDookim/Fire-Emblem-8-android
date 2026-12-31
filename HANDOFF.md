@@ -1,23 +1,26 @@
 # HANDOFF
 
-_Updated 2026-12-31 16:40Z — **`BUG-dev12` crash fixes approved and pushed to `origin/master`. Issue #12 is not yet reproduced.**
+_Updated 2026-12-31 17:20Z — **`BUG-dev13a` (scripted fights animate) is ready for Neon review.** The full-screen battle screen is still a stand-in (`BUG-dev13b`).
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (synced with `origin/master`; `BUG-dev13` next).
+- **Branch:** `master`, ahead of `origin/master` with `BUG-dev13a`, ready for Neon review.
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Last completed slice:** **`BUG-dev12`** (`f29b939e`), taken ahead of `MIG-2b` because of new owner reports (#12 crash, #13 battle anims, #14 `Options` confirmed fixed). Fuzzing live play found and fixed three crashes: `R` help on map / unit action / item sub menus, unit list sorting, and a recycled face proc in the tutorial Prologue. 35 further fuzz seeds ran clean. **The #12 crash itself (end of Prologue, reload of an older save) is not reproduced** (`BUG-dev14`, needs a device log). `:testing:test jvmTest`, `serialTest --rerun-tasks`, `:dokkaLint` and Python guards green. Neon fix list applied: every unit list sort key has an exact order test in both directions (the Reviewer's mutations are each caught), the sort reuses `SupportReliance.getUnitAffinityIcon`, and the tracking docs agree; full suite green again.
-- **Next queued tasks:** `BUG-dev13` (battle animations, #13), then **`MIG-2b`**, `POL-hard` / `PW-prep-map` / `PW-prep-save-cap`. `BUG-dev14` waits on a device log.
+- **Last completed slice:** **`BUG-dev13a`** (issue #13): event-scripted fights never started an animation (the Prologue's Seth vs Valter duel, Chapter 1's opening, tutorial fights). They now play as map battles (`ProcScr_MapAnimEventBattle`); `ScriptedBattleAnimWireTest` matches the captured hits (break-checked). The original shows a `FIGHT` full screen whatever the animation setting, which waits on `BUG-dev13c`.
+- **Full-screen battle finding:** `MeleeBattleAnimPlayer` is a stand-in (wrong background on every fight, no names/platforms/gauge graphics, one hand-made strike); most ported `Ekr*`/`Banim*` modules are never instantiated. The owner's video needs a Google sign-in and was not seen; the finding comes from headless frames against the mGBA capture. Plan: `BUG-dev13b`, `BUG-dev13c` in [docs/TASKS.md](docs/TASKS.md).
+- **Next queued tasks:** `BUG-dev13b` (static battle screen), `BUG-dev13c`, then **`MIG-2b`**, `POL-hard` / `PW-prep-map` / `PW-prep-save-cap`. `BUG-dev16` (a Ch4 scripted fight would throw, read from source). `BUG-dev14` waits on a device log.
 
 ## Pending Owner Device Confirmation (on latest CI APK)
 
 - Confirmed on device: `M6-A`–`M6-F` (boot, Prologue→Ch1, Easy tutorial, title/save menus, game-over, info screens & Minimap).
 - Pending device retest on latest CI APK: `BUG-dev10` (Ch1 post-seize WM), `BUG-dev11` (Ch1 end resume), `BUG-dev12` (crash fixes), `M6-G` (`BUG-dev1c` Class Reel). `BUG-dev4b` (`Options` exit) confirmed fixed (#14). See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
 
-## Open Owner Decisions (`M7` advanced stages only — nothing blocks `MOD`, `M6-I`, or `MIG`)
+## Open Owner Decisions (none block work)
 
-- `D2`, `D4`, `D5`, `D6`, `D8`, `D9`, `D10` (summarized in [docs/TASKS.md](docs/TASKS.md)).
+- **Interim for issue #13:** until `BUG-dev13b`/`c` land, should battle animations `ON` show the map battle instead of the broken full screen? Not changed without an answer (`BUG-dev2` used that fallback; `BUG-dev2b` removed it).
+- `M7` stages:
+  `D2`, `D4`, `D5`, `D6`, `D8`, `D9`, `D10` (summarized in [docs/TASKS.md](docs/TASKS.md)).
 
 ## Recent Milestones
 

@@ -1,0 +1,154 @@
+package fe8.testing
+
+import fe8.game.Fe8Boot
+import fe8.game.bm.MeleeBattleAnimationDispatcher
+import gba.render.FrameBuffer
+import gba.testkit.ReferenceData
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Test
+import java.io.File
+
+/**
+ * The full-screen battle screen through the real boot, against mGBA's own frames of
+ * `ram_trace_prologue_attack_gfx` (Eirika attacks a soldier, animations on).
+ *
+ * The reference is `f01577`, the standing screen as the first attack starts: the darkened map,
+ * the ground under both fighters, the soldier, the name and weapon boxes and the gauge. In it
+ * Eirika's attack is already drawn, so on her side a pixel may instead match `f01497`, the end of
+ * the entry, where she still waits. Two places are not compared: the tip of her sword where it
+ * crosses the soldier's arm, and the river of the map behind, whose animation is at another point
+ * of its cycle.
+ */
+class BattleStandingScreenFrameTest {
+    private val ref = ReferenceData.fromEnvironment()
+    private val assets = File(
+        System.getProperty("fe8.assets") ?: System.getenv("FE8_ASSETS") ?: ".assets",
+    )
+
+    private fun battleRunning(boot: Fe8Boot) =
+        boot.engine.procs.any { it.script?.name == "sProcScr_Fe8MeleeBattleAnim" }
+
+    @Test
+    fun `the standing battle screen matches the capture`() {
+        assumeTrue(ref.available && File(assets, "baserom.gba").isFile, "reference data / ROM")
+        assumeTrue(ProcArrayDump.romNames().isNotEmpty(), "decomp nm file")
+        val replay = AttackReplay(ref, assets, "ram_trace_prologue_attack_gfx", END_FRAME)
+        val boot = replay.game
+        replay.runUntil { battleRunning(boot) }
+        repeat(FRAMES_INTO_ENTRY) { replay.step() }
+
+        val standing = replay.run.frameRgb("f01577")
+        val entry = replay.run.frameRgb("f01497")
+        boot.render()
+        assertMatches(boot.screen, standing, entry) { _, _ -> true }
+
+        // The battle proc clears the anims after the entry; the fighters and the gauge stay.
+        repeat(FRAMES_INTO_BATTLE) { replay.step() }
+        boot.render()
+        assertMatches(boot.screen, standing, entry) { x, y -> !isArrow(x, y) }
+
+        replay.runUntil { !battleRunning(boot) }
+        replay.runToCombatEnd()
+    }
+
+    @Test
+    fun `the unit colour background setting puts a picture behind the same furniture`() {
+        assumeTrue(ref.available && File(assets, "baserom.gba").isFile, "reference data / ROM")
+        assumeTrue(ProcArrayDump.romNames().isNotEmpty(), "decomp nm file")
+        val replay = AttackReplay(ref, assets, "ram_trace_prologue_attack_gfx", END_FRAME)
+        val boot = replay.game
+        replay.runUntil {
+            boot.engine.find(boot.playerPhaseScript)?.scrCur == AttackReplay.IDLE_POSITION
+        }
+        boot.control.playSt.animationType =
+            MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON_UNIQUE_BG
+        replay.runUntil { battleRunning(boot) }
+        val opening = skyOf(boot, SKY_ROWS, 0)
+        repeat(FRAMES_INTO_ENTRY) { replay.step() }
+        // The first frame of the battle already shows the picture, not the map through it.
+        assertEquals(skyOf(boot, SKY_ROWS, 0), opening, "garbled frame on the way in")
+
+        val standing = replay.run.frameRgb("f01577")
+        val entry = replay.run.frameRgb("f01497")
+        // The gauge and boxes below the platforms are the same; the map above them is not there.
+        assertMatches(boot.screen, standing, entry) { _, y -> y >= PANELS_TOP }
+        var changed = 0
+        for (y in SKY_ROWS) {
+            for (x in 0 until FrameBuffer.GBA_WIDTH) {
+                val got = boot.screen.pixels[y * boot.screen.width + x] and 0xF8F8F8
+                if (got != colorAt(standing, x, y)) changed++
+            }
+        }
+        val sky = SKY_ROWS.count() * FrameBuffer.GBA_WIDTH
+        assertTrue(changed > sky * 9 / 10, "only $changed of $sky pixels left the map")
+
+        // Likewise the first frame after it shows the map as the next ones do.
+        replay.runUntil { !battleRunning(boot) }
+        val closing = skyOf(boot, SKY_ROWS, CLEAR_OF_RIVER)
+        repeat(2) { replay.step() }
+        assertEquals(skyOf(boot, SKY_ROWS, CLEAR_OF_RIVER), closing, "garbled frame on the way out")
+    }
+
+    /** The pixels of [rows] from column [left] on, where no sprite or box is drawn. */
+    private fun skyOf(boot: Fe8Boot, rows: IntRange, left: Int): List<Int> {
+        boot.render()
+        return rows.flatMap { y ->
+            (left until FrameBuffer.GBA_WIDTH).map { x ->
+                boot.screen.pixels[y * boot.screen.width + x]
+            }
+        }
+    }
+
+    private fun assertMatches(
+        screen: FrameBuffer,
+        standing: ByteArray,
+        entry: ByteArray,
+        compared: (x: Int, y: Int) -> Boolean,
+    ) {
+        val different = ArrayList<String>()
+        for (y in 0 until FrameBuffer.GBA_HEIGHT) {
+            for (x in 0 until FrameBuffer.GBA_WIDTH) {
+                if (isRiver(x, y) || isSwordTip(x, y) || !compared(x, y)) continue
+                val got = screen.pixels[y * screen.width + x] and 0xF8F8F8
+                val rightFighter = x in RIGHT_FIGHTER_X && y in FIGHTER_Y
+                if (got != colorAt(standing, x, y) &&
+                    !(rightFighter && got == colorAt(entry, x, y))
+                ) {
+                    different += "($x,$y)"
+                }
+            }
+        }
+        assertEquals(emptyList<String>(), different.take(20), "${different.size} pixels differ")
+    }
+
+    /** The pixel of an mGBA `frame.rgb` at the GBA's 5 bits per channel. */
+    private fun colorAt(rgb: ByteArray, x: Int, y: Int): Int {
+        val at = (y * FrameBuffer.GBA_WIDTH + x) * 3
+        return ((rgb[at].toInt() and 0xF8) shl 16) or ((rgb[at + 1].toInt() and 0xF8) shl 8) or
+            (rgb[at + 2].toInt() and 0xF8)
+    }
+
+    /** The weapon triangle arrows of both sides, which the game clock animates. */
+    private fun isArrow(x: Int, y: Int) = (x in 54 until 62 || x in 133 until 141) && y >= 121 &&
+        y < 137
+
+    private fun isSwordTip(x: Int, y: Int) = x in 101..106 && y in 82..84
+
+    /** The two stretches of river, clear of the name box. */
+    private fun isRiver(x: Int, y: Int) =
+        (x < 58 && y in 26 until 48) || (x in 58 until 130 && y < 26) ||
+            (x in 58 until 90 && y in 26 until 40)
+
+    private companion object {
+        const val END_FRAME = 2124
+        const val FRAMES_INTO_ENTRY = 3
+        const val FRAMES_INTO_BATTLE = 12
+        const val PANELS_TOP = 112
+        const val CLEAR_OF_RIVER = 130
+        val SKY_ROWS = 32..47
+        val RIGHT_FIGHTER_X = 96 until 208
+        val FIGHTER_Y = 56 until 104
+    }
+}

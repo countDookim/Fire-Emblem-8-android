@@ -40,7 +40,7 @@ public class TextInitInfo(
  * The text-font part of `src/fontgrp.c`: `gDefaultFont`, `gActiveFont`, font and [Text] setup,
  * glyph drawing into VRAM tiles and glyph-width measuring. Game-neutral; the game supplies the
  * glyph-table addresses and the function-pointer values through [Config], and its ROM. Not ported
- * here: the other number and special-character sizes, `DrawTextGlyphNoClear` and the text-print
+ * here: the other number and special-character sizes, and the text-print
  * procs.
  *
  * No call allocates. A glyph pointer that is NULL where C would dereference it throws here
@@ -524,12 +524,50 @@ public class TextSystem(
     }
 
     /**
-     * Calls the active font's `drawGlyph` function pointer. Only `DrawTextGlyph` and
-     * `DrawSpriteTextGlyph` are ported; any other value (`DrawTextGlyphNoClear`) throws.
+     * Makes the active font paint over what its tiles already hold (a name box picture) until
+     * the next [initTextFont] or [initSystemTextFont].
+     *
+     * Ported from src/fontgrp.c: SetTextDrawNoClear
+     */
+    public fun setTextDrawNoClear() {
+        activeFont.drawGlyph = DRAW_GLYPH_NO_CLEAR
+    }
+
+    /**
+     * [drawTextGlyph] for tiles that are not blank: the pixels the glyph covers are cut out of
+     * the tiles (colour table `TEXT_COLOR_MASK`) before the glyph is OR-ed in.
+     *
+     * Ported from src/fontgrp.c: DrawTextGlyphNoClear
+     */
+    private fun drawTextGlyphNoClear(text: Text, glyph: Int) {
+        val dest = getTextDrawDest(text)
+        val subx = text.x and 7
+        val mask = getColorLut(COLOR_MASK) - ROM_BASE
+        val color = getColorLut(text.colorId) - ROM_BASE
+        for (row in 0 until 16) {
+            val wide = (readU32(glyph + GLYPH_BITMAP - ROM_BASE + row * 4).toLong() and
+                0xFFFFFFFFL) shl (subx * 2)
+            for (column in 0 until 3) {
+                val addr = dest + row * 4 + column * 0x40
+                val bits = (wide shr (column * 16)).toInt()
+                val kept = host.readVram32(addr) and lutWord(mask, bits)
+                host.writeVram32(addr, kept or lutWord(color, bits))
+            }
+        }
+        text.x = (text.x + glyphWidth(glyph)) and 0xFF
+    }
+
+    /**
+     * Calls the active font's `drawGlyph` function pointer. `DrawTextGlyph`,
+     * `DrawSpriteTextGlyph` and `DrawTextGlyphNoClear` are ported; any other value throws.
      */
     private fun callDrawGlyph(text: Text, glyph: Int) {
         if (config.drawSpriteGlyph != 0 && activeFont.drawGlyph == config.drawSpriteGlyph) {
             drawSpriteTextGlyph(text, glyph)
+            return
+        }
+        if (activeFont.drawGlyph == DRAW_GLYPH_NO_CLEAR) {
+            drawTextGlyphNoClear(text, glyph)
             return
         }
         check(activeFont.drawGlyph == config.drawGlyph) { "unsupported drawGlyph pointer" }
@@ -1100,6 +1138,12 @@ public class TextSystem(
          * `TEXT_COLOR_SYSTEM_WHITE` (= `TEXT_COLOR_0123`): colour index 0, the default text colour.
          */
         public const val COLOR_SYSTEM_WHITE: Int = 0
+
+        /** `TEXT_COLOR_MASK`: the colour table that cuts a glyph's shape out of a tile. */
+        private const val COLOR_MASK: Int = 9
+
+        /** [Font.drawGlyph] value of [setTextDrawNoClear]; no ROM function address is -1. */
+        private const val DRAW_GLYPH_NO_CLEAR: Int = -1
 
         /**
          * `TEXT_COLOR_SYSTEM_BLUE` (= `TEXT_COLOR_0789`): colour index 2, used for numbers and

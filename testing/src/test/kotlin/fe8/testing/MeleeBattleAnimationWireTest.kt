@@ -222,7 +222,10 @@ class MeleeBattleAnimationWireTest {
         // CLASS_EIRIKA_LORD (0x01) + ITEM_RAPIER (0x09) vs CLASS_BRIGAND (0x3E) + ITEM_AXE_IRON.
         val classTable = 0x08807164
         val classStride = 0x54
-        writeLe32(battle.actor.bytes, 0x00, 0x02)
+        // The battle screen reads the names and palettes of the ROM's characters.
+        val characterTable = 0x08803D64
+        val characterStride = 0x34
+        writeLe32(battle.actor.bytes, 0x00, characterTable) // Eirika
         writeLe32(battle.actor.bytes, 0x04, classTable + 0x01 * classStride)
         battle.actor.bytes[0x0B] = 0x01 // FACTION_BLUE
         battle.actor.bytes[0x12] = 16
@@ -233,7 +236,7 @@ class MeleeBattleAnimationWireTest {
         battle.actor.battleEffectiveCritRate = 0
         battle.actor.expPrevious = 0
         battle.actor.expGain = 30
-        writeLe32(battle.target.bytes, 0x00, 0x68)
+        writeLe32(battle.target.bytes, 0x00, characterTable + 0x67 * characterStride)
         writeLe32(battle.target.bytes, 0x04, classTable + 0x3E * classStride)
         battle.target.bytes[0x0B] = 0x81.toByte() // FACTION_RED
         battle.target.bytes[0x12] = 24

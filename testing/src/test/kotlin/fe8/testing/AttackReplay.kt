@@ -71,6 +71,21 @@ internal class AttackReplay(
     private fun position() = boot.engine.find(boot.playerPhaseScript)?.scrCur ?: -1
     private fun hasCombat() = boot.engine.procs.any { it.script?.name == "sProcScr_CombatAction" }
 
+    /** One boot frame with the capture's keys. */
+    fun step() {
+        boot.frame()
+        frame++
+        if (idleAt < 0 && position() == IDLE_POSITION) idleAt = frame
+    }
+
+    /** Runs frame by frame until [done] holds. */
+    fun runUntil(done: () -> Boolean) {
+        while (!done()) {
+            assertTrue(frame < LIMIT, "gave up at frame $frame")
+            step()
+        }
+    }
+
     /**
      * Runs until `sProcScr_CombatAction` has appeared and ended with the phase back at the idle
      * command (the first combat action of the replay).
@@ -79,9 +94,7 @@ internal class AttackReplay(
         var combatSeen = false
         var done = false
         while (!done && frame < LIMIT) {
-            boot.frame()
-            frame++
-            if (idleAt < 0 && position() == IDLE_POSITION) idleAt = frame
+            step()
             if (idleAt < 0) continue
             if (hasCombat()) combatSeen = true
             done = combatSeen && !hasCombat() && position() == IDLE_POSITION

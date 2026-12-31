@@ -13,8 +13,8 @@ import kotlin.math.abs
  * arrays are indexed by side (0 left, 1 right). Tables are read from the ROM; nothing is
  * allocated.
  *
- * Not written: the unit-colour background of battle animations on (`GetBanimBackgroundIndex`) and
- * the draco zombie and demon king status of the left unit; both fail loudly.
+ * Not written: `SetEkrDragonStatusType` for a draco zombie or demon king on the left. Their status
+ * stays normal, so such a fight opens like any other rather than stopping the game.
  *
  * @param rom the ROM holding the tables.
  * @param playSt `gPlaySt` (chapter, weather).
@@ -170,6 +170,18 @@ public class BanimPrepare(
     public fun getBanimTerrainGround(terrain: Int, tileset: Int): Int {
         val table = if (tileset in 1..TILESET_COUNT) tileset else 0
         return signed8(rom.u8(TERRAIN_GROUND + TERRAIN_TABLE_SIZE * table + terrain)) - 1
+    }
+
+    /**
+     * Transcribed from src/banim-battleparse.c: GetBanimBackgroundIndex (not verified: no
+     *   capture compares a battle with the unit-colour background setting)
+     *
+     * The battle background of [terrain] in battle tileset [tileset], 0 for none (the map
+     * stays on screen). The tables are consecutive in the ROM, like the floor effect ones.
+     */
+    public fun getBanimBackgroundIndex(terrain: Int, tileset: Int): Int {
+        val table = if (tileset in 1..TILESET_COUNT) tileset else 0
+        return rom.u8(TERRAIN_BACKGROUND + TERRAIN_TABLE_SIZE * table + terrain)
     }
 
     /**
@@ -536,13 +548,6 @@ public class BanimPrepare(
         if (validL) unsetMapStaffAnim(0, bu1.weaponBefore)
         if (validR) unsetMapStaffAnim(1, bu2.weaponBefore)
 
-        when (distanceType) {
-            DISTANCE_CLOSE, DISTANCE_FAR, DISTANCE_FARFAR ->
-                check(jid1 != CLASS_DRACO_ZOMBIE && jid1 != CLASS_DEMON_KING) {
-                    "SetEkrDragonStatusType is not written"
-                }
-        }
-
         if (validL) factionPal[0] = setup.getBanimFactionPalette(s8(bu1.bytes, OFF_INDEX) and 0xC0)
         if (validR) factionPal[1] = setup.getBanimFactionPalette(s8(bu2.bytes, OFF_INDEX) and 0xC0)
 
@@ -595,7 +600,7 @@ public class BanimPrepare(
 
         banimBg = 0
         if (setup.getBattleAnimPreconfType() == PLAY_ANIMCONF_ON_UNIQUE_BG) {
-            error("GetBanimBackgroundIndex is not written")
+            banimBg = getBanimBackgroundIndex(terrain[if (validL) 0 else 1], tileset)
         }
         if (checkBanimHensei()) banimBg = 0x3C
 
@@ -790,6 +795,7 @@ public class BanimPrepare(
         const val TABLE_CRIT_FAR = 0x080DAEC8
 
         const val TERRAIN_GROUND = 0x0880C7C6
+        const val TERRAIN_BACKGROUND = 0x0880CD1B
         const val TERRAIN_TABLE_SIZE = 0x41
         const val TILESET_COUNT = 0x14
         const val ANIM_CHARA_PAL_CONFIG = 0x0895E0A4

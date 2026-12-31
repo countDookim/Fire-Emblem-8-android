@@ -5,6 +5,8 @@ import fe8.game.bm.ActiveUnit
 import fe8.game.bm.AttackMapSelect
 import fe8.game.bm.AttackRange
 import fe8.game.bm.AttackTargets
+import fe8.game.bm.BanimPrepare
+import fe8.game.bm.BanimSetup
 import fe8.game.bm.BMapMain
 import fe8.game.bm.BattleForecast
 import fe8.game.bm.BattleForecastHelp
@@ -1752,7 +1754,24 @@ internal class PlayerPhaseWiring(
             sound = sound,
             clock = clock,
             battle = battle,
+            prep = BanimPrepare(
+                rom,
+                playSt,
+                bm,
+                battle,
+                battleGenerate.hitArray,
+                BanimSetup(rom, playSt, battle, items),
+                items,
+            ),
+            text = talk.text,
+            messages = talk.messages,
+            items = items,
             onRestoreMapGraphics = { refreshBMapGraphics() },
+            onSuspendMap = {
+                mu.endAllMus()
+                bMapDispSuspend()
+            },
+            onResumeMap = { bMapDispResume() },
             checkBattleDefeatTalk = { pid -> infos.checkBattleDefeatTalk(pid) },
             displayDefeatTalkForPid = { pid -> infos.displayDefeatTalkForPid(pid) },
         )

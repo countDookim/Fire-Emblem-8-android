@@ -116,9 +116,14 @@ public class PrepSupplyScreen(
     )
     private val activeCursor = HandCursor()
     private val frozenCursor = HandCursor()
+    private var giveLabel: String = LABEL_GIVE
+    private var takeLabel: String = LABEL_TAKE
 
     override fun onEnter(context: UiContext) {
         state.reset()
+        state.menuIndex = if (unit.inventory.isEmpty) 1 else 0
+        giveLabel = resolveLabel(TEXT_ID_GIVE, LABEL_GIVE)
+        takeLabel = resolveLabel(TEXT_ID_TAKE, LABEL_TAKE)
         rebuildConvoyView()
         refreshUnitView()
         syncCursors(context.clock)
@@ -241,6 +246,7 @@ public class PrepSupplyScreen(
             val remaining = unit.inventory.count
             if (remaining == 0 || convoy.isFull) {
                 state.mode = SupplyMode.GIVE_TAKE_MENU
+                unitListView.setSelectedIndex(-1)
                 context.playSound(UiSound.CANCEL)
             } else {
                 if (remaining <= state.unitSlotIndex) {
@@ -252,6 +258,7 @@ public class PrepSupplyScreen(
         }
         if (input.isPressed(UiAction.CANCEL)) {
             state.mode = SupplyMode.GIVE_TAKE_MENU
+            unitListView.setSelectedIndex(-1)
             context.playSound(UiSound.CANCEL)
             return ScreenTransition.None
         }
@@ -311,6 +318,7 @@ public class PrepSupplyScreen(
             refreshUnitView()
             if (unit.inventory.isFull) {
                 state.mode = SupplyMode.GIVE_TAKE_MENU
+                convoyListView.setSelectedIndex(-1)
                 context.playSound(UiSound.CANCEL)
             } else {
                 context.playSound(UiSound.CONFIRM)
@@ -319,6 +327,7 @@ public class PrepSupplyScreen(
         }
         if (input.isPressed(UiAction.CANCEL)) {
             state.mode = SupplyMode.GIVE_TAKE_MENU
+            convoyListView.setSelectedIndex(-1)
             state.helpBoxOpen = false
             context.playSound(UiSound.CANCEL)
             return ScreenTransition.None
@@ -433,8 +442,8 @@ public class PrepSupplyScreen(
             TextColor.GRAY
         }
         val takeColor = if (!unit.inventory.isFull) TextColor.WHITE else TextColor.GRAY
-        renderer.drawText(MENU_X, MENU_Y, LABEL_GIVE, giveColor)
-        renderer.drawText(MENU_X, MENU_Y + ItemList.DEFAULT_ROW_HEIGHT_PX, LABEL_TAKE, takeColor)
+        renderer.drawText(MENU_X, MENU_Y, giveLabel, giveColor)
+        renderer.drawText(MENU_X, MENU_Y + ItemList.DEFAULT_ROW_HEIGHT_PX, takeLabel, takeColor)
     }
 
     private fun syncCursors(clock: Int) {
@@ -469,6 +478,11 @@ public class PrepSupplyScreen(
         }
     }
 
+    private fun resolveLabel(textId: Int, fallback: String): String {
+        val resolved = textRepo?.messageOrNull(textId)
+        return if (!resolved.isNullOrEmpty()) resolved else fallback
+    }
+
     private fun itemName(nameTextId: Int, fallbackId: String): String =
         if (textRepo != null && nameTextId != 0) textRepo.message(nameTextId) else fallbackId
 
@@ -481,6 +495,8 @@ public class PrepSupplyScreen(
         private const val CONVOY_LIST_X = 128
         private const val CONVOY_LIST_Y = 40
         private const val LIST_WIDTH_PX = 92
+        private const val TEXT_ID_GIVE = 0x59E
+        private const val TEXT_ID_TAKE = 0x59F
         private const val LABEL_GIVE = "Give"
         private const val LABEL_TAKE = "Take"
     }

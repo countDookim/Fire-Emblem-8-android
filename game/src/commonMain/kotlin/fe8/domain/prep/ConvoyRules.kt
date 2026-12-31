@@ -172,9 +172,9 @@ public class ConvoyItemList(
     public operator fun get(index: Int): PrepItemEntry = entries[index]
 
     /**
-     * Collects items from [roster] (excluding dead, away, and [excludedUnit]) and/or [convoy],
-     * partitions matching [page] entries to the front, and sorts them by `itemId` ascending then
-     * `uses` ascending using FE8's Shell-sort gap sequence.
+     * Gathers inventory entries from [roster] (skipping dead, away, and [excludedUnit]) and/or
+     * [convoy], partitions matching [page] entries to the front, and sorts them by `itemId`
+     * ascending then `uses` ascending using FE8's Shell-sort gap sequence.
      *
      * Spec: `src/prep_utils.c` (`SomethingPrepListRelated`, `sub_8098048`).
      */
@@ -327,11 +327,10 @@ public object ConvoyRules {
         if (!rules.canDeposit(unit, unitSlot, convoy)) return -1
         val item = unit.inventory[unitSlot]
         if (item.isEmpty) return -1
+        if (convoy.add(item) < 0) return -1
         unit.inventory[unitSlot] = ItemStack.EMPTY
         unit.inventory.compact()
-        val targetPage = rules.pageForItem(item, database)
-        if (convoy.add(item) < 0) return -1
-        return targetPage
+        return rules.pageForItem(item, database)
     }
 
     /**

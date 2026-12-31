@@ -95,10 +95,12 @@ public class PrepItemListScreen(
         maxRows = ConvoyRules.DEFAULT_VISIBLE_ROWS,
     )
     private val activeCursor = HandCursor()
+    private var supplyLabel: String = OWNER_SUPPLY
     private var currentOwnerName: String = OWNER_SUPPLY
 
     override fun onEnter(context: UiContext) {
         state.reset()
+        supplyLabel = resolveLabel(TEXT_ID_SUPPLY, OWNER_SUPPLY)
         rebuildPage()
         syncCursor(context.clock)
     }
@@ -251,7 +253,7 @@ public class PrepItemListScreen(
         state.currentOwnerCharacterId = entry.ownerCharacterId
         state.currentOwnerUnitId = entry.ownerUnitId
         currentOwnerName = if (entry.ownerCharacterId == 0) {
-            OWNER_SUPPLY
+            supplyLabel
         } else {
             val charDef = database.character(entry.ownerCharacterId)
             resolveName(charDef?.nameTextId ?: 0, charDef?.id ?: "")
@@ -273,6 +275,11 @@ public class PrepItemListScreen(
         )
     }
 
+    private fun resolveLabel(textId: Int, fallback: String): String {
+        val resolved = textRepo?.messageOrNull(textId)
+        return if (!resolved.isNullOrEmpty()) resolved else fallback
+    }
+
     private fun resolveName(nameTextId: Int, fallbackId: String): String =
         if (textRepo != null && nameTextId != 0) textRepo.message(nameTextId) else fallbackId
 
@@ -283,6 +290,7 @@ public class PrepItemListScreen(
         private const val LIST_X = 128
         private const val LIST_Y = 40
         private const val LIST_WIDTH_PX = 92
+        private const val TEXT_ID_SUPPLY = 0x598
         private const val OWNER_SUPPLY = "Supply"
     }
 }

@@ -1,6 +1,7 @@
 package fe8.testing
 
 import fe8.data.GameDatabase
+import fe8.data.TextRepo
 import fe8.data.loader.RomGameDatabaseLoader
 import fe8.domain.Convoy
 import fe8.domain.GameUnit
@@ -59,7 +60,7 @@ class PrepSupplyDifferentialTest {
         return RomView.ofRom(romBytes) to RomGameDatabaseLoader.load(romBytes)
     }
 
-    private class NoOpRenderer : SceneRenderer {
+    private open class NoOpRenderer : SceneRenderer {
         override fun beginFrame(backdropArgb: Int) {}
         override fun drawWindow(
             tileX: Int,
@@ -93,6 +94,31 @@ class PrepSupplyDifferentialTest {
         override fun setFade(target: FadeTarget, level: Int) {}
         override fun endFrame() {}
         override fun measureTextWidth(text: String): Int = text.length * 6
+    }
+
+    private class RecordingRenderer : NoOpRenderer() {
+        var highlightBarCalls: Int = 0
+        val drawnTexts: MutableList<String> = mutableListOf()
+
+        fun reset() {
+            highlightBarCalls = 0
+            drawnTexts.clear()
+        }
+
+        override fun drawHighlightBar(xPx: Int, yPx: Int, widthPx: Int, heightPx: Int) {
+            highlightBarCalls++
+        }
+
+        override fun drawText(
+            xPx: Int,
+            yPx: Int,
+            text: String,
+            color: TextColor,
+            rightAlign: Boolean,
+            maxWidthPx: Int,
+        ) {
+            drawnTexts += text
+        }
     }
 
     private fun tap(stack: ScreenStack, tracker: UiInputTracker, action: UiAction) {
@@ -196,7 +222,7 @@ class PrepSupplyDifferentialTest {
         tap(stack, tracker, UiAction.CONFIRM)
         assertEquals(countBefore - 1, session.convoy.count)
         assertEquals(itemsOf(expectedUnit), itemsOf(unit))
-        assertEquals(itemsOf(expected.convoy).toSet(), itemsOf(session.convoy).toSet())
+        assertEquals(itemsOf(expected.convoy), itemsOf(session.convoy))
     }
 
     @Test
@@ -301,6 +327,175 @@ class PrepSupplyDifferentialTest {
         assertEquals(-1, ConvoyRules.deposit(unit, 0, session.convoy, db, denyAll))
         assertEquals(originalItems, itemsOf(unit))
         assertEquals(originalConvoyCount, session.convoy.count)
+    }
+
+    @Test
+    fun `initial menuIndex defaults to Take when unit inventory is empty`() {
+        assumeInputs()
+        val (rom, db) = loadDb()
+        val bytes = Files.readAllBytes(runDir.resolve("f01797.ewram.bin"))
+        val session = GbaStateCodec.decodeSession(bytes, rom)
+        val unit = session.roster.unit(1)!!
+        val context = UiContext()
+
+        val nonEmptyScreen = PrepSupplyScreen(unit, session.roster, session.convoy, db)
+        nonEmptyScreen.onEnter(context)
+        assertEquals(0, nonEmptyScreen.state.menuIndex)
+
+        while (!unit.inventory.isEmpty) {
+            unit.inventory.removeAt(0)
+        }
+        val emptyScreen = PrepSupplyScreen(unit, session.roster, session.convoy, db)
+        emptyScreen.onEnter(context)
+        assertEquals(1, emptyScreen.state.menuIndex)
+    }
+
+    @Test
+    fun `returning to GIVE_TAKE_MENU clears list highlight bar`() {
+        assumeInputs()
+        val (rom, db) = loadDb()
+        val bytes = Files.readAllBytes(runDir.resolve("f01797.ewram.bin"))
+        val session = GbaStateCodec.decodeSession(bytes, rom)
+        val unit = session.roster.unit(1)!!
+        val context = UiContext()
+        val stack = ScreenStack(context)
+        val screen = PrepSupplyScreen(unit, session.roster, session.convoy, db)
+        val tracker = UiInputTracker()
+        val renderer = RecordingRenderer()
+
+        stack.push(screen)
+        // Enter GIVE, verify highlight bar draws, cancel back -> no highlight bar.
+        tap(stack, tracker, UiAction.CONFIRM)
+        assertEquals(SupplyMode.GIVE, screen.state.mode)
+        renderer.reset()
+        screen.render(renderer, context)
+        assertTrue(renderer.highlightBarCalls > 0)
+
+        tap(stack, tracker, UiAction.CANCEL)
+        assertEquals(SupplyMode.GIVE_TAKE_MENU, screen.state.mode)
+        renderer.reset()
+        screen.render(renderer, context)
+        assertEquals(0, renderer.highlightBarCalls)
+
+        // Enter TAKE, verify highlight bar draws, cancel back -> no highlight bar.
+        tap(stack, tracker, UiAction.DOWN)
+        tap(stack, tracker, UiAction.CONFIRM)
+        assertEquals(SupplyMode.TAKE, screen.state.mode)
+        renderer.reset()
+        screen.render(renderer, context)
+        assertTrue(renderer.highlightBarCalls > 0)
+
+        tap(stack, tracker, UiAction.CANCEL)
+        assertEquals(SupplyMode.GIVE_TAKE_MENU, screen.state.mode)
+        renderer.reset()
+        screen.render(renderer, context)
+        assertEquals(0, renderer.highlightBarCalls)
+
+        // Auto-return from GIVE when depositing the last item clears highlight bar.
+        while (unit.inventory.count > 1) {
+            unit.inventory.removeAt(unit.inventory.count - 1)
+        }
+        tap(stack, tracker, UiAction.UP)
+        tap(stack, tracker, UiAction.CONFIRM)
+        assertEquals(SupplyMode.GIVE, screen.state.mode)
+        tap(stack, tracker, UiAction.CONFIRM)
+        assertEquals(SupplyMode.GIVE_TAKE_MENU, screen.state.mode)
+        renderer.reset()
+        screen.render(renderer, context)
+        assertEquals(0, renderer.highlightBarCalls)
+
+        // Auto-return from TAKE when withdrawing fills inventory clears highlight bar.
+        val sampleItem = session.convoy[0]
+        while (unit.inventory.count < unit.inventory.capacity - 1) {
+            unit.inventory.add(sampleItem)
+        }
+        tap(stack, tracker, UiAction.DOWN)
+        tap(stack, tracker, UiAction.CONFIRM)
+        assertEquals(SupplyMode.TAKE, screen.state.mode)
+        tap(stack, tracker, UiAction.CONFIRM)
+        assertEquals(SupplyMode.GIVE_TAKE_MENU, screen.state.mode)
+        renderer.reset()
+        screen.render(renderer, context)
+        assertEquals(0, renderer.highlightBarCalls)
+    }
+
+    @Test
+    fun `deposit does not lose item when convoy is full under permissive custom rules`() {
+        assumeInputs()
+        val (rom, db) = loadDb()
+        val bytes = Files.readAllBytes(runDir.resolve("f01797.ewram.bin"))
+        val session = GbaStateCodec.decodeSession(bytes, rom)
+        val unit = session.roster.unit(1)!!
+        val fillItem = unit.inventory[0]
+        while (!session.convoy.isFull) {
+            session.convoy.add(fillItem)
+        }
+        val originalItems = itemsOf(unit)
+        val originalConvoy = itemsOf(session.convoy)
+
+        val permissiveRules = object : ConvoyFilterRules {
+            override fun canDeposit(unit: GameUnit, slot: Int, convoy: Convoy): Boolean = true
+        }
+        assertEquals(-1, ConvoyRules.deposit(unit, 0, session.convoy, db, permissiveRules))
+        assertEquals(originalItems, itemsOf(unit))
+        assertEquals(originalConvoy, itemsOf(session.convoy))
+    }
+
+    @Test
+    fun `screens resolve Give Take and Supply labels from textRepo`() {
+        assumeInputs()
+        val (rom, db) = loadDb()
+        val bytes = Files.readAllBytes(runDir.resolve("f02215.ewram.bin"))
+        val session = GbaStateCodec.decodeSession(bytes, rom)
+        val unit = session.roster.unit(1)!!
+        val messages = Array(0x5A0) { "" }
+        messages[0x598] = "CustomConvoy"
+        messages[0x59E] = "CustomGive"
+        messages[0x59F] = "CustomTake"
+        val customTextRepo = TextRepo(language = "en", messages = messages)
+        val context = UiContext()
+        val renderer = RecordingRenderer()
+
+        val supply = PrepSupplyScreen(
+            unit = unit,
+            roster = session.roster,
+            convoy = session.convoy,
+            database = db,
+            textRepo = customTextRepo,
+        )
+        supply.onEnter(context)
+        renderer.reset()
+        supply.render(renderer, context)
+        assertTrue("CustomGive" in renderer.drawnTexts)
+        assertTrue("CustomTake" in renderer.drawnTexts)
+
+        val list = PrepItemListScreen(
+            activeUnit = unit,
+            roster = session.roster,
+            convoy = session.convoy,
+            database = db,
+            textRepo = customTextRepo,
+        )
+        val stack = ScreenStack(context)
+        val tracker = UiInputTracker()
+        stack.push(list)
+        // Advance through rows/tabs until hovering a convoy-owned entry.
+        var foundConvoy = false
+        for (tab in 0 until PrepItemCategory.COUNT) {
+            for (row in 0 until list.itemList.count) {
+                if (list.state.currentOwnerCharacterId == 0) {
+                    foundConvoy = true
+                    break
+                }
+                tap(stack, tracker, UiAction.DOWN)
+            }
+            if (foundConvoy) break
+            tap(stack, tracker, UiAction.RIGHT)
+        }
+        assertTrue(foundConvoy, "expected at least one convoy-owned entry")
+        renderer.reset()
+        list.render(renderer, context)
+        assertTrue("CustomConvoy" in renderer.drawnTexts)
     }
 
     @Tag("serial")

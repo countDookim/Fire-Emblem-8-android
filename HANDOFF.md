@@ -1,11 +1,11 @@
 # HANDOFF
 
-_Updated 2026-12-31 09:16Z — **`PW-prep-map-cap` Neon fixes complete, ready for Neon review.**
+_Updated 2026-12-31 09:22Z — **`PW-prep-map-cap` approved and pushed to `origin/master`.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (ahead of `origin/master` by `PW-prep-map-cap` + Neon fixes — ready for Neon review; **`MIG-1c`** prioritized next).
+- **Branch:** `master` (synced with `origin/master` — clean; **`MIG-1c`** prioritized next).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
 - **Last completed slice:** **`PW-prep-map-cap`** — captured natural `chapter6.sav` slot 1 Preparations `PrepMapMenu_OnViewMap` & `PrepMapMenu_OnFormation` run `ram_trace_prep_map_formation` (2604 frames) in `Fire-Emblem-8-rom` (`bc5e578`), published `assets-bc5e578` (`--latest`, 7 assets), fixed 3-line `MANIFEST.sha1` (`baserom.gba`, `mgba-harness`, `reference.tar.xz`), force-synced `.assets/` (`153` runs verified), cleaned `Fire-Emblem-8-rom` working tree, registered in `M4aRuns.kt`, and switched `SceneRendererTest` to `AllocationMeter.measureMin(warmup = 30, iterations = 20)` (`2011` passed, `serialTest --rerun-tasks` green, Dokka clean, `66/66` Python tests).
 - **Next queued tasks:** **`MIG-1c`** (prioritized: combat/item ROM reads & remaining `MIG-*` items), then **`PW-prep-map`** (`BUILD`, unblocked) and **`PW-prep-save-cap`** (`CAP`).

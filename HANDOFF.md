@@ -1,13 +1,13 @@
 # HANDOFF
 
-_Updated 2026-12-31 08:14Z — **`PW-prep-supply` Neon fix complete — ready for Neon review.**
+_Updated 2026-12-31 08:17Z — **`PW-prep-supply` approved and pushed to `origin/master`.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (ahead of `origin/master` — **ready for Neon review**).
+- **Branch:** `master` (synced with `origin/master` — clean).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Completed this slice:** **`PW-prep-supply`** — built modern `fe8.domain.prep.ConvoyRules` (`PrepItemCategory`, `ConvoyFilterRules`, `PrepItemEntry`, `ConvoyItemList`, `ConvoyRules`), `fe8.ui.prep.PrepSupplyScreen`, and `fe8.ui.prep.PrepItemListScreen` (`Spec: src/bmcontainer.c, src/prep_itemsupply.c, src/prep_itemlist.c, src/prep_utils.c, src/prep_itemscreen.c`). Resolved the 6 prior Neon review items plus the remaining `updateGiveMode` highlight-bar sync bug (update `state.mode` and clamp `state.unitSlotIndex` before `rebuildConvoyView()`/`refreshUnitView()`, removing redundant `unitListView.setSelectedIndex(-1)`), with a break-checked regression assertion in `PrepSupplyDifferentialTest` (`2011` passed, `@Tag("serial")` `0 B/frame`, Dokka clean, `66/66` Python tests).
+- **Last completed slice:** **`PW-prep-supply`** — built modern `fe8.domain.prep.ConvoyRules` (`PrepItemCategory`, `ConvoyFilterRules`, `PrepItemEntry`, `ConvoyItemList`, `ConvoyRules`), `fe8.ui.prep.PrepSupplyScreen`, and `fe8.ui.prep.PrepItemListScreen` (`Spec: src/bmcontainer.c, src/prep_itemsupply.c, src/prep_itemlist.c, src/prep_utils.c, src/prep_itemscreen.c`). Approved and pushed after resolving all Neon review findings (`2011` passed, break-checked, `@Tag("serial")` `0 B/frame`, Dokka clean, `66/66` Python tests).
 - **Next queued tasks:** **`PW-prep-map-cap`** (`CAP`), **`PW-prep-save-cap`** (`CAP`), or **`MIG-1c`** (combat/item ROM reads).
 
 ## Pending Owner Device Confirmation (on latest CI APK)

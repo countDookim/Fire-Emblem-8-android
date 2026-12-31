@@ -126,6 +126,15 @@ class AuditFixtureTest(unittest.TestCase):
         self.put("docs/MANUAL_TEST.md", "| Latest APK | 0.1.9 (`a`) |\n| Last owner test | 0.1.6 (`b`) |\n")
         self.assertEqual(["BUG-a"], audit.skipped_bugs(self.root))
         self.assertEqual({"documented": 9, "tested": 6}, audit.documented_builds(self.root))
+        self.put(
+            "docs/MANUAL_TEST.md",
+            "| Latest APK | latest (`9265b1d+`) | 2026-12-30 |\n"
+            "| Last owner test | latest (`343302f+`) | 2026-12-30 |\n",
+        )
+        self.assertEqual(
+            {"documented": "latest (`9265b1d+`)", "tested": "latest (`343302f+`)"},
+            audit.documented_builds(self.root),
+        )
 
     def test_review_fix_subjects(self) -> None:
         for s in ("MOD-3: address Neon review fix list (11:09Z)", "Fix 6 Neon Reviewer findings on M6-D2",

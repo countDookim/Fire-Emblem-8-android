@@ -69,7 +69,7 @@ Work directly in `/home/dookim/FE8/Fire-Emblem-8-android`. Keep diffs clean, foc
 - **`MIGRATE` (Strangler-Fig Replacement of a Legacy `fe8.game.*` Subsystem):**
   1. Re-implement the target subsystem cleanly in `fe8.{data,domain,ui}.*` with clean moddable interfaces (`CombatRules`, `AiStrategy`, `CameraPolicy`, `InputIntent`, etc.).
   2. Wire it in place of the legacy `fe8.game.*` implementation (via `LegacyEwramBridge` if neighboring legacy callers still exist) and verify **all existing differential tests + new behavioral tests pass** with `0 B/frame`.
-  3. **Delete the superseded legacy files/code** in the same slice so dead code never lingers, update `docs/READABILITY.md` if needed, archive row, and commit locally on `master`.
+  3. **Delete the superseded legacy files/code** in the same slice so dead code never lingers — do not leave dual `if (db != null)` legacy fallback bodies behind (pass a test `GameDatabase` in legacy unit tests instead). Update `docs/READABILITY.md` if needed, archive row, and commit locally on `master`.
 
 - **`WIRE` / `APP` (End-to-End Integration & Android Shell):**
   1. Connect modern screens/systems into `Fe8Boot` / `GameControl` (or build zero-ROM Android UI in `:app`).
@@ -83,7 +83,7 @@ Work directly in `/home/dookim/FE8/Fire-Emblem-8-android`. Keep diffs clean, foc
 ## End-of-Slice Verification Suite (Required Before Handing Off to Neon)
 
 First run a quick **pre-commit self-audit** over `git diff origin/master..HEAD` (plus working tree):
-- Zero ADR 0017 leaks in `fe8.{data,domain,ui}.*`, zero leftover debug/diagnostic tests (`git status -sb` clean), 100-col line wraps, meaningful KDocs (no game text), and edge cases/clamps/nullability verified against the decomp spec.
+- Zero ADR 0017 leaks in `fe8.{data,domain,ui}.*`, zero leftover debug/diagnostic tests or `TEMP BREAK-CHECK` mutations (`git status -sb` clean), 100-col line wraps, meaningful KDocs (no game text), and edge cases/clamps/nullability verified against the decomp spec.
 - Any `@Tag("serial")` allocation check uses `if (AllocationMeter.supported)` + `AllocationMeter.measureMin(warmup = ..., iterations = ...)` (never single-pass `AllocationMeter.current()`).
 
 Before finishing a slice or resolving a Neon fix list, run all gates in `/home/dookim/FE8/Fire-Emblem-8-android` and fix every failure:

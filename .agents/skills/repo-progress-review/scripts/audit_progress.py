@@ -379,9 +379,15 @@ def skipped_bugs(root: Path = ROOT) -> list[str]:
 def documented_builds(root: Path = ROOT) -> dict:
     text = read(root, "docs/MANUAL_TEST.md")
 
-    def build(label: str) -> int | None:
-        m = re.search(rf"^\|\s*{label}\s*\|\s*\d+\.\d+\.(\d+)", text, re.M)
-        return int(m.group(1)) if m else None
+    def build(label: str) -> int | str | None:
+        m = re.search(rf"^\|\s*{label}\s*\|\s*([^|]+?)\s*\|", text, re.M)
+        if not m:
+            return None
+        cell = m.group(1).strip()
+        num = re.match(r"\d+\.\d+\.(\d+)", cell)
+        if num:
+            return int(num.group(1))
+        return cell or None
 
     return {"documented": build("Latest APK"), "tested": build("Last owner test")}
 
@@ -499,9 +505,9 @@ def print_health(h: dict) -> None:
     ci, builds = h["ci"], h["builds"]
     published = ci.get("published_build") if ci else None
     print(f"  Builds: published={published}, listed as latest={builds['documented']}, owner-tested={builds['tested']}")
-    if published and builds["documented"] and published > builds["documented"]:
+    if published and isinstance(builds["documented"], int) and published > builds["documented"]:
         print("  [WARN] docs/MANUAL_TEST.md does not list the latest published build")
-    if published and builds["tested"] and published > builds["tested"]:
+    if published and isinstance(builds["tested"], int) and published > builds["tested"]:
         print(f"  [INFO] owner testing is {published - builds['tested']} build(s) behind")
     if h["skipped_bugs"]:
         print(f"  [WARN] open priority bugs missing from HANDOFF.md's next tasks: {', '.join(h['skipped_bugs'])}")

@@ -12,8 +12,8 @@
 | `M6-H` | Chapters 1–4 mechanics (items, trade, rescue, visit, seize, shops, fog, green phase) | Ch1 reinforcements/death/Visit/Seize confirmed (`BUG-dev8`/`BUG-dev9` fixed); post-seize WM stuck/skip (`BUG-dev10`) & resume crash (`BUG-dev11`); `Item`/`Trade`/`Rescue`/`Talk` UIs still stand-in beeps | Legacy (`MIG-1..3`) | 0 |
 | `BUG` | **Device Bugs (`0.1.1010+`)** (all open bugs fixed: `BUG-dev1c`/`BUG-dev2b`/`BUG-dev11`/`BUG-dev10`/`BUG-dev4b`/`BUG-dev5`/`BUG-dev8`/`BUG-dev9`/`BUG-dev1b`) | 0 open | Legacy wiring / rendering fixes | 0 |
 | [`MOD`](docs/TASKS.md#mod) | **Modern Core Foundation** (`fe8.data`, `fe8.domain`, `fe8.ui`, `GbaStateCodec`, `PrepItemTrade` pilot) | Infrastructure + pilot complete | **Modern (`fe8.{data,domain,ui}.*`)** | 0 |
-| [`M6-I`](docs/TASKS.md#m6-i) | Battle Preparations & Free-Roam WorldMap | Menu/Deploy/Items/Supply/Map-cap done; Use/Map/Save/WM open | **Modern (`BUILD` on `MOD`)** | 9 |
 | [`MIG`](docs/TASKS.md#mig) | **Strangler-Fig Legacy Migration** (Combat, Map/Camera, AI, Events/Saves/WM, retire `Fe8Boot`/EWRAM) | Behavior preserved bit-exact | **Migrates legacy → Modern** | 4 |
+| [`M6-I`](docs/TASKS.md#m6-i) | Battle Preparations & Free-Roam WorldMap | Menu/Deploy/Items/Supply/Map-cap done; Use/Map/Save/WM open | **Modern (`BUILD` on `MOD`)** | 9 |
 | [`M6-J`](docs/TASKS.md#m6-j) | Late Game, Extras, Spells & Dragon Battle Anims | Queued | **Modern (`BUILD` on `MOD`)** | 12 |
 | [`M6-P`](docs/TASKS.md#m6-p) | Cross-chapter polish (Hard autolevel, collisions, gold/popups, rankings, launcher icon) | Queued | **Modern (`BUILD`/`APP`)** | 5 |
 | [`M7`](docs/TASKS.md#m7) | Mod Loader, Executable Logic Runtime, Debug Menu & Author Docs | Design + S1 ready (`D2/D4..D10` open) | **Modern (built on `MOD`/`MIG`)** | 9 |

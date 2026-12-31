@@ -3,8 +3,8 @@
 
 Usage: check_no_game_text_in_source.py [--extracted DIR]
 
-DIR defaults to $FE8_ASSETS/extracted (the runtime `text/en/messages.json`). Without it the check is skipped
-(exit 0). Each message is split into fragments (control codes in {...} or [...] dropped, newlines and {NL}
+DIR defaults to $FE8_ASSETS/extracted or <repo>/.assets/extracted (the runtime `text/en/messages.json`).
+Without either, the check is skipped (exit 0). Each message is split into fragments (control codes in {...} or [...] dropped, newlines and {NL}
 split); fragments of 7+ characters containing a space and a lowercase letter are searched, case-sensitively,
 in tracked *.kt, *.kts, *.py and *.md files. Prints `file:line` per hit (never the text) and exits 1 on any
 hit. Name game things by decomp constant or message id instead of quoting them.
@@ -138,7 +138,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--extracted")
     args = ap.parse_args()
-    root = args.extracted or (os.path.join(os.environ["FE8_ASSETS"], "extracted") if os.environ.get("FE8_ASSETS") else None)
+    repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    root = args.extracted
+    if not root and os.environ.get("FE8_ASSETS"):
+        root = os.path.join(os.environ["FE8_ASSETS"], "extracted")
+    if not root:
+        default_extracted = os.path.join(repo, ".assets", "extracted")
+        if os.path.isdir(default_extracted):
+            root = default_extracted
     path = os.path.join(root, "text", "en", "messages.json") if root else None
     if not path or not os.path.isfile(path):
         print("check_no_game_text_in_source: skipped (no extracted messages.json)")
@@ -148,7 +155,6 @@ def main():
     index = {}  # first 7 characters -> fragments starting with them (a regex alternation is far too slow)
     for x in frags:
         index.setdefault(x[:7], []).append(x)
-    repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     files = subprocess.run(["git", "ls-files"], cwd=repo, capture_output=True, text=True, check=True).stdout.split("\n")
     hits = 0
     for name in files:

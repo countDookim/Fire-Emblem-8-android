@@ -12,8 +12,8 @@ Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [
 
 ## Pending Owner Device Confirmation (on latest CI APK)
 
-- Confirmed on device: `M6-A`–`M6-D` (boot, Prologue player/enemy phase, map combat, boss AI, title Resume).
-- Pending device check: `M6-E` (Prologue→Ch1, game-over screen, Easy tutorial, title menus), `M6-F` (info screens), `M6-G` (`BA-w2` melee battle anims, `BA-reel-w2` Class Reel), `M6-H` (`C14-w2` Ch1–4 unit commands, fog, green phase). See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
+- Confirmed on device: `M6-A`–`M6-F` (boot, Prologue→Ch1, Easy tutorial, title/save menus, game-over, info screens & Minimap; `IS-7` `BUG-dev4b` exit-flash fix pending retest).
+- Pending device retest on latest CI APK: `BUG-dev4b` (`Options` exit), `BUG-dev10` (Ch1 post-seize WM), `BUG-dev11` (Ch1 end resume), `M6-G` (`BUG-dev2b` melee battle anims, `BUG-dev1c` Class Reel). See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
 
 ## Open Owner Decisions (`M7` advanced stages only — nothing blocks `MOD`, `M6-I`, or `MIG`)
 

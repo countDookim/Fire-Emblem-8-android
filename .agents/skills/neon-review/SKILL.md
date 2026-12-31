@@ -69,7 +69,7 @@ Inspect every new or migrated file in `git diff origin/master..master` through t
   - Data comes from typed repositories (`GameDatabase`) with VFS override support—not hardcoded tables or ROM pointers.
   - Screens use clear sealed states, enums, and shared `UiKit` primitives; gameplay rules expose clean strategy/policy interfaces where appropriate.
   - Public APIs respect `explicitApi()`, Kotlin style guide (4-space indent, 100 cols, no wildcard imports), and meaningful game-level KDocs (no multi-word game text per Rule 3).
-- **Strangler-Fig cleanup:** For `MIGRATE` tasks, verify that superseded legacy files/code were actually removed or cleanly bridged—no duplicate dead code left behind.
+- **Strangler-Fig cleanup (BLOCKING for `MIGRATE`):** Verify that superseded legacy files/code were actually deleted—reject slices that leave dual `if (db != null)` legacy fallback bodies behind instead of updating legacy unit tests to pass a `GameDatabase`.
 
 ### Stage C — Behavioral & Feel Parity + `0 B/frame` Performance Gate
 - **Behavioral accuracy vs. decomp & mGBA:** Check key game rules, formulas, signedness/clamps, edge cases, `RngService` consumption order, and 59.73 Hz frame timing against `/home/dookim/FE8/fireemblem8u/src/` and the mGBA capture.

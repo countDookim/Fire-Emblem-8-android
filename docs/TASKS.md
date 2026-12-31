@@ -4,7 +4,7 @@ Single source of truth for active work ([ADR 0017](decisions/0017-modern-archite
 Workflow rules live in [GEMINI.md](../GEMINI.md) and the [`helium-milestone`](../.agents/skills/helium-milestone/SKILL.md) / [`neon-review`](../.agents/skills/neon-review/SKILL.md) skills.
 Completed history: [TASKS-done-archive.md](plans/TASKS-done-archive.md). High-level plan: [ROADMAP.md](plans/ROADMAP.md).
 
-**Auto-selection order:** Builder picks the first unblocked `todo` row top-to-bottom below (`BUG` → `MOD` → `M6-I` → `MIG` → `M6-J` → `M6-P`/`M6-G` → `M7`).
+**Auto-selection order:** Builder picks the first unblocked `todo` row top-to-bottom below (`BUG` → `MOD` → `MIG` → `M6-I` → `M6-J` → `M6-P`/`M6-G` → `M7`).
 
 ## Milestone Summary
 
@@ -17,8 +17,8 @@ Completed history: [TASKS-done-archive.md](plans/TASKS-done-archive.md). High-le
 | `M6-H` | Chapters 1–4 mechanics (items, trade, rescue, visit, seize, shops, fog, green phase) | Ch1 reinforcements/death/Visit/Seize confirmed (`BUG-dev8`/`BUG-dev9` fixed); post-seize WM stuck/skip (`BUG-dev10`) & resume crash (`BUG-dev11`); `Item`/`Trade`/`Rescue`/`Talk` UIs still stand-in beeps | Legacy (`MIG-1..3`) | 0 |
 | `BUG` | **Device Bugs (`0.1.1010+`)** (all open bugs fixed: `BUG-dev1c`/`BUG-dev2b`/`BUG-dev11`/`BUG-dev10`/`BUG-dev4b`/`BUG-dev5`/`BUG-dev8`/`BUG-dev9`/`BUG-dev1b`) | 0 open | Legacy wiring / rendering fixes | 0 |
 | [`MOD`](#mod) | **Modern Core Foundation** (`fe8.data`, `fe8.domain`, `fe8.ui`, `GbaStateCodec`, `PrepItemTrade` pilot) | Infrastructure + pilot complete | **Modern (`fe8.{data,domain,ui}.*`)** | 0 |
-| [`M6-I`](#m6-i) | Battle Preparations & Free-Roam WorldMap | Menu/Deploy/Items/Supply/Map-cap done; Use/Map/Save/WM open | **Modern (`BUILD` on `MOD`)** | 9 |
 | [`MIG`](#mig) | **Strangler-Fig Legacy Migration** (Combat, Map/Camera, AI, Events/Saves/WM, retire `Fe8Boot`/EWRAM) | Behavior preserved bit-exact | **Migrates legacy → Modern** | 4 |
+| [`M6-I`](#m6-i) | Battle Preparations & Free-Roam WorldMap | Menu/Deploy/Items/Supply/Map-cap done; Use/Map/Save/WM open | **Modern (`BUILD` on `MOD`)** | 9 |
 | [`M6-J`](#m6-j) | Late Game, Extras, Spells & Dragon Battle Anims | Queued | **Modern (`BUILD` on `MOD`)** | 12 |
 | [`M6-P`](#m6-p) | Cross-chapter polish (Hard autolevel, collisions, gold/popups, rankings, launcher icon) | Queued | **Modern (`BUILD`/`APP`)** | 5 |
 | [`M7`](#m7) | Mod Loader, Executable Logic Runtime, Debug Menu & Author Docs | Design + S1 ready (`D2/D4..D10` open) | **Modern (built on `MOD`/`MIG`)** | 9 |
@@ -49,6 +49,20 @@ Completed history: [TASKS-done-archive.md](plans/TASKS-done-archive.md). High-le
 
 ---
 
+<a id="mig"></a>
+## MIG — Incremental Strangler-Fig Migration of Legacy Systems
+
+**Goal:** Replace the remaining legacy C-ported subsystems in `fe8.game.*` slice by slice with clean, moddable Kotlin in `fe8.{data,domain,ui}.*`, preserving bit-exact vanilla behavior and deleting obsolete legacy code at each step.
+
+| # | ID | Kind | Deps | Legacy Replaced → Modern Target & Mod Boundaries | Verification & Acceptance | Status |
+|---:|---|---|---|---|---|---|
+| 1 | `MIG-2` | `MIGRATE` | `MOD-3`, `MIG-1` | **Map, Camera, Semantic Input & Info Screens:** Replace legacy `PlayerPhase` (1,832 lines), `Camera`/`CamMove`, `BmMapRender`, and legacy info screens with `fe8.domain.map.*` + `fe8.ui.map.*` (`CameraPolicy`, `Viewport`, `PlayerIntent`, `ActionRegistry`, `MapScreen`); keep vanilla 240×160 frames & GBA key replays exact | All Prologue + Ch1–4 player-phase, camera, and info-screen tests pass; direct-touch `SelectTile` & custom `CameraPolicy` tests pass; `0 B/frame`; legacy `PlayerPhase` deleted | `todo` |
+| 2 | `MIG-3` | `MIGRATE` | `MIG-2` | **Enemy AI & Phase Hazards (absorbs remaining `M6-D2`):** Replace legacy `CpPhase`/`CpDecide`/`CpScript`/`CpBattle`/`CpPerform` with `fe8.domain.ai.*` (`AiController`, `AiStrategy`, `AiDecisionValidator`, phase hazards/supports), covering remaining non-Prologue AI scenarios (heal, escape, berserk, ballista, thief/loot, steal, staff, magic seal) | Existing Prologue/Ch6 AI tests + new behavioral AI captures match mGBA decisions & RNG; custom `AiStrategy` mod test + illegal-decision rejection test pass; `0 B/frame`; legacy `Cp*` deleted | `blocked: waits on MIG-2` |
+| 3 | `MIG-4` | `MIGRATE` | `MIG-2` | **Events, Saves, Audio Overrides & WorldMap Cutscenes:** Wire `fe8.domain.event.*` (`.fe8s` VFS overrides + `FlagRegistry`/`VarRegistry`), `SaveContainer` + `.sav` import + per-mod save sections (`D8`), VFS audio overrides behind `Fe8Sound`, and migrate cutscene WorldMap onto `fe8.ui.worldmap` | Prologue & Ch1–4 event/save/worldmap tests pass bit-exact; mod `.fe8s` script, `.sav` import, and audio override tests pass; `0 B/frame` | `blocked: waits on MIG-2` |
+| 4 | `MIG-5` | `MIGRATE` | `MIG-3`, `MIG-4`, `PW-w` | **Retire Legacy Core & `Fe8Boot` Monolith:** Migrate remaining boot/title/battle-anim wrappers onto `fe8.{data,domain,ui}.*`, delete `LegacyEwramBridge`, `UnitTable`, and remaining legacy `fe8.game.*` C-transliterations; shrink `Fe8Boot` to a thin composition root | **Zero** `0x08` ROM literals, `StructCodec`, or legacy `*Hooks` left in `game/src/commonMain` outside data loaders; full suite + `0 B/frame` + APK green | `blocked: waits on MIG-3, MIG-4, PW-w` |
+
+---
+
 <a id="m6-i"></a>
 ## M6-I — Battle Preparations & Free-Roam WorldMap
 
@@ -61,24 +75,10 @@ Completed history: [TASKS-done-archive.md](plans/TASKS-done-archive.md). High-le
 | 3 | `PW-prep-map` | `BUILD` | `MOD-4` | Build Preparations map view, formation highlights, and unit position swap (`Spec: src/prep_sallycursor.c, src/prep_unitswap.c, src/prep_sallycir.c`) | `fe8.domain.prep.*`, `fe8.ui.prep.*` | Behavioral test via `GbaStateCodec` against `ram_trace_prep_map_formation` (positions, lock check, swap, break-checked) | `todo` |
 | 4 | `PW-prep-save-cap` | `CAP` | — | Capture Preparations `Save` (modify deploy/items, save to slot, return to prep, reload slot into prep) | ROM repo + `M4aRuns.kt` | New run `ram_trace_prep_save_reload` (published `assets-<sha>`, 7 assets) | `todo` |
 | 5 | `PW-prep-save` | `BUILD` | `MOD-4`, `PW-prep-save-cap` | Build Preparations save/reload flow (`Spec: src/prepscreen.c, src/prep_sallycursor.c, src/bmsave-lib.c`) | `fe8.domain.save.*`, `fe8.ui.prep.*` | Behavioral test verifying deployment, inventory, convoy, and prep-flag persistence vs `ram_trace_prep_save_reload` | `blocked: waits on MOD-4, PW-prep-save-cap` |
-| 6 | `PW-prep-w` | `WIRE` | `PW-prep-supply`, `PW-prep-use`, `PW-prep-map`, `PW-prep-save` | Wire full Battle Preparations flow (also migrating remaining `PrepAtMenu`/`PrepUnitSelect`/`PrepItemScreen` onto `fe8.ui.prep`) into `Fe8Boot` | `fe8.ui.prep.*`, `fe8.game.Fe8Boot`, `docs/MANUAL_TEST.md` | End-to-end headless replays through Turn 1 start; `0 B/frame` serial check; `MANUAL_TEST.md` checklist | `blocked: waits on PW-prep-*` |
+| 6 | `PW-prep-w` | `WIRE` | `PW-prep-supply`, `PW-prep-map` | Wire completed modern Battle Preparations screens (`PrepItemTrade`, `PrepSupply`/`List`, `PrepMap`, plus remaining `PrepAtMenu`/`PrepUnitSelect`/`PrepItemScreen`) into `Fe8Boot` incrementally without waiting on `PW-prep-use`/`PW-prep-save` | `fe8.ui.prep.*`, `fe8.game.Fe8Boot`, `docs/MANUAL_TEST.md` | End-to-end headless replays through Turn 1 start; `0 B/frame` serial check; `MANUAL_TEST.md` checklist | `blocked: waits on PW-prep-map` |
 | 7 | `PW-wm-caps` | `CAP` | — | Capture Free-Roam WorldMap scenarios: road travel + HUD/radar/menus (`ram_trace_wm_free_travel`), node shop/sell (`ram_trace_wm_shop_and_sell`), monster spawn/merge (`ram_trace_wm_monster_spawn_merge`), skirmish (`ram_trace_wm_skirmish`), and Tower floor clear + Retreat (`ram_trace_wm_tower_retreat`) | ROM repo + `M4aRuns.kt` | Published `assets-<sha>` (7 assets) covering all 5 free-roam world-map scenarios (may split into 1 capture per commit) | `todo` |
 | 8 | `PW-wm-build` | `BUILD` | `MOD-4`, `PW-wm-caps` | Build Free-Roam WorldMap cleanly in `fe8.domain.worldmap.*` & `fe8.ui.worldmap.*`: road pathfinding/travel, HUD/radar, menus, node shops/sell, monster spawns/merges (`BUG-wminit`), skirmish generation (exact RNG), and Tower dungeon state/Retreat (`Spec: src/worldmap_*.c, src/prep_wm_sell.c, src/monstergen.c, src/bmdifficulty.c`) — split into sub-slices (`travel`, `shop`, `skirmish`, `dungeon`) as needed | `fe8.domain.worldmap.*`, `fe8.ui.worldmap.*` | Behavioral tests via `GbaStateCodec` against all 5 world-map captures (exact node state, RNG monster gen, gold/inventory, dungeon records, break-checked) | `blocked: waits on MOD-4, PW-wm-caps` |
 | 9 | `PW-w` | `WIRE` | `PW-prep-w`, `PW-wm-build` | `M6-I` closing gate: wire full Battle Preparations and Free-Roam WorldMap end-to-end with `0 B/frame` and device checklist | `fe8.game.{Fe8Boot,WorldMapBoot}`, `docs/MANUAL_TEST.md` | End-to-end headless replays + `@Tag("serial")` `0 B/frame` + `MANUAL_TEST.md` | `blocked: waits on PW-prep-w, PW-wm-build` |
-
----
-
-<a id="mig"></a>
-## MIG — Incremental Strangler-Fig Migration of Legacy Systems
-
-**Goal:** Replace the remaining legacy C-ported subsystems in `fe8.game.*` slice by slice with clean, moddable Kotlin in `fe8.{data,domain,ui}.*`, preserving bit-exact vanilla behavior and deleting obsolete legacy code at each step.
-
-| # | ID | Kind | Deps | Legacy Replaced → Modern Target & Mod Boundaries | Verification & Acceptance | Status |
-|---:|---|---|---|---|---|---|
-| 1 | `MIG-2` | `MIGRATE` | `MOD-3`, `MIG-1` | **Map, Camera, Semantic Input & Info Screens:** Replace legacy `PlayerPhase` (1,832 lines), `Camera`/`CamMove`, `BmMapRender`, and legacy info screens with `fe8.domain.map.*` + `fe8.ui.map.*` (`CameraPolicy`, `Viewport`, `PlayerIntent`, `ActionRegistry`, `MapScreen`); keep vanilla 240×160 frames & GBA key replays exact | All Prologue + Ch1–4 player-phase, camera, and info-screen tests pass; direct-touch `SelectTile` & custom `CameraPolicy` tests pass; `0 B/frame`; legacy `PlayerPhase` deleted | `todo` |
-| 2 | `MIG-3` | `MIGRATE` | `MIG-2` | **Enemy AI & Phase Hazards (absorbs remaining `M6-D2`):** Replace legacy `CpPhase`/`CpDecide`/`CpScript`/`CpBattle`/`CpPerform` with `fe8.domain.ai.*` (`AiController`, `AiStrategy`, `AiDecisionValidator`, phase hazards/supports), covering remaining non-Prologue AI scenarios (heal, escape, berserk, ballista, thief/loot, steal, staff, magic seal) | Existing Prologue/Ch6 AI tests + new behavioral AI captures match mGBA decisions & RNG; custom `AiStrategy` mod test + illegal-decision rejection test pass; `0 B/frame`; legacy `Cp*` deleted | `blocked: waits on MIG-2` |
-| 3 | `MIG-4` | `MIGRATE` | `MIG-2` | **Events, Saves, Audio Overrides & WorldMap Cutscenes:** Wire `fe8.domain.event.*` (`.fe8s` VFS overrides + `FlagRegistry`/`VarRegistry`), `SaveContainer` + `.sav` import + per-mod save sections (`D8`), VFS audio overrides behind `Fe8Sound`, and migrate cutscene WorldMap onto `fe8.ui.worldmap` | Prologue & Ch1–4 event/save/worldmap tests pass bit-exact; mod `.fe8s` script, `.sav` import, and audio override tests pass; `0 B/frame` | `blocked: waits on MIG-2` |
-| 4 | `MIG-5` | `MIGRATE` | `MIG-3`, `MIG-4`, `PW-w` | **Retire Legacy Core & `Fe8Boot` Monolith:** Migrate remaining boot/title/battle-anim wrappers onto `fe8.{data,domain,ui}.*`, delete `LegacyEwramBridge`, `UnitTable`, and remaining legacy `fe8.game.*` C-transliterations; shrink `Fe8Boot` to a thin composition root | **Zero** `0x08` ROM literals, `StructCodec`, or legacy `*Hooks` left in `game/src/commonMain` outside data loaders; full suite + `0 B/frame` + APK green | `blocked: waits on MIG-3, MIG-4, PW-w` |
 
 ---
 

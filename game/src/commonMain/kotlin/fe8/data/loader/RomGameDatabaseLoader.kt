@@ -72,6 +72,12 @@ public object RomGameDatabaseLoader {
         0x36 to "BALLISTA_LONG",
         0x37 to "BALLISTA_KILLER",
         0x3E to "ANIMA_EXCALIBUR",
+        0x4B to "STAFF_HEAL",
+        0x4C to "STAFF_MEND",
+        0x4D to "STAFF_RECOVER",
+        0x4E to "STAFF_PHYSIC",
+        0x6C to "VULNERARY",
+        0x6D to "ELIXIR",
         0x85 to "SWORD_SIEGLINDE",
         0x87 to "LIGHT_IVALDI",
         0x8E to "LANCE_VIDOFNIR",
@@ -81,6 +87,7 @@ public object RomGameDatabaseLoader {
         0x94 to "BOW_NIDHOGG",
         0xA1 to "SWORD_WINDSWORD",
         0xB5 to "MONSTER_STONE",
+        0xB7 to "JUNAFRUIT",
     )
 
     /**

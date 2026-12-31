@@ -424,10 +424,29 @@ public interface ExpAndGrowthRules {
         rng: CombatRng,
         outGains: LevelUpGains,
     )
+
+    /**
+     * True iff [unit] may earn combat experience (`CanBattleUnitGainLevels`).
+     */
+    public fun canGainLevels(unit: GameUnit, isLinkArena: Boolean): Boolean
+
+    /**
+     * Returns the battle EXP earned by [actor] against [target] (`GetBattleUnitExpGain`).
+     */
+    public fun computeBattleExpGain(
+        actor: Combatant,
+        target: Combatant,
+        ctx: CombatContext,
+        db: GameDatabase,
+        isLinkArena: Boolean = false,
+        chapterModeIndex: Int = 0,
+        silencerTriggered: Boolean = false,
+    ): Int
 }
 
 /**
- * Vanilla FE8 growth rules verified against `src/bmbattle.c` and `include/bmunit.h`.
+ * Vanilla FE8 growth and combat EXP rules verified against `src/bmbattle.c` and
+ * `include/bmunit.h`.
  */
 public object VanillaExpAndGrowthRules : ExpAndGrowthRules {
     /** Bonus percentage added to every growth rate when `ITEM_METISSTOME` boost is active. */
@@ -442,8 +461,173 @@ public object VanillaExpAndGrowthRules : ExpAndGrowthRules {
     /** Vanilla Luck stat cap (`UNIT_LCK_MAX`). */
     public const val UNIT_LCK_MAX: Int = 30
 
+    /** Sentinel EXP value indicating a unit can no longer gain EXP (`UNIT_EXP_DISABLED`). */
+    public const val UNIT_EXP_DISABLED: Int = 0xFF
+
     /** Maximum retry attempts when all 7 initial level-up rolls return 0. */
     public const val ZERO_GAIN_REROLL_ATTEMPTS: Int = 2
+
+    /** Easy/tutorial chapter mode ID (`chapterModeIndex == 1`). */
+    public const val CHAPTER_MODE_TUTORIAL: Int = 1
+
+    override fun canGainLevels(unit: GameUnit, isLinkArena: Boolean): Boolean {
+        if (isLinkArena) return true
+        if (unit.exp == UNIT_EXP_DISABLED) return false
+        return unit.faction == Faction.BLUE
+    }
+
+    /**
+     * Returns [unit]'s effective level for round EXP (`level + 20` if promoted).
+     *
+     * Spec: `src/bmbattle.c` (`GetUnitExpLevel`).
+     */
+    public fun expLevel(unit: Combatant): Int {
+        val level = unit.sourceUnit?.level ?: unit.levelPrevious
+        return if (unit.hasUnitAttribute(UnitAttribute.PROMOTED)) level + 20 else level
+    }
+
+    /**
+     * Returns EXP granted for participating in combat against [target].
+     *
+     * Spec: `src/bmbattle.c` (`GetUnitRoundExp`).
+     */
+    public fun roundExp(actor: Combatant, target: Combatant): Int {
+        val actorClass = actor.classDef ?: return 0
+        val relPow = actorClass.relativePower
+        if (relPow == 0) return 0
+        val expLevel = (31 - (expLevel(actor) - expLevel(target))).coerceAtLeast(0)
+        return expLevel / relPow
+    }
+
+    /**
+     * Returns [unit]'s power level used in kill EXP calculations.
+     *
+     * Spec: `src/bmbattle.c` (`GetUnitPowerLevel`).
+     */
+    public fun powerLevel(unit: Combatant, db: GameDatabase): Int {
+        val classDef = unit.classDef ?: return 0
+        val level = unit.sourceUnit?.level ?: unit.levelPrevious
+        var result = level * classDef.relativePower
+        val promoId = classDef.promotionClassId
+        if (unit.hasUnitAttribute(UnitAttribute.PROMOTED) && promoId != 0) {
+            val promoDef = db.characterClass(promoId)
+            if (promoDef != null) {
+                result += 20 * promoDef.relativePower
+            }
+        }
+        return result
+    }
+
+    /**
+     * Returns flat kill EXP bonus granted by defeating [target] (Thief/Boss/Entombed).
+     *
+     * Spec: `src/bmbattle.c` (`GetUnitClassKillExpBonus`).
+     */
+    public fun classKillExpBonus(target: Combatant, db: GameDatabase): Int {
+        var result = 0
+        if (target.hasUnitAttribute(UnitAttribute.THIEF)) result += 20
+        if (target.hasUnitAttribute(UnitAttribute.BOSS)) result += 40
+        val entombedId = db.classByName("ENTOUMBED")?.classId ?: -1
+        if (target.classDef?.classId == entombedId) result += 40
+        return result
+    }
+
+    /**
+     * Returns the EXP multiplier for [actor] (`2` when an Assassin lands a Silencer, else `1`).
+     *
+     * Spec: `src/bmbattle.c` (`GetUnitExpMultiplier`).
+     */
+    public fun expMultiplier(actor: Combatant, silencerTriggered: Boolean): Int {
+        if (!actor.hasUnitAttribute(UnitAttribute.ASSASSIN)) return 1
+        return if (silencerTriggered) 2 else 1
+    }
+
+    /**
+     * Returns kill EXP bonus earned by [actor] when [target] is defeated (`0` if target survives).
+     *
+     * Spec: `src/bmbattle.c` (`GetUnitKillExpBonus`).
+     */
+    public fun killExpBonus(
+        actor: Combatant,
+        target: Combatant,
+        db: GameDatabase,
+        isLinkArena: Boolean = false,
+        chapterModeIndex: Int = 0,
+        silencerTriggered: Boolean = false,
+    ): Int {
+        if (target.currentHp != 0) return 0
+        val targetPower = powerLevel(target, db)
+        val actorPower = powerLevel(actor, db)
+        var result = 20
+        result += if (isLinkArena || chapterModeIndex != CHAPTER_MODE_TUTORIAL) {
+            targetPower - actorPower
+        } else if (targetPower <= actorPower) {
+            targetPower - actorPower / 2
+        } else {
+            targetPower - actorPower
+        }
+        result += classKillExpBonus(target, db)
+        result *= expMultiplier(actor, silencerTriggered)
+        return result.coerceAtLeast(0)
+    }
+
+    /**
+     * Applies class-specific EXP overrides (`CLASS_GORGONEGG`, `CLASS_GORGONEGG2`,
+     * `CLASS_DEMON_KING`, `CLASS_PHANTOM`).
+     *
+     * Spec: `src/bmbattle.c` (`ModifyUnitSpecialExp`).
+     */
+    public fun modifySpecialExp(
+        actor: Combatant,
+        target: Combatant,
+        exp: Int,
+        db: GameDatabase,
+    ): Int {
+        var result = exp
+        val targetClassId = target.classDef?.classId ?: -1
+        val gorgonEggId = db.classByName("GORGONEGG")?.classId ?: -1
+        val gorgonEgg2Id = db.classByName("GORGONEGG2")?.classId ?: -1
+        val demonKingId = db.classByName("DEMON_KING")?.classId ?: -1
+        val phantomId = db.classByName("PHANTOM")?.classId ?: -1
+        if (targetClassId == gorgonEggId || targetClassId == gorgonEgg2Id) {
+            result = if (target.currentHp == 0) 50 else 0
+        }
+        if (targetClassId == demonKingId && target.currentHp == 0) {
+            result = 0
+        }
+        if (actor.classDef?.classId == phantomId) {
+            result = 0
+        }
+        return result
+    }
+
+    override fun computeBattleExpGain(
+        actor: Combatant,
+        target: Combatant,
+        ctx: CombatContext,
+        db: GameDatabase,
+        isLinkArena: Boolean,
+        chapterModeIndex: Int,
+        silencerTriggered: Boolean,
+    ): Int {
+        val unit = actor.sourceUnit ?: return 0
+        if (!canGainLevels(unit, isLinkArena) ||
+            actor.currentHp == 0 ||
+            target.hasUnitAttribute(UnitAttribute.NEGATE_LETHALITY)
+        ) {
+            return 0
+        }
+        if (!actor.nonZeroDamage) return 1
+        val raw = roundExp(actor, target) + killExpBonus(
+            actor = actor,
+            target = target,
+            db = db,
+            isLinkArena = isLinkArena,
+            chapterModeIndex = chapterModeIndex,
+            silencerTriggered = silencerTriggered,
+        )
+        return modifySpecialExp(actor, target, raw.coerceIn(1, 100), db)
+    }
 
     override fun computeStatIncrease(growthPercent: Int, rng: CombatRng): Int {
         var result = 0

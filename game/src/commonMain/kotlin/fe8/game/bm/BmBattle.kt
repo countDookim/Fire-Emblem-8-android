@@ -1,5 +1,12 @@
 package fe8.game.bm
 
+import fe8.data.GameDatabase
+import fe8.data.WeaponType
+import fe8.data.loader.RomGameDatabaseLoader
+import fe8.domain.Faction
+import fe8.domain.GameUnit
+import fe8.domain.combat.Combatant
+import fe8.domain.item.ItemRules
 import fe8.game.RomView
 import fe8.game.bm.StructCodec.put16
 import fe8.game.bm.StructCodec.put32
@@ -8,6 +15,7 @@ import fe8.game.bm.StructCodec.s8
 import fe8.game.bm.StructCodec.u16
 import fe8.game.bm.StructCodec.u32
 import fe8.game.bm.StructCodec.u8
+import fe8.game.bridge.LegacyEwramBridge
 import kotlin.math.abs
 
 /**
@@ -33,7 +41,48 @@ public class BmBattle(
     private val playSt: PlaySt,
     private val bmSt: BmSt,
     private val terrainAt: (y: Int, x: Int) -> Int,
+    private val database: GameDatabase?,
 ) {
+    /**
+     * Compatibility constructor for callers without a pre-loaded [GameDatabase] (lazily decodes
+     * when [rom] is whole-ROM backed).
+     */
+    public constructor(
+        rom: RomView,
+        table: UnitTable,
+        loader: UnitLoader,
+        playSt: PlaySt,
+        bmSt: BmSt,
+        terrainAt: (y: Int, x: Int) -> Int,
+    ) : this(rom, table, loader, playSt, bmSt, terrainAt, null)
+    private val resolvedDb: GameDatabase? by lazy {
+        database ?: if (rom.isWholeRom) RomGameDatabaseLoader.load(rom.wholeRomBytes()) else null
+    }
+    private val wexpUnitsByFaction: Array<GameUnit> = Array(Faction.COUNT) {
+        val faction = Faction.entries[it]
+        GameUnit(faction.firstUnitId, faction)
+    }
+    private val wexpCombatant: Combatant = Combatant()
+
+    private fun syncWexpCombatant(unit: BattleUnit, db: GameDatabase): Combatant {
+        val unitBytes = unit.bytes
+        val faction = Faction.fromBaseId(s8(unitBytes, OFF_INDEX) and 0xC0) ?: Faction.BLUE
+        val gu = wexpUnitsByFaction[faction.factionId]
+        LegacyEwramBridge.syncUnitFromBytes(unitBytes, 0, rom, gu)
+        wexpCombatant.loadFromUnit(gu, db.characterClass(gu.classId), db.character(gu.characterId))
+        wexpCombatant.canCounter = unit.canCounter != 0
+        wexpCombatant.weapon = LegacyEwramBridge.decodeItem16(unit.weapon)
+        wexpCombatant.weaponDef = if (wexpCombatant.weapon.isNotEmpty) {
+            db.item(wexpCombatant.weapon.itemId)
+        } else {
+            null
+        }
+        wexpCombatant.weaponAttributes = unit.weaponAttributes
+        wexpCombatant.weaponType = WeaponType.fromIndex(unit.weaponType)
+        wexpCombatant.wexpMultiplier = unit.wexpMultiplier
+        wexpCombatant.weaponBroke = unit.weaponBroke != 0
+        return wexpCombatant
+    }
     /** Support reliance and bonus calculator. */
     public val supportReliance: SupportReliance =
         SupportReliance(rom, table, playSt) { bmSt.gameStateBits }
@@ -1143,6 +1192,16 @@ public class BmBattle(
      * the weapon's `weaponExp` times `wexpMultiplier`, capped by the unit's tier.
      */
     public fun getBattleUnitUpdatedWeaponExp(unit: BattleUnit): Int {
+        val db = resolvedDb
+        if (db != null) {
+            val c = syncWexpCombatant(unit, db)
+            return ItemRules.updatedWeaponExp(
+                combatant = c,
+                isArena = (stats.config and BattleStats.CONFIG_ARENA) != 0,
+                isExtraMap = (playSt.chapterStateBits and PLAY_FLAG_EXTRA_MAP) != 0,
+                isLinkArena = (bmSt.gameStateBits and 0x40) != 0,
+            )
+        }
         val unitBytes = unit.bytes
         if ((s8(unitBytes, OFF_INDEX) and 0xC0) != UnitLoader.FACTION_BLUE) return -1
         if (u8(unitBytes, OFF_CUR_HP) == 0) return -1
@@ -1188,6 +1247,16 @@ public class BmBattle(
      * true branch is unexercised in prologue traces.
      */
     public fun hasBattleUnitGainedWeaponLevel(unit: BattleUnit): Boolean {
+        val db = resolvedDb
+        if (db != null) {
+            val c = syncWexpCombatant(unit, db)
+            return ItemRules.hasGainedWeaponLevel(
+                combatant = c,
+                isArena = (stats.config and BattleStats.CONFIG_ARENA) != 0,
+                isExtraMap = (playSt.chapterStateBits and PLAY_FLAG_EXTRA_MAP) != 0,
+                isLinkArena = (bmSt.gameStateBits and 0x40) != 0,
+            )
+        }
         val oldWexp = u8(unit.bytes, OFF_RANKS + unit.weaponType)
         val newWexp = getBattleUnitUpdatedWeaponExp(unit)
         if (newWexp < 0) return false
@@ -1202,6 +1271,10 @@ public class BmBattle(
      * true branch is unexercised in prologue traces.
      */
     public fun didBattleUnitBreakWeapon(unit: BattleUnit): Boolean {
+        val db = resolvedDb
+        if (db != null) {
+            return ItemRules.didBreakWeapon(syncWexpCombatant(unit, db))
+        }
         if (u8(unit.bytes, OFF_CUR_HP) == 0) return false
         return unit.weaponBroke != 0
     }

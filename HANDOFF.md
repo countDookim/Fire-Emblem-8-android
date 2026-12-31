@@ -1,14 +1,14 @@
 # HANDOFF
 
-_Updated 2026-12-31 09:22Z — **`PW-prep-map-cap` approved and pushed to `origin/master`.**
+_Updated 2026-12-31 09:40Z — **`MIG-1c` (`MIG-1`) complete and ready for Neon review.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (synced with `origin/master` — clean; **`MIG-1c`** prioritized next).
+- **Branch:** `master` (ahead of `origin/master` — **ready for Neon review**; **`MIG-2`** prioritized next).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Last completed slice:** **`PW-prep-map-cap`** — captured natural `chapter6.sav` slot 1 Preparations `PrepMapMenu_OnViewMap` & `PrepMapMenu_OnFormation` run `ram_trace_prep_map_formation` (2604 frames) in `Fire-Emblem-8-rom` (`bc5e578`), published `assets-bc5e578` (`--latest`, 7 assets), fixed 3-line `MANIFEST.sha1` (`baserom.gba`, `mgba-harness`, `reference.tar.xz`), force-synced `.assets/` (`153` runs verified), cleaned `Fire-Emblem-8-rom` working tree, registered in `M4aRuns.kt`, and switched `SceneRendererTest` to `AllocationMeter.measureMin(warmup = 30, iterations = 20)` (`2011` passed, `serialTest --rerun-tasks` green, Dokka clean, `66/66` Python tests).
-- **Next queued tasks:** **`MIG-1c`** (prioritized: combat/item ROM reads & remaining `MIG-*` items), then **`PW-prep-map`** (`BUILD`, unblocked) and **`PW-prep-save-cap`** (`CAP`).
+- **Last completed slice:** **`MIG-1c` (`MIG-1` complete)** — added modern `fe8.domain.item.ItemRules` + `WeaponRank` and battle EXP APIs on `ExpAndGrowthRules`/`VanillaExpAndGrowthRules`, added consumable/heal-staff symbolic names in `RomGameDatabaseLoader`, and wired `BattleGenerate`, `BmBattle` (keeping backward-compatible 6-arg overload), and `ItemUse` to the modern domain rules with `GameDatabase` supplied by `Fe8Boot`. Legacy `BmBattle`, `ItemInfo`, and `ItemUse` remain thin compatibility facades for unmigrated `MIG-2`–`MIG-5` callers. Verified by `ItemRulesAndExpWireTest` (3/3 break-checks caught, `@Tag("serial")` `0 B/frame`), full `:testing:test jvmTest`, `:testing:serialTest --rerun-tasks`, `:dokkaLint`, and `66/66` Python tests.
+- **Next queued tasks:** **`MIG-2`** (`MIGRATE`, unblocked — prioritized next), then `POL-hard` / `PW-prep-map` / `PW-prep-save-cap`.
 
 ## Pending Owner Device Confirmation (on latest CI APK)
 
@@ -21,6 +21,7 @@ Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [
 
 ## Recent Milestones
 
+- **2026-12-31 (`MIG-1c` / `MIG-1` complete, ready for Neon review):** Built `fe8.domain.item.ItemRules` + `WeaponRank` and battle EXP APIs on `VanillaExpAndGrowthRules`; wired `BattleGenerate`, `BmBattle`, and `ItemUse` with `GameDatabase` from `Fe8Boot` (`ItemRulesAndExpWireTest`, 3/3 break-checks, full suite green, `serialTest --rerun-tasks` green, Dokka clean, `66/66` Python tests).
 - **2026-12-30 (`BUG-dev4` CI flake fix, pushed at `467a4906`):** Replaced single-pass `AllocationMeter.current()` in `DeviceBugRegressionsTest` with `AllocationMeter.measureMin(warmup = 30, iterations = 10)` (CI green `52758003176`).
 - **2026-12-30 (`BUG-dev5`, `BUG-dev8`, `BUG-dev9`, pushed at `9c528978`):** Fixed UnitList `4`/`WEXP`/`SUPPORT` pages & status indices, Ch1 Visit portrait delegation, Seize command `0x11` & `endingSceneEvents` hook, and `ItemIcon.clearIconGfx` C parity (`1974` passed, `serialTest` green, Dokka clean, `54/54` Python tests).
 - **2026-12-30 (`MOD-3` Neon fixes, pushed at `15491262`):** Fixed `PutNumberOrBlank` (`0` → `"0"`, `< 0`/`0xFF` → `"--"` via `specialFont`), overlay `drawWindow` occlusion on `BG0`+`BG2`, shared `BG_PAL_TEXT` + dedicated `BG2` highlight layer, selected trailing empty slot highlight in `ItemList.draw`, literal `HandCursor` spec assertions, 100-col wraps, and rebase onto `origin/master` (`1969` passed, `serialTest --rerun-tasks` green, Dokka clean, `54/54` Python tests).

@@ -1,5 +1,10 @@
 package fe8.game.bm
 
+import fe8.data.GameDatabase
+import fe8.domain.Faction
+import fe8.domain.GameUnit
+import fe8.domain.item.ItemRules
+
 /**
  * Consumable item usability, dispatch, and execution (`src/bmitemuse.c`, `src/bmusemind.c`,
  * `src/mapanim_spellassoc.c`, `C14-item-p3`).
@@ -8,7 +13,16 @@ public class ItemUse(
     private val units: UnitTable,
     private val active: ActiveUnit,
     private val items: ItemInfo,
+    private val database: GameDatabase? = null,
 ) {
+    private val scratchUnit: GameUnit = GameUnit(1, Faction.BLUE)
+
+    private fun syncHpScratch(unitId: Int): GameUnit {
+        val off = units.unitOffset(unitId)
+        scratchUnit.maxHp = units.bytes[off + OFF_MAX_HP].toInt() and 0xFF
+        scratchUnit.currentHp = units.bytes[off + OFF_CUR_HP].toInt() and 0xFF
+        return scratchUnit
+    }
     /** Battle actor/target fields touched by item effects. */
     public var actorHasItemEffectTarget: Int = 0
     /** `actorWeaponBefore`. */
@@ -53,6 +67,10 @@ public class ItemUse(
      * (unexercised: `IA_STAFF` delegation to `CanUnitUseStaff` and non-heal items return false until captured).
      */
     public fun canUnitUseItem(unitId: Int, item: Int): Boolean {
+        val db = database
+        if (db != null) {
+            return ItemRules.canUseItem(syncHpScratch(unitId), item and 0xFF, db)
+        }
         if ((items.getItemAttributes(item) and UnitItemMenu.IA_STAFF) != 0) {
             return false
         }
@@ -67,12 +85,8 @@ public class ItemUse(
      *
      * True iff the unit's current HP is strictly below its max HP.
      */
-    public fun canUnitUseHealItem(unitId: Int): Boolean {
-        val off = units.unitOffset(unitId)
-        val maxHp = units.bytes[off + OFF_MAX_HP].toInt() and 0xFF
-        val curHp = units.bytes[off + OFF_CUR_HP].toInt() and 0xFF
-        return curHp != maxHp
-    }
+    public fun canUnitUseHealItem(unitId: Int): Boolean =
+        ItemRules.canUseHealItem(syncHpScratch(unitId))
 
     /**
      * Partially ported from src/bmitemuse.c: DoItemUse
@@ -128,11 +142,9 @@ public class ItemUse(
         val slot = active.action.itemSlotIndex
         hooks.battleInitItemEffect(unitId, slot)
         val off = units.unitOffset(unitId)
-        val maxHp = units.bytes[off + OFF_MAX_HP].toInt() and 0xFF
-        val oldHp = units.bytes[off + OFF_CUR_HP].toInt() and 0xFF
-        val newHp = (oldHp + amount).coerceAtMost(maxHp)
-        units.bytes[off + OFF_CUR_HP] = newHp.toByte()
-        lastHpChange = oldHp - newHp
+        val gu = syncHpScratch(unitId)
+        lastHpChange = ItemRules.applyHealItem(gu, amount)
+        units.bytes[off + OFF_CUR_HP] = gu.currentHp.toByte()
         actorWeaponBefore = ITEM_VULNERARY
         hooks.battleApplyItemEffect()
         hooks.beginBattleAnimations()

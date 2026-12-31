@@ -645,7 +645,9 @@ public class Fe8Boot(
     }
 
     /** Ported `M6-H` consumable item helper (`ItemUse`). */
-    public val itemUse: ItemUse by lazy { ItemUse(units, sharedActiveUnit, ItemInfo(rom)) }
+    public val itemUse: ItemUse by lazy {
+        ItemUse(units, sharedActiveUnit, ItemInfo(rom), gameDatabase)
+    }
 
     /** Ported `M6-H` door/chest key helper (`DoorAndChestKey`). */
     public val doorAndChestKey: DoorAndChestKey by lazy {
@@ -669,9 +671,15 @@ public class Fe8Boot(
     public val sharedBattle: BmBattle by lazy {
         val playSt = control.playSt
         val loader = statsUnitLoader.apply { bmMap = battleBmMap }
-        BmBattle(rom, units, loader, playSt, loop.bmSt) { y, x ->
-            battleBmMap.terrain[y, x]
-        }.also {
+        BmBattle(
+            rom = rom,
+            table = units,
+            loader = loader,
+            playSt = playSt,
+            bmSt = loop.bmSt,
+            terrainAt = { y, x -> battleBmMap.terrain[y, x] },
+            database = gameDatabase,
+        ).also {
             it.pidStatsAddExpGained = { pid, exp -> pidStats.pidStatsAddExpGained(pid, exp) }
             it.pidStatsRecordDefeatInfo = { pid, killerPid ->
                 pidStats.pidStatsRecordDefeatInfo(

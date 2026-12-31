@@ -132,11 +132,10 @@ public fun interface SeSpacial {
  * [roundScript] run.
  *
  * [script] drives the map animation proc through the text reset, camera, battle quotes,
- * MOVEUNIT palette, info box and round execution, then jumps to [endScript].
- * Not written (no capture runs them; they fail
- * loudly): the dance / refresh animation (`BeginMapAnimForDance`), the event battle script
- * (`ProcScr_MapAnimEventBattle`) and the link-arena style battle animations
- * (`BeginAnimsOnBattleAnimations`, EP-15).
+ * MOVEUNIT palette, info box and round execution, then jumps to [endScript]. A fight played by
+ * an event runs [eventScript] instead. Not written (no capture runs them; they fail loudly):
+ * the dance / refresh animation (`BeginMapAnimForDance`) and the link-arena style battle
+ * animations (`BeginAnimsOnBattleAnimations`, EP-15).
  *
  * @param engine the proc engine the animation proc runs on (tree 3).
  * @param bm `gBmSt` (the game lock).
@@ -206,6 +205,12 @@ public class MapAnimApi(
          * (the AP structures are the display's): nothing happens.
          */
         public var setMuAnimLayer: (mu: Proc, layer: Int) -> Unit = { _, _ -> }
+
+        /**
+         * `LoadLegacyUiFrameGraphics` (src/uiutils.c), run when a battle played by an event ends.
+         * Display only: nothing happens headless.
+         */
+        public var loadLegacyUiFrameGraphics: () -> Unit = {}
 
         /** `SetDefaultColorEffects`: resets the blend registers. Display only: nothing happens. */
         public var setDefaultColorEffects: () -> Unit = {}
@@ -464,6 +469,121 @@ public class MapAnimApi(
         ),
     )
 
+    /**
+     * `ProcScr_MapAnimEventBattle` (src/mapanim_eventbattle.c): the map animation of a fight
+     * played by an event (the Prologue's scripted duel). Shorter than [script]: no camera move
+     * or battle quotes, and after the last hit only the death fade and the info box end, with no
+     * exp bar or popups. It holds the game lock the event waits on until it is done.
+     */
+    public val eventScript: ProcScript = ProcScript(
+        "ProcScr_MapAnimEventBattle",
+        listOf(
+            call(ProcFunc { bm.lock = (bm.lock + 1) and 0xFF }),
+            call(ProcFunc { hooks.prepareBattleTalk.invoke(it) }),
+            sleep(1),
+            sleep(5),
+            call(ProcFunc { mapAnimInitInfoBox(it) }),
+            sleep(15),
+            label(0),
+            repeat(ProcFunc { mapEventBattleSetUpHitData(it) }),
+            call(ProcFunc { mapAnimDisplayRoundAnim(it) }),
+            sleep(1),
+            call(ProcFunc { mapAnimShowPoisonEffectIfAny(it) }),
+            sleep(1),
+            sleep(5),
+            goto(0),
+            label(1),
+            call(ProcFunc { mapEventBattleDisplayDeathFade() }),
+            whileTrue(ProcBoolFunc { hooks.muDeathFadeExists() }),
+            call(ProcFunc { hooks.endMapAnimInfoWindow() }),
+            sleep(1),
+            call(ProcFunc { bm.lock = (bm.lock - 1) and 0xFF }),
+            call(ProcFunc { mapEventBattleOnEnd() }),
+            end(),
+        ),
+    )
+
+    /**
+     * Ported from src/mapanim_eventbattle.c: MapEventBattle_SetUpHitData
+     *
+     * [eventScript]'s form of [mapAnimPrepareNextBattleRound]: jumps to the end label at the end
+     * entry of the hit array, else advances to the next round. The decomp does not look up the
+     * round's special spell script here.
+     */
+    public fun mapEventBattleSetUpHitData(proc: Proc) {
+        val info = BattleGenerate.info(generate.hitArray[state.currentRound])
+        if ((info and BattleGenerate.INFO_END) != 0) {
+            engine.goto(proc, 1)
+            return
+        }
+        mapAnimAdvanceBattleRound()
+        engine.breakProc(proc)
+    }
+
+    /**
+     * The death fade of [eventScript] (`MapAnim_DisplayDeathFade`), shown only for a fight
+     * marked `BATTLE_CONFIG_MAPANIMS`.
+     *
+     * Deviation: without that mark this script stands in for the full-screen fight, after which
+     * the map shows no fade of its own; the event script removes the fallen unit.
+     */
+    public fun mapEventBattleDisplayDeathFade() {
+        if ((battle.stats.config and BattleStats.CONFIG_MAPANIMS) != 0) mapAnimDisplayDeathFade()
+    }
+
+    /**
+     * Transcribed from src/mapanim_eventbattle.c: MapEventBattle_OnEnd
+     *   (not verified: display reloads only)
+     *
+     * Stops the battle MOVEUNIT animations and reloads the map graphics the info box replaced.
+     *
+     * Deviation: without `BATTLE_CONFIG_MAPANIMS` this stands in for the full-screen fight, so
+     * the MOVEUNITs also end here and the map sprites alone show the two units again.
+     */
+    public fun mapEventBattleOnEnd() {
+        mu.resetMuAnims()
+        hooks.resetTextFont()
+        hooks.endMapAnimInfoWindow()
+        hooks.initBmBgLayers()
+        hooks.loadLegacyUiFrameGraphics()
+        hooks.loadObjUiGfx()
+        if ((battle.stats.config and BattleStats.CONFIG_MAPANIMS) == 0) mu.endAllMus()
+    }
+
+    /**
+     * Ported from src/eventscr3.c: StartScriptBattleAnim
+     *
+     * The animation of a fight played by an event: hides the attacker's map sprite (the
+     * `HideUnitSprite` of `StartEventBattle`), clears BG 2 and the backdrop colour, redraws the
+     * map and starts the map animation. With [useMapAnims] (`FIGHT_MAP`) the fight is marked
+     * `BATTLE_CONFIG_MAPANIMS`, so a unit that falls is marked dead when it ends.
+     *
+     * Stand-in: a `FIGHT` command shows the full-screen battle in the original, whatever the
+     * animation setting (`CheckBattleScripted`). The full-screen player cannot replay scripted
+     * hits yet (`BUG-dev13c`), so it uses the map animation too, without the map mark.
+     */
+    public fun startScriptBattleAnim(useMapAnims: Boolean) {
+        hooks.hideUnitSprite(s8(battle.actor.bytes, OFF_INDEX) and 0xFF)
+        clearBattleBackdrop()
+        mu.endAllMus()
+        hooks.renderBmMap()
+        beginBattleMapAnims()
+        if (useMapAnims) {
+            battle.stats.config = battle.stats.config or BattleStats.CONFIG_MAPANIMS
+        }
+    }
+
+    /** The BG 2 clear, backdrop colour and map redraw every battle animation starts with. */
+    private fun clearBattleBackdrop() {
+        hardware?.let {
+            it.fill(it.tilemaps[2], 0)
+            it.enableBgSyncByMask(1 shl 2)
+            it.palette[0] = 0
+            it.enablePaletteSync()
+        }
+        hooks.renderBmMap()
+    }
+
     /** The `struct Unit` fields `StartMu` reads, refilled for each MOVEUNIT (allocation-free). */
     private val muUnit = MuUnit(address = 0, xPos = 0, yPos = 0, classId = 0, state = 0)
 
@@ -478,13 +598,7 @@ public class MapAnimApi(
      * true, then `BeginAnimsOnBattleAnimations`, EP-15) it fails loudly.
      */
     public fun beginBattleAnimations() {
-        hardware?.let {
-            it.fill(it.tilemaps[2], 0)
-            it.enableBgSyncByMask(1 shl 2)
-            it.palette[0] = 0
-            it.enablePaletteSync()
-        }
-        hooks.renderBmMap()
+        clearBattleBackdrop()
         if (hooks.battleAnimationsOn()) {
             hooks.startFullScreenBattleAnim()
         } else {
@@ -498,10 +612,10 @@ public class MapAnimApi(
     /**
      * Ported from src/mapanim_api.c: BeginBattleMapAnims
      *
-     * Sets up `gManimSt` and the MOVEUNITs and starts [script] in `PROC_TREE_3`. A refresh or
-     * dance-ring battle (`BATTLE_CONFIG_REFRESH`, `BATTLE_CONFIG_DANCERING`:
-     * `BeginMapAnimForDance`) and the event battle script (`ProcScr_MapAnimEventBattle`, used
-     * while an event engine runs) are not written.
+     * Sets up `gManimSt` and the MOVEUNITs and starts [script] in `PROC_TREE_3`, or
+     * [eventScript] while an event engine runs. A refresh or dance-ring battle
+     * (`BATTLE_CONFIG_REFRESH`, `BATTLE_CONFIG_DANCERING`: `BeginMapAnimForDance`) is not
+     * written.
      */
     public fun beginBattleMapAnims() {
         check((battle.stats.config and (CONFIG_REFRESH or CONFIG_DANCERING)) == 0) {
@@ -511,8 +625,7 @@ public class MapAnimApi(
         state.mapAnimKind = ManimSt.KIND_DAMAGE
         setupMapAnimSpellData(battle.actor)
         setupMapBattleAnim(battle.actor, battle.target)
-        check(!hooks.eventEngineExists()) { "ProcScr_MapAnimEventBattle is not written" }
-        engine.start(script, 3)
+        engine.start(if (hooks.eventEngineExists()) eventScript else script, 3)
     }
 
     /**

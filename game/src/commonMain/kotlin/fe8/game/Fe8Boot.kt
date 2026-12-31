@@ -1094,6 +1094,12 @@ public class Fe8Boot(
 
                     override fun gameLock(): Int = loop.gameLock()
 
+                    override fun startScriptBattleAnim(scripted: Boolean, useMapAnims: Boolean) {
+                        // `StartEventBattle` (src/eventscr3.c): a skipped or faded-in fight
+                        // shows nothing.
+                        if (scripted) playerWiring?.mapAnim?.startScriptBattleAnim(useMapAnims)
+                    }
+
                     override fun refreshEntityBmMaps() {
                         battleEntityMaps.refreshEntityBmMaps()
                     }
@@ -2111,6 +2117,7 @@ public class Fe8Boot(
             refreshUnitSprites = { refreshSprites() },
             database = gameDatabase,
         ).also { playerWiring = it }.wire(phase, main, eventInfos)
+        playerWiring?.mapAnim?.hooks?.loadLegacyUiFrameGraphics = ::loadLegacyUiFrame
         // The enemy phase (EP-2a, EP-3a/b): `AiPhaseInit`, the unit order and the decision loop.
         // The script interpreter (EP-4), the attack search (EP-5), the score (EP-6a) and the reach
         // and movement maps (EP-7) run, so an enemy in reach decides its attack. The perform proc

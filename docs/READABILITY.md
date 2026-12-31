@@ -180,4 +180,4 @@ fe8.game.worldmap files that had none (sizes on that date).
 | game | fe8.game.prep (PW-prep-menu-p1..p4: PrepRoster, PrepMenuProc, PrepAtMenu) | 3 | 785 | done 2026-12-29 c7ddf250 (new M6-I prep package; explicitApi, decomp constants & KDocs) |
 | game | fe8.game.bm (PW-prep-menu-p2: UnitSort) | 1 | 76 | done 2026-12-29 c7ddf250 |
 | game | fe8.game.bm (BUG-dev13c1: BattleFighters, BattleFighterEffects) | 2 | 1201 | done 2026-12-31 BUG-dev13c1 |
-| game | fe8.game.bm (BUG-dev13c2a: BattleHitPictures, BattleHpBarPulse) | 2 | 406 | done 2026-12-31 BUG-dev13c2a |
+| game | fe8.game.bm (BUG-dev13c2a: BattleHitPictures, BattleHpBarPulse) | 2 | 404 | done 2026-12-31 BUG-dev13c2a |

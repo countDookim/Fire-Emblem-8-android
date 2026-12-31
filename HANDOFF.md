@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2026-12-31 18:41Z — **`BUG-dev13b` (standing full-screen battle screen) is ready for Neon review.** The fighters do not attack on it yet (`BUG-dev13c`).
+_Updated 2026-12-31 18:58Z — **`BUG-dev13b` (standing full-screen battle screen) with its Neon fixes is ready for Neon review.** The fighters do not attack on it yet (`BUG-dev13c`).
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
@@ -8,6 +8,7 @@ Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [
 - **Branch:** `master` (ahead of `origin/master` by the `BUG-dev13b` commits; not pushed).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
 - **Last completed slice:** **`BUG-dev13b`** (issue #13): `BattleStandingScreen` draws the darkened map (or the terrain picture of the unit-colour setting), platforms, name/weapon boxes and gauge; `BattleStandingScreenFrameTest` matches the mGBA capture apart from the river animation and the tip of the drawn attack (break-checked). `DrawTextGlyphNoClear` added to `TextSystem`. The owner's video (local copy, not committed) confirms the fault and showed a garbled frame entering and leaving each battle, also fixed.
+- **Neon fixes:** the terrain picture index is bounded by the table's `0x45` entries and fails on a bad one (was capped at `0x30`, so a house showed a river); the first battle frame now has the gauge, fighters and display registers, and the first frame after it the map units. The frame tests compare both whole, and the loaded picture with the ROM table (break-checked 6/6). `BUG-dev13c` and `MIG-5` rows updated.
 - **For review:** the hand-made strike in `MeleeBattleAnimPlayer` never ran (`newEkrBattle` clears the anim slots) and still does not; fighters are now drawn standing without the anims. The screen lasts 26 frames (6 + 14 + 6), as before. `BanimPrepare` now runs in play; its dragon-status throw was removed. `BUG-dev13c` has the rest.
 - **Next queued tasks:** `BUG-dev13c` (attack animation), then **`MIG-2b`**, `POL-hard` / `PW-prep-map` / `PW-prep-save-cap`. `BUG-dev16` (a Ch4 scripted fight would throw, read from source). `BUG-dev14` waits on a device log.
 

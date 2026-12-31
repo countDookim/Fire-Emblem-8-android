@@ -1,11 +1,11 @@
 # HANDOFF
 
-_Updated 2026-12-31 20:48Z — **`BUG-dev13c1` second review fixes (cycle 9, both items) ready for Neon review.** Committed on `master`, not pushed.
+_Updated 2026-12-31 21:03Z — **`BUG-dev13c1` (fighters attack on the battle screen) approved and pushed to `origin/master`.** Hit pictures are next (`BUG-dev13c2`).
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (ahead of `origin/master` with `BUG-dev13c1`, ready for Neon review).
+- **Branch:** `master` (synced with `origin/master`; `BUG-dev13c2` next).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
 - **Last completed slice:** **`BUG-dev13c1`** (issue #13): adjacent fights now play the real animation scripts on the full screen (`BattleFighters`, `BattleFighterEffects`): attacks, dodges, hit flash, shake, HP bar, death fade and sounds. `BattleFighterAnimTest` matches the four anims and both gauges against `ram_trace_prologue_attack` on every frame of both blows, and six captured screens; 3/3 break-checks. Review fixes: HP-draining blows run both bars, mage critical casts are silent as in the game, Myrrh's dragonstone fight stands, and the sounds, devil axe and drain have tests (7/7 break-checks). Second review fixes: Great Shield and Pierce rounds no longer crash the fight, and battle sounds are panned as in the capture, with a second sound of one frame queued and the bridge water arm (5/5 break-checks; full suite, `serialTest` and Dokka green). The `BUG-dev13c` row was split: see `docs/TASKS.md` for `c2`..`c5` and the archive row for what stays unverified.
 - **Known limits:** no hit pictures (flash, impact, critical, MISS), skill backgrounds (or their sound), HP bar pulse, entry/exit or EXP bar; ranged fighters and Myrrh's dragonstone only stand; scripted `FIGHT`s still use the map animation. The screen now lasts as long as the blows (about 6 s for two hits) instead of 26 frames.

@@ -1,11 +1,11 @@
 # HANDOFF
 
-_Updated 2026-12-31 17:31Z — **`BUG-dev13a` (scripted fights animate) with Neon review fixes is ready for Neon review.** The full-screen battle screen is still a stand-in (`BUG-dev13b`).
+_Updated 2026-12-31 17:44Z — **`BUG-dev13a` (scripted fights animate) approved and pushed to `origin/master`.** The full-screen battle screen is still a stand-in (`BUG-dev13b`).
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master`, ahead of `origin/master` with `BUG-dev13a`, ready for Neon review.
+- **Branch:** `master` (synced with `origin/master`; `BUG-dev13b` next).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
 - **Last completed slice:** **`BUG-dev13a`** (issue #13): event-scripted fights never started an animation (the Prologue's Seth vs Valter duel, Chapter 1's opening, tutorial fights). They now play as map battles (`ProcScr_MapAnimEventBattle`); `ScriptedBattleAnimWireTest` matches the captured hits (break-checked). Neon fixes: `FIGHT_MAP` and fatal-hit tests (break-checked), KDocs, and the unported `UnitBeginAction` noted on `BUG-dev13c`. The original shows a `FIGHT` full screen whatever the animation setting, which waits on `BUG-dev13c`.
 - **Full-screen battle finding:** `MeleeBattleAnimPlayer` is a stand-in (wrong background on every fight, no names/platforms/gauge graphics, one hand-made strike); most ported `Ekr*`/`Banim*` modules are never instantiated. The owner's video needs a Google sign-in and was not seen; the finding comes from headless frames against the mGBA capture. Plan: `BUG-dev13b`, `BUG-dev13c` in [docs/TASKS.md](docs/TASKS.md).
@@ -14,7 +14,7 @@ Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [
 ## Pending Owner Device Confirmation (on latest CI APK)
 
 - Confirmed on device: `M6-A`–`M6-F` (boot, Prologue→Ch1, Easy tutorial, title/save menus, game-over, info screens & Minimap).
-- Pending device retest on latest CI APK: `BUG-dev10` (Ch1 post-seize WM), `BUG-dev11` (Ch1 end resume), `BUG-dev12` (crash fixes), `M6-G` (`BUG-dev1c` Class Reel). `BUG-dev4b` (`Options` exit) confirmed fixed (#14). See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
+- Pending device retest on latest CI APK: `BUG-dev10` (Ch1 post-seize WM), `BUG-dev11` (Ch1 end resume), `BUG-dev12` (crash fixes), `BUG-dev13a` (Prologue duel animates), `M6-G` (`BUG-dev1c` Class Reel). `BUG-dev4b` (`Options` exit) confirmed fixed (#14). See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
 
 ## Open Owner Decisions (none block work)
 

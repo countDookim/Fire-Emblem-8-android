@@ -344,11 +344,14 @@ class BattleFighterAnimTest {
         // Luck this far below zero makes every blow against the soldiers critical.
         val picture = picture(CRITICAL_MAP, mirrored = true)
         val shown = ArrayList<List<Short>>()
+        var showing = false
+        val blendsAfter = ArrayList<Int>()
         val player = fight(eachFrame = { boot ->
             val hardware = boot.ui.env.hardware
-            if (hardware.mapBuffer(1).contentEquals(picture)) {
-                shown += hardware.palette.copyOfRange(16, 32).toList()
-            }
+            val shows = hardware.mapBuffer(1).contentEquals(picture)
+            if (shows) shown += hardware.palette.copyOfRange(16, 32).toList()
+            if (showing && !shows) blendsAfter += hardware.lcd.bldcnt shr 6 and 3
+            showing = shows
         }) { boot, enemy -> boot.units.bytes[enemy + LUCK] = -100 }
         assertTrue(ROUND_CRIT_CLOSE in player.roundTypes, "no critical: ${player.roundTypes}")
         // The picture stands for 17 frames while its palette runs through 16 rows.
@@ -356,6 +359,50 @@ class BattleFighterAnimTest {
         val rows = (listOf(0) + (0..15)).map { paletteRow(CRITICAL_PALETTE, it) }
         assertEquals(rows, shown.take(CRITICAL_LENGTH), "palettes of the picture")
         assertEquals(0, shown.size % CRITICAL_LENGTH, "frames of the picture: ${shown.size}")
+        // The picture's alpha blend ends with it (`Spec: src/banim-efxhit.c`,
+        // `efxCriricalEffectBGMain`).
+        val off = List(shown.size / CRITICAL_LENGTH) { 0 }
+        assertEquals(off, blendsAfter, "blend modes on the frame after each picture")
+    }
+
+    @Test
+    fun `a critical blow that takes no HP shows no picture`() {
+        // `Spec: src/banim-main.c`, commands C08..C0C: none when the HP does not change.
+        val picture = picture(CRITICAL_MAP, mirrored = true)
+        var pictured = 0
+        val outcome = fight(eachFrame = { boot ->
+            if (boot.ui.env.hardware.mapBuffer(1).contentEquals(picture)) pictured++
+        }) { boot, enemy ->
+            boot.units.bytes[enemy + LUCK] = -100
+            boot.units.bytes[enemy + DEFENSE] = 100
+        }
+        assertTrue(ROUND_CRIT_CLOSE in outcome.roundTypes, "no critical: ${outcome.roundTypes}")
+        assertEquals(0, pictured, "frames of the critical picture")
+    }
+
+    @Test
+    fun `a Silencer kill shows no critical picture`() {
+        // `Spec: src/banim-main.c`: `ANIM_ROUND_SILENCER` starts the chill instead. Eirika's luck
+        // makes the Assassins' blows critical; their Silencer roll, on skill, cannot fail.
+        val picture = picture(CRITICAL_MAP, mirrored = false)
+        var pictured = 0
+        // Eirika dies, so the action ends at the game over and not back on the map.
+        val outcome = fight(combatEnds = false, setUp = { replay ->
+            unit(replay, EIRIKA)[LUCK] = -100
+            unit(replay, EIRIKA)[MAX_HP] = 60
+            unit(replay, EIRIKA)[CUR_HP] = 60
+        }, eachFrame = { boot ->
+            if (boot.ui.env.hardware.mapBuffer(1).contentEquals(picture)) pictured++
+        }) { boot, enemy ->
+            becomes(boot, enemy, CLASS_ASSASSIN, ITEM_IRON_SWORD)
+            boot.units.bytes[enemy + SKILL] = 95
+            boot.units.bytes[enemy + SWORD_RANK] = -5 // Rank S.
+            boot.units.bytes[enemy + MAX_HP] = 60
+            boot.units.bytes[enemy + CUR_HP] = 60
+        }
+        assertTrue(outcome.roundFlags and ROUND_SILENCER != 0, "no Silencer round")
+        assertTrue(ROUND_CRIT_CLOSE in outcome.roundTypes, "no critical: ${outcome.roundTypes}")
+        assertEquals(0, pictured, "frames of the critical picture")
     }
 
     @Test
@@ -753,7 +800,10 @@ class BattleFighterAnimTest {
         const val ITEMS = 0x1E
         const val DARK_RANK = 0x2F
         const val LEVEL = 0x08
+        const val SWORD_RANK = 0x28
         const val LANCE_RANK = 0x29
+        const val ITEM_IRON_SWORD = 0x01
+        const val CLASS_ASSASSIN = 0x17
         const val ITEM_IRON_LANCE = 0x14
         const val CLASS_GENERAL = 0x0B
         const val CLASS_WYVERN_KNIGHT = 0x23
@@ -761,6 +811,7 @@ class BattleFighterAnimTest {
         const val SONG_FIRST_HIT = 0xD2
         const val ROUND_PIERCE = 0x0200
         const val ROUND_GREAT_SHIELD = 0x0400
+        const val ROUND_SILENCER = 0x1000
         const val NO_ROUND = 0xFFFF
 
         const val EIRIKA = 2

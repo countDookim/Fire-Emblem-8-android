@@ -1202,51 +1202,16 @@ public class BmBattle(
      * the weapon's `weaponExp` times `wexpMultiplier`, capped by the unit's tier.
      */
     public fun getBattleUnitUpdatedWeaponExp(unit: BattleUnit): Int {
-        val db = resolvedDb
-        if (db != null) {
-            val c = syncWexpCombatant(unit, db)
-            return ItemRules.updatedWeaponExp(
-                combatant = c,
-                isArena = (stats.config and BattleStats.CONFIG_ARENA) != 0,
-                isExtraMap = (playSt.chapterStateBits and PLAY_FLAG_EXTRA_MAP) != 0,
-                isLinkArena = (bmSt.gameStateBits and 0x40) != 0,
-            )
+        val db = checkNotNull(resolvedDb) {
+            "GameDatabase required for getBattleUnitUpdatedWeaponExp"
         }
-        val unitBytes = unit.bytes
-        if ((s8(unitBytes, OFF_INDEX) and 0xC0) != UnitLoader.FACTION_BLUE) return -1
-        if (u8(unitBytes, OFF_CUR_HP) == 0) return -1
-        if ((playSt.chapterStateBits and PLAY_FLAG_EXTRA_MAP) != 0) return -1
-        if ((bmSt.gameStateBits and 0x40) != 0) return -1 // BM_FLAG_LINKARENA
-        if ((stats.config and BattleStats.CONFIG_ARENA) == 0) {
-            if (unit.canCounter == 0) return -1
-            val requiresWexp = ItemInfo.IA_WEAPON or ItemInfo.IA_STAFF
-            if ((unit.weaponAttributes and requiresWexp) == 0) return -1
-            if ((unit.weaponAttributes and (ItemInfo.IA_MAGICDAMAGE or ItemInfo.IA_LOCK_3)) != 0) {
-                return -1
-            }
-        }
-        var result = u8(unitBytes, OFF_RANKS + unit.weaponType)
-        result += items.getItemAwardedExp(unit.weapon) * unit.wexpMultiplier
-        val cls = u32(unitBytes, OFF_CLASS)
-        // A unit that holds S in another type (not just as a class starting rank, `ClassData`
-        // 0x2C `baseRanks`) cannot reach S in this one: capped at S - 1.
-        for (i in 0 until 8) {
-            if (i == unit.weaponType) continue
-            if (rom.u8(cls + 0x2C + i) == WPN_EXP_S) continue
-            if (u8(unitBytes, OFF_RANKS + i) < WPN_EXP_S) continue
-            if (result >= WPN_EXP_S) result = WPN_EXP_S - 1
-            break
-        }
-        // Rank cap by tier: promoted up to S, `CA_MAXLEVEL10` classes up to C, others up to A.
-        val attrs = unitCAttributes(unitBytes, 0)
-        if ((attrs and UnitLoader.CA_PROMOTED) != 0) {
-            if (result > WPN_EXP_S) result = WPN_EXP_S
-        } else if ((attrs and UnitLoader.CA_MAXLEVEL10) != 0) {
-            if (result > WPN_EXP_C) result = WPN_EXP_C
-        } else if (result > WPN_EXP_A) {
-            result = WPN_EXP_A
-        }
-        return result
+        val c = syncWexpCombatant(unit, db)
+        return ItemRules.updatedWeaponExp(
+            combatant = c,
+            isArena = (stats.config and BattleStats.CONFIG_ARENA) != 0,
+            isExtraMap = (playSt.chapterStateBits and PLAY_FLAG_EXTRA_MAP) != 0,
+            isLinkArena = (bmSt.gameStateBits and 0x40) != 0,
+        )
     }
 
     /**
@@ -1257,20 +1222,16 @@ public class BmBattle(
      * true branch is unexercised in prologue traces.
      */
     public fun hasBattleUnitGainedWeaponLevel(unit: BattleUnit): Boolean {
-        val db = resolvedDb
-        if (db != null) {
-            val c = syncWexpCombatant(unit, db)
-            return ItemRules.hasGainedWeaponLevel(
-                combatant = c,
-                isArena = (stats.config and BattleStats.CONFIG_ARENA) != 0,
-                isExtraMap = (playSt.chapterStateBits and PLAY_FLAG_EXTRA_MAP) != 0,
-                isLinkArena = (bmSt.gameStateBits and 0x40) != 0,
-            )
+        val db = checkNotNull(resolvedDb) {
+            "GameDatabase required for hasBattleUnitGainedWeaponLevel"
         }
-        val oldWexp = u8(unit.bytes, OFF_RANKS + unit.weaponType)
-        val newWexp = getBattleUnitUpdatedWeaponExp(unit)
-        if (newWexp < 0) return false
-        return items.getWeaponLevelFromExp(oldWexp) != items.getWeaponLevelFromExp(newWexp)
+        val c = syncWexpCombatant(unit, db)
+        return ItemRules.hasGainedWeaponLevel(
+            combatant = c,
+            isArena = (stats.config and BattleStats.CONFIG_ARENA) != 0,
+            isExtraMap = (playSt.chapterStateBits and PLAY_FLAG_EXTRA_MAP) != 0,
+            isLinkArena = (bmSt.gameStateBits and 0x40) != 0,
+        )
     }
 
     /**
@@ -1281,12 +1242,8 @@ public class BmBattle(
      * true branch is unexercised in prologue traces.
      */
     public fun didBattleUnitBreakWeapon(unit: BattleUnit): Boolean {
-        val db = resolvedDb
-        if (db != null) {
-            return ItemRules.didBreakWeapon(syncWexpCombatant(unit, db))
-        }
-        if (u8(unit.bytes, OFF_CUR_HP) == 0) return false
-        return unit.weaponBroke != 0
+        val db = checkNotNull(resolvedDb) { "GameDatabase required for didBattleUnitBreakWeapon" }
+        return ItemRules.didBreakWeapon(syncWexpCombatant(unit, db))
     }
 
     /**
@@ -1356,8 +1313,6 @@ public class BmBattle(
         private const val CA_NEGATE_LETHALITY = 1 shl 24
         private const val CA_ASSASSIN = 1 shl 25
         private const val WPN_EXP_S = 251
-        private const val WPN_EXP_C = 71
-        private const val WPN_EXP_A = 181
         // `PLAY_FLAG_EXTRA_MAP`, bit 7 of `gPlaySt.chapterStateBits`; the decomp says no more.
         private const val PLAY_FLAG_EXTRA_MAP = 1 shl 7
         private const val OFF_BALLISTA_INDEX = 0x1C

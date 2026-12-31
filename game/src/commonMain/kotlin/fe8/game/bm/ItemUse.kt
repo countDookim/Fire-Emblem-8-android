@@ -67,17 +67,8 @@ public class ItemUse(
      * (unexercised: `IA_STAFF` delegation to `CanUnitUseStaff` and non-heal items return false until captured).
      */
     public fun canUnitUseItem(unitId: Int, item: Int): Boolean {
-        val db = database
-        if (db != null) {
-            return ItemRules.canUseItem(syncHpScratch(unitId), item and 0xFF, db)
-        }
-        if ((items.getItemAttributes(item) and UnitItemMenu.IA_STAFF) != 0) {
-            return false
-        }
-        return when (items.getItemIndex(item)) {
-            ITEM_VULNERARY, ITEM_ELIXIR -> canUnitUseHealItem(unitId)
-            else -> false
-        }
+        val db = checkNotNull(database) { "GameDatabase required for canUnitUseItem" }
+        return ItemRules.canUseItem(syncHpScratch(unitId), item and 0xFF, db)
     }
 
     /**

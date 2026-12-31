@@ -1,5 +1,7 @@
 package fe8.testing
 
+import fe8.data.GameDatabase
+import fe8.data.loader.RomGameDatabaseLoader
 import fe8.game.RomView
 import fe8.game.bm.ActiveUnit
 import fe8.game.bm.ItemInfo
@@ -22,6 +24,7 @@ class ConsumableItemUseDifferentialTest {
     private val rom: RomView by lazy {
         RomView(listOf(0x08000000 to Files.readAllBytes(assetsRoot.resolve("baserom.gba"))))
     }
+    private val db: GameDatabase by lazy { RomGameDatabaseLoader.load(rom.wholeRomBytes()) }
 
     private fun setupFranz(): Triple<UnitTable, ActiveUnit, ItemUse> {
         val franzBytes = Files.readAllBytes(runDir.resolve("franz.watch.bin")).copyOfRange(0, 0x48)
@@ -33,7 +36,7 @@ class ConsumableItemUseDifferentialTest {
             action.itemSlotIndex = 2
             action.targetIndex = 3
         }
-        return Triple(units, active, ItemUse(units, active, ItemInfo(rom)))
+        return Triple(units, active, ItemUse(units, active, ItemInfo(rom), db))
     }
 
     @Test

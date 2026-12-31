@@ -307,9 +307,6 @@ public class BattleGenerate(
     private fun cAttributes(unit: BattleUnit): Int =
         rom.u32(u32(unit.bytes, OFF_CHARACTER) + 0x28) or rom.u32(u32(unit.bytes, OFF_CLASS) + 0x28)
 
-    /** `unit->pClassData->classRelativePower` (s8). */
-    private fun relativePower(classAddr: Int): Int = rom.u8(classAddr + 0x1A).toByte().toInt()
-
     /**
      * Ported from src/bmbattle.c: CanBattleUnitGainLevels
      *
@@ -317,14 +314,9 @@ public class BattleGenerate(
      * is not disabled.
      */
     public fun canBattleUnitGainLevels(unit: BattleUnit): Boolean {
-        val db = resolvedDb
-        if (db != null) {
-            val gu = syncExpCombatant(unit, actorUnitsByFaction, expActorCombatant, db)
-            return expRules.canGainLevels(gu, battle.isLinkArena)
-        }
-        if (battle.isLinkArena) return true
-        if (unit.exp == UNIT_EXP_DISABLED) return false
-        return unitFaction(unit) == FACTION_BLUE
+        val db = checkNotNull(resolvedDb) { "GameDatabase required for canBattleUnitGainLevels" }
+        val gu = syncExpCombatant(unit, actorUnitsByFaction, expActorCombatant, db)
+        return expRules.canGainLevels(gu, battle.isLinkArena)
     }
 
     /**
@@ -333,13 +325,9 @@ public class BattleGenerate(
      * The level, plus 20 for a promoted class.
      */
     public fun getUnitExpLevel(unit: BattleUnit): Int {
-        val db = resolvedDb
-        if (db != null) {
-            syncExpCombatant(unit, actorUnitsByFaction, expActorCombatant, db)
-            return VanillaExpAndGrowthRules.expLevel(expActorCombatant)
-        }
-        val level = unit.bytes[OFF_LEVEL].toInt()
-        return if ((cAttributes(unit) and CA_PROMOTED) != 0) level + 20 else level
+        val db = checkNotNull(resolvedDb) { "GameDatabase required for getUnitExpLevel" }
+        syncExpCombatant(unit, actorUnitsByFaction, expActorCombatant, db)
+        return VanillaExpAndGrowthRules.expLevel(expActorCombatant)
     }
 
     /**
@@ -349,15 +337,10 @@ public class BattleGenerate(
      * the actor class's relative power.
      */
     public fun getUnitRoundExp(actor: BattleUnit, target: BattleUnit): Int {
-        val db = resolvedDb
-        if (db != null) {
-            syncExpCombatant(actor, actorUnitsByFaction, expActorCombatant, db)
-            syncExpCombatant(target, targetUnitsByFaction, expTargetCombatant, db)
-            return VanillaExpAndGrowthRules.roundExp(expActorCombatant, expTargetCombatant)
-        }
-        var expLevel = 31 - (getUnitExpLevel(actor) - getUnitExpLevel(target))
-        if (expLevel < 0) expLevel = 0
-        return expLevel / relativePower(u32(actor.bytes, OFF_CLASS))
+        val db = checkNotNull(resolvedDb) { "GameDatabase required for getUnitRoundExp" }
+        syncExpCombatant(actor, actorUnitsByFaction, expActorCombatant, db)
+        syncExpCombatant(target, targetUnitsByFaction, expTargetCombatant, db)
+        return VanillaExpAndGrowthRules.roundExp(expActorCombatant, expTargetCombatant)
     }
 
     /**
@@ -367,18 +350,9 @@ public class BattleGenerate(
      * promoted unit.
      */
     public fun getUnitPowerLevel(unit: BattleUnit): Int {
-        val db = resolvedDb
-        if (db != null) {
-            syncExpCombatant(unit, actorUnitsByFaction, expActorCombatant, db)
-            return VanillaExpAndGrowthRules.powerLevel(expActorCombatant, db)
-        }
-        val classAddr = u32(unit.bytes, OFF_CLASS)
-        var result = unit.bytes[OFF_LEVEL] * relativePower(classAddr)
-        val promotion = rom.u8(classAddr + 0x05)
-        if ((cAttributes(unit) and CA_PROMOTED) != 0 && promotion != 0) {
-            result += 20 * relativePower(loader.classData(promotion))
-        }
-        return result
+        val db = checkNotNull(resolvedDb) { "GameDatabase required for getUnitPowerLevel" }
+        syncExpCombatant(unit, actorUnitsByFaction, expActorCombatant, db)
+        return VanillaExpAndGrowthRules.powerLevel(expActorCombatant, db)
     }
 
     /**
@@ -387,17 +361,9 @@ public class BattleGenerate(
      * The kill bonus of the target: 20 for a thief, 40 for a boss, 40 for the `ENTOUMBED` class.
      */
     public fun getUnitClassKillExpBonus(target: BattleUnit): Int {
-        val db = resolvedDb
-        if (db != null) {
-            syncExpCombatant(target, targetUnitsByFaction, expTargetCombatant, db)
-            return VanillaExpAndGrowthRules.classKillExpBonus(expTargetCombatant, db)
-        }
-        var result = 0
-        val attributes = cAttributes(target)
-        if ((attributes and CA_THIEF) != 0) result += 20
-        if ((attributes and CA_BOSS) != 0) result += 40
-        if (rom.u8(u32(target.bytes, OFF_CLASS) + 0x04) == CLASS_ENTOUMBED) result += 40
-        return result
+        val db = checkNotNull(resolvedDb) { "GameDatabase required for getUnitClassKillExpBonus" }
+        syncExpCombatant(target, targetUnitsByFaction, expTargetCombatant, db)
+        return VanillaExpAndGrowthRules.classKillExpBonus(expTargetCombatant, db)
     }
 
     /**
@@ -407,13 +373,9 @@ public class BattleGenerate(
      * 2 for an assassin when a hit of the battle was a Silencer kill, else 1.
      */
     public fun getUnitExpMultiplier(actor: BattleUnit): Int {
-        val db = resolvedDb
-        if (db != null) {
-            syncExpCombatant(actor, actorUnitsByFaction, expActorCombatant, db)
-            return VanillaExpAndGrowthRules.expMultiplier(expActorCombatant, hasSilencerHit())
-        }
-        if ((cAttributes(actor) and CA_ASSASSIN) == 0) return 1
-        return if (hasSilencerHit()) 2 else 1
+        val db = checkNotNull(resolvedDb) { "GameDatabase required for getUnitExpMultiplier" }
+        syncExpCombatant(actor, actorUnitsByFaction, expActorCombatant, db)
+        return VanillaExpAndGrowthRules.expMultiplier(expActorCombatant, hasSilencerHit())
     }
 
     private fun hasSilencerHit(): Boolean {
@@ -431,37 +393,17 @@ public class BattleGenerate(
      * multiplier; never negative.
      */
     public fun getUnitKillExpBonus(actor: BattleUnit, target: BattleUnit): Int {
-        val db = resolvedDb
-        if (db != null) {
-            syncExpCombatant(actor, actorUnitsByFaction, expActorCombatant, db)
-            syncExpCombatant(target, targetUnitsByFaction, expTargetCombatant, db)
-            return VanillaExpAndGrowthRules.killExpBonus(
-                actor = expActorCombatant,
-                target = expTargetCombatant,
-                db = db,
-                isLinkArena = battle.isLinkArena,
-                chapterModeIndex = playSt.chapterModeIndex,
-                silencerTriggered = hasSilencerHit(),
-            )
-        }
-        if (target.bytes[OFF_CUR_HP].toInt() == 0) {
-            var result = 20
-            if (battle.isLinkArena || playSt.chapterModeIndex != 1) {
-                result = getUnitPowerLevel(target) + 20 - getUnitPowerLevel(actor)
-            } else {
-                val targetPower = getUnitPowerLevel(target)
-                val actorPower = getUnitPowerLevel(actor)
-                result += if (targetPower <= actorPower) {
-                    targetPower - actorPower / 2
-                } else {
-                    targetPower - actorPower
-                }
-            }
-            result += getUnitClassKillExpBonus(target)
-            result *= getUnitExpMultiplier(actor)
-            return if (result < 0) 0 else result
-        }
-        return 0
+        val db = checkNotNull(resolvedDb) { "GameDatabase required for getUnitKillExpBonus" }
+        syncExpCombatant(actor, actorUnitsByFaction, expActorCombatant, db)
+        syncExpCombatant(target, targetUnitsByFaction, expTargetCombatant, db)
+        return VanillaExpAndGrowthRules.killExpBonus(
+            actor = expActorCombatant,
+            target = expTargetCombatant,
+            db = db,
+            isLinkArena = battle.isLinkArena,
+            chapterModeIndex = playSt.chapterModeIndex,
+            silencerTriggered = hasSilencerHit(),
+        )
     }
 
     /**
@@ -471,25 +413,15 @@ public class BattleGenerate(
      * king, 0 for a phantom actor. Returns the new value.
      */
     public fun modifyUnitSpecialExp(actor: BattleUnit, target: BattleUnit, exp: Int): Int {
-        val db = resolvedDb
-        if (db != null) {
-            syncExpCombatant(actor, actorUnitsByFaction, expActorCombatant, db)
-            syncExpCombatant(target, targetUnitsByFaction, expTargetCombatant, db)
-            return VanillaExpAndGrowthRules.modifySpecialExp(
-                expActorCombatant,
-                expTargetCombatant,
-                exp,
-                db,
-            )
-        }
-        var result = exp
-        val targetClass = rom.u8(u32(target.bytes, OFF_CLASS) + 0x04)
-        if (targetClass == CLASS_GORGONEGG || targetClass == CLASS_GORGONEGG2) {
-            result = if (target.bytes[OFF_CUR_HP].toInt() == 0) 50 else 0
-        }
-        if (targetClass == CLASS_DEMON_KING && target.bytes[OFF_CUR_HP].toInt() == 0) result = 0
-        if (rom.u8(u32(actor.bytes, OFF_CLASS) + 0x04) == CLASS_PHANTOM) result = 0
-        return result
+        val db = checkNotNull(resolvedDb) { "GameDatabase required for modifyUnitSpecialExp" }
+        syncExpCombatant(actor, actorUnitsByFaction, expActorCombatant, db)
+        syncExpCombatant(target, targetUnitsByFaction, expTargetCombatant, db)
+        return VanillaExpAndGrowthRules.modifySpecialExp(
+            expActorCombatant,
+            expTargetCombatant,
+            exp,
+            db,
+        )
     }
 
     /**
@@ -500,30 +432,18 @@ public class BattleGenerate(
      * and adjusted by [modifyUnitSpecialExp].
      */
     public fun getBattleUnitExpGain(actor: BattleUnit, target: BattleUnit): Int {
-        val db = resolvedDb
-        if (db != null) {
-            syncExpCombatant(actor, actorUnitsByFaction, expActorCombatant, db)
-            syncExpCombatant(target, targetUnitsByFaction, expTargetCombatant, db)
-            return expRules.computeBattleExpGain(
-                actor = expActorCombatant,
-                target = expTargetCombatant,
-                ctx = combatCtx,
-                db = db,
-                isLinkArena = battle.isLinkArena,
-                chapterModeIndex = playSt.chapterModeIndex,
-                silencerTriggered = hasSilencerHit(),
-            )
-        }
-        if (!canBattleUnitGainLevels(actor) || actor.bytes[OFF_CUR_HP].toInt() == 0 ||
-            (cAttributes(target) and CA_NEGATE_LETHALITY) != 0
-        ) {
-            return 0
-        }
-        if (actor.nonZeroDamage == 0) return 1
-        var result = getUnitRoundExp(actor, target) + getUnitKillExpBonus(actor, target)
-        if (result > 100) result = 100
-        if (result < 1) result = 1
-        return modifyUnitSpecialExp(actor, target, result)
+        val db = checkNotNull(resolvedDb) { "GameDatabase required for getBattleUnitExpGain" }
+        syncExpCombatant(actor, actorUnitsByFaction, expActorCombatant, db)
+        syncExpCombatant(target, targetUnitsByFaction, expTargetCombatant, db)
+        return expRules.computeBattleExpGain(
+            actor = expActorCombatant,
+            target = expTargetCombatant,
+            ctx = combatCtx,
+            db = db,
+            isLinkArena = battle.isLinkArena,
+            chapterModeIndex = playSt.chapterModeIndex,
+            silencerTriggered = hasSilencerHit(),
+        )
     }
 
     /** `gBmMapUnit`, set by the boot; without it no triangle attack is found. */
@@ -1376,16 +1296,8 @@ public class BattleGenerate(
         private const val FACTION_BLUE = 0x00
         private const val UNIT_EXP_DISABLED = 0xFF
         private const val PLAY_FLAG_EXTRA_MAP = 1 shl 7
-        private const val CA_THIEF = 1 shl 3
         private const val CA_PROMOTED = 1 shl 8
         private const val CA_MAXLEVEL10 = 1 shl 19
-        private const val CA_BOSS = 1 shl 15
-        private const val CA_NEGATE_LETHALITY = 1 shl 24
-        private const val CA_ASSASSIN = 1 shl 25
-        private const val CLASS_GORGONEGG2 = 0x34
-        private const val CLASS_PHANTOM = 0x51
-        private const val CLASS_ENTOUMBED = 0x53
-        private const val CLASS_GORGONEGG = 0x62
         private const val CLASS_WYVERN_KNIGHT_F = 0x24
         // More `BATTLE_HIT_ATTR_*` bits, set by the weapon effects of the hit.
         /** `BATTLE_HIT_ATTR_POISON`: the hit poisons the target. */

@@ -1,6 +1,7 @@
 package fe8.testing
 
 import fe8.game.Fe8Boot
+import fe8.game.Fe8Sound
 import fe8.game.RomView
 import fe8.game.bm.UnitTable
 import gba.core.sram.SaveStorage
@@ -22,12 +23,19 @@ internal class AttackReplay(
     runName: String,
     /** The capture frame the replay is compared with (also bounds the idle frame search). */
     val endFrame: Int,
+    /** True to give the boot the game's sound state, so the started songs can be read. */
+    withSound: Boolean = false,
+    /** Changes the ROM's game tables before the boot reads them. */
+    patchRom: (ByteArray) -> Unit = {},
 ) {
     val run = ref.run(runName)
     val rng = RngService()
     private var frame = 0
     private var idleAt = -1
     private val boot: Fe8Boot
+
+    /** The ROM the boot reads. */
+    val romBytes: ByteArray = File(assets, "baserom.gba").readBytes().also(patchRom)
     val game: Fe8Boot get() = boot
 
     private class Image(private val image: ByteArray) : SaveStorage {
@@ -53,8 +61,9 @@ internal class AttackReplay(
         assertTrue(idleFrame < endFrame, "no idle player phase in the capture")
         val captured = Array<Any>(run.inputs.size) { run.inputs[it] }
         val pulse = arrayOf<Any>(0, 1)
+        val rom = RomView.ofRom(romBytes)
         boot = Fe8Boot(
-            RomView.ofRom(File(assets, "baserom.gba").readBytes()),
+            rom,
             @Suppress("UNCHECKED_CAST")
             ({
                 if (idleAt < 0) {
@@ -65,6 +74,7 @@ internal class AttackReplay(
             } as () -> Int),
             rng,
             saveStorage = Image(ref.run("ram_trace_prologue_resume").sram("s01001")),
+            m4a = if (withSound) Fe8Sound.create(rom) else null,
         )
     }
 

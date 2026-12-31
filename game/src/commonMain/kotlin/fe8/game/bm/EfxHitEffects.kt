@@ -56,6 +56,12 @@ public class EfxHitEffects(
         /** `NewEfxNoDamage(anim, ...)`: a landed blow that takes no HP. */
         public fun startNoDamage(anim: Anim) {}
 
+        /** `NewEfxHpBarResire(anim)`: the bar of a blow that drains HP. */
+        public fun startHpBarResire(anim: Anim) {}
+
+        /** `NewEfxNoDamage(anim, ..., 1)`: a draining blow that takes no HP. */
+        public fun startNoDamageDrain(anim: Anim) {}
+
         /** `SpellFx_ClearBG1Position()`. */
         public fun clearBg1Position()
 
@@ -157,6 +163,36 @@ public class EfxHitEffects(
                     env.startFlashUnit(struck, 0, FLASH_UNIT_DURATION, 0)
                 } else {
                     env.startNoDamage(struck)
+                }
+            }
+
+            EKR_MISS -> env.startAvoid(animTarget)
+        }
+    }
+
+    /**
+     * Ported from src/banim-ekrutils.c: StartBattleAnimResireHitEffects
+     *
+     * The effects of a blow that drains HP, on the side of [anim]: the struck fighter's bar,
+     * shake and flashes, with the drainer's bar running up after it.
+     */
+    public fun startBattleAnimResireHitEffects(anim: Anim, type: Int) {
+        val left = env.animPosition(anim) == POS_LEFT
+        val animAttacker = env.animAt(if (left) 2 else 0)
+        val animTarget = env.animAt(if (left) 0 else 2)
+        when (type) {
+            EKR_HITTED -> {
+                val side = env.animPosition(animTarget)
+                val off = env.hpLutOff(side)
+                if (env.efxHp(off * 2 + side) != env.efxHp((off + 1) * 2 + side)) {
+                    env.startHpBarResire(animTarget)
+                    val crit = env.isRoundCrit(animAttacker)
+                    val kind = if (crit) DEFAULT_CRIT_QUAKE else DEFAULT_HIT_QUAKE
+                    env.startHitQuake(animTarget, animAttacker, kind)
+                    env.startFlashHpBar(animTarget, 0, FLASH_HP_DURATION)
+                    env.startFlashUnit(animTarget, 0, FLASH_UNIT_DURATION, 0)
+                } else {
+                    env.startNoDamageDrain(animTarget)
                 }
             }
 

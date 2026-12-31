@@ -1,5 +1,6 @@
 package fe8.testing
 
+import fe8.game.RomView
 import fe8.game.SoundWrapper
 import fe8.game.bm.EfxSound
 import gba.core.VerifiesPort
@@ -12,6 +13,7 @@ import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -33,45 +35,164 @@ class EfxBattleSoundWireTest {
         return Triple(unk2, songId, mainBgm)
     }
 
+    /** An [EfxSound.Env] that does nothing, for a unit of weight 9 on plains. */
+    private fun quietEnv(): EfxSound.Env {
+        val engine = ProcEngine()
+        return envOf(SoundWrapper(engine, sound = null, config = { 0 }))
+    }
+
+    private fun envOf(
+        soundWrapper: SoundWrapper,
+        initialHitSide: Int = 0,
+        factionPal: IntArray = IntArray(2),
+        sePlayed: MutableList<Pair<Int, Int>> = mutableListOf(),
+    ): EfxSound.Env = object : EfxSound.Env {
+        override val isBmFlag5Set: Boolean = false
+        override val isArenaBattle: Boolean = false
+        override val isLinkArenaBattle: Boolean = false
+        override val isHensei: Boolean = false
+        override val distanceType: Int = 0
+        override val initialHitSide: Int = initialHitSide
+        override fun banimFactionPal(side: Int): Int = factionPal[side]
+        override fun isBanimValid(side: Int): Boolean = true
+        override fun banimTerrain(side: Int): Int = 0
+        override fun banimCon(side: Int): Int = 9
+        override fun banimIdx(side: Int): Int = 0
+        override fun animPosition(anim: Anim): Int = 0
+        override fun anotherSide(anim: Anim): Anim = anim
+        override fun aisLayerId(anim: Anim): Int = 0
+        override fun roundFlag(anim: Anim): Int = 0
+        override fun isRoundCrit(anim: Anim): Boolean = false
+        override fun hpLutOff(side: Int): Int = 0
+        override fun efxHp(index: Int): Int = 10
+        override fun lookupBanimSong(tableIndex: Int, soundType: Int, offset: Int): Int = -1
+        override fun setBgmVolume(volume: Int) = soundWrapper.setBgmVolume(volume)
+        override fun playSoundEffect(songId: Int) {
+            sePlayed += songId to 0x100
+        }
+        override fun setSeVolume(volume: Int) = soundWrapper.setSeVolume(volume)
+        override fun overrideBgm(songId: Int) = soundWrapper.overrideBgm(songId)
+        override fun restoreBgm() = soundWrapper.restoreBgm()
+        override fun makeBgmOverridePersist() = soundWrapper.makeBgmOverridePersist()
+        override fun setSongPan(songId: Int, pan: Int) {}
+        override fun screenToPan(x: Int): Int = 0
+        override fun startSoundSeProc(songId: Int, volume: Int) {}
+    }
+
     private fun buildEfxSound(
         soundWrapper: SoundWrapper,
         initialHitSide: Int,
         factionPal: IntArray,
         sePlayed: MutableList<Pair<Int, Int>> = mutableListOf(),
-    ): EfxSound = EfxSound(
-        object : EfxSound.Env {
-            override val isBmFlag5Set: Boolean = false
-            override val isArenaBattle: Boolean = false
-            override val isLinkArenaBattle: Boolean = false
-            override val isHensei: Boolean = false
-            override val distanceType: Int = 0
-            override val initialHitSide: Int = initialHitSide
-            override fun banimFactionPal(side: Int): Int = factionPal[side]
-            override fun isBanimValid(side: Int): Boolean = true
-            override fun banimTerrain(side: Int): Int = 0
-            override fun banimCon(side: Int): Int = 9
-            override fun banimIdx(side: Int): Int = 0
-            override fun animPosition(anim: Anim): Int = 0
-            override fun anotherSide(anim: Anim): Anim = anim
-            override fun aisLayerId(anim: Anim): Int = 0
-            override fun roundFlag(anim: Anim): Int = 0
-            override fun isRoundCrit(anim: Anim): Boolean = false
-            override fun hpLutOff(side: Int): Int = 0
-            override fun efxHp(index: Int): Int = 10
-            override fun lookupBanimSong(tableIndex: Int, soundType: Int, offset: Int): Int = -1
-            override fun setBgmVolume(volume: Int) = soundWrapper.setBgmVolume(volume)
-            override fun playSoundEffect(songId: Int) {
-                sePlayed += songId to 0x100
+    ): EfxSound = EfxSound(envOf(soundWrapper, initialHitSide, factionPal, sePlayed))
+
+    /**
+     * A table of the fighters' sound commands: the songs are written from
+     * `src/banim-efxsound.c: EfxPlaySEwithCmdCtrl` and `src/banim-main.c`, and those of the
+     * terrain tables are read from the ROM at the addresses of the decomp's symbols. The unit
+     * stands on plains (sound type 0) and weighs 9 (weight class 2).
+     */
+    @Test
+    fun `every fighter sound command plays the game's song`() {
+        val assets = base.parent.parent
+        val rom = RomView.ofRom(Files.readAllBytes(assets.resolve("baserom.gba")))
+        assumeTrue(ProcArrayDump.romNames().isNotEmpty(), "decomp nm file")
+        val symbols = ProcArrayDump.romNames().entries.associate { it.value to it.key }
+        fun fromTable(table: Int, offset: Int): Int {
+            val address = symbols.getValue("gBanimSongTable$table")
+            return rom.u16(rom.u32(address) + offset * 2)
+        }
+
+        var side = 0
+        var banim = 0
+        var otherBanim = 0
+        var layer = 0
+        val played = ArrayList<Int>()
+        val sound = EfxSound(
+            object : EfxSound.Env by quietEnv() {
+                override fun banimIdx(side: Int): Int = if (side == 0) banim else otherBanim
+                override fun animPosition(anim: Anim): Int = side
+                override fun aisLayerId(anim: Anim): Int = layer
+                override fun lookupBanimSong(tableIndex: Int, soundType: Int, offset: Int): Int =
+                    EfxSound.lookupBanimSong(rom, tableIndex, soundType, offset)
+                override fun playSoundEffect(songId: Int) {
+                    played += songId
+                }
+            },
+        )
+        val anim = Anim()
+
+        /** The song [command] starts, -1 for none. */
+        fun play(command: Int): Int {
+            sound.unregisterSoundSeExist()
+            played.clear()
+            val song = sound.playCommandSound(anim, command)
+            assertEquals(if (song == -1) emptyList() else listOf(song), played, "cmd $command")
+            return song
+        }
+
+        for (at in 0..1) {
+            side = at
+            banim = 0
+            otherBanim = 0
+            val weighed = side + 4
+            val expected = linkedMapOf(
+                25 to 0xD1,
+                27 to fromTable(1, weighed),
+                28 to fromTable(2, weighed),
+                29 to fromTable(3, weighed),
+                30 to fromTable(4, weighed),
+                34 to 0xC9, 35 to 0xC8, 36 to 0xCA,
+                37 to 0x262 + side,
+                40 to 0xF6, 41 to 0x141, 42 to 0x142,
+                43 to 0x266 + side,
+                47 to 0x2F8,
+                51 to 0xE7,
+                52 to fromTable(1, weighed),
+                53 to 0x264 + side,
+                54 to 0xCE, 55 to 0xCF, 56 to 0xCB, 58 to 0x2D3,
+                59 to -1,
+                60 to 0x262 + side,
+                62 to 0xF1, 63 to 0x136, 64 to 0x117, 65 to 0xEB, 66 to 0xEA,
+                67 to 0x2CF, 68 to 0x2D0, 69 to 0x2D1, 70 to 0x2D2,
+                72 to 0xED, 73 to 0x135, 74 to 0x134,
+                75 to 0x2DD, 76 to 0x2DE, 77 to 0x2DF, 79 to 0x2F7,
+                80 to -1,
+                86 to 0x325, 87 to 0x326, 88 to 0x327,
+                89 to fromTable(5, weighed),
+                90 to 0x32A, 91 to 0x32B, 92 to 0x32C,
+                93 to fromTable(6, weighed),
+                94 to 0x32E, 95 to 0x332, 96 to 0x3B7, 97 to 0x32F, 98 to 0x330,
+                99 to 0x331, 100 to 0x320, 101 to 0x321,
+                102 to fromTable(7, weighed),
+                103 to fromTable(8, weighed),
+                104 to 0x3C0, 106 to 0x3C2, 107 to 0x3C3, 108 to 0x3C4,
+                109 to fromTable(1, side),
+                110 to fromTable(1, side + 2),
+                111 to fromTable(1, side + 4),
+                112 to fromTable(1, side + 6),
+                115 to 0x322, 116 to 0x37D, 117 to 0x329, 118 to 0x37A, 119 to 0x37B,
+                120 to 0x2E4, 121 to 0x37C, 122 to 0x37F, 123 to 0xDE,
+            )
+            for ((command, song) in expected) {
+                assertEquals(song, play(command), "side $side cmd $command")
             }
-            override fun setSeVolume(volume: Int) = soundWrapper.setSeVolume(volume)
-            override fun overrideBgm(songId: Int) = soundWrapper.overrideBgm(songId)
-            override fun restoreBgm() = soundWrapper.restoreBgm()
-            override fun makeBgmOverridePersist() = soundWrapper.makeBgmOverridePersist()
-            override fun setSongPan(songId: Int, pan: Int) {}
-            override fun screenToPan(x: Int): Int = 0
-            override fun startSoundSeProc(songId: Int, volume: Int) {}
-        },
-    )
+
+            // Command 52 has its own entry against the animations 0xBC..0xBF.
+            for (foe in 0xBC..0xBF) {
+                if (side == 0) otherBanim = foe else banim = foe
+                assertEquals(fromTable(1, side + 4), play(52), "cmd 52 against $foe")
+            }
+            // The mages' critical cast is silent; their neighbours in the table are heard.
+            for ((own, song) in listOf(0x6A to -1, 0x6B to -1, 0x94 to -1, 0x6C to 0x2F8)) {
+                if (side == 0) banim = own else otherBanim = own
+                assertEquals(song, play(47), "cmd 47 of animation $own")
+            }
+        }
+        layer = 1
+        assertEquals(-1, play(47), "the front layer is silent")
+        assertEquals(-1, play(54), "the front layer is silent")
+    }
 
     @Test
     @VerifiesPort("EkrPlayMainBGM", "EkrRestoreBGM", "OverrideBgm", "RestoreBgm", "EfxPlaySE")

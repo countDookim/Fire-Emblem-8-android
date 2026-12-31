@@ -89,10 +89,14 @@ internal class BattleFighters(
     private val display: (Anim) -> Unit = { draw(it) }
     private val sort: () -> Unit = { pool.sort() }
 
-    /** True when the fight is one the scripts can play: both fighters, adjacent, with a blow. */
+    /**
+     * True when the fight is one the scripts can play: both fighters, adjacent, with a blow, and
+     * neither the dragon of the dragonstone, whose attack scripts hold no hit (`LG-dragons`).
+     */
     val isPlayable: Boolean
         get() = prep.distanceType == BanimInit.EKR_DISTANCE_CLOSE && valid[0] && valid[1] &&
-            (prep.animRoundData[0] != NO_ROUND || prep.animRoundData[1] != NO_ROUND)
+            (prep.animRoundData[0] != NO_ROUND || prep.animRoundData[1] != NO_ROUND) &&
+            prep.idx[0] != BANIM_DRAGONSTONE && prep.idx[1] != BANIM_DRAGONSTONE
 
     /** `ekrBattle` has passed the last blow and goes on to the experience bar. */
     val isOver: Boolean
@@ -396,7 +400,7 @@ internal class BattleFighters(
                 CMD_LAYER_LOW -> setPriority(anim, 0x14)
                 CMD_LAYER_HIGH -> setPriority(anim, 0x64)
                 // The sounds. Dust, cloaks and the other decorations are not drawn.
-                else -> effects.sound.efxPlaySeWithCmdCtrl(anim, id)
+                else -> effects.sound.playCommandSound(anim, id)
             }
         }
     }
@@ -507,6 +511,7 @@ internal class BattleFighters(
         const val DISTANCE_FAR = 1
         const val DISTANCE_FARFAR = 2
         const val NO_ROUND = 0xFFFF
+        const val BANIM_DRAGONSTONE = 0xC6
         const val CONFIG_REFRESH = 1 shl 6
         const val ROUND_TAKING_MISS_CLOSE = 4
         const val ROUND_TAKING_MISS_FAR = 5

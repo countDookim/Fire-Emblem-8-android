@@ -85,6 +85,13 @@ public class BanimPrepare(
     /** `gAnimRoundData[20]` (u16): per round and side the round type and its flags. */
     public val animRoundData: IntArray = IntArray(ROUND_DATA_SIZE)
 
+    /** Per round, whether its blow drains HP, so that both sides' HP change. */
+    private val drainRounds = BooleanArray(ROUND_DATA_SIZE / 2)
+
+    /** Whether the blow of round [round] (from 0) drains HP; false past the last round. */
+    public fun isDrainRound(round: Int): Boolean =
+        round >= 0 && round < drainRounds.size && drainRounds[round]
+
     /** `gpEkrBattleUnitLeft` is `gBattleActor` (else `gBattleTarget`). */
     public var leftIsActor: Boolean = false
 
@@ -241,6 +248,7 @@ public class BanimPrepare(
     public fun parseBattleHitToBanimCmd() {
         val lut = setup.efxHpLut
         animRoundData.fill(0xFFFF)
+        drainRounds.fill(false)
         for (i in 0 until ROUND_DATA_SIZE) lut[2 + i] = 0xFFFF
         triangleUnits[0] = 0
         triangleUnits[1] = 0
@@ -325,6 +333,7 @@ public class BanimPrepare(
                         animRoundData[2 * round + 1] = animRoundData[2 * round + 1] or ROUND_DEVIL
                     }
                 } else if ((attributes and ATTR_HPSTEAL) != 0) {
+                    drainRounds[round] = true
                     if (selfLeft) {
                         rightHits++
                         lut[2 * rightHits + 1] =

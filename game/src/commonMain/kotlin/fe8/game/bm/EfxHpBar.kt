@@ -5,7 +5,8 @@ import gbafe.anim.Anim
 /**
  * The HP-bar change effect of the battle animation (src/banim-efxhpbar.c): `NewEfxHpBar`,
  * `EfxHpBar_DeclineToDeath`, `EfxHpBar_MoveCameraOnEnd`, `EfxHpBar_WaitCameraMove`,
- * `ProcScr_efxHPBar`, `CheckEkrHitDone`, and `CheckEkrHitNow`.
+ * `ProcScr_efxHPBar`, `CheckEkrHitDone`, `CheckEkrHitNow`, and the draining blow's
+ * `NewEfxHpBarResire` with `ProcScr_EfxHpBarResire` ([newEfxHpBarResire], [stepResire]).
  *
  * The `efxHPBar` proc is a [ProcEfxHpBar] value; [newEfxHpBar] returns it (the `Proc_Start`),
  * [declineToDeath], [moveCameraOnEnd], and [waitCameraMove] are its `PROC_REPEAT` callbacks
@@ -72,6 +73,9 @@ public class EfxHpBar(
         /** `gEkrDistanceType`. */
         public fun distanceType(): Int = EKR_DISTANCE_CLOSE
 
+        /** The tick of each step of a drained bar, heard at the drainer's [xPosition]. */
+        public fun playDrainSe(xPosition: Int): Unit = Unit
+
         /** `NewEfxFarAttackWithDistance(anim, -1)`. */
         public fun newEfxFarAttackWithDistance(anim: Anim, distance: Int): Unit = Unit
 
@@ -111,6 +115,9 @@ public class EfxHpBar(
 
         /** `finished` (0x58). */
         public var finished: Boolean = false
+
+        /** `death` (0x29): a drained bar's struck side reached 0. */
+        public var death: Boolean = false
 
         /**
          * `proc_scrCur` as a command index of `ProcScr_efxHPBar` (0 = name, 1 = decline, 2 =
@@ -293,10 +300,131 @@ public class EfxHpBar(
         return true
     }
 
+    /**
+     * Ported from src/banim-efxhpbar.c: NewEfxHpBarResire
+     *
+     * Starts the bar of an HP-draining blow on the struck fighter [anim]: its HP runs down, then
+     * the other side's runs up, and only then is a death shown. Returns null while a bar already
+     * runs. Drive it with [stepResire].
+     */
+    public fun newEfxHpBarResire(anim: Anim): ProcEfxHpBar? {
+        if (hpBarCount != 0) return null
+        hpBarCount = 1
+        val left = position(anim) == 0
+        val proc = ProcEfxHpBar()
+        proc.animThis = anims[if (left) 2 else 0]
+        proc.animMainOther = anims[if (left) 2 else 0]
+        proc.animMainThis = anims[if (left) 0 else 2]
+        val side = position(proc.animMainThis!!)
+        loadStep(proc, side)
+        hitNow[side] = 1
+        proc.scrCur = RESIRE_WAIT_STRUCK
+        return proc
+    }
+
+    /**
+     * Mirrors `src/banim-efxhpbar.c: ProcScr_EfxHpBarResire`, one frame per call. Returns false
+     * when the proc ends.
+     */
+    public fun stepResire(proc: ProcEfxHpBar): Boolean {
+        if (proc.broken) {
+            proc.scrCur += 1
+            proc.broken = false
+        }
+        proc.broken = when (proc.scrCur) {
+            RESIRE_WAIT_STRUCK -> resireWaitOnStruckSide(proc)
+            RESIRE_SET_OTHER -> resireSetOtherSide(proc)
+            RESIRE_DECLINE -> resireDeclineToDeath(proc)
+            RESIRE_MOVE_CAMERA -> moveCameraOnEnd(proc)
+            RESIRE_WAIT_CAMERA -> waitCameraMove(proc)
+            else -> return false
+        }
+        return true
+    }
+
+    /** `EfxHpBarResire_WaitOnCurrentSide`: the struck side's bar. */
+    private fun resireWaitOnStruckSide(proc: ProcEfxHpBar): Boolean {
+        val side = position(proc.animMainThis!!)
+        stepBar(proc, side, frames = 2)
+        if (proc.timer2 == RESIRE_STRUCK_FRAMES && proc.finished) {
+            hpLutOff[side] += 1
+            hitNow[side] = 0
+            if (proc.next == 0) proc.death = true
+            proc.timer = 0
+            proc.cur = RESIRE_PAUSE_FRAMES
+            return true
+        }
+        if (proc.timer2 < RESIRE_STRUCK_FRAMES) proc.timer2 += 1
+        return false
+    }
+
+    /** `EfxHpBarResire_SetAnotherSide`: after a pause, the drainer's step. */
+    private fun resireSetOtherSide(proc: ProcEfxHpBar): Boolean {
+        proc.timer += 1
+        if (proc.timer <= proc.cur) return false
+        val side = position(proc.animMainOther!!)
+        loadStep(proc, side)
+        proc.finished = proc.thisHp == proc.next
+        hitNow[side] = 2
+        return true
+    }
+
+    /** `EfxHpBarResire_DeclineToDeath`: the drainer's bar, then the struck side's death. */
+    private fun resireDeclineToDeath(proc: ProcEfxHpBar): Boolean {
+        val struck = position(proc.animMainThis!!)
+        val side = position(proc.animMainOther!!)
+        if (stepBar(proc, side, frames = 4)) {
+            env.playDrainSe((anims[side * 2] ?: proc.animMainOther!!).xPosition)
+        }
+        if (proc.timer2 == 0x1E && proc.finished) {
+            hpLutOff[side] += 1
+            hitNow[side] = 0
+            if (proc.death) {
+                val animF = anims[struck * 2] ?: proc.animMainThis!!
+                val animB = anims[struck * 2 + 1] ?: animF
+                env.onDeath(proc, animF, animB)
+            }
+            return true
+        }
+        if (proc.timer2 < 0x1E) proc.timer2 += 1
+        return false
+    }
+
+    /** Loads [side]'s next HP step into [proc] and restarts its counters. */
+    private fun loadStep(proc: ProcEfxHpBar, side: Int) {
+        val off = hpLutOff[side]
+        proc.thisHp = efxHp(off * 2 + side)
+        proc.next = efxHp((off + 1) * 2 + side)
+        proc.diff = if (proc.thisHp > proc.next) -1 else 1
+        proc.timer = 0
+        proc.cur = proc.thisHp
+        proc.timer2 = 0
+        proc.finished = false
+    }
+
+    /** Moves [side]'s gauge one HP every [frames] frames; true on the frames it moves. */
+    private fun stepBar(proc: ProcEfxHpBar, side: Int, frames: Int): Boolean {
+        if (proc.finished) return false
+        proc.timer += 1
+        if (proc.timer != frames) return false
+        proc.timer = 0
+        proc.cur += proc.diff
+        gaugeHp[side] += proc.diff
+        if (proc.cur == proc.next) proc.finished = true
+        return true
+    }
+
     /** Constants for [EfxHpBar]. */
     public companion object {
         private const val POS_RIGHT: Int = 1 shl 9
         private const val GREAT_SHIELD: Int = 0x0400
+        private const val RESIRE_WAIT_STRUCK: Int = 0
+        private const val RESIRE_SET_OTHER: Int = 1
+        private const val RESIRE_DECLINE: Int = 2
+        private const val RESIRE_MOVE_CAMERA: Int = 3
+        private const val RESIRE_WAIT_CAMERA: Int = 4
+        private const val RESIRE_STRUCK_FRAMES: Int = 0x54
+        private const val RESIRE_PAUSE_FRAMES: Int = 10
 
         /** `EKR_DISTANCE_CLOSE`. */
         public const val EKR_DISTANCE_CLOSE: Int = 0

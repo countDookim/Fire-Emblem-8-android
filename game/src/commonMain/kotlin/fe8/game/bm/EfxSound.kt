@@ -1,5 +1,6 @@
 package fe8.game.bm
 
+import fe8.game.RomView
 import gbafe.anim.Anim
 
 /**
@@ -348,6 +349,27 @@ public class EfxSound(
     }
 
     /**
+     * The sound of an animation command that has no other effect here, picked as
+     * `BattleAIS_ExecCommands` does: command 47, a mage's critical cast, is heard through the
+     * picture it starts, which is silent for the animations of [QUIET_MAGFCAST]; commands 59 and
+     * 80 are not in the game's list of sounds. Every other command goes to
+     * [efxPlaySeWithCmdCtrl]. Returns the song, -1 for none.
+     *
+     * Spec: src/banim-main.c: BattleAIS_ExecCommands; src/banim-efxmisc.c: NewEfxMagfcast,
+     * NewEfxMagfcastBG.
+     */
+    public fun playCommandSound(anim: Anim, cmd: Int): Int = when (cmd) {
+        CMD_MAGFCAST_CRITICAL ->
+            if (env.banimIdx(env.animPosition(anim)) in QUIET_MAGFCAST) {
+                -1
+            } else {
+                efxPlaySeWithCmdCtrl(anim, cmd)
+            }
+        CMD_NO_SOUND_59, CMD_NO_SOUND_80 -> -1
+        else -> efxPlaySeWithCmdCtrl(anim, cmd)
+    }
+
+    /**
      * Triggers the battle sound effect for AIS command [cmd] on [anim].
      *
      * Transcribed from src/banim-efxsound.c: EfxPlaySEwithCmdCtrl (not verified: individual
@@ -638,6 +660,30 @@ public class EfxSound(
 
         /** `SONG_3CF`. */
         public const val SONG_3CF: Int = 0x3CF
+
+        /** `gBanimSongTable1`..`8`, each a list per terrain sound type. */
+        private val SONG_TABLES = intArrayOf(
+            0x08758D20, 0x08758D3C, 0x08758D58, 0x08758D74,
+            0x08758E00, 0x08758E8C, 0x08758F18, 0x08758FA4,
+        )
+
+        /**
+         * The song at [offset] of the list for terrain sound type [soundType] in the game's song
+         * table [tableIndex] (`1..8`) of [rom].
+         */
+        public fun lookupBanimSong(
+            rom: RomView,
+            tableIndex: Int,
+            soundType: Int,
+            offset: Int,
+        ): Int = rom.u16(rom.u32(SONG_TABLES[tableIndex - 1] + soundType * 4) + offset * 2)
+
+        private const val CMD_MAGFCAST_CRITICAL: Int = 47
+        private const val CMD_NO_SOUND_59: Int = 59
+        private const val CMD_NO_SOUND_80: Int = 80
+
+        /** The male, female and pupil mage animations, whose critical cast is silent. */
+        private val QUIET_MAGFCAST = intArrayOf(0x6A, 0x6B, 0x94)
 
         private const val CHAR_LYON: Int = 0x40
         private const val CHAR_LYON_FINAL: Int = 0x6C

@@ -7,9 +7,10 @@ import gbafe.anim.AnimPool
 import gbafe.render.BgHardware
 
 /**
- * What a blow starts on the full-screen battle screen: the HP bar running down, the struck
- * fighter and its HP bar flashing, the screen shaking, the dodge wait of a miss, the shudder of a
- * blow that does no damage, the death blink and fade, and the battle sounds.
+ * What a blow starts on the full-screen battle screen: the HP bar running down (and then the
+ * drainer's running up), the struck fighter and its HP bar flashing, the screen shaking, the
+ * dodge wait of a miss, the shudder of a blow that does no damage, the death blink and fade, and
+ * the battle sounds.
  *
  * The pictures of the hit itself (white flash, impact, critical, MISS and NO DAMAGE) are not
  * drawn yet (`BUG-dev13c2`).
@@ -127,10 +128,23 @@ internal class BattleFighterEffects(
     /** `GetEfxHpChangeType` of [anim]'s side for the next blow it takes. */
     fun hpChangeType(anim: Anim): Int = sound.getEfxHpChangeType(anim)
 
-    /** `StartBattleAnimHitEffectsDefault` on the struck fighter [anim]. */
+    /**
+     * The effects of a blow on the struck fighter [anim]. A blow that drains HP fills the
+     * attacker's bar too (`StartBattleAnimResireHitEffects`): the game picks that from the spell
+     * animation of Runesword and Nosferatu, the two weapons that drain; here it follows the
+     * battle's own hit, which is what gives both sides an HP step.
+     */
     fun startHit(anim: Anim, miss: Boolean) {
-        hits.startBattleAnimHitEffectsDefault(anim, if (miss) 1 else 0)
+        val type = if (miss) 1 else 0
+        if (prep.isDrainRound(otherSide(anim).nextRoundId - 1)) {
+            hits.startBattleAnimResireHitEffects(anim, type)
+        } else {
+            hits.startBattleAnimHitEffectsDefault(anim, type)
+        }
     }
+
+    private fun unitOf(side: Int): BattleUnit =
+        if ((side == 0) == prep.leftIsActor) battle.actor else battle.target
 
     /** `NewEfxQuake(kind)`. */
     fun startQuake(kind: Int) {
@@ -173,18 +187,24 @@ internal class BattleFighterEffects(
         }
     }
 
-    /** `NewEfxNoDamage` and `NewEfxNoDamageYure` on the struck fighter [anim]. */
-    private fun startNoDamage(anim: Anim) {
+    /**
+     * `NewEfxNoDamage` and `NewEfxNoDamageYure` on the struck fighter [anim]. After a draining
+     * blow ([drain]) the attacker's HP step is passed too.
+     */
+    private fun startNoDamage(anim: Anim, drain: Boolean) {
         if (roundFlag(anim) and GREAT_SHIELD != 0) return
         val side = position(anim)
-        val attacker = if ((side == 0) == prep.leftIsActor) battle.target else battle.actor
+        val attacker = unitOf(1 xor side)
         if (items.getItemIndex(attacker.weaponBefore) == ITEM_MONSTER_STONE) return
         hpBar.hpBarCount++
         val tail = cameraSteps(anim)
         var timer = 0
         tree3.add {
             if (timer < NO_DAMAGE_FRAMES) {
-                if (++timer == NO_DAMAGE_FRAMES) hpBar.hpLutOff[side]++
+                if (++timer == NO_DAMAGE_FRAMES) {
+                    hpBar.hpLutOff[side]++
+                    if (drain) hpBar.hpLutOff[1 xor side]++
+                }
                 false
             } else {
                 tail()
@@ -266,7 +286,16 @@ internal class BattleFighterEffects(
 
         override fun startAvoid(anim: Anim) = this@BattleFighterEffects.startAvoid(anim)
 
-        override fun startNoDamage(anim: Anim) = this@BattleFighterEffects.startNoDamage(anim)
+        override fun startNoDamage(anim: Anim) =
+            this@BattleFighterEffects.startNoDamage(anim, drain = false)
+
+        override fun startNoDamageDrain(anim: Anim) =
+            this@BattleFighterEffects.startNoDamage(anim, drain = true)
+
+        override fun startHpBarResire(anim: Anim) {
+            val proc = hpBar.newEfxHpBarResire(anim) ?: return
+            tree3.add { !hpBar.stepResire(proc) }
+        }
 
         override fun clearBg1Position() = Unit
 
@@ -318,6 +347,8 @@ internal class BattleFighterEffects(
         }
 
         override fun distanceType(): Int = prep.distanceType
+
+        override fun playDrainSe(xPosition: Int) = playAt(SONG_75, xPosition)
 
         override fun onCameraSync(proc: EfxHpBar.ProcEfxHpBar) {
             hw.enableBgSyncByMask(1 shl 2)
@@ -471,16 +502,9 @@ internal class BattleFighterEffects(
         override val initialHitSide: Int get() = prep.initialHitSide
         override val leftCharId: Int get() = prep.pids[0]
         override val isLeftBlue: Boolean get() = prep.factionPal[0] == 0
-        override val rightWeaponBefore: Int get() = weapon(1)
+        override val rightWeaponBefore: Int get() = unitOf(1).weaponBefore
         override val actorWeaponBefore: Int get() = battle.actor.weaponBefore
         override val targetWeaponBefore: Int get() = battle.target.weaponBefore
-
-        private fun weapon(side: Int): Int =
-            if ((side == 0) == prep.leftIsActor) {
-                battle.actor.weaponBefore
-            } else {
-                battle.target.weaponBefore
-            }
 
         override fun banimFactionPal(side: Int): Int = prep.factionPal[side]
         override fun isBanimValid(side: Int): Boolean = valid[side]
@@ -496,10 +520,8 @@ internal class BattleFighterEffects(
         override fun hpLutOff(side: Int): Int = hpBar.hpLutOff[side]
         override fun efxHp(index: Int): Int = prep.efxHp(index)
 
-        override fun lookupBanimSong(tableIndex: Int, soundType: Int, offset: Int): Int {
-            val table = SONG_TABLES[tableIndex - 1]
-            return rom.u16(rom.u32(table + soundType * 4) + offset * 2)
-        }
+        override fun lookupBanimSong(tableIndex: Int, soundType: Int, offset: Int): Int =
+            EfxSound.lookupBanimSong(rom, tableIndex, soundType, offset)
 
         override fun setBgmVolume(volume: Int) = music.setBgmVolume(volume)
 
@@ -535,17 +557,12 @@ internal class BattleFighterEffects(
         const val NO_DAMAGE_FRAMES = 8
         const val NO_DAMAGE_SHAKE = 0x080DA438
         const val SONG_D6 = 0xD6
+        const val SONG_75 = 0x75
 
         const val PAL_HP_BAR = 0x08802B04
         const val PAL_HP_BAR_GREEN = 0x08802B84
         const val PAL_HP_BAR_PURPLE = 0x08802C84
         const val PAL_UNIT_FLASHING = 0x08802D24
-
-        /** `gBanimSongTable1`..`8`, each a list per terrain sound type. */
-        val SONG_TABLES = intArrayOf(
-            0x08758D20, 0x08758D3C, 0x08758D58, 0x08758D74,
-            0x08758E00, 0x08758E8C, 0x08758F18, 0x08758FA4,
-        )
 
         /** The offset lists of `NewEfxQuake`'s kinds. */
         val QUAKE_VECTORS = intArrayOf(

@@ -373,10 +373,12 @@ internal class PlayerPhaseWiring(
 
     /** The map animation API; set by [wireAction]. */
     internal lateinit var mapAnim: MapAnimApi
+        private set
 
     /** The full-screen battle animation. */
     internal lateinit var battleAnim: MeleeBattleAnimPlayer
         private set
+
     private val menuItemPanel = MenuItemPanel(
         engine, units, battle, items, unitLoader, bm, talk.text, talk.messages, hw, rom,
         drawnIconLookupTable, iconGfxIdLookupTable,

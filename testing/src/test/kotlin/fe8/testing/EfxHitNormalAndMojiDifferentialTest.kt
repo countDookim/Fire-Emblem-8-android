@@ -267,4 +267,88 @@ class EfxHitNormalAndMojiDifferentialTest {
         }
         error("proc 0x${scriptAddr.toString(16)} not active at f$frame")
     }
+
+    /**
+     * The effects of a landed blow go to the struck fighter, and to the striker when the round has
+     * the devil flag. Spec: `src/banim-ekrutils.c: StartBattleAnimHitEffects`.
+     */
+    @Test
+    fun `a devil weapon's blow drains, shakes and flashes the attacker`() {
+        val anims = Array(4) { Anim() }
+        val names = listOf("left", "left back", "right", "right back")
+        fun name(anim: Anim) = names[anims.indexOfFirst { it === anim }]
+        var flags = 0
+        val calls = ArrayList<String>()
+        val fx = EfxHitEffects(
+            object : EfxHitEffects.Env by QuietHitEnv {
+                override fun animPosition(anim: Anim): Int = if (name(anim) < "right") 0 else 1
+                override fun animAt(index: Int): Anim = anims[index]
+                override fun roundFlag(anim: Anim): Int = if (anim === anims[2]) flags else 0
+                override fun efxHp(index: Int): Int = if (index < 2) 10 else 5
+                override fun startHpBar(anim: Anim) {
+                    calls += "bar ${name(anim)}"
+                }
+                override fun startHitQuake(animTarget: Anim, animAttacker: Anim, kind: Int) {
+                    calls += "quake ${name(animTarget)} from ${name(animAttacker)}"
+                }
+                override fun startFlashHpBar(anim: Anim, duration1: Int, duration2: Int) {
+                    calls += "flash bar ${name(anim)}"
+                }
+                override fun startFlashUnit(
+                    anim: Anim,
+                    duration1: Int,
+                    duration2: Int,
+                    colorKind: Int,
+                ) {
+                    calls += "flash unit ${name(anim)}"
+                }
+            },
+        )
+        fun hitLeft(roundFlags: Int): List<String> {
+            flags = roundFlags
+            calls.clear()
+            fx.startBattleAnimHitEffectsDefault(anims[0], 0)
+            return calls.toList()
+        }
+
+        assertEquals(
+            listOf("bar left", "quake left from right", "flash bar left", "flash unit left"),
+            hitLeft(0),
+        )
+        assertEquals(
+            listOf("bar right", "quake right from left", "flash bar right", "flash unit right"),
+            hitLeft(ROUND_DEVIL),
+        )
+    }
+
+    private object QuietHitEnv : EfxHitEffects.Env {
+        override fun animPosition(anim: Anim): Int = 0
+        override fun anotherSide(anim: Anim): Anim = anim
+        override fun animAt(index: Int): Anim = Anim()
+        override fun roundFlag(anim: Anim): Int = 0
+        override fun isRoundCrit(anim: Anim): Boolean = false
+        override fun hpLutOff(side: Int): Int = 0
+        override fun efxHp(index: Int): Int = 0
+        override val distanceType: Int = 0
+        override fun startHpBar(anim: Anim) = Unit
+        override fun startHitQuake(animTarget: Anim, animAttacker: Anim, kind: Int) = Unit
+        override fun startFlashHpBar(anim: Anim, duration1: Int, duration2: Int) = Unit
+        override fun startFlashUnit(anim: Anim, duration1: Int, duration2: Int, colorKind: Int) =
+            Unit
+        override fun startAvoid(anim: Anim) = Unit
+        override fun clearBg1Position() = Unit
+        override fun startFlashBgWhite(anim: Anim, duration: Int) = Unit
+        override fun startNormalEffectBg(anim: Anim) = Unit
+        override fun startDamageMojiObj(anim: Anim, hitted: Int) = Unit
+        override fun loadNoDamageMissGfx() = Unit
+        override fun initNormalEffectBgGfx() = Unit
+        override fun writeBgMap(anim: Anim, frameIndex: Int) = Unit
+        override fun clearBg1() = Unit
+        override fun setDefaultColorEffects() = Unit
+        override fun advanceFrameLut(proc: EfxHitEffects.ProcEfxBg): Int = -1
+    }
+
+    private companion object {
+        const val ROUND_DEVIL = 0x8000
+    }
 }

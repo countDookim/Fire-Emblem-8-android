@@ -241,12 +241,9 @@ public class PrepSupplyScreen(
                 return ScreenTransition.None
             }
             state.currentPage = targetPage
-            rebuildConvoyView()
-            refreshUnitView()
             val remaining = unit.inventory.count
             if (remaining == 0 || convoy.isFull) {
                 state.mode = SupplyMode.GIVE_TAKE_MENU
-                unitListView.setSelectedIndex(-1)
                 context.playSound(UiSound.CANCEL)
             } else {
                 if (remaining <= state.unitSlotIndex) {
@@ -254,6 +251,8 @@ public class PrepSupplyScreen(
                 }
                 context.playSound(UiSound.CONFIRM)
             }
+            rebuildConvoyView()
+            refreshUnitView()
             return ScreenTransition.None
         }
         if (input.isPressed(UiAction.CANCEL)) {

@@ -12,6 +12,7 @@ import fe8.domain.prep.PrepItemCategory
 import fe8.domain.prep.PrepItemEntry
 import fe8.game.RomView
 import fe8.ui.FadeTarget
+import fe8.ui.ItemList
 import fe8.ui.PortraitFacing
 import fe8.ui.SceneRenderer
 import fe8.ui.ScreenStack
@@ -98,15 +99,18 @@ class PrepSupplyDifferentialTest {
 
     private class RecordingRenderer : NoOpRenderer() {
         var highlightBarCalls: Int = 0
+        val highlightBarYs: MutableList<Int> = mutableListOf()
         val drawnTexts: MutableList<String> = mutableListOf()
 
         fun reset() {
             highlightBarCalls = 0
+            highlightBarYs.clear()
             drawnTexts.clear()
         }
 
         override fun drawHighlightBar(xPx: Int, yPx: Int, widthPx: Int, heightPx: Int) {
             highlightBarCalls++
+            highlightBarYs += yPx
         }
 
         override fun drawText(
@@ -420,6 +424,47 @@ class PrepSupplyDifferentialTest {
     }
 
     @Test
+    fun `depositing last occupied slot in GIVE mode clamps index and keeps highlight bar`() {
+        assumeInputs()
+        val (rom, db) = loadDb()
+        val bytes = Files.readAllBytes(runDir.resolve("f01797.ewram.bin"))
+        val session = GbaStateCodec.decodeSession(bytes, rom)
+        val unit = session.roster.unit(1)!!
+        assertTrue(unit.inventory.count >= 2, "expected unit with 2+ items")
+        val initialCount = unit.inventory.count
+        val remaining = initialCount - 1
+
+        val context = UiContext()
+        val stack = ScreenStack(context)
+        val screen = PrepSupplyScreen(unit, session.roster, session.convoy, db)
+        val tracker = UiInputTracker()
+        val renderer = RecordingRenderer()
+
+        stack.push(screen)
+        // Enter GIVE mode and move to the last occupied slot (count - 1).
+        tap(stack, tracker, UiAction.CONFIRM)
+        assertEquals(SupplyMode.GIVE, screen.state.mode)
+        for (i in 0 until initialCount - 1) {
+            tap(stack, tracker, UiAction.DOWN)
+        }
+        assertEquals(initialCount - 1, screen.state.unitSlotIndex)
+
+        // Deposit the last occupied slot -> clamps unitSlotIndex and renders highlight there.
+        tap(stack, tracker, UiAction.CONFIRM)
+        assertEquals(SupplyMode.GIVE, screen.state.mode)
+        assertEquals(remaining, unit.inventory.count)
+        assertEquals(remaining - 1, screen.state.unitSlotIndex)
+
+        renderer.reset()
+        screen.render(renderer, context)
+        assertEquals(1, renderer.highlightBarCalls)
+        assertEquals(
+            listOf(UNIT_LIST_Y + (remaining - 1) * ItemList.DEFAULT_ROW_HEIGHT_PX),
+            renderer.highlightBarYs,
+        )
+    }
+
+    @Test
     fun `deposit does not lose item when convoy is full under permissive custom rules`() {
         assumeInputs()
         val (rom, db) = loadDb()
@@ -526,5 +571,9 @@ class PrepSupplyDifferentialTest {
             list.render(renderer, context)
         }
         assertEquals(0L, listBytes, "PrepItemListScreen must allocate 0 B/frame")
+    }
+
+    private companion object {
+        private const val UNIT_LIST_Y = 72
     }
 }

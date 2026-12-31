@@ -29,6 +29,7 @@ import fe8.game.ui.HelpPromptSprite
 import fe8.game.ui.ItemIcon
 import fe8.game.ui.Menu
 import fe8.game.ui.UiHand
+import fe8.game.unitlist.SortedUnitEnt
 import fe8.game.unitlist.UnitListPages
 import fe8.game.unitlist.UnitListScreen
 import fe8.game.unitlist.UnitListSort
@@ -52,12 +53,14 @@ import gbafe.text.MsgStrings
 import gbafe.text.TextHost
 import gbafe.text.TextSystem
 import java.io.File
+import org.junit.jupiter.api.Assertions.assertAll
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.function.Executable
 
 /**
  * Differential tests for `IS-5b` (`sub_8090238`, `sub_8090324`, `sub_8090358`,
@@ -135,6 +138,207 @@ class UnitListSortAndRowsDifferentialTest {
         }
         assertFalse(h.sort.sortUnitList(20, 1), "already sorted returns false")
         assertFalse(h.sort.sortUnitList(0, 0), "an unknown key leaves the list alone")
+    }
+
+    @Test
+    fun `every column orders two units by its own value in both directions`() {
+        val h = createHarness()
+        h.seedFrame(1248)
+        h.runFrames(1249..1290)
+        val pair = SortPair(h)
+        val cases = sortCases(pair)
+        assertEquals(
+            (UnitListSort.SORTKEY_1..UnitListSort.SORTKEY_SOLO_ANIMATION).toSet(),
+            cases.map { it.key }.toSet(),
+            "every sort key has a case",
+        )
+        val state = h.unitList.state
+        fun order(key: Int, direction: Int): List<Int> {
+            h.sort.sortUnitList(key, direction)
+            return (0 until state.sortedUnitCount).map { state.sortedUnits[it].unitId }
+        }
+
+        assertAll(
+            cases.map { case ->
+                Executable {
+                    pair.makeEqual()
+                    case.arrange(pair)
+                    val expected =
+                        listOf(case.first, if (case.first == SETH) EIRIKA else SETH)
+                    val label = "key ${case.key} (${case.label})"
+                    assertEquals(expected, order(case.key, 0), "$label, direction 0")
+                    assertEquals(expected.reversed(), order(case.key, 1), "$label, direction 1")
+                }
+            },
+        )
+    }
+
+    /**
+     * One case per value a column reads (`src/unitlistscreen.c`: `SortUnitList`). The two units
+     * tie on everything `arrange` leaves alone, so reading any other value keeps the list still
+     * in one of the two directions.
+     */
+    private fun sortCases(pair: SortPair): List<SortCase> {
+        /** Gives Eirika the larger byte at [offset] of the unit struct. */
+        fun largerByte(key: Int, label: String, offset: Int, larger: Int = 20, smaller: Int = 10) =
+            SortCase(key, label, EIRIKA) {
+                byte(EIRIKA, offset, larger)
+                byte(SETH, offset, smaller)
+            }
+
+        fun largerField(key: Int, label: String, set: SortedUnitEnt.(Int) -> Unit) =
+            SortCase(key, label, EIRIKA) {
+                entry(EIRIKA).set(20)
+                entry(SETH).set(10)
+            }
+
+        fun weapons(label: String, eirika: Int, seth: Int) = SortCase(14, label, EIRIKA) {
+            for (id in listOf(SETH, EIRIKA)) byte(id, UNIT_RANKS, 200)
+            halfword(EIRIKA, UNIT_ITEMS, eirika)
+            halfword(SETH, UNIT_ITEMS, seth)
+        }
+
+        fun stateBits(key: Int, label: String, eirika: Int, seth: Int, first: Int = EIRIKA) =
+            SortCase(key, label, first) {
+                word(EIRIKA, UNIT_STATE, eirika)
+                word(SETH, UNIT_STATE, seth)
+            }
+
+        return listOf(
+            SortCase(1, "name", EIRIKA) { nameOrder() },
+            SortCase(1, "unselectable unit", SETH) {
+                nameOrder()
+                word(EIRIKA, UNIT_STATE, UnitTable.US_UNSELECTABLE)
+            },
+            SortCase(2, "class", EIRIKA) { classOrder() },
+            largerByte(3, "level", UNIT_LEVEL),
+            largerByte(4, "exp as unsigned", UNIT_EXP, larger = 200),
+            largerByte(5, "current HP", UNIT_CUR_HP),
+            largerByte(6, "max HP", UNIT_MAX_HP, larger = 40, smaller = 30),
+            largerByte(7, "power", UNIT_POW),
+            largerByte(8, "skill", UNIT_SKL),
+            largerByte(9, "speed", UNIT_SPD),
+            largerByte(10, "luck", UNIT_LCK),
+            largerByte(11, "defense", UNIT_DEF),
+            largerByte(12, "resistance", UNIT_RES),
+            SortCase(13, "affinity", EIRIKA) { affinities(eirika = 1, seth = 2) },
+            SortCase(13, "no affinity", EIRIKA) { affinities(eirika = 0, seth = 1) },
+            weapons(
+                "weapon id before uses",
+                eirika = item(SLIM_SWORD, uses = 5),
+                seth = item(IRON_SWORD, uses = 40),
+            ),
+            weapons(
+                "weapon uses at equal id",
+                eirika = item(IRON_SWORD, uses = 40),
+                seth = item(IRON_SWORD, uses = 5),
+            ),
+            largerField(15, "attack") { battleAttack = it },
+            largerField(16, "hit") { battleHitRate = it },
+            largerField(17, "avoid") { battleAvoidRate = it },
+            largerByte(18, "Mov", UNIT_MOV_BONUS, larger = 2, smaller = 0),
+            largerByte(19, "Con", UNIT_CON_BONUS, larger = 2, smaller = 0),
+            // Both units are mounted here, so the one with less Con has more Aid.
+            largerByte(20, "Aid", UNIT_CON_BONUS, larger = 0, smaller = 2),
+            // The high nibble is the status duration, which the column ignores.
+            largerByte(21, "status", UNIT_STATUS, larger = 0x13, smaller = 0x51),
+            stateBits(22, "rescuing", eirika = US_RESCUING, seth = 0),
+        ) + (0 until 8).map { rank ->
+            largerByte(23 + rank, "weapon rank $rank", UNIT_RANKS + rank, larger = 200)
+        } + listOf(
+            largerField(31, "support count") { supportCount = it },
+            stateBits(32, "solo animation", eirika = 0xC000, seth = 0),
+            stateBits(32, "solo animation bits", eirika = 0x8000, seth = 0x4000),
+        )
+    }
+
+    /** A column under test: [arrange] makes the unit [first] lead in direction 0. */
+    private class SortCase(
+        val key: Int,
+        val label: String,
+        val first: Int,
+        val arrange: SortPair.() -> Unit,
+    )
+
+    /** Writes the two listed units' structs and sort entries. */
+    private class SortPair(private val h: Harness) {
+        private val sethCharacter = u32(h.units.bytes, at(SETH, UNIT_CHARACTER))
+        private val eirikaCharacter = u32(h.units.bytes, at(EIRIKA, UNIT_CHARACTER))
+        private val sethClass = u32(h.units.bytes, at(SETH, UNIT_CLASS))
+        private val eirikaClass = u32(h.units.bytes, at(EIRIKA, UNIT_CLASS))
+
+        private fun at(id: Int, offset: Int): Int = h.units.unitOffset(id) + offset
+
+        fun byte(id: Int, offset: Int, value: Int) {
+            h.units.bytes[at(id, offset)] = value.toByte()
+        }
+
+        fun halfword(id: Int, offset: Int, value: Int) {
+            byte(id, offset, value)
+            byte(id, offset + 1, value ushr 8)
+        }
+
+        fun word(id: Int, offset: Int, value: Int) {
+            halfword(id, offset, value)
+            halfword(id, offset + 2, value ushr 16)
+        }
+
+        fun entry(id: Int): SortedUnitEnt = h.unitList.state.sortedUnits
+            .take(h.unitList.state.sortedUnitCount)
+            .first { it.unitId == id }
+
+        /** Makes both units mounted copies of Seth that tie on every column. */
+        fun makeEqual() {
+            for (id in listOf(SETH, EIRIKA)) {
+                word(id, UNIT_CHARACTER, sethCharacter)
+                word(id, UNIT_CLASS, sethClass)
+                byte(id, UNIT_LEVEL, 5)
+                byte(id, UNIT_EXP, 30)
+                word(id, UNIT_STATE, 0)
+                byte(id, UNIT_MAX_HP, 30)
+                byte(id, UNIT_CUR_HP, 10)
+                for (stat in UNIT_POW..UNIT_LCK) byte(id, stat, 5)
+                byte(id, UNIT_CON_BONUS, 0)
+                byte(id, UNIT_MOV_BONUS, 0)
+                for (slot in 0 until 5) halfword(id, UNIT_ITEMS + 2 * slot, 0)
+                for (rank in 0 until 8) byte(id, UNIT_RANKS + rank, 10)
+                byte(id, UNIT_STATUS, 0)
+                byte(id, UNIT_BARRIER, 0)
+                entry(id).apply {
+                    battleAttack = 10
+                    battleHitRate = 10
+                    battleAvoidRate = 10
+                    supportCount = 1
+                }
+            }
+        }
+
+        /** Gives each unit its own character, whose `sort_order` puts Eirika first. */
+        fun nameOrder() {
+            assertTrue(
+                h.rom.u8(eirikaCharacter + 0x0A) < h.rom.u8(sethCharacter + 0x0A),
+                "Eirika's name sorts before Seth's",
+            )
+            word(EIRIKA, UNIT_CHARACTER, eirikaCharacter)
+        }
+
+        /** Gives Eirika whichever of the two classes has the smaller `sort_order`. */
+        fun classOrder() {
+            val (low, high) = listOf(sethClass, eirikaClass).sortedBy { h.rom.u8(it + 0x0A) }
+            assertTrue(h.rom.u8(low + 0x0A) < h.rom.u8(high + 0x0A), "class sort orders differ")
+            word(EIRIKA, UNIT_CLASS, low)
+            word(SETH, UNIT_CLASS, high)
+        }
+
+        /** Gives each unit a character with the given affinity (0 is none). */
+        fun affinities(eirika: Int, seth: Int) {
+            word(EIRIKA, UNIT_CHARACTER, characterWithAffinity(eirika))
+            word(SETH, UNIT_CHARACTER, characterWithAffinity(seth))
+        }
+
+        private fun characterWithAffinity(affinity: Int): Int = (0 until 0xFF)
+            .map { CHARACTER_DATA + it * CHARACTER_DATA_SIZE }
+            .first { h.rom.u8(it + 0x09) == affinity }
     }
 
     @Test
@@ -786,6 +990,34 @@ class UnitListSortAndRowsDifferentialTest {
         const val G_SMS_SYNC_FLAG = 0x0203A4CC
         const val ADDR_UNIT_SETH = 0x0202BE4C
         const val ADDR_UNIT_EIRIKA = 0x0202BE94
+        const val CHARACTER_DATA = 0x08803D64
+        const val CHARACTER_DATA_SIZE = 0x34
+        const val IRON_SWORD = 0x01
+        const val SLIM_SWORD = 0x02
+        const val US_RESCUING = 1 shl 4
+
+        // `struct Unit` offsets.
+        const val UNIT_CHARACTER = 0x00
+        const val UNIT_CLASS = 0x04
+        const val UNIT_LEVEL = 0x08
+        const val UNIT_EXP = 0x09
+        const val UNIT_STATE = 0x0C
+        const val UNIT_MAX_HP = 0x12
+        const val UNIT_CUR_HP = 0x13
+        const val UNIT_POW = 0x14
+        const val UNIT_SKL = 0x15
+        const val UNIT_SPD = 0x16
+        const val UNIT_DEF = 0x17
+        const val UNIT_RES = 0x18
+        const val UNIT_LCK = 0x19
+        const val UNIT_CON_BONUS = 0x1A
+        const val UNIT_MOV_BONUS = 0x1D
+        const val UNIT_ITEMS = 0x1E
+        const val UNIT_RANKS = 0x28
+        const val UNIT_STATUS = 0x30
+        const val UNIT_BARRIER = 0x31
+
+        fun item(id: Int, uses: Int): Int = id or (uses shl 8)
 
         fun u8(b: ByteArray, off: Int): Int = b[off].toInt() and 0xFF
         fun u16(b: ByteArray, off: Int): Int = u8(b, off) or (u8(b, off + 1) shl 8)

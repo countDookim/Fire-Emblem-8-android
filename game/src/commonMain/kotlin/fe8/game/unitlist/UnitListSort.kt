@@ -26,7 +26,7 @@ public class UnitListSort(
      * column largest first; direction 1 reverses that. An unknown [key] changes nothing.
      *
      * Verified: name ascending and Str/Mag in both directions against `IS-cap1`. The other
-     * columns follow the decomp and are checked for ordering only, without a capture.
+     * columns follow the decomp: each has an order test in both directions, without a capture.
      */
     public fun sortUnitList(key: Int, order: Int): Boolean {
         if (key !in SORTKEY_1..SORTKEY_SOLO_ANIMATION) return false
@@ -74,7 +74,7 @@ public class UnitListSort(
             10 -> battle.getUnitLuck(bytes, offset)
             11 -> battle.getUnitDefense(bytes, offset)
             12 -> battle.getUnitResistance(bytes, offset)
-            SORTKEY_AFFINITY -> affinityIcon(offset)
+            SORTKEY_AFFINITY -> battle.supportReliance.getUnitAffinityIcon(bytes, offset)
             14 -> equippedWeaponOrder(offset)
             15 -> ent.battleAttack
             16 -> ent.battleHitRate
@@ -102,11 +102,6 @@ public class UnitListSort(
 
     private fun unselectableBit(ent: SortedUnitEnt): Int =
         (units.state(ent.unitId) ushr UnitTable.US_UNSELECTABLE.countTrailingZeroBits()) and 1
-
-    private fun affinityIcon(offset: Int): Int {
-        val affinity = rom.u8(characterPointer(offset) + CHAR_OFF_AFFINITY)
-        return if (affinity == 0) -1 else AFFINITY_ICON_BASE + affinity
-    }
 
     /** Orders by the equipped weapon's item id, then by its remaining uses. */
     private fun equippedWeaponOrder(offset: Int): Int {
@@ -137,9 +132,7 @@ public class UnitListSort(
         private const val SORTKEY_LAST_RANK = 30
 
         private const val CHAR_OFF_SORT_ORDER = 0x0A
-        private const val CHAR_OFF_AFFINITY = 0x09
         private const val CLASS_OFF_SORT_ORDER = 0x0A
-        private const val AFFINITY_ICON_BASE = 0x79
         private const val US_SOLOANIM = 0xC000
     }
 }

@@ -1,18 +1,18 @@
 # HANDOFF
 
-_Updated 2026-12-31 16:17Z — **`BUG-dev12` crash fixes committed locally, ready for Neon review. Issue #12 is not yet reproduced.**
+_Updated 2026-12-31 16:36Z — **`BUG-dev12` crash fixes and Neon review fixes committed locally, ready for Neon review. Issue #12 is not yet reproduced.**
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
 - **Branch:** `master`, ahead of `origin/master` with `BUG-dev12`, **ready for Neon review** (not pushed).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Last completed slice:** **`BUG-dev12`** (`f29b939e`), taken ahead of `MIG-2b` because of new owner reports (#12 crash, #13 battle anims, #14 `Options` confirmed fixed). Fuzzing live play found and fixed three crashes: `R` help on map / unit action / item sub menus, unit list sorting, and a recycled face proc in the tutorial Prologue. 35 further fuzz seeds ran clean. **The #12 crash itself (end of Prologue, reload of an older save) is not reproduced** (`BUG-dev14`, needs a device log). `:testing:test jvmTest`, `serialTest --rerun-tasks`, `:dokkaLint` and Python guards green.
+- **Last completed slice:** **`BUG-dev12`** (`f29b939e`), taken ahead of `MIG-2b` because of new owner reports (#12 crash, #13 battle anims, #14 `Options` confirmed fixed). Fuzzing live play found and fixed three crashes: `R` help on map / unit action / item sub menus, unit list sorting, and a recycled face proc in the tutorial Prologue. 35 further fuzz seeds ran clean. **The #12 crash itself (end of Prologue, reload of an older save) is not reproduced** (`BUG-dev14`, needs a device log). `:testing:test jvmTest`, `serialTest --rerun-tasks`, `:dokkaLint` and Python guards green. Neon fix list applied: every unit list sort key has an exact order test in both directions (the Reviewer's mutations are each caught), the sort reuses `SupportReliance.getUnitAffinityIcon`, and the tracking docs agree; full suite green again.
 - **Next queued tasks:** `BUG-dev13` (battle animations, #13), then **`MIG-2b`**, `POL-hard` / `PW-prep-map` / `PW-prep-save-cap`. `BUG-dev14` waits on a device log.
 
 ## Pending Owner Device Confirmation (on latest CI APK)
 
-- Confirmed on device: `M6-A`–`M6-F` (boot, Prologue→Ch1, Easy tutorial, title/save menus, game-over, info screens & Minimap; `IS-7` `BUG-dev4b` exit-flash fix pending retest).
+- Confirmed on device: `M6-A`–`M6-F` (boot, Prologue→Ch1, Easy tutorial, title/save menus, game-over, info screens & Minimap).
 - Pending device retest on latest CI APK: `BUG-dev10` (Ch1 post-seize WM), `BUG-dev11` (Ch1 end resume), `BUG-dev12` (crash fixes), `M6-G` (`BUG-dev1c` Class Reel). `BUG-dev4b` (`Options` exit) confirmed fixed (#14). See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
 
 ## Open Owner Decisions (`M7` advanced stages only — nothing blocks `MOD`, `M6-I`, or `MIG`)

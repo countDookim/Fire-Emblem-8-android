@@ -28,13 +28,13 @@ import gba.testkit.ReferenceData
 import gbafe.core.rng.RngService
 import gbafe.proc.ProcScript
 import gbafe.proc.ProcScripts
-import org.junit.jupiter.api.Assertions.assertSame
 import java.io.File
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Tag

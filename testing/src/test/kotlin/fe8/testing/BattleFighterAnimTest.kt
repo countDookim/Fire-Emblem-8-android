@@ -1,6 +1,7 @@
 package fe8.testing
 
 import fe8.game.Fe8Boot
+import fe8.game.RomView
 import fe8.game.bm.EkrBattleMainLoop
 import fe8.game.bm.EkrBattleRound
 import gba.audio.M4aPlayer
@@ -40,6 +41,9 @@ class BattleFighterAnimTest {
         }
         val player = checkNotNull(boot.battleAnim)
 
+        val hardware = boot.ui.env.hardware
+        val pictureFrames = ArrayList<Int>()
+        var whiteFrames = 0
         val differences = ArrayList<String>()
         for (frame in FIRST_FRAME..LAST_FRAME) {
             if (frame in LAG_FRAMES) continue
@@ -71,9 +75,32 @@ class BattleFighterAnimTest {
             for (side in 0..1) {
                 compare("gauge $side", u16(GAUGE_HP + 2 * side), player.gaugeHp[side])
             }
+            // The impact picture's tilemap and palette, and the two pulsing HP bar palettes.
+            val bg1 = hardware.mapBuffer(1)
+            for (at in bg1.indices) {
+                compare("BG1 entry $at", u16(BG1_MAP + 2 * at), bg1[at].toInt() and 0xFFFF)
+            }
+            if (hardware.paletteRam.all { it == WHITE }) whiteFrames++
+            // The run also holds every tenth screen, which shows the three impact pictures.
+            if (frame % 10 == 0 && frame != AFTER_LAG_FRAME) {
+                boot.render()
+                val screen = run.frameRgb("f%05d".format(frame))
+                compare("pixels above the gauge", 0, differentPixels(boot, screen, GAUGE_TOP))
+            }
+            val pictured = bg1.any { it.toInt() != 0 }
+            if (pictured) pictureFrames += frame
+            val rows = if (pictured) listOf(1, HP_BAR_ROW, HP_BAR_ROW + 1) else PULSE_ROWS
+            for (row in rows) {
+                for (i in row * 16 until row * 16 + 16) {
+                    val color = hardware.palette[i].toInt() and 0xFFFF
+                    compare("colour $i", u16(PALETTE + 2 * i), color)
+                }
+            }
             if (differences.size > 20) break
         }
         assertEquals(emptyList<String>(), differences.take(20), "differences from the capture")
+        assertTrue(pictureFrames.size >= MIN_PICTURE_FRAMES, "impacts seen on $pictureFrames")
+        assertEquals(BLOWS * FLASH_LENGTH, whiteFrames, "frames of white flash")
 
         // The battle screen closes where the game goes on to the experience bar.
         var closing = 0
@@ -198,18 +225,8 @@ class BattleFighterAnimTest {
             if (frame !in SCREEN_FRAMES) continue
             boot.render()
             val want = replay.run.frameRgb("f%05d".format(frame))
-            var different = 0
-            for (y in 0 until HP_BAR_TOP) {
-                for (x in 0 until FrameBuffer.GBA_WIDTH) {
-                    if (isMasked(x, y)) continue
-                    val at = (y * FrameBuffer.GBA_WIDTH + x) * 3
-                    val color = ((want[at].toInt() and 0xF8) shl 16) or
-                        ((want[at + 1].toInt() and 0xF8) shl 8) or (want[at + 2].toInt() and 0xF8)
-                    if (boot.screen.pixels[y * boot.screen.width + x] and 0xF8F8F8 != color) {
-                        different++
-                    }
-                }
-            }
+            // The white flash covers the whole screen, the river included.
+            val different = differentPixels(boot, want, masked = frame !in FLASH_FRAMES)
             assertEquals(0, different, "pixels of f$frame differ")
             compared++
         }
@@ -226,22 +243,43 @@ class BattleFighterAnimTest {
 
     @Test
     fun `blows that take no HP still let the fight end`() {
-        val player = fight { boot, enemy -> boot.units.bytes[enemy + DEFENSE] = 100 }
+        var letters = 0
+        val player = fight(eachFrame = { boot ->
+            if (objects(boot).containsAll(LETTERS_ND)) letters++
+        }) { boot, enemy -> boot.units.bytes[enemy + DEFENSE] = 100 }
+        assertTrue(letters > 0 && letters % LETTER_FRAMES == 0, "frames of NO DAMAGE: $letters")
         // Only Eirika loses HP; the soldier's armour holds.
         assertEquals(player.startHp0, player.gaugeHp[0], "HP of the soldier")
     }
 
     @Test
-    fun `missed blows still let the fight end`() {
-        val player = fight { boot, enemy -> boot.units.bytes[enemy + SPEED] = 100 }
+    fun `missed blows show MISS and still let the fight end`() {
+        var letters = 0
+        val player = fight(eachFrame = { boot ->
+            if (LETTER_M in objects(boot)) letters++
+        }) { boot, enemy -> boot.units.bytes[enemy + SPEED] = 100 }
         assertEquals(player.startHp0, player.gaugeHp[0], "HP of the soldier")
+        // Eirika's one blow; the letters over the soldier stay for their 50 frames.
+        assertEquals(LETTER_FRAMES, letters, "frames of MISS")
     }
 
     @Test
-    fun `a critical blow plays the critical attack`() {
+    fun `a critical blow plays the critical attack and its picture`() {
         // Luck this far below zero makes every blow against the soldiers critical.
-        val player = fight { boot, enemy -> boot.units.bytes[enemy + LUCK] = -100 }
+        val picture = picture(CRITICAL_MAP, mirrored = true)
+        val shown = ArrayList<List<Short>>()
+        val player = fight(eachFrame = { boot ->
+            val hardware = boot.ui.env.hardware
+            if (hardware.mapBuffer(1).contentEquals(picture)) {
+                shown += hardware.palette.copyOfRange(16, 32).toList()
+            }
+        }) { boot, enemy -> boot.units.bytes[enemy + LUCK] = -100 }
         assertTrue(ROUND_CRIT_CLOSE in player.roundTypes, "no critical: ${player.roundTypes}")
+        // The picture stands for 17 frames while its palette runs through 16 rows.
+        assertTrue(shown.isNotEmpty(), "no critical picture")
+        val rows = (listOf(0) + (0..15)).map { paletteRow(CRITICAL_PALETTE, it) }
+        assertEquals(rows, shown.take(CRITICAL_LENGTH), "palettes of the picture")
+        assertEquals(0, shown.size % CRITICAL_LENGTH, "frames of the picture: ${shown.size}")
     }
 
     @Test
@@ -318,11 +356,15 @@ class BattleFighterAnimTest {
     }
 
     @Test
-    fun `a Pierce round waits for its skill background and ends`() {
+    fun `a Pierce round shows the piercing impact and ends`() {
         // Eirika survives: the soldiers' level% roll pierces and her blows do not kill.
+        val picture = picture(PIERCE_MAP, mirrored = false)
+        var pierced = 0
         val outcome = fight(setUp = { replay ->
             unit(replay, EIRIKA)[MAX_HP] = 60
             unit(replay, EIRIKA)[CUR_HP] = 60
+        }, eachFrame = { boot ->
+            if (boot.ui.env.hardware.mapBuffer(1).contentEquals(picture)) pierced++
         }) { boot, enemy ->
             becomes(boot, enemy, CLASS_WYVERN_KNIGHT, ITEM_IRON_LANCE)
             boot.units.bytes[enemy + LEVEL] = 100
@@ -332,6 +374,38 @@ class BattleFighterAnimTest {
             boot.units.bytes[enemy + CUR_HP] = 60
         }
         assertTrue(outcome.roundFlags and ROUND_PIERCE != 0, "no Pierce round")
+        assertTrue(pierced > 0, "the piercing impact's first tilemap was not shown")
+    }
+
+    /** Attribute 2 of every object in OAM. */
+    private fun objects(boot: Fe8Boot): Set<Int> {
+        val oam = boot.loop.oam.oam
+        return (0 until 128).mapTo(HashSet()) { oam[it * 4 + 2].toInt() and 0xFFFF }
+    }
+
+    /** BG1 as `SpellFx_WriteBgMap` draws the compressed tilemap at [address]. */
+    private fun picture(address: Int, mirrored: Boolean): ShortArray {
+        assumeTrue(File(assets, "baserom.gba").isFile, "ROM")
+        val rom = RomView.ofRom(File(assets, "baserom.gba").readBytes())
+        val tsa = ByteArray(0x800)
+        rom.decompressInto(address, tsa, 0)
+        val map = ShortArray(0x400)
+        for (row in 0 until 20) {
+            for (column in 0 until 30) {
+                val at = (row * 30 + column) * 2
+                var entry = (tsa[at].toInt() and 0xFF) or ((tsa[at + 1].toInt() and 0xFF) shl 8)
+                entry += 0x1100
+                if (mirrored) entry = entry xor 0x400
+                map[row * 32 + if (mirrored) 29 - column else column] = entry.toShort()
+            }
+        }
+        return map
+    }
+
+    /** Row [row] of the ROM palettes at [address]. */
+    private fun paletteRow(address: Int, row: Int): List<Short> {
+        val rom = RomView.ofRom(File(assets, "baserom.gba").readBytes())
+        return List(16) { rom.u16(address + row * 32 + it * 2).toShort() }
     }
 
     /** Gives the unit at [offset] the class [classId] and only the weapon [item]. */
@@ -470,13 +544,34 @@ class BattleFighterAnimTest {
         )
     }
 
+    /** The pixels above row [bottom] that are not the captured [want]. */
+    private fun differentPixels(
+        boot: Fe8Boot,
+        want: ByteArray,
+        bottom: Int = FrameBuffer.GBA_HEIGHT,
+        masked: Boolean = true,
+    ): Int {
+        var different = 0
+        for (y in 0 until bottom) {
+            for (x in 0 until FrameBuffer.GBA_WIDTH) {
+                if (masked && isMasked(x, y)) continue
+                val at = (y * FrameBuffer.GBA_WIDTH + x) * 3
+                val color = ((want[at].toInt() and 0xF8) shl 16) or
+                    ((want[at + 1].toInt() and 0xF8) shl 8) or (want[at + 2].toInt() and 0xF8)
+                if (boot.screen.pixels[y * boot.screen.width + x] and 0xF8F8F8 != color) {
+                    different++
+                }
+            }
+        }
+        return different
+    }
+
     /** The river's animation and the weapon triangle arrows, which the game clock animates. */
     private fun isMasked(x: Int, y: Int): Boolean {
         val river = (x < 58 && y in 26 until 48) || (x in 58 until 130 && y < 26) ||
             (x in 58 until 90 && y in 26 until 40)
         val arrow = (x in 54 until 62 || x in 133 until 141) && y in 121 until 137
-        // One pixel of a CRT digit shares a colour with the HP bar's pulse (`BUG-dev13c2`).
-        return river || arrow || (x == 233 && y == 131)
+        return river || arrow
     }
 
     private companion object {
@@ -484,11 +579,36 @@ class BattleFighterAnimTest {
         const val END_FRAME = 2070
         const val GFX_RUN = "ram_trace_prologue_attack_gfx"
 
-        /** Captured screens of both blows; the flash frames are not drawn yet. */
-        val SCREEN_FRAMES = setOf(1611, 1659, 1692, 1784, 1818, 1860)
+        /** Captured screens of the blows, two of them under the white flash. */
+        val SCREEN_FRAMES = setOf(1582, 1611, 1659, 1692, 1784, 1789, 1818, 1860)
+        val FLASH_FRAMES = setOf(1582, 1789)
 
-        /** The HP bars pulse in the game (`BUG-dev13c2`). */
-        const val HP_BAR_TOP = 144
+        /** `gBG1TilemapBuffer`, `gPaletteBuffer` and the HP bars' rows of it. */
+        const val BG1_MAP = 0x020234A8
+        const val PALETTE = 0x020228A8
+        const val HP_BAR_ROW = 16 + 0xB
+        val PULSE_ROWS = listOf(HP_BAR_ROW, HP_BAR_ROW + 1)
+        const val MIN_PICTURE_FRAMES = 40
+
+        /** The rows below hold the gauge, whose running HP figure is not drawn large. */
+        const val GAUGE_TOP = 105
+
+        /** The port's third flash ends a frame after the console's, which lost one to lag. */
+        const val AFTER_LAG_FRAME = 1790
+        const val WHITE: Short = 0x7FFF
+        const val BLOWS = 3
+        const val FLASH_LENGTH = 4
+
+        /** The first tiles of the letters over the left side (`AnimSprite_Miss*`, `NoDamage*`). */
+        const val LETTER_M = 0x6108
+        val LETTERS_ND = listOf(0x6100, 0x6102)
+        const val LETTER_FRAMES = 50
+
+        /** `Tsa_EfxCriricalEffectBG_L`, its palettes and the first piercing impact tilemap. */
+        const val CRITICAL_MAP = 0x085E8308
+        const val CRITICAL_PALETTE = 0x085E8108
+        const val PIERCE_MAP = 0x085D1490
+        const val CRITICAL_LENGTH = 17
         const val FIRST_ENEMY = 0x81
         const val LAST_ENEMY = 0xC0
         const val CUR_HP = 0x13

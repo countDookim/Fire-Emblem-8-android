@@ -53,7 +53,7 @@ class BattleStandingScreenFrameTest {
         // The battle proc clears the anims after the entry; the fighters and the gauge stay.
         repeat(FRAMES_INTO_BATTLE) { replay.step() }
         boot.render()
-        assertMatches(boot.screen, standing, entry) { x, y -> !isArrow(x, y) }
+        assertMatches(boot.screen, standing, entry) { x, y -> !isArrow(x, y) && !isPulsing(x, y) }
 
         replay.runUntil { !battleRunning(boot) }
         replay.runToCombatEnd()
@@ -213,6 +213,13 @@ class BattleStandingScreenFrameTest {
     /** The weapon triangle arrows of both sides, which the game clock animates. */
     private fun isArrow(x: Int, y: Int) = (x in 54 until 62 || x in 133 until 141) && y >= 121 &&
         y < 137
+
+    /**
+     * The HP bars and the one digit pixel sharing their palette, which pulse from the battle
+     * proc on: [BattleFighterAnimTest] compares them at the captured point of the cycle.
+     */
+    private fun isPulsing(x: Int, y: Int) =
+        (x in 30..180 && y in 147..151) || (x == 233 && y == 131)
 
     private fun isSwordTip(x: Int, y: Int) = x in 101..106 && y in 82..84
 

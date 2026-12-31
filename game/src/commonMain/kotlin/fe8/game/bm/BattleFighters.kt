@@ -22,6 +22,7 @@ import gbafe.render.OamBuffer
  *
  * @param prep the values of the battle, filled before [load].
  * @param gaugeHp `gEkrGaugeHp[2]`, the HP the gauge shows.
+ * @param startFlashProc starts the VBlank proc of the white flash.
  */
 internal class BattleFighters(
     private val rom: RomView,
@@ -32,6 +33,7 @@ internal class BattleFighters(
     items: ItemInfo,
     sound: SoundWrapper,
     gaugeHp: IntArray,
+    startFlashProc: () -> Unit,
 ) {
     /** `sAnimPool`. */
     val pool = AnimPool()
@@ -70,7 +72,8 @@ internal class BattleFighters(
 
     /** What the blows start. Defeat talk waits until the battle screen closes. */
     val effects = BattleFighterEffects(
-        rom, hw, prep, battle, items, sound, gaugeHp, init, pool, valid, ::soundLocation,
+        rom, hw, oam, prep, battle, items, sound, gaugeHp, init, pool, valid, ::soundLocation,
+        startFlashProc,
     )
 
     private val reader = ScriptReader { address -> scriptWord(address) }
@@ -354,8 +357,7 @@ internal class BattleFighters(
         /** The silencer's chill is not drawn. */
         override fun newEfxChillEffect(anim: Anim) = Unit
 
-        /** The impact picture is not drawn (`BUG-dev13c2`). */
-        override fun newEfxNormalEffect(anim: Anim) = Unit
+        override fun newEfxNormalEffect(anim: Anim) = effects.pictures.startNormalEffect(anim)
 
         override fun registerSheetGraphics(anim: Anim) = registerSheet(anim)
 
@@ -458,12 +460,17 @@ internal class BattleFighters(
         effects.startHit(other, isMiss(effects.roundTypeOfOtherSide(anim)))
     }
 
-    /** `C08`..`C0C`, the critical hit: its flash picture is not drawn (`BUG-dev13c2`). */
+    /** `C08`..`C0C`, the critical hit. The silencer's chill is not drawn. */
     private fun criticalHit(anim: Anim, state: BattleAisHooks.ExecState) {
         if (!isBackLayer(anim)) return
         val other = anims[(1 xor position(anim)) * 2] ?: return
-        other.state3 = other.state3 or TAKE_BACK or HIT_APPLIED
         val type = effects.roundTypeOfOtherSide(anim)
+        if (!isMiss(type) && effects.hpChangeType(other) != HP_NOT_CHANGED &&
+            effects.roundFlag(anim) and ROUND_SILENCER == 0
+        ) {
+            effects.pictures.startCritical(other)
+        }
+        other.state3 = other.state3 or TAKE_BACK or HIT_APPLIED
         state.type = type
         effects.startHit(other, isMiss(type))
     }
@@ -497,15 +504,15 @@ internal class BattleFighters(
         override val banimExpPrevious: IntArray get() = prep.expPrevious
     }
 
-    /** Status flashing, the effective-weapon icon and the HP bar's pulse are not drawn. */
-    private class RoundHooks : EkrBattleRound.Hooks {
+    /** Status flashing and the effective-weapon icon are not drawn. */
+    private inner class RoundHooks : EkrBattleRound.Hooks {
         override fun newEfxStatusUnit(anim: Anim) = Unit
 
         override fun newEfxWeaponIcon() = Unit
 
         override fun disableEfxStatusUnits(anim: Anim) = Unit
 
-        override fun newEfxHpBarColorChange(anim: Anim) = Unit
+        override fun newEfxHpBarColorChange(anim: Anim) = effects.startHpBarPulse()
     }
 
     private companion object {
@@ -540,6 +547,8 @@ internal class BattleFighters(
         const val NO_ROUND = 0xFFFF
         const val BANIM_DRAGONSTONE = 0xC6
         const val CONFIG_REFRESH = 1 shl 6
+        const val HP_NOT_CHANGED = 2
+        const val ROUND_SILENCER = 0x1000
         const val ROUND_TAKING_MISS_CLOSE = 4
         const val ROUND_TAKING_MISS_FAR = 5
 

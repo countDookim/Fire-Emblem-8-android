@@ -6,15 +6,14 @@ import fe8.game.SpacialSe
 import gbafe.anim.Anim
 import gbafe.anim.AnimPool
 import gbafe.render.BgHardware
+import gbafe.render.OamBuffer
 
 /**
  * What a blow starts on the full-screen battle screen: the HP bar running down (and then the
  * drainer's running up), the struck fighter and its HP bar flashing, the screen shaking, the
  * dodge wait of a miss, the shudder of a blow that does no damage, the death blink and fade, and
- * the battle sounds.
- *
- * The pictures of the hit itself (white flash, impact, critical, MISS and NO DAMAGE) are not
- * drawn yet (`BUG-dev13c2`).
+ * the battle sounds. The HP bars pulse ([BattleHpBarPulse]) and [pictures] draws the flash, the
+ * impact, critical, MISS and NO DAMAGE pictures.
  *
  * Spec: `src/banim-ekrutils.c`, `src/banim-efxhpbar.c`, `src/banim-efxbattle.c`,
  * `src/banim-efxflashunit.c`, `src/banim-efxdeath.c`, `src/banim-efxsound.c`.
@@ -23,10 +22,12 @@ import gbafe.render.BgHardware
  * @param init the fighters' anims and positions.
  * @param valid `gBanimValid[2]`, cleared for a fighter that has died.
  * @param soundLocation `GetProperAnimSoundLocation`, which reads the fighters' sprite lists.
+ * @param startFlashProc starts the VBlank proc of the white flash.
  */
 internal class BattleFighterEffects(
     private val rom: RomView,
     private val hw: BgHardware,
+    oam: OamBuffer,
     private val prep: BanimPrepare,
     private val battle: BmBattle,
     private val items: ItemInfo,
@@ -36,6 +37,7 @@ internal class BattleFighterEffects(
     private val pool: AnimPool,
     private val valid: BooleanArray,
     private val soundLocation: (Anim) -> Int,
+    startFlashProc: () -> Unit,
 ) {
     /** The effect procs of `PROC_TREE_3`, each returning true when it ends. */
     private val tree3 = ArrayList<() -> Boolean>(16)
@@ -58,7 +60,14 @@ internal class BattleFighterEffects(
     private val quake = EfxQuake(QuakeEnv())
     private val death = EfxDeath(DeathHooks())
     private val hpBar = EfxHpBar(HpBarEnv(), init.anims, gaugeHp) { prep.efxHp(it) }
-    private val hits = EfxHitEffects(HitEnv())
+    private val hits: EfxHitEffects = EfxHitEffects(HitEnv())
+    private val hpBarPulse = BattleHpBarPulse(rom, hw, prep.factionPal, gaugeHp)
+
+    /** The pictures of the blows. */
+    val pictures: BattleHitPictures = BattleHitPictures(
+        rom, hw, oam, { hits }, hpBar, ::roundFlag, ::otherSide, { prep.distanceType },
+        { tree3.add(it) }, startFlashProc,
+    )
 
     /** `gEkrHitNow[2]`: 1 while a side's HP bar runs. */
     val hitNow: IntArray get() = hpBar.hitNow
@@ -80,6 +89,8 @@ internal class BattleFighterEffects(
         hpBar.hpBarCount = 0
         hpBar.hpLutOff.fill(0)
         hpBar.hitNow.fill(0)
+        hpBar.bgSemaphore = 0
+        pictures.reset()
         gaugeX = 0
         gaugeY = 0
     }
@@ -149,6 +160,11 @@ internal class BattleFighterEffects(
     private fun unitOf(side: Int): BattleUnit =
         if ((side == 0) == prep.leftIsActor) battle.actor else battle.target
 
+    /** `NewEfxHpBarColorChange`, which runs until the battle screen closes. */
+    fun startHpBarPulse() {
+        tree3.add(hpBarPulse.start())
+    }
+
     /** `NewEfxQuake(kind)`. */
     fun startQuake(kind: Int) {
         val proc = quake.newEfxQuake(kind) ?: return
@@ -213,6 +229,7 @@ internal class BattleFighterEffects(
                 tail()
             }
         }
+        pictures.startDamageLetters(anim, 0)
         var step = 0
         tree3.add {
             val offset = rom.u16(NO_DAMAGE_SHAKE + step * 2).toShort().toInt()
@@ -231,7 +248,7 @@ internal class BattleFighterEffects(
         return ShortArray(length + 2) { rom.u16(address + it * 2).toShort() }
     }
 
-    /** What a blow asks for. The picture-only calls do nothing until `BUG-dev13c2`. */
+    /** What a blow asks for. */
     private inner class HitEnv : EfxHitEffects.Env {
         override fun animPosition(anim: Anim): Int = position(anim)
 
@@ -300,25 +317,44 @@ internal class BattleFighterEffects(
             tree3.add { !hpBar.stepResire(proc) }
         }
 
-        override fun clearBg1Position() = Unit
+        override fun clearBg1Position() = pictures.clearBg1Position()
 
-        override fun startFlashBgWhite(anim: Anim, duration: Int) = Unit
+        override fun startFlashBgWhite(anim: Anim, duration: Int) = pictures.startFlash()
 
-        override fun startNormalEffectBg(anim: Anim) = Unit
+        override fun startNormalEffectBg(anim: Anim) = pictures.startImpact(anim)
 
-        override fun startDamageMojiObj(anim: Anim, hitted: Int) = Unit
+        override fun startDamageMojiObj(anim: Anim, hitted: Int) =
+            pictures.startLetterAnim(anim, hitted)
 
-        override fun loadNoDamageMissGfx() = Unit
+        override fun loadNoDamageMissGfx() = pictures.loadLetters()
 
-        override fun initNormalEffectBgGfx() = Unit
+        override fun initNormalEffectBgGfx() {
+            hpBar.bgSemaphore++
+            pictures.loadImpact()
+        }
 
-        override fun writeBgMap(anim: Anim, frameIndex: Int) = Unit
+        override fun writeBgMap(anim: Anim, frameIndex: Int) =
+            pictures.writeImpactMap(anim, frameIndex)
 
-        override fun clearBg1() = Unit
+        override fun clearBg1() {
+            hpBar.bgSemaphore--
+            pictures.clearBg1()
+        }
 
-        override fun setDefaultColorEffects() = Unit
+        override fun setDefaultColorEffects() = pictures.setDefaultColorEffects()
 
-        override fun advanceFrameLut(proc: EfxHitEffects.ProcEfxBg): Int = -1
+        /** `EfxAdvanceFrameLut` over `(value, duration)` pairs ending in -1. */
+        override fun advanceFrameLut(proc: EfxHitEffects.ProcEfxBg): Int {
+            if (proc.timer > 0) {
+                proc.timer--
+                return LUT_WAIT
+            }
+            val value = proc.frameConfig[proc.frame * 2].toInt()
+            if (value == -1) return -1
+            proc.timer = proc.frameConfig[proc.frame * 2 + 1] - 1
+            proc.frame++
+            return value
+        }
     }
 
     private inner class HpBarEnv : EfxHpBar.Env {
@@ -366,7 +402,9 @@ internal class BattleFighterEffects(
             }
         override val gAnims: Array<Anim?> get() = init.anims
 
-        override fun startDamageMojiEffect(anim: Anim?, hitted: Int) = Unit
+        override fun startDamageMojiEffect(anim: Anim?, hitted: Int) {
+            anim?.let { pictures.startDamageLetters(it, hitted) }
+        }
 
         override fun playSeAt(songId: Int, volume: Int, x: Int) = playAt(songId, x)
     }
@@ -382,7 +420,7 @@ internal class BattleFighterEffects(
             anim.state3 = anim.state3 and 0xFF
         }
 
-        override fun isBackgroundAndSpellIdle(): Boolean = true
+        override fun isBackgroundAndSpellIdle(): Boolean = hpBar.bgSemaphore == 0
 
         override fun animSort() = pool.sort()
 
@@ -564,6 +602,7 @@ internal class BattleFighterEffects(
         const val NO_DAMAGE_SHAKE = 0x080DA438
         const val SONG_D6 = 0xD6
         const val SONG_75 = 0x75
+        const val LUT_WAIT = -7
 
         const val PAL_HP_BAR = 0x08802B04
         const val PAL_HP_BAR_GREEN = 0x08802B84

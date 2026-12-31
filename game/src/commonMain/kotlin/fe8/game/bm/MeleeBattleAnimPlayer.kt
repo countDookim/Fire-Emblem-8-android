@@ -82,7 +82,17 @@ public class MeleeBattleAnimPlayer(
     /** `gEkrGaugeHp[2]` (0 = left, 1 = right). */
     public val gaugeHp: IntArray = IntArray(2)
 
-    private val fighters = BattleFighters(rom, hw, oam, prep, battle, items, sound, gaugeHp)
+    private val fighters = BattleFighters(rom, hw, oam, prep, battle, items, sound, gaugeHp) {
+        engine.start(flashScript, VSYNC_TREE)
+    }
+
+    /** `ProcScr_efxFlashBG`, run by the VBlank before the display sync. */
+    private val flashScript: ProcScript by lazy {
+        val step = ProcFunc {
+            if (fighters.effects.pictures.flashVBlank()) engine.breakProc(it)
+        }
+        ProcScript("efxFlashBG", listOf(repeat(step), end()))
+    }
 
     /** `sAnimPool`, the fighters' anim slots. */
     public val animPool: AnimPool get() = fighters.pool
@@ -552,6 +562,7 @@ public class MeleeBattleAnimPlayer(
             }
         }
 
+        private const val VSYNC_TREE = 0
         private const val PHASE_IDLE = 0
         private const val PHASE_ENTRY = 1
         private const val PHASE_ACTIVE = 2

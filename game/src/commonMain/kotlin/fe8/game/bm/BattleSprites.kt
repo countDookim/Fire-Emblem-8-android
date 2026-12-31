@@ -14,7 +14,7 @@ internal class BattleSprites(private val oam: OamBuffer) {
     private var affinePut = 0
     private val entry = ShortArray(4)
 
-    /** Starts the affine matrices over, as `ClearSprites` does each frame. */
+    /** Starts the affine matrices over, as `SyncHiOam` (`src/hardware.c`) does each frame. */
     fun resetAffine() {
         affinePut = 0
     }

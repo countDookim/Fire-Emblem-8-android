@@ -360,8 +360,9 @@ public class EfxBattlePanels(
      *
      * Verified in `ram_trace_prologue_attack`: `invalid == false`, `eff1 == 0`, and `eff2 == 0`
      * (`resetIconGraphics`, [efxAdvanceFrameLut] updating `unk4C`, and `enablePaletteSync`).
-     * Not verified: `invalid == true` early return, `eff1 != 0`, and `eff2 != 0` (`loadIconPalette`
-     * and `efxPalWhiteInOut`).
+     * `eff1 != 0` and `eff2 != 0` (`loadIconPalette` and `efxPalWhiteInOut`) have no capture:
+     * `BattleFighterAnimTest` checks their colours against the decomp's blend table and the ROM's
+     * icon palette. Not verified: the `invalid == true` early return.
      */
     public fun sub8054F10(proc: ProcEfxWeaponIcon) {
         if (proc.invalid) return
@@ -390,7 +391,8 @@ public class EfxBattlePanels(
      *
      * End callback of `ProcScr_efxWeaponIcon` invoked by [endProcEfxWeaponIcon]. Verified in
      * `ram_trace_prologue_attack`: `eff1 == 0` and `eff2 == 0` (`resetIconGraphics` and
-     * `enablePaletteSync`). Not verified: `eff1 != 0` and `eff2 != 0` (`loadIconPalette`).
+     * `enablePaletteSync`). `eff1 != 0` and `eff2 != 0` (`loadIconPalette`) have no capture:
+     * `BattleFighterAnimTest` checks that they put the ROM's icon palette back.
      */
     public fun sub8054F78(proc: ProcEfxWeaponIcon) {
         hooks.resetIconGraphics()

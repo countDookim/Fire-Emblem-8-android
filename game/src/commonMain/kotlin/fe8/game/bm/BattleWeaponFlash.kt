@@ -3,6 +3,7 @@ package fe8.game.bm
 import fe8.game.RomView
 import fe8.game.ui.ItemIcon
 import gbafe.render.BgHardware
+import gbafe.render.ColorFade
 
 /**
  * The white flash of a weapon icon on the full-screen battle screen, shown on the side whose
@@ -26,14 +27,14 @@ internal class BattleWeaponFlash(
             }
 
             override fun efxPalWhiteInOut(palLineBase: Int, line: Int, length: Int, ref: Int) {
-                EfxUtils.efxPalWhiteInOut(hw.palette, palLineBase + line, length, ref)
+                ColorFade.efxPalWhiteInOut(hw.palette, palLineBase + line, length, ref)
             }
 
             override fun enablePaletteSync() = hw.enablePaletteSync()
         },
     )
 
-    /** `NewEfxWeaponIcon`: returns the proc's repeat step, which never ends by itself. */
+    /** `NewEfxWeaponIcon`: returns the proc's repeat step, to be run until [end]. */
     fun start(): () -> Boolean {
         val proc = panels.newEfxWeaponIcon(effectiveness[0], effectiveness[1])
         return {
@@ -41,4 +42,7 @@ internal class BattleWeaponFlash(
             false
         }
     }
+
+    /** `EndProcEfxWeaponIcon`: puts the plain icons back; does nothing if no flash was started. */
+    fun end() = panels.endProcEfxWeaponIcon()
 }

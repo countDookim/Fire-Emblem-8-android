@@ -167,10 +167,13 @@ internal class BattleFighterEffects(
         tree3.add(hpBarPulse.start())
     }
 
-    /** `NewEfxWeaponIcon`, which runs until the battle screen closes. */
+    /** `NewEfxWeaponIcon`, which runs until [endWeaponFlash]. */
     fun startWeaponFlash() {
         tree3.add(weaponFlash.start())
     }
+
+    /** `EndProcEfxWeaponIcon`, to be called when the fight is over. */
+    fun endWeaponFlash() = weaponFlash.end()
 
     /** `NewEfxQuake(kind)`. */
     fun startQuake(kind: Int) {

@@ -36,7 +36,7 @@ internal class BattleStandingScreen(
     private val prep: BanimPrepare,
     private val battle: BmBattle,
     private val gaugeHp: IntArray,
-    /** `gEkrHitNow[2]`: the gauge's arrow moves while a side's HP bar runs. */
+    /** `gEkrHitNow[2]`: a side's HP figure is drawn double height while its HP bar runs. */
     private val hitNow: () -> IntArray,
     private val clock: IntSupplier,
 ) {

@@ -528,26 +528,66 @@ class BattleFighterAnimTest {
     fun `the icon of an effective weapon flashes while the other stays`() {
         // The Rapier is effective against a General's armour; the General's lance is not against
         // Eirika (`Spec: src/banim-efxflashobj.c`, `efxWeaponIcon`).
-        val left = ArrayList<List<Short>>()
-        val right = ArrayList<List<Short>>()
-        fight(eachFrame = { boot ->
-            val palette = boot.ui.env.hardware.palette
-            left += palette.copyOfRange(ICON_ROW_LEFT, ICON_ROW_LEFT + 16).toList()
-            right += palette.copyOfRange(ICON_ROW_RIGHT, ICON_ROW_RIGHT + 16).toList()
-        }) { boot, enemy -> becomes(boot, enemy, CLASS_GENERAL, ITEM_IRON_LANCE) }
+        assertOnlyIconFlashes(RIGHT) { boot, enemy ->
+            becomes(boot, enemy, CLASS_GENERAL, ITEM_IRON_LANCE)
+        }
+    }
+
+    @Test
+    fun `the icon of the left side's effective weapon flashes too`() {
+        // The soldiers take a Hammer whose list of effective classes is made to name Eirika's;
+        // her Rapier is not effective against them. Her armour holds, so she lives.
+        assertOnlyIconFlashes(
+            LEFT,
+            patchRom = effectiveAgainst(ITEM_HAMMER, CLASS_EIRIKA_LORD),
+            setUp = { unit(it, EIRIKA)[DEFENSE] = 100 },
+        ) { boot, enemy ->
+            becomes(boot, enemy, CLASS_FIGHTER, ITEM_HAMMER)
+            boot.units.bytes[enemy + AXE_RANK] = -5 // Rank S.
+        }
+    }
+
+    /**
+     * Runs a fight in which only [side]'s weapon is effective: that icon runs through the blend
+     * of the decomp's table, which starts over, the other stays plain, and both are plain while
+     * the battle screen closes (`Spec: src/banim-ekrbattle.c`, `ekrBattle_PostPopup`).
+     */
+    private fun assertOnlyIconFlashes(
+        side: Int,
+        patchRom: (ByteArray) -> Unit = {},
+        setUp: (AttackReplay) -> Unit = {},
+        change: (Fe8Boot, Int) -> Unit,
+    ) {
+        val rows = List(2) { ArrayList<List<Short>>() }
+        val closingRows = ArrayList<List<Short>>()
+        fun row(boot: Fe8Boot, of: Int): List<Short> {
+            val start = if (of == LEFT) ICON_ROW_LEFT else ICON_ROW_RIGHT
+            return boot.ui.env.hardware.palette.copyOfRange(start, start + 16).toList()
+        }
+        fight(
+            patchRom = patchRom,
+            setUp = setUp,
+            eachFrame = { boot -> for (of in LEFT..RIGHT) rows[of] += row(boot, of) },
+            closing = { boot -> for (of in LEFT..RIGHT) closingRows += row(boot, of) },
+            change = change,
+        )
         val plain = paletteRow(ICON_PALETTE, 0)
-        assertTrue(left.all { it == plain }, "the icon that is not effective changed")
+        assertTrue(rows[1 - side].all { it == plain }, "the icon that is not effective changed")
         // The blend of each frame: (value, ticks) of the decomp's table, which starts over.
         val cycle = listOf(
             0 to 1, 4 to 2, 7 to 1, 10 to 1, 13 to 1, 16 to 2, 13 to 3, 10 to 3, 7 to 4, 4 to 5,
             0 to 9,
         ).flatMap { (value, ticks) -> List(ticks) { value } }
-        val start = right.indexOfFirst { it != plain }
+        val flashing = rows[side]
+        val start = flashing.indexOfFirst { it != plain }
         assertTrue(start >= 0, "the effective weapon's icon never flashed")
         for (i in 0 until cycle.size * 2) {
             val want = plain.map { whiter(it, cycle[(i + 1) % cycle.size]) }
-            assertEquals(want, right[start + i], "frame $i of the flash")
+            assertEquals(want, flashing[start + i], "frame $i of the flash")
         }
+        val closingFrames = closingRows.size / 2
+        assertTrue(closingFrames >= CLOSING_FRAMES, "closing frames seen: $closingFrames")
+        assertEquals(List(closingRows.size) { plain }, closingRows, "icons while closing")
     }
 
     /** [color] blended towards white by [step] of 16. */
@@ -608,6 +648,14 @@ class BattleFighterAnimTest {
         boot.units.bytes[offset + ITEMS] = item.toByte()
         boot.units.bytes[offset + ITEMS + 1] = 40
         boot.units.bytes.fill(0, offset + ITEMS + 2, offset + ITEMS + 10)
+    }
+
+    /** A ROM change making the first class [item] is effective against [classId]. */
+    private fun effectiveAgainst(item: Int, classId: Int): (ByteArray) -> Unit = { rom ->
+        val pointer = ITEM_TABLE + item * ITEM_SIZE + ITEM_EFFECTIVENESS
+        var list = 0
+        for (i in 2 downTo 0) list = (list shl 8) or (rom[pointer + i].toInt() and 0xFF)
+        rom[list] = classId.toByte()
     }
 
     /** A ROM change giving [item] the weapon effect [effect]. */
@@ -677,6 +725,7 @@ class BattleFighterAnimTest {
      * The captured attack with the soldiers changed by [change] (given the offset of a unit) and
      * anything else by [setUp], run to the end of its battle screen. With [checkGauges] the bars
      * must end on the HP the battle worked out; [combatEnds] also runs the action to its end.
+     * [closing] also steps the closing screen away and sees each of its frames.
      */
     private fun fight(
         checkGauges: Boolean = true,
@@ -685,6 +734,7 @@ class BattleFighterAnimTest {
         setUp: (AttackReplay) -> Unit = {},
         withSound: Boolean = false,
         eachFrame: (Fe8Boot) -> Unit = {},
+        closing: ((Fe8Boot) -> Unit)? = null,
         change: (Fe8Boot, Int) -> Unit = { _, _ -> },
     ): Outcome {
         assumeTrue(ref.available && File(assets, "baserom.gba").isFile, "reference data / ROM")
@@ -730,6 +780,13 @@ class BattleFighterAnimTest {
         if (checkGauges) {
             assertEquals(battle.target.bytes[CUR_HP].toInt(), got[0], "gauge of the soldier")
             assertEquals(battle.actor.bytes[CUR_HP].toInt(), got[1], "gauge of Eirika")
+        }
+        if (closing != null) {
+            // The frame that ended the loop is the first of the closing screen.
+            while (player.isActive) {
+                closing(boot)
+                replay.step()
+            }
         }
         if (combatEnds) replay.runToCombatEnd()
         return Outcome(
@@ -836,6 +893,10 @@ class BattleFighterAnimTest {
         const val ITEM_IRON_LANCE = 0x14
         const val CLASS_GENERAL = 0x0B
         const val CLASS_WYVERN_KNIGHT = 0x23
+        const val CLASS_FIGHTER = 0x3F
+        const val CLASS_EIRIKA_LORD = 0x02
+        const val ITEM_HAMMER = 0x26
+        const val AXE_RANK = 0x2A
         const val SONG_CRITICAL_HIT = 0xD8
         const val SONG_FIRST_HIT = 0xD2
         const val ROUND_PIERCE = 0x0200
@@ -859,6 +920,7 @@ class BattleFighterAnimTest {
         const val ITEM_TABLE = 0x809B10
         const val ITEM_SIZE = 0x24
         const val ITEM_EFFECT = 0x1F
+        const val ITEM_EFFECTIVENESS = 0x10
         const val FLASH_PALETTE = 0x802D24
         const val FIGHTER_PALETTE = 0x100 + 0x7 * 16
 
@@ -866,6 +928,9 @@ class BattleFighterAnimTest {
         const val ICON_PALETTE = 0x085996F4
         const val ICON_ROW_LEFT = 0x1D * 16
         const val ICON_ROW_RIGHT = 0x1E * 16
+
+        /** Frames the battle screen takes to close. */
+        const val CLOSING_FRAMES = 6
 
         /** Frames a screen of standing fighters stays in battle. */
         const val STANDING_FRAMES = 20

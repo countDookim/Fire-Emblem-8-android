@@ -1,13 +1,13 @@
 # HANDOFF
 
-_Updated 2026-12-31 17:20Z — **`BUG-dev13a` (scripted fights animate) is ready for Neon review.** The full-screen battle screen is still a stand-in (`BUG-dev13b`).
+_Updated 2026-12-31 17:31Z — **`BUG-dev13a` (scripted fights animate) with Neon review fixes is ready for Neon review.** The full-screen battle screen is still a stand-in (`BUG-dev13b`).
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
 - **Branch:** `master`, ahead of `origin/master` with `BUG-dev13a`, ready for Neon review.
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Last completed slice:** **`BUG-dev13a`** (issue #13): event-scripted fights never started an animation (the Prologue's Seth vs Valter duel, Chapter 1's opening, tutorial fights). They now play as map battles (`ProcScr_MapAnimEventBattle`); `ScriptedBattleAnimWireTest` matches the captured hits (break-checked). The original shows a `FIGHT` full screen whatever the animation setting, which waits on `BUG-dev13c`.
+- **Last completed slice:** **`BUG-dev13a`** (issue #13): event-scripted fights never started an animation (the Prologue's Seth vs Valter duel, Chapter 1's opening, tutorial fights). They now play as map battles (`ProcScr_MapAnimEventBattle`); `ScriptedBattleAnimWireTest` matches the captured hits (break-checked). Neon fixes: `FIGHT_MAP` and fatal-hit tests (break-checked), KDocs, and the unported `UnitBeginAction` noted on `BUG-dev13c`. The original shows a `FIGHT` full screen whatever the animation setting, which waits on `BUG-dev13c`.
 - **Full-screen battle finding:** `MeleeBattleAnimPlayer` is a stand-in (wrong background on every fight, no names/platforms/gauge graphics, one hand-made strike); most ported `Ekr*`/`Banim*` modules are never instantiated. The owner's video needs a Google sign-in and was not seen; the finding comes from headless frames against the mGBA capture. Plan: `BUG-dev13b`, `BUG-dev13c` in [docs/TASKS.md](docs/TASKS.md).
 - **Next queued tasks:** `BUG-dev13b` (static battle screen), `BUG-dev13c`, then **`MIG-2b`**, `POL-hard` / `PW-prep-map` / `PW-prep-save-cap`. `BUG-dev16` (a Ch4 scripted fight would throw, read from source). `BUG-dev14` waits on a device log.
 

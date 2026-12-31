@@ -52,9 +52,10 @@ public interface EventScriptBattleHost {
  * The script battle command of `src/eventscr.c` (0x3F, `EV_CMD_SCRIPT_BATTLE`: a fight between
  * two units played in a scene; sub-commands FIGHT, FIGHT_MAP (map animation) and FIGHT_SCRIPT
  * (only set the scripted hits for the next fight)), its `ProcScr_ScriptBattleDeamon` and the hit
- * queue it reads. `Fe8Boot` registers it (the host there leaves the animation start and the
- * AI/sprite refreshes at their no-op defaults). Left out: the item override (`weaponId != 0`,
- * an error here) and everything [EventScriptBattleHost] stands in for.
+ * queue it reads. `Fe8Boot` registers it (the host there starts the battle animation and
+ * refreshes the unit maps and sprites; only [EventScriptBattleHost.aiRefreshMap] is left a
+ * no-op). Left out: the item override (`weaponId != 0`, an error here) and everything
+ * [EventScriptBattleHost] stands in for.
  *
  * @param procs the proc engine the deamon runs on.
  * @param state the event slots (`gEventSlots[0xD]` and the slot queue hold the scripted hits).

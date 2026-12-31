@@ -184,7 +184,10 @@ public class MapAnimApi(
         /** `GetUnitSpritePalette(unit)` for the unit with id `unit` (its faction's OBJ bank). */
         public var spritePalette: (Int) -> Int = { 0 }
 
-        /** `EventEngineExists`: event engine is running (the event battle proc is not written). */
+        /**
+         * `EventEngineExists`: whether the event engine is running, which makes
+         * [beginBattleMapAnims] start [eventScript] instead of [script].
+         */
         public var eventEngineExists: () -> Boolean = { false }
 
         /**
@@ -561,6 +564,11 @@ public class MapAnimApi(
      * Stand-in: a `FIGHT` command shows the full-screen battle in the original, whatever the
      * animation setting (`CheckBattleScripted`). The full-screen player cannot replay scripted
      * hits yet (`BUG-dev13c`), so it uses the map animation too, without the map mark.
+     *
+     * Deviation: `StartEventBattle` also runs `UnitBeginAction` on the attacker (it becomes the
+     * active unit, gets `US_HIDDEN` and leaves the map's unit grid; `Spec: src/eventscr3.c,
+     * src/bmunit.c`). Here only its sprite is hidden, so after a `FIGHT_MAP` the fight's end
+     * redraws the attacker's map sprite under its remaining MOVEUNIT (`BUG-dev13c`).
      */
     public fun startScriptBattleAnim(useMapAnims: Boolean) {
         hooks.hideUnitSprite(s8(battle.actor.bytes, OFF_INDEX) and 0xFF)
@@ -595,7 +603,8 @@ public class MapAnimApi(
      * Clears BG 2 and the backdrop colour (palette entry 0), redraws the map, then (battle
      * animations off, the only case seen) ends all MOVEUNITs, redraws the map, starts the map
      * animation and sets `BATTLE_CONFIG_MAPANIMS`. With battle animations on (`sub_8055BC4`
-     * true, then `BeginAnimsOnBattleAnimations`, EP-15) it fails loudly.
+     * true, then `BeginAnimsOnBattleAnimations`, EP-15) it calls
+     * [Hooks.startFullScreenBattleAnim] instead.
      */
     public fun beginBattleAnimations() {
         clearBattleBackdrop()

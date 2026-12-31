@@ -8,12 +8,15 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 
 /**
  * The Prologue's scripted duel plays a battle animation (`BUG-dev13a`, issue #13: it was skipped).
  *
- * A New Game boot runs the beginning scene. The fight's hits and HP are compared with the EWRAM of the same scripted duel in `ram_trace_prologue_battle`.
- * The original shows it full screen there; the map animation stands in until `BUG-dev13b`.
+ * A New Game boot runs the beginning scene. The fight's hits and HP are compared with the EWRAM of
+ * the same scripted duel in `ram_trace_prologue_battle`. The original shows it full screen there;
+ * the map animation stands in until `BUG-dev13c`. The `FIGHT_MAP` form and a fatal hit are run on
+ * edited copies of the same duel (no capture reaches them).
  */
 class ScriptedBattleAnimWireTest {
     private val ref = ReferenceData.fromEnvironment()
@@ -32,6 +35,108 @@ class ScriptedBattleAnimWireTest {
 
     private fun names(p: PrologueBoot): List<String> =
         p.boot.engine.procs.mapNotNull { it.script?.name }
+
+    /** What the duel did, read when the event stops waiting for it. */
+    private data class Duel(
+        /** Whether the fight carried the map mark, over every frame it played. */
+        val marks: Set<Boolean>,
+        val faded: Boolean,
+        val lockBefore: Int,
+        val lockAfter: Int,
+        val figures: Int,
+        val attackerHp: Int,
+        val attackerState: Int,
+    )
+
+    /**
+     * Boots [romFile] and runs the beginning scene to the end of the scripted duel. A non-null
+     * [seededHp] replaces the attacker's current HP before the hits are played.
+     */
+    private fun playDuel(romFile: File, seededHp: Int? = null): Duel {
+        val p = PrologueBoot(romFile)
+        var seeded = seededHp == null
+        var lockBefore = -1
+        var waiting = false
+        var faded = false
+        val marks = HashSet<Boolean>()
+        var result: Duel? = null
+        p.onFrame = {
+            val units = p.boot.units
+            val running = names(p)
+            val deamon = "ProcScr_ScriptBattleDeamon" in running
+            // Every frame until the fight: the scene reloads the unit after first loading it.
+            if (seededHp != null && !waiting && !deamon && units.currentHp(SETH) > 0) {
+                units.bytes[units.unitOffset(SETH) + OFF_CUR_HP] = seededHp.toByte()
+                seeded = true
+            }
+            if ("ProcScr_MapAnimEventBattle" in running) {
+                marks.add(p.boot.sharedBattle.stats.config and CONFIG_MAPANIMS != 0)
+            }
+            if ("ProcScr_MuDeathFade" in running) faded = true
+            if (deamon) {
+                waiting = true
+            } else if (!waiting) {
+                lockBefore = p.boot.loop.gameLock()
+            } else if (result == null) {
+                result = Duel(
+                    marks,
+                    faded,
+                    lockBefore,
+                    p.boot.loop.gameLock(),
+                    running.count { it == "ProcScr_Mu" },
+                    units.currentHp(SETH),
+                    units.state(SETH),
+                )
+            }
+        }
+        while (result == null) {
+            check(p.frame < 24000) { "the duel never ended" }
+            p.advance()
+        }
+        assertTrue(seeded, "the attacker's HP was set before the fight")
+        return checkNotNull(result)
+    }
+
+    /** A copy of the ROM in [dir] whose duel command is `FIGHT_MAP` instead of `FIGHT`. */
+    private fun fightMapRom(dir: File): File {
+        val bytes = rom.readBytes()
+        assertEquals(FIGHT.toByte(), bytes[DUEL_COMMAND], "the duel's command byte")
+        bytes[DUEL_COMMAND] = FIGHT_MAP.toByte()
+        return File(dir, "fight_map.gba").apply { writeBytes(bytes) }
+    }
+
+    @Test
+    fun `a FIGHT_MAP fight is marked and leaves its figures on the map`(@TempDir dir: File) {
+        assumeTrue(ref.available && rom.isFile, "reference data / ROM not present")
+        val duel = playDuel(fightMapRom(dir))
+
+        assertEquals(setOf(true), duel.marks, "marked as a map fight while it plays")
+        assertEquals(duel.lockBefore, duel.lockAfter, "the fight releases its game lock")
+        // The original leaves them too: the scene's script removes them.
+        assertEquals(2, duel.figures, "both battle figures remain")
+    }
+
+    @Test
+    fun `a fatal FIGHT_MAP hit fades the unit out and marks it dead`(@TempDir dir: File) {
+        assumeTrue(ref.available && rom.isFile, "reference data / ROM not present")
+        val duel = playDuel(fightMapRom(dir), seededHp = FATAL_HP)
+
+        assertEquals(0, duel.attackerHp, "the captured hit is fatal at the seeded HP")
+        assertTrue(duel.faded, "the fallen unit fades out")
+        assertEquals(US_HIDDEN or US_DEAD, duel.attackerState and (US_HIDDEN or US_DEAD))
+        assertEquals(duel.lockBefore, duel.lockAfter, "the fight releases its game lock")
+    }
+
+    @Test
+    fun `a fatal FIGHT hit neither fades the unit nor marks it dead`() {
+        assumeTrue(ref.available && rom.isFile, "reference data / ROM not present")
+        val duel = playDuel(rom, seededHp = FATAL_HP)
+
+        assertEquals(setOf(false), duel.marks, "not marked as a map fight")
+        assertEquals(0, duel.attackerHp, "the captured hit is fatal at the seeded HP")
+        assertEquals(false, duel.faded, "no death fade")
+        assertEquals(0, duel.attackerState and (US_HIDDEN or US_DEAD))
+    }
 
     @Test
     fun `the scripted duel animates the captured hits and holds the event until it ends`() {
@@ -170,6 +275,16 @@ class ScriptedBattleAnimWireTest {
         const val OFF_CUR_HP = 0x13
         const val SETH = 1
         const val VALTER = 0x81
+
+        /** File offset of the duel command's sub-command byte in the Prologue's opening scene. */
+        const val DUEL_COMMAND = 0x9EEF88
+        const val FIGHT = 0x40
+        const val FIGHT_MAP = 0x41
+
+        /** Less than the captured hit on the attacker takes. */
+        const val FATAL_HP = 10
+        const val US_HIDDEN = 1 shl 0
+        const val US_DEAD = 1 shl 2
 
         /** `BATTLE_HIT_INFO_END` in the packed hit word (`info` starts at bit 19). */
         const val INFO_END = 0x10 shl 19

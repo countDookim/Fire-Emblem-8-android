@@ -18,9 +18,9 @@ Items are removed from this page once the owner confirms them; the history is in
 
 ## 1. Test now
 
-Install the next CI APK after fixes for `BUG-dev11`, `BUG-dev10`, `BUG-dev2b`, and `BUG-dev1c` land, then retest:
+Install the latest CI APK (newer than `0.1.1027`), then retest:
 
-- **Crash fixes (`BUG-dev12`, needs the next APK):**
+- **Crash fixes (`BUG-dev12`):**
   - In Player Phase, open the map menu and press `R`; a help box appears, and `B` closes it. Repeat on a unit's action menu. Before this fix both crashed the app.
   - Map menu `Unit`: move to the column headers and press `A` repeatedly on each column of every page; the list re-sorts both ways without crashing.
   - Play the Prologue opening in Easy mode, pressing `A` and `B` through the tutorial boxes.
@@ -28,7 +28,7 @@ Install the next CI APK after fixes for `BUG-dev11`, `BUG-dev10`, `BUG-dev2b`, a
 - **Ch1 post-seize world map & resume (`BUG-dev10`, `BUG-dev11`):**
   - Seize on Chapter 1 and watch the post-battle world map scene play cleanly without getting stuck or skipping to the end (`BUG-dev10`).
   - Close the app and resume from the end of Chapter 1, verifying it loads cleanly without crashing (`BUG-dev11`).
-- **BA-w2 (Full-screen melee battle animation — retest after `BUG-dev2b`):** With Options set to battle animations `ON` / `ON_UNIQUE_BG`, initiate combat in Prologue / Ch1 and verify real full-screen melee battle animations play (not map-battle fallback) with no corruption or crash.
+- **BA-w2 (Full-screen melee battle animation — wait for `BUG-dev13`, still glitched on `0.1.1027`):** With Options set to battle animations `ON` / `ON_UNIQUE_BG`, initiate combat in Prologue / Ch1 and verify real full-screen melee battle animations play (not map-battle fallback) with no corruption or crash.
 - **BA-reel-w2 (Title-screen idle Class Reel — retest after `BUG-dev1c`):** Leave the title screen idle past its timeout and verify the showcase renders unit/terrain mini battle animations and class descriptions in addition to the clean intro/UI.
 - **Remaining `M6-H` checks (later chapters):**
   - `Door` / `Chest` key opening (when reachable in later chapters).
@@ -40,7 +40,7 @@ Install the next CI APK after fixes for `BUG-dev11`, `BUG-dev10`, `BUG-dev2b`, a
 
 - **`BUG-dev11` (Ch1 end resume immediate crash — fixed in `99b8f107`, pending device retest):** Serialized `ActionData` and restored the active unit on suspend resume so resuming from the end of Ch1 no longer crashes immediately.
 - **`BUG-dev10` (Ch1 post-seize world map scene stuck/skip — fixed in `c318bf27`, pending device retest):** Wired `WorldMapBaseEntry` (`src/worldmap_entry.c`) and `WorldMapPathEvents` (`Event90..Event9B`) into `WorldMapBoot` so Ch2's post-seize beginning scene reveals Ide and opens `WM_PATH_01` without stalling or prematurely skipping. Known limit: free-roam `WorldMap_Loop` movement/entry to Ch2 remains queued under `M6-I` (`PW-wm-build`).
-- **`BUG-dev2b` (`BA-w2` full-screen battle anims — fixed, pending device retest):** Re-enabled `battleAnimationsOn` for `ON`/`ON_UNIQUE_BG`, fixed `EkrBanimBg.BATTLE_BG_DATA_TABLE_ADDR` (`0x0875A79C` → `0x0875A794`), added dedicated BG/DISPCNT save/restore & 10-row BG palette copy, decoded real ROM `banim_data` fighter sheets/OAM/palettes, and restored map graphics via `refreshBMapGraphics()` on exit. Known limits: standing/first-attack frame playback (full multi-frame AIS script streaming, spells, dragons, arena, and post-combat map death-fade remain unported).
+- **`BUG-dev2b` (`BA-w2` full-screen battle anims — still glitched on `0.1.1027`, tracked as `BUG-dev13`, issue #13):** Re-enabled `battleAnimationsOn` for `ON`/`ON_UNIQUE_BG`, fixed `EkrBanimBg.BATTLE_BG_DATA_TABLE_ADDR` (`0x0875A79C` → `0x0875A794`), added dedicated BG/DISPCNT save/restore & 10-row BG palette copy, decoded real ROM `banim_data` fighter sheets/OAM/palettes, and restored map graphics via `refreshBMapGraphics()` on exit. Known limits: standing/first-attack frame playback (full multi-frame AIS script streaming, spells, dragons, arena, and post-combat map death-fade remain unported).
 - **`BUG-dev1c` (`BA-reel-w2` Class Reel showcase — fixed, pending device retest):** Wired `EkrUnitMainMini` (`banim_data` + `character_battle_animation_palette_table`, `chr=0x180`, `pal=2`), `EkrTerrainfx` close-distance OBJ platforms (`battle_terrain_table`, `chr=0x380/0x3C0`, `pal=10/11`), ROM `ClassReelEnt.script` parsing, and 2-line class description text (`StartTalkMsg(2, 15, descTextId)`) into `ClassReelPlayer` & `Fe8Boot`. Known limit: spell/magic FX sub-animations (`gClassReelSpellAnimFuncLut`) remain unported.
 
 ## 3. Known gaps (not bugs)

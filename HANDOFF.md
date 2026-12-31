@@ -1,20 +1,20 @@
 # HANDOFF
 
-_Updated 2026-12-31 21:03Z — **`BUG-dev13c1` (fighters attack on the battle screen) approved and pushed to `origin/master`.** Hit pictures are next (`BUG-dev13c2`).
+_Updated 2026-12-31 21:32Z — **`BUG-dev13c2a` (hit pictures on the battle screen) is ready for Neon review** (local `master`, not pushed).
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master` (synced with `origin/master`; `BUG-dev13c2` next).
+- **Branch:** `master`, ahead of `origin/master` by the `BUG-dev13c2a` commits: ready for Neon review.
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Last completed slice:** **`BUG-dev13c1`** (issue #13): adjacent fights now play the real animation scripts on the full screen (`BattleFighters`, `BattleFighterEffects`): attacks, dodges, hit flash, shake, HP bar, death fade and sounds. `BattleFighterAnimTest` matches the four anims and both gauges against `ram_trace_prologue_attack` on every frame of both blows, and six captured screens; 3/3 break-checks. Review fixes: HP-draining blows run both bars, mage critical casts are silent as in the game, Myrrh's dragonstone fight stands, and the sounds, devil axe and drain have tests (7/7 break-checks). Second review fixes: Great Shield and Pierce rounds no longer crash the fight, and battle sounds are panned as in the capture, with a second sound of one frame queued and the bridge water arm (5/5 break-checks; full suite, `serialTest` and Dokka green). The `BUG-dev13c` row was split: see `docs/TASKS.md` for `c2`..`c5` and the archive row for what stays unverified.
-- **Known limits:** no hit pictures (flash, impact, critical, MISS), skill backgrounds (or their sound), HP bar pulse, entry/exit or EXP bar; ranged fighters and Myrrh's dragonstone only stand; scripted `FIGHT`s still use the map animation. The screen now lasts as long as the blows (about 6 s for two hits) instead of 26 frames.
-- **Next queued tasks:** `BUG-dev13c2` (hit pictures), `c3`..`c5`, then **`MIG-2b`**, `POL-hard` / `PW-prep-map` / `PW-prep-save-cap`. `BUG-dev16` (a Ch4 scripted fight would throw, read from source). `BUG-dev14` waits on a device log.
+- **Last completed slice:** **`BUG-dev13c2a`** (issue #13, split from `BUG-dev13c2`): the white flash, impact and critical pictures (with the piercing ones), MISS / NO DAMAGE letters and the HP bar pulse (`BattleHitPictures`, `BattleHpBarPulse`). `BattleFighterAnimTest` matches the impact tilemap and HP bar palettes on every frame of `ram_trace_prologue_attack`, the screens above the gauge every ten frames, and the flash frames of the `_gfx` run; critical, miss, no-damage and piercing blows have no capture and are checked against ROM tilemaps and decomp durations. 7/7 break-checks; full suite, `serialTest` and Dokka green. The owner's video was not opened: the row is specified by the decomp and the captures.
+- **Known limits:** no skill or mage casting pictures, effective-weapon icon flash, status flashing, entry/exit or EXP bar; the running HP figure is not drawn large and the shaken gauge sits a few pixels off; ranged fighters and Myrrh's dragonstone only stand; scripted `FIGHT`s still use the map animation.
+- **Next queued tasks:** `BUG-dev13c2b` (remaining pictures and the two gauge differences), `c3`..`c5`, then **`MIG-2b`**, `POL-hard` / `PW-prep-map` / `PW-prep-save-cap`. `BUG-dev16` (a Ch4 scripted fight would throw, read from source). `BUG-dev14` waits on a device log.
 
 ## Pending Owner Device Confirmation (on latest CI APK)
 
 - Confirmed on device: `M6-A`–`M6-F` (boot, Prologue→Ch1, Easy tutorial, title/save menus, game-over, info screens & Minimap).
-- Pending device retest on latest CI APK: `BUG-dev10` (Ch1 post-seize WM), `BUG-dev11` (Ch1 end resume), `BUG-dev12` (crash fixes), `BUG-dev13a` (Prologue duel animates), `BUG-dev13b` (battle screen), `BUG-dev13c1` (fighters attack), `M6-G` (`BUG-dev1c` Class Reel). `BUG-dev4b` (`Options` exit) confirmed fixed (#14). See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
+- Pending device retest on latest CI APK: `BUG-dev10` (Ch1 post-seize WM), `BUG-dev11` (Ch1 end resume), `BUG-dev12` (crash fixes), `BUG-dev13a` (Prologue duel animates), `BUG-dev13b` (battle screen), `BUG-dev13c1` (fighters attack), `BUG-dev13c2a` (hit pictures, after the next push), `M6-G` (`BUG-dev1c` Class Reel). `BUG-dev4b` (`Options` exit) confirmed fixed (#14). See [docs/MANUAL_TEST.md](docs/MANUAL_TEST.md).
 
 ## Open Owner Decisions (none block work)
 

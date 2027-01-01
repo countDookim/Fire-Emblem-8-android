@@ -72,6 +72,10 @@ inspect, overview), so a mod can move them to other buttons. `CursorScheme.selec
 (`fe8.domain.map.SelectionPolicy`) decides which units can be commanded, only looked at, inspected or
 reached with the next-unit button.
 
+Whichever buttons send them, commands are ignored while the cursor is between tiles, and the tutorial's
+forced confirm stays a confirm without asking the controls. The walking animation of a unit the cursor
+rests on still follows the original rule (the player's own units that can act), whatever the policy says.
+
 ```kotlin
 boot.cursorScheme.policy = object : CursorPolicy by VanillaCursorPolicy {
     override fun stopsAtRangeEdge(isNewPress: Boolean) = false

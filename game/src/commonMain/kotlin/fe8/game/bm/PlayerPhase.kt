@@ -113,6 +113,12 @@ public class PlayerPhase(
         cursorScheme,
     )
 
+    /**
+     * While true, the frame's commands are a confirm alone
+     * ([playerPhaseRangeDisplayIdleForceAPress]).
+     */
+    private var isConfirmForced = false
+
     /** One view of a unit, pointed at another one by [mapUnit]. */
     private val unitView = UnitView()
 
@@ -948,10 +954,18 @@ public class PlayerPhase(
         )
     }
 
-    /** This frame's commands, without the presses the moving cursor swallowed. */
+    /**
+     * This frame's commands: a confirm alone while one is forced, else what the controls make of
+     * the buttons. Whatever asked for them, they are dropped while the cursor is between tiles.
+     */
     private fun pressedCommands(): CommandSet {
         readButtons()
-        return cursorScheme.controls.commands(cursorInput)
+        val commands = if (isConfirmForced) {
+            CommandSet.NONE + PlayerIntent.Command.CONFIRM
+        } else {
+            cursorScheme.controls.commands(cursorInput)
+        }
+        return if (bm.cursor.isBetweenTiles) CommandSet.NONE else commands
     }
 
     /**
@@ -1112,23 +1126,18 @@ public class PlayerPhase(
     }
 
     /**
-     * Partially ported from src/playerphase.c: MakeMoveunitForActiveUnit
+     * The first command of [selectEventsScript]: when no MU exists and the player gives the
+     * active unit orders ([Selection.COMMAND]), starts its MU and hides its sprite
+     * ([Hooks.startMu], [Hooks.hideUnitSprite]); then `SetAutoMuDefaultFacing`
+     * ([Hooks.setAutoMuDefaultFacing]).
      *
-     * The first command of [selectEventsScript]: when no MU exists and the active unit is of the
-     * phase's faction and neither asleep nor berserk, starts its MU and hides its sprite
-     * ([Hooks.startMu], [Hooks.hideUnitSprite]; not verified: the window has the hover's MU
-     * already); then `SetAutoMuDefaultFacing` ([Hooks.setAutoMuDefaultFacing]).
+     * Spec: `src/playerphase.c` (`MakeMoveunitForActiveUnit`).
      */
     public fun makeMoveunitForActiveUnit(proc: Proc) {
         val unit = active.unit
-        if (!hooks.muExists.invoke(proc)) {
-            if ((units.index(unit) and 0xC0) == playSt.faction) {
-                val status = units.statusIndex(unit)
-                if (status != UnitTable.STATUS_SLEEP && status != UnitTable.STATUS_BERSERK) {
-                    hooks.startMu(unit)
-                    hooks.hideUnitSprite(unit)
-                }
-            }
+        if (!hooks.muExists.invoke(proc) && selectionOf(unit) == Selection.COMMAND) {
+            hooks.startMu(unit)
+            hooks.hideUnitSprite(unit)
         }
         hooks.setAutoMuDefaultFacing.invoke(proc)
     }
@@ -1324,12 +1333,15 @@ public class PlayerPhase(
      * Ported from src/playerphase.c: PlayerPhase_RangeDisplayIdle_ForceAPress
      *
      * Forces `newKeys` to A and clears `repeatedKeys`, then runs the range display idle
-     * ([Hooks.rangeDisplayIdle]).
+     * ([Hooks.rangeDisplayIdle]) with a confirm as its only command, whichever button the
+     * controls take for one.
      */
     public fun playerPhaseRangeDisplayIdleForceAPress(proc: Proc) {
         keys.newKeys = KEY_A
         keys.repeatedKeys = 0
+        isConfirmForced = true
         hooks.rangeDisplayIdle.invoke(proc)
+        isConfirmForced = false
     }
 
     /**

@@ -5,6 +5,7 @@ import fe8.domain.UnitStatus
 import fe8.domain.map.BrowseAction
 import fe8.domain.map.CommandSet
 import fe8.domain.map.MapUnit
+import fe8.domain.map.PlayerIntent
 import fe8.domain.map.PlayerIntent.Command
 import fe8.domain.map.RangeAction
 import fe8.domain.map.Selection
@@ -17,6 +18,8 @@ import fe8.domain.map.nextUnitToView
 import fe8.domain.map.rangeAction
 import fe8.game.Fe8Boot
 import fe8.game.RomView
+import fe8.game.bm.MuProc
+import fe8.game.bm.UnitTable
 import fe8.ui.UiAction
 import fe8.ui.UiInput
 import fe8.ui.UiInputTracker
@@ -44,7 +47,7 @@ class MapSelectionRulesTest {
         System.getProperty("fe8.assets") ?: System.getenv("FE8_ASSETS") ?: ".assets",
     )
 
-    private class Unit(
+    private data class Unit(
         override var faction: Faction = Faction.BLUE,
         override var hasActed: Boolean = false,
         override var hasMoved: Boolean = false,
@@ -249,11 +252,20 @@ class MapSelectionRulesTest {
         val cursor: Pair<Int, Int>
             get() = boot.loop.bmSt.playerCursorX to boot.loop.bmSt.playerCursorY
 
-        fun tap(buttons: Int) {
+        /** One frame with [buttons] down. */
+        fun press(buttons: Int) {
             keys[0] = buttons
             boot.frame()
             keys[0] = 0
-            repeat(30) { boot.frame() }
+        }
+
+        fun idle(frames: Int = 30) {
+            repeat(frames) { boot.frame() }
+        }
+
+        fun tap(buttons: Int) {
+            press(buttons)
+            idle()
         }
 
         fun positionOf(unit: Int): Pair<Int, Int> = boot.units.xPos(unit) to boot.units.yPos(unit)
@@ -323,6 +335,183 @@ class MapSelectionRulesTest {
         assertTrue(game.hasMenu(), "the map menu is open")
     }
 
+    private fun snapshot(unit: MapUnit?): Unit {
+        checkNotNull(unit)
+        return Unit(
+            unit.faction, unit.hasActed, unit.hasMoved, unit.isAbsent, unit.status,
+            unit.isCommandable, unit.isEgg, unit.canBeRepositioned,
+        )
+    }
+
+    /** Points unit [id] at the ROM's `gClassData` entry of class [classId]. */
+    private fun UnitTable.setClass(id: Int, classId: Int) {
+        val address = CLASS_TABLE + (classId - 1) * CLASS_SIZE
+        for (i in 0 until 4) {
+            bytes[unitOffset(id) + CLASS_POINTER + i] = (address ushr (8 * i)).toByte()
+        }
+    }
+
+    @Test
+    fun `the live unit view reads every property from the unit table`() {
+        val boot = game().boot
+        val units = boot.units
+        val phase = checkNotNull(boot.playerPhase)
+        phase.hooks.canCharacterBePrepMoved = { true }
+        val saved = units.bytes.copyOf()
+        fun view(change: () -> kotlin.Unit = {}): Unit {
+            saved.copyInto(units.bytes)
+            units.setState(1, 0)
+            units.setUnitStatus(1, 0)
+            change()
+            return snapshot(phase.mapUnit(1))
+        }
+
+        val idle = Unit()
+        assertEquals(idle, view())
+        assertEquals(idle.copy(hasActed = true), view { units.setState(1, US_UNSELECTABLE) })
+        assertEquals(idle.copy(hasMoved = true), view { units.setState(1, US_HAS_MOVED) })
+        for (bit in intArrayOf(US_HIDDEN, US_DEAD, US_BIT16)) {
+            assertEquals(idle.copy(isAbsent = true), view { units.setState(1, bit) }, "$bit")
+        }
+        for (status in listOf(UnitStatus.SLEEP, UnitStatus.BERSERK, UnitStatus.POISON)) {
+            assertEquals(
+                idle.copy(status = status), view { units.setUnitStatus(1, status.id) },
+            )
+        }
+        // The tent's class has the attribute that takes no orders; the egg classes do not.
+        assertEquals(
+            idle.copy(isCommandable = false), view { units.setClass(1, CLASS_TENT) },
+        )
+        for (egg in intArrayOf(CLASS_GORGONEGG, CLASS_GORGONEGG2)) {
+            assertEquals(idle.copy(isEgg = true), view { units.setClass(1, egg) }, "$egg")
+        }
+        val charId = units.charId(1)
+        assertEquals(
+            idle.copy(canBeRepositioned = false),
+            view { phase.hooks.canCharacterBePrepMoved = { it != charId } },
+        )
+        saved.copyInto(units.bytes)
+        assertEquals(Faction.BLUE, phase.mapUnit(1)?.faction)
+        assertEquals(Faction.RED, phase.mapUnit(ENEMY)?.faction)
+        assertEquals(null, phase.mapUnit(EMPTY_SLOT))
+    }
+
+    @Test
+    fun `a spent unit opens the map menu and the next unit button skips it`() {
+        val game = game()
+        val units = game.boot.units
+        units.setState(1, units.state(1) or US_UNSELECTABLE)
+        game.tap(UiAction.NEXT_UNIT.mask)
+        assertEquals(game.positionOf(2), game.cursor, "L skips the spent unit")
+
+        units.setState(2, units.state(2) or US_UNSELECTABLE)
+        game.tap(UiAction.CONFIRM.mask)
+        assertTrue(game.hasMenu(), "the map menu is open")
+        assertEquals(0, units.state(2) and US_HIDDEN, "the unit was not picked up")
+    }
+
+    /** The original controls with confirm on SELECT. */
+    private object SelectConfirms : CursorControls by VanillaCursorControls {
+        override fun commands(input: UiInput): CommandSet =
+            if (input.isPressed(UiAction.SELECT)) {
+                CommandSet.NONE + Command.CONFIRM
+            } else {
+                VanillaCursorControls.commands(input) - Command.CONFIRM
+            }
+    }
+
+    private fun assertDroppedMidGlide(controls: CursorControls, confirm: UiAction) {
+        val game = game()
+        game.boot.cursorScheme.controls = controls
+        val start = game.cursor
+        game.press(UiAction.RIGHT.mask)
+        assertTrue(game.boot.loop.bmSt.cursor.isBetweenTiles, "the cursor is gliding")
+        game.press(confirm.mask)
+        game.idle()
+        assertEquals(start.first + 1 to start.second, game.cursor)
+        assertTrue(!game.hasMenu(), "a press between tiles does nothing")
+
+        game.tap(confirm.mask)
+        assertTrue(game.hasMenu(), "the map menu is open")
+    }
+
+    @Test
+    fun `a confirm between tiles does nothing`() {
+        assertDroppedMidGlide(VanillaCursorControls, UiAction.CONFIRM)
+    }
+
+    @Test
+    fun `a remapped confirm between tiles does nothing`() {
+        assertDroppedMidGlide(SelectConfirms, UiAction.SELECT)
+    }
+
+    @Test
+    fun `the forced confirm of the tutorial works with confirm on another button`() {
+        val game = game()
+        game.boot.cursorScheme.controls = SelectConfirms
+        val phase = checkNotNull(game.boot.playerPhase)
+        game.tap(UiAction.NEXT_UNIT.mask)
+        game.tap(UiAction.SELECT.mask)
+        fun proc() = checkNotNull(game.boot.engine.find(game.boot.playerPhaseScript))
+        assertTrue(proc().idleCb === phase.rangeDisplayIdleCb, "the range shows")
+        assertTrue(!game.hasMenu())
+
+        // Forced while the cursor glides, it waits for the cursor to arrive.
+        game.press(UiAction.LEFT.mask)
+        phase.playPhaseForcePressAButtonInRangeDisp()
+        game.boot.frame()
+        assertTrue(game.boot.loop.bmSt.cursor.isBetweenTiles, "the cursor is gliding")
+        assertTrue(proc().idleCb !== phase.rangeDisplayIdleCb, "the callback was swapped")
+        val range = proc().scrCur
+        game.boot.frame()
+        assertEquals(range, proc().scrCur, "no move between tiles")
+
+        game.idle(60)
+        assertTrue(game.hasMenu(), "the unit menu is open")
+        val moved = game.boot.liveActiveUnit?.action?.moveCount
+        assertEquals(1, moved, "the unit walked to the cursor's tile")
+    }
+
+    /** True when a walking figure of unit [id] is on the map. */
+    private fun Game.hasFigure(id: Int): Boolean {
+        val address = UnitTable.BLUE_ADDRESS + boot.units.unitOffset(id)
+        return boot.engine.procs.any { (it.state as? MuProc)?.unitAddress == address }
+    }
+
+    /** A mod that puts every unit under the player's orders. */
+    private object CommandEveryone : SelectionPolicy by VanillaSelectionPolicy {
+        override fun selectionOf(
+            unit: MapUnit?,
+            phase: Faction,
+            isPreparing: Boolean,
+        ): Selection = if (unit == null) Selection.EMPTY else Selection.COMMAND
+    }
+
+    @Test
+    fun `a unit that only a mod commands gets its walking figure`() {
+        for (id in intArrayOf(ENEMY, 2)) {
+            val game = game()
+            val units = game.boot.units
+            // Unit 2 is the player's own, asleep.
+            if (id == 2) units.setUnitStatus(2, UnitStatus.SLEEP.id)
+            var pick: PlayerIntent? = PlayerIntent.SelectTile(units.xPos(id), units.yPos(id))
+            game.boot.cursorScheme.controls = object : CursorControls by VanillaCursorControls {
+                override fun read(input: UiInput, fast: Boolean): PlayerIntent? =
+                    pick?.also { pick = null } ?: VanillaCursorControls.read(input, fast)
+            }
+            game.boot.cursorScheme.selection = CommandEveryone
+            game.idle(60)
+            assertEquals(game.positionOf(id), game.cursor)
+            assertTrue(!game.hasFigure(id), "no figure before the unit is picked up")
+
+            game.tap(UiAction.CONFIRM.mask)
+            val phase = checkNotNull(game.boot.playerPhase)
+            val proc = checkNotNull(game.boot.engine.find(game.boot.playerPhaseScript))
+            assertTrue(proc.idleCb === phase.rangeDisplayIdleCb, "the range shows")
+            assertTrue(game.hasFigure(id), "unit $id has its figure")
+        }
+    }
+
     @Test
     @Tag("serial")
     fun `reading commands and applying the rules allocates nothing`() {
@@ -351,5 +540,25 @@ class MapSelectionRulesTest {
     private companion object {
         /** The idle command of the player phase script. */
         const val IDLE_POSITION = 16
+
+        /** The first enemy of the Prologue and an unused enemy slot. */
+        const val ENEMY = 0x81
+        const val EMPTY_SLOT = 0xB2
+
+        /** `Unit.state` bits (`include/bmunit.h`). */
+        const val US_HIDDEN = 1 shl 0
+        const val US_UNSELECTABLE = 1 shl 1
+        const val US_DEAD = 1 shl 2
+        const val US_HAS_MOVED = 1 shl 6
+        const val US_BIT16 = 1 shl 16
+
+        /** `gClassData`, its entry size and `pClassData`'s offset in a unit. */
+        const val CLASS_TABLE = 0x08807164
+        const val CLASS_SIZE = 0x54
+        const val CLASS_POINTER = 4
+
+        const val CLASS_GORGONEGG2 = 0x34
+        const val CLASS_GORGONEGG = 0x62
+        const val CLASS_TENT = 0x79
     }
 }

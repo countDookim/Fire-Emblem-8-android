@@ -2106,7 +2106,6 @@ public class Fe8Boot(
             applyUnitSpritePalettes = { unitSprites?.applyUnitSpritePalettes() },
             bMapDispSuspend = { battleMap.bMapDispSuspend() },
             bMapDispResume = { battleMap.bMapDispResume() },
-            flushLcdControl = { hw.lcd.flushTo(io) },
             isFirstPlaythrough = { isFirstPlaythrough() },
             actionItem = IntSupplier { StructCodec.u16(suspendRam.actionData, ACTION_ITEM_OFFSET) },
             callSuspendPromptEvent = { eventEngine.callSuspendPromptEvent() },

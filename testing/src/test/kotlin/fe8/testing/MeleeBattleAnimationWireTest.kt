@@ -244,7 +244,7 @@ class MeleeBattleAnimationWireTest {
         var frames = 0
         while (boot.engine.procs.any { it.script?.name == "sProcScr_Fe8MeleeBattleAnim" }) {
             boot.frame()
-            check(++frames < 60) { "the standing battle screen did not end" }
+            check(++frames < 120) { "the standing battle screen did not end" }
         }
         // Entry, the standing wait and the exit: no blows are played at a range.
         assertEquals(RANGED_FRAMES, frames)
@@ -393,10 +393,10 @@ class MeleeBattleAnimationWireTest {
 
     private companion object {
         /** A frame of the battle proc's wait before the first blow, the fighters moving. */
-        const val STEADY_FRAME = 20
+        const val STEADY_FRAME = 44
 
-        /** Six entry frames, fourteen standing, six to leave, and the closing step. */
-        const val RANGED_FRAMES = 27
+        /** 30 steps to open the screen, 14 standing, 35 to close it, and the closing step. */
+        const val RANGED_FRAMES = 80
     }
 
     private fun writeLe16(bytes: ByteArray, offset: Int, value: Int) {

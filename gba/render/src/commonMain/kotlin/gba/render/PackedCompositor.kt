@@ -117,7 +117,6 @@ public class PackedCompositor(
                 layerMask2 = Effects.BACKDROP
             }
         }
-        if (wmask and Effects.BACKDROP == 0) return color1
         val coeff = lines[lineOffset + GpuFrame.L_COEFF]
         val eva = coeff and 0xFF
         val evb = (coeff shr 8) and 0xFF
@@ -127,7 +126,7 @@ public class PackedCompositor(
         val mode = (blend shr 6) and 3
         val bottom = (blend shr 8) and 0x3F
         if (semiTransparent1 && bottom and layerMask2 != 0) return colorMath.alpha(color1, color2, eva, evb)
-        if (top and layerMask1 == 0) return color1
+        if (wmask and Effects.BACKDROP == 0 || top and layerMask1 == 0) return color1
         return when (mode) {
             Effects.BLEND_ALPHA -> if (bottom and layerMask2 != 0) colorMath.alpha(color1, color2, eva, evb) else color1
             Effects.BLEND_BRIGHTEN -> colorMath.brighten(color1, evy)

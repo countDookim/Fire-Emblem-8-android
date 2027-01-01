@@ -23,6 +23,12 @@ internal class BattleSprites(private val oam: OamBuffer) {
      * Puts the affine matrices and objects of the sprite list at [start] of [bytes] at [x], [y].
      * [oamBase] is added to the first attribute of each object and [oam2Base] to the third.
      */
+    /** `InitOam(0)`: drops what has been put this frame. */
+    fun clearObjects() {
+        oam.clear(0, 128)
+        affinePut = 0
+    }
+
     fun display(bytes: ByteArray, start: Int, x: Int, y: Int, oamBase: Int, oam2Base: Int) {
         var at = start
         if (at < 0 || at + ENTRY_BYTES > bytes.size) return

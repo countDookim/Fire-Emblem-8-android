@@ -130,12 +130,13 @@ class BattleFighterAnimTest {
         }
         assertEquals(emptyList<String>(), differences, "differences from the capture")
         assertEquals((EXP_LAST_FRAME - LAST_FRAME) / 10, compared)
-        var closing = 0
+        // The popup's procs pass and the screen starts to close on the captured frame.
+        var frame = EXP_LAST_FRAME
         while (inBattle(replay)) {
             replay.step()
-            closing++
+            frame++
         }
-        assertTrue(closing <= 2, "the battle went on for $closing frames after the bar shut")
+        assertEquals(CLOSE_FRAME, frame, "the frame the screen starts to close")
         replay.runToCombatEnd()
     }
 
@@ -606,12 +607,13 @@ class BattleFighterAnimTest {
         setUp: (AttackReplay) -> Unit = {},
         patchRom: (ByteArray) -> Unit = {},
         withSound: Boolean = false,
+        closing: ((Fe8Boot) -> Unit)? = null,
         change: (Fe8Boot, Int) -> Unit,
     ): Pair<Outcome, List<Screen>> {
         val frames = ArrayList<Screen>()
         val outcome = fight(
             patchRom = patchRom, setUp = setUp, withSound = withSound,
-            eachFrame = { frames += screen(it) }, change = change,
+            eachFrame = { frames += screen(it) }, closing = closing, change = change,
         )
         return outcome to frames
     }
@@ -703,7 +705,12 @@ class BattleFighterAnimTest {
     fun `a Great Shield round shows the background late and leaves its user pulsing yellow`() {
         var songs: M4aSongTable? = null
         val level100: (AttackReplay) -> Unit = { replay -> unit(replay, EIRIKA)[LEVEL] = 100 }
-        val (outcome, frames) = battleScreens(setUp = level100, withSound = true) { boot, enemy ->
+        val closing = ArrayList<List<Short>>()
+        val (outcome, frames) = battleScreens(
+            setUp = level100,
+            withSound = true,
+            closing = { closing += screen(it).fighters[LEFT] },
+        ) { boot, enemy ->
             songs = checkNotNull(boot.m4a).songs
             becomes(boot, enemy, CLASS_GENERAL, ITEM_IRON_LANCE)
         }
@@ -722,7 +729,8 @@ class BattleFighterAnimTest {
         val from = first + SKILL_PICTURES * 2 + 1
         val got = frames.drop(from).map { it.fighters[LEFT] }
         for (i in 0 until SHIELD_FRAMES_SEEN) assertEquals(want[i], got[i], "frame $i of pulse")
-        assertEquals(plain, got.last(), "the mark stayed on")
+        // `UnitKakudaiPrepareAnimScript` ends the status colours as the screen closes.
+        assertEquals(plain, closing[ZOOM_STEP], "the mark stayed on")
     }
 
     @Test
@@ -829,8 +837,12 @@ class BattleFighterAnimTest {
         // The last step is the one that ends the fight and starts to close.
         val back = frames.subList(cleared, frames.size - 1).count { it == grey }
         assertEquals(0, back, "grey frames after the attack began")
-        assertTrue(closing.size >= CLOSING_FRAMES, "closing frames: ${closing.size}")
-        assertEquals(List(closing.size) { grey }, closing, "colour while closing")
+        // The units that shrink back to the map are greyed again
+        // (`UnitKakudaiPrepareAnimScript`).
+        assertTrue(closing.size > ZOOM_STEP, "closing frames: ${closing.size}")
+        assertTrue(closing.take(ZOOM_STEP).none { it == grey }, "grey before the zoom")
+        val zoomed = closing.drop(ZOOM_STEP)
+        assertEquals(List(zoomed.size) { grey }, zoomed, "colour while closing")
     }
 
     @Test
@@ -978,8 +990,9 @@ class BattleFighterAnimTest {
             assertEquals(want, flashing[start + i], "frame $i of the flash")
         }
         val closingFrames = closingRows.size / 2
-        assertTrue(closingFrames >= CLOSING_FRAMES, "closing frames seen: $closingFrames")
-        assertEquals(List(closingRows.size) { plain }, closingRows, "icons while closing")
+        assertTrue(closingFrames > GAUGE_END_STEP, "closing frames seen: $closingFrames")
+        val shown = closingRows.take(GAUGE_END_STEP * 2)
+        assertEquals(List(shown.size) { plain }, shown, "icons while closing")
     }
 
     /** [color] blended towards white by [step] of 16. */
@@ -1381,8 +1394,9 @@ class BattleFighterAnimTest {
         const val ICON_ROW_LEFT = 0x1D * 16
         const val ICON_ROW_RIGHT = 0x1E * 16
 
-        /** Frames the battle screen takes to close. */
-        const val CLOSING_FRAMES = 6
+        /** Steps of the closing until the zoom starts (f1994) and the gauge ends (f2009). */
+        const val ZOOM_STEP = 5
+        const val GAUGE_END_STEP = 17
 
         /** Frames a screen of standing fighters stays in battle. */
         const val STANDING_FRAMES = 20
@@ -1398,6 +1412,9 @@ class BattleFighterAnimTest {
 
         /** The experience bar has shut and the popup is due (f1861 opens it). */
         const val EXP_LAST_FRAME = 1980
+
+        /** `ekrBattle_PostDragonStatusEffect` starts `ekrBattleEnding`. */
+        const val CLOSE_FRAME = 1989
 
         /** Frames the console took two VBlanks for, so the first dump is taken midway. */
         val LAG_FRAMES = setOf(1581, 1751, 1788)

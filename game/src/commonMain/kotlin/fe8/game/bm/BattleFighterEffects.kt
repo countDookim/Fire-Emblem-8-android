@@ -49,6 +49,10 @@ internal class BattleFighterEffects(
 
     private val paletteBackup = Array(2) { ShortArray(16) }
 
+    /** The running HP bar pulse and weapon icon flash of [tree3]. */
+    private var pulse: (() -> Boolean)? = null
+    private var iconFlash: (() -> Boolean)? = null
+
     /** The status colours of the fighters. */
     val status = BattleStatusFlash(hw, { unitOf(it).unitStatusIndex }, paletteBackup)
 
@@ -117,7 +121,7 @@ internal class BattleFighterEffects(
 
     /** Runs the first [running] effects of `PROC_TREE_3`; those they start wait a frame. */
     fun run(running: Int) {
-        var left = running
+        var left = minOf(running, tree3.size) // The round may just have ended one.
         var i = 0
         while (i < left) {
             if (tree3[i]()) {
@@ -174,18 +178,32 @@ internal class BattleFighterEffects(
     private fun unitOf(side: Int): BattleUnit =
         if ((side == 0) == prep.leftIsActor) battle.actor else battle.target
 
-    /** `NewEfxHpBarColorChange`, which runs until the battle screen closes. */
+    /** `NewEfxHpBarColorChange`, which runs until [endHpBarPulse]. */
     fun startHpBarPulse() {
-        tree3.add(hpBarPulse.start())
+        val proc = hpBarPulse.start()
+        pulse = proc
+        tree3.add(proc)
+    }
+
+    /** `EndEfxHPBarColorChange`: the bars keep the colours they have. */
+    fun endHpBarPulse() {
+        pulse?.let { tree3.remove(it) }
+        pulse = null
     }
 
     /** `NewEfxWeaponIcon`, which runs until [endWeaponFlash]. */
     fun startWeaponFlash() {
-        tree3.add(weaponFlash.start())
+        val proc = weaponFlash.start()
+        iconFlash = proc
+        tree3.add(proc)
     }
 
     /** `EndProcEfxWeaponIcon`, to be called when the fight is over. */
-    fun endWeaponFlash() = weaponFlash.end()
+    fun endWeaponFlash() {
+        iconFlash?.let { tree3.remove(it) }
+        iconFlash = null
+        weaponFlash.end()
+    }
 
     /** `NewEfxStatusUnit`, which runs until [BattleStatusFlash.end]. */
     fun startStatusFlash(anim: Anim) {

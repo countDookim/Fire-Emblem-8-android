@@ -27,17 +27,20 @@ private val WAIT_COMMAND_IDS =
  * Ported from src/animedrv.c: AnimInterpret
  *
  * Runs one script instruction of [anim]; script words come from [reader]. Returns true when the
- * pool needs a re-sort (the END arm; never reached by a capture). Only the FRAME, STOP and
- * COMMAND arms are exercised by a capture (BA-i3) and verified; the forced-sprite, pointer
- * instruction, END, LOOP, WAIT and MOVE arms are `TODO()` because no capture reaches them.
+ * pool needs a re-sort (the END arm; never reached by a capture). Only the FRAME, STOP, COMMAND
+ * and forced-sprite arms are exercised by a capture and verified; the pointer instruction, END,
+ * LOOP, WAIT and MOVE arms are `TODO()` because no capture reaches them.
  */
 public fun animInterpret(anim: Anim, reader: ScriptReader): Boolean {
     val instruction = reader.word(anim.pScrCurrent)
     anim.pScrCurrent += 4
 
-    // ANINS_IS_NOT_FORCESPRITE: bit 31.
+    // ANINS_IS_NOT_FORCESPRITE: bit 31. Otherwise the word is the sprite list's address, with
+    // the ticks it stays in its top and bottom bits.
     if (instruction >= 0) {
-        TODO("AnimInterpret forced sprite arm: no capture reaches it")
+        anim.pSpriteData = instruction and FORCE_SPRITE_FLAGS.inv()
+        anim.timer = ((instruction ushr 26) and 0x1C) + (instruction and 3)
+        return false
     }
     // ANINS_IS_PTRINS: bit 30.
     if (instruction and 0x40000000 != 0) {
@@ -74,6 +77,9 @@ public fun animInterpret(anim: Anim, reader: ScriptReader): Boolean {
     }
     return false
 }
+
+/** The bits of a forced-sprite word that are not its address. */
+private const val FORCE_SPRITE_FLAGS = 0xF0000003.toInt()
 
 private const val ANIM_INS_TYPE_STOP = 0
 private const val ANIM_INS_TYPE_END = 1

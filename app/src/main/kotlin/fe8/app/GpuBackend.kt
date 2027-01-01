@@ -454,13 +454,12 @@ int composite(int x, int y) {
         int c = pal(palRow, 0);
         if (filled == 0) { c1 = c; t1 = 32; semi1 = false; } else { c2 = c; t2 = 32; }
     }
-    if ((wmask & 32) == 0) return c1;
     int k = l2.z;
     int eva = k & 255; int evb = (k >> 8) & 255; int evy = (k >> 16) & 255;
     int b = l2.w;
     int top = b & 0x3F; int mode = (b >> 6) & 3; int bottom = (b >> 8) & 0x3F;
     if (semi1 && (bottom & t2) != 0) return blendAlpha(c1, c2, eva, evb);
-    if ((top & t1) == 0) return c1;
+    if ((wmask & 32) == 0 || (top & t1) == 0) return c1;
     if (mode == 1) return (bottom & t2) != 0 ? blendAlpha(c1, c2, eva, evb) : c1;
     if (mode == 2) return brightCh(c1, 0, evy) | brightCh(c1, 5, evy) | brightCh(c1, 10, evy);
     if (mode == 3) return darkCh(c1, 0, evy) | darkCh(c1, 5, evy) | darkCh(c1, 10, evy);

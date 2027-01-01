@@ -356,6 +356,26 @@ class SoftwareRendererTest {
     }
 
     @Test
+    fun `semi-transparent sprites blend inside a window that turns colour effects off`() {
+        twoLayers()
+        state.palettes.obj[1] = 0x03E0 // green
+        state.sprites.add(
+            x = 0, y = 0, width = 8, height = 8, sheet = 2, tile = 15, palette = 0,
+            priority = 0, flags = SpriteBatch.MODE_SEMI,
+        )
+        val fx = state.effects
+        fx.blendBottom = 1; fx.eva = 8; fx.evb = 8
+        fx.win0 = true // its box is empty, so every pixel is outside it
+        fx.winOutside = 0x1F // every layer, no colour effects
+        renderer.render(cam)
+        assertEquals(argb(15 or (15 shl 5)), fb[0, 0])
+        val frame = GpuFrame(state, sheets)
+        frame.pack()
+        val packed = PackedCompositor(frame, sheets).pixel(0, 0)
+        assertEquals(15 or (15 shl 5), packed, "the shader's logic")
+    }
+
+    @Test
     fun `BG mosaic samples the top-left pixel of each block`() {
         val l = layer(0, prio = 0, fill = 0)
         l.setEntry(0, 0, 2) // row 0: index 1 + x

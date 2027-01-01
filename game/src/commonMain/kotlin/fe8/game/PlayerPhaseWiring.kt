@@ -208,8 +208,6 @@ internal class PlayerPhaseWiring(
     private val bMapDispSuspend: () -> Unit = {},
     /** `BMapDispResume` for resuming map display when the stat screen closes. */
     private val bMapDispResume: () -> Unit = {},
-    /** `FlushLCDControl`: shows new display registers within the step that set them. */
-    private val flushLcdControl: () -> Unit = {},
     /** `IsFirstPlaythrough` for BWL record visibility on Page 0. */
     private val isFirstPlaythrough: () -> Boolean = { true },
     /** `gActionData.item` (`u16` packed item ID), read by `StringInsertSpecialPrefixByCtrl`. */
@@ -1778,9 +1776,13 @@ internal class PlayerPhaseWiring(
                 mu.endAllMus()
                 bMapDispSuspend()
             },
-            onResumeMap = { bMapDispResume() },
-            putMapSprites = { unitSpritesOam.putUnitSpritesOam() },
-            flushLcdControl = flushLcdControl,
+            onResumeMap = {
+                bMapDispResume()
+                // `BMapDispResume_FromBattleDelayed`: the actor stands on the map again until
+                // the action ends (`EndAllMus`).
+                phase.hover.hooks.startMu(battle.actor.bytes[UNIT_INDEX].toInt() and 0xFF)
+                engine.find(mu.script)?.let { mu.setMuDefaultFacing(it.state as MuProc) }
+            },
             checkBattleDefeatTalk = { pid -> infos.checkBattleDefeatTalk(pid) },
             displayDefeatTalkForPid = { pid -> infos.displayDefeatTalkForPid(pid) },
         )
@@ -1917,6 +1919,9 @@ internal class PlayerPhaseWiring(
         const val EVFLAG_OBJWINDOW_DISABLE = 102
         const val USEBIT_WEAPON = 1
         const val SUSPEND_POINT_PLAYERIDLE = 0
+
+        /** `struct Unit`.`index`. */
+        const val UNIT_INDEX = 0x0B
         const val SONG_REFUSED = 0x6C
         const val OFF_POW = 0x14
         const val OFF_CON_BONUS = 0x1A

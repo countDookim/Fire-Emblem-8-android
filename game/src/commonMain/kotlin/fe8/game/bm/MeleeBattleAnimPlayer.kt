@@ -24,14 +24,13 @@ import gbafe.text.TextSystem
  * Multi-frame full-screen melee battle animation player wired into `Fe8Boot` and
  * `PlayerPhaseWiring` (`BA-w2`).
  *
- * Drives [EkrBattleMainLoop], [MeleeBattleAnimationDispatcher], [BattleStandingScreen] and the
- * fighters with their hit effects across real `Fe8Boot.frame()` ticks, allocating only when a
- * blow starts an effect.
+ * Drives [EkrBattleMainLoop], [MeleeBattleAnimationDispatcher], [BattleTransition],
+ * [BattleStandingScreen] and the fighters with their hit effects across real `Fe8Boot.frame()`
+ * ticks, allocating only when a blow starts an effect.
  *
- * A fight between adjacent units plays its blows. In other fights the fighters only stand. The
- * entry and exit transitions, status flashing, skill and casting pictures, spells, ranged panning,
- * dragons, arena, hensei and the triangle variants are not done (`docs/TASKS.md`,
- * `docs/MANUAL_TEST.md`).
+ * A fight between adjacent units plays its blows. In other fights the fighters only stand.
+ * Spells, ranged panning, level-ups, dragons, arena, hensei and the triangle variants are not
+ * done (`docs/TASKS.md`, `docs/MANUAL_TEST.md`).
  */
 public class MeleeBattleAnimPlayer(
     private val engine: ProcEngine,
@@ -53,15 +52,11 @@ public class MeleeBattleAnimPlayer(
     private val onSuspendMap: () -> Unit = {},
     /** `BMapDispResume`. */
     private val onResumeMap: () -> Unit = {},
-    /** `PutUnitSpritesOam`: the units of the map that the battle returns to. */
-    private val putMapSprites: () -> Unit = {},
-    /** `FlushLCDControl`. */
-    private val flushLcdControl: () -> Unit = {},
     private val checkBattleDefeatTalk: (pid: Int) -> Boolean = { false },
     private val displayDefeatTalkForPid: (pid: Int) -> Unit = {},
     private val onLevelUpTriggered: () -> Unit = {},
 ) {
-    /** Active battle animation phase within [script]. */
+    /** Active battle animation phase within [script]: opening, fighting or closing. */
     private var phase: Int = PHASE_IDLE
 
     /** Frame counter within the current phase. */
@@ -88,10 +83,11 @@ public class MeleeBattleAnimPlayer(
 
     private val expBar: BattleExpBar = BattleExpBar(rom, hw) { standingScreen.setGaugePriority(it) }
 
-    private val fighters =
-        BattleFighters(rom, hw, oam, battleSprites, prep, battle, items, sound, gaugeHp, expBar) {
-            engine.start(flashScript, VSYNC_TREE)
-        }
+    private val fighters: BattleFighters = BattleFighters(
+        rom, hw, oam, battleSprites, prep, battle, items, sound, gaugeHp, expBar,
+        { transition.slideNameBoxesOut() },
+        { engine.start(flashScript, VSYNC_TREE) },
+    )
 
     /** `ProcScr_efxFlashBG`, run by the VBlank before the display sync. */
     private val flashScript: ProcScript by lazy {
@@ -122,6 +118,12 @@ public class MeleeBattleAnimPlayer(
     /** The unit-colour background picture, read by [banimBgEnv] while it is loaded. */
     private var battleBgIndex: Int = 0
 
+    /** A unit-colour background waits for the fight to start. */
+    private var pendingBg: Boolean = false
+
+    /** The map's display and graphics are back (`BMapDispResume_FromBattleDelayed`). */
+    private var mapRestored: Boolean = true
+
     private var gameLockCount: Int = 0
 
     /** Saved display/BG state restored when exiting the full-screen battle screen. */
@@ -146,6 +148,33 @@ public class MeleeBattleAnimPlayer(
     private val standingScreen: BattleStandingScreen = BattleStandingScreen(
         rom, hw, oam, battleSprites, text, messages, items, prep, battle, gaugeHp,
         { fighters.effects.hitNow }, clock,
+    )
+
+    /** The way into and out of the screen. */
+    private val transition: BattleTransition = BattleTransition(
+        rom, hw, battleSprites, prep, standingScreen, fighters,
+        object : BattleTransition.Host {
+            override fun suspendMap() {
+                mapRestored = false
+                onSuspendMap()
+            }
+
+            override fun openScreen() {
+                standingScreen.open()
+                fighters.prepare()
+                playing = fighters.isPlayable
+            }
+
+            override fun startBattle() {
+                phase = PHASE_ACTIVE
+                phaseTimer = 0
+                battleMainLoop.newEkrBattle()
+            }
+
+            override fun restoreMap() {
+                restoreMapDisplay()
+            }
+        },
     )
 
     /** Live `EkrBanimBg.Env` decompressing real ROM battle background assets into [hw]. */
@@ -249,11 +278,24 @@ public class MeleeBattleAnimPlayer(
             override fun startBattleDeamonProc() = Unit
             override fun endBattleDeamonProc() = Unit
             override fun startEkrBattleStarting() {
-                loadBattleGraphicsAndAnims()
+                transition.open()
             }
-            override fun startEkrBattleEnding() = Unit
+            override fun startEkrBattleEnding() {
+                // [MeleeBattleAnimationDispatcher.endBattle] asks again once it has closed.
+                if (phase != PHASE_ACTIVE) return
+                phase = PHASE_ENDING
+                phaseTimer = 0
+                dispatcher.maybeStartLevelUp(expPrevious, expGain)
+                transition.close()
+            }
             override fun startEkrBattleProc() {
-                if (playing) fighters.begin()
+                fighters.stand(prep.initialHitSide)
+                if (playing) {
+                    fighters.clear() // `ekrBattle_Init` makes them again; the sheets stay.
+                    fighters.begin()
+                }
+                if (pendingBg) EkrBanimBg.putBanimBg(banimBgEnv, battleBgIndex)
+                pendingBg = false
             }
             override fun endEkrBattleProc() = Unit
             override fun endEkrGauge() {
@@ -300,15 +342,26 @@ public class MeleeBattleAnimPlayer(
                     // `ekrGauge`: during the battle it runs after the effects of tree 3, so it
                     // shakes with the frame's panels.
                     1 -> standingScreen.drawGauge(fighters.effects.gaugeX, fighters.effects.gaugeY)
-                    3 -> if (fightersRun) fighters.step()
+                    3 -> when {
+                        phase != PHASE_ACTIVE -> transition.step()
+                        fightersRun -> {
+                            fighters.step()
+                            if (fighters.isOver) battleMainLoop.battleEndFlag = 1
+                        }
+                    }
                     4 -> if (fightersRun) fighters.effects.runFlashes()
+                    5 -> standingScreen.drawNameBoxes()
                 }
             }
             override fun pushSpriteLayerObjects(layer: Int) {
                 sprites.pushLayerObjects(layer, pushSprite)
             }
             override fun animUpdateAll() {
-                if (fightersRun) fighters.update() else fighters.draw()
+                when {
+                    fightersRun -> fighters.update()
+                    phase != PHASE_ENTRY -> fighters.draw()
+                }
+                if (phase != PHASE_ACTIVE) transition.updateAnims()
             }
             override fun execBattleAisCommands() {
                 if (fightersRun) fighters.execCommands()
@@ -327,9 +380,9 @@ public class MeleeBattleAnimPlayer(
             phase = PHASE_IDLE
         },
         onUniqueBgRequested = { bgIndex ->
-            // Over the battle screen [BattleStandingScreen.open] has set up, hiding the map.
+            // Put over the battle screen once it is open, hiding the map.
             battleBgIndex = bgIndex
-            EkrBanimBg.putBanimBg(banimBgEnv, bgIndex)
+            pendingBg = true
         },
         onLevelUpStarted = onLevelUpTriggered,
     )
@@ -356,31 +409,16 @@ public class MeleeBattleAnimPlayer(
         framesExecuted = 0
         phaseTimer = 0
         phase = PHASE_ENTRY
+        playing = false
+        pendingBg = false
+        saveDisplayState()
+        battleSprites.resetAffine()
         dispatcher.beginBattle(preconfType = preconfType, banimBg = prep.banimBg)
         if (dispatcher.mode == MeleeBattleAnimationDispatcher.Mode.FULL_SCREEN) {
-            present {
-                standingScreen.drawGauge(0, 0)
-                standingScreen.syncTiles()
-                fighters.draw()
-            }
             engine.start(script, 3)
         } else {
             phase = PHASE_IDLE
         }
-    }
-
-    /**
-     * Shows a screen change in the step that made it: the display registers, tilemaps and palette
-     * join the tile graphics already in VRAM, and [drawSprites] replaces the sprites of the old
-     * screen. Left to the next VBlank, the new tiles would show for a frame through the old
-     * screen's state. [drawSprites] runs before the flush, as the gauge also writes to BG0.
-     */
-    private inline fun present(drawSprites: () -> Unit) {
-        oam.syncHi() // Empties the shadow buffer and rewinds it.
-        drawSprites()
-        flushLcdControl()
-        hw.flushBackgrounds()
-        oam.syncHi()
     }
 
     private fun snapshotBattleState() {
@@ -394,15 +432,6 @@ public class MeleeBattleAnimPlayer(
         }
         expPrevious = actor.expPrevious
         expGain = actor.expGain
-    }
-
-    private fun loadBattleGraphicsAndAnims() {
-        saveDisplayState()
-        onSuspendMap()
-        standingScreen.open()
-        battleSprites.resetAffine()
-        fighters.load(prep.initialHitSide)
-        playing = fighters.isPlayable
     }
 
     private fun saveDisplayState() {
@@ -428,42 +457,33 @@ public class MeleeBattleAnimPlayer(
     private fun stepProc(proc: Proc) {
         phaseTimer++
         when (phase) {
-            PHASE_ENTRY -> {
-                battleMainLoop.mainUpdate8055C68()
-                if (phaseTimer >= ENTRY_FRAMES) {
-                    phase = PHASE_ACTIVE
-                    phaseTimer = 0
-                    battleMainLoop.newEkrBattle()
-                }
-            }
+            PHASE_ENTRY -> battleMainLoop.mainUpdate8055C68()
             PHASE_ACTIVE -> {
-                dispatcher.stepFrame()
-                val done = if (playing) {
-                    fighters.isOver || phaseTimer >= PLAY_MAX_FRAMES
-                } else {
-                    phaseTimer >= STAND_FRAMES
-                }
-                if (done) {
-                    // `ekrBattle_PostPopup`, which runs before the screen closes; the popup and
-                    // the exit between them are not ported.
+                // Fighters that only stand have no `ekrBattle` to end the fight.
+                val limit = if (playing) PLAY_MAX_FRAMES else STAND_FRAMES
+                if (phaseTimer >= limit) {
                     fighters.effects.endWeaponFlash()
-                    fighters.effects.status.end()
-                    // Check level-up trigger before ending.
-                    dispatcher.maybeStartLevelUp(expPrevious, expGain)
+                    fighters.effects.sound.ekrRestoreBgm()
+                    transition.slideNameBoxesOut()
                     battleMainLoop.battleEndFlag = 1
-                    phase = PHASE_ENDING
-                    phaseTimer = 0
-                    dispatcher.stepFrame()
                 }
+                dispatcher.stepFrame()
             }
             PHASE_ENDING -> {
                 battleMainLoop.mainUpdate8055C68()
-                if (phaseTimer >= ENDING_FRAMES) {
-                    engine.breakProc(proc)
-                }
+                if (transition.isClosed) engine.breakProc(proc)
             }
             else -> engine.breakProc(proc)
         }
+    }
+
+    /** The map display and its graphics, which the battle screen had taken over. */
+    private fun restoreMapDisplay() {
+        if (mapRestored) return
+        mapRestored = true
+        restoreDisplayState()
+        onResumeMap()
+        onRestoreMapGraphics()
     }
 
     /** Clears blend config back to default off state. */
@@ -476,23 +496,15 @@ public class MeleeBattleAnimPlayer(
     }
 
     private fun finishBattle() {
-        fighters.effects.sound.ekrRestoreBgm()
         standingScreen.close()
         setDefaultColorEffects()
         battleMainLoop.endEkrBattleDeamon()
         battleMainLoop.ekrBattleDeamonDestructor()
         dispatcher.endBattle()
         fighters.clear()
-        sprites.clear()
-        oam.clear(0, 128)
-        for (bg in 0..2) hw.fill(hw.mapBuffer(bg), 0)
-        hw.enableBgSyncByMask(0x7)
-        restoreDisplayState()
+        restoreMapDisplay()
         phase = PHASE_IDLE
         phaseTimer = 0
-        onResumeMap()
-        onRestoreMapGraphics()
-        present(putMapSprites)
         for (side in 0..1) {
             if (endHp[side] == 0) {
                 val pid = ekrPids[side]
@@ -582,9 +594,7 @@ public class MeleeBattleAnimPlayer(
         private const val PHASE_ACTIVE = 2
         private const val PHASE_ENDING = 3
 
-        private const val ENTRY_FRAMES = 6
         private const val STAND_FRAMES = 14
-        private const val ENDING_FRAMES = 6
 
         /** Longer than any fight: stops a script that never releases its wait. */
         private const val PLAY_MAX_FRAMES = 1800

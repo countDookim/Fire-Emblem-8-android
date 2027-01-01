@@ -24,6 +24,7 @@ import gbafe.render.OamBuffer
  * @param gaugeHp `gEkrGaugeHp[2]`, the HP the gauge shows.
  * @param startFlashProc starts the VBlank proc of the white flash.
  * @param expBar draws the experience bar the battle ends on.
+ * @param startNamewinExit starts the name boxes sliding off as the fight ends.
  */
 internal class BattleFighters(
     private val rom: RomView,
@@ -37,6 +38,7 @@ internal class BattleFighters(
     private val music: SoundWrapper,
     gaugeHp: IntArray,
     private val expBar: BattleExpBar,
+    private val startNamewinExit: () -> Unit,
     startFlashProc: () -> Unit,
 ) {
     /** `sAnimPool`. */
@@ -102,28 +104,44 @@ internal class BattleFighters(
             (prep.animRoundData[0] != NO_ROUND || prep.animRoundData[1] != NO_ROUND) &&
             prep.idx[0] != BANIM_DRAGONSTONE && prep.idx[1] != BANIM_DRAGONSTONE
 
-    /**
-     * `ekrBattle` has passed the last blow and the experience bar, and goes on to the popup. A
-     * level-up stops at the shut bar: the battle screen's level-up is not ported.
-     */
+    /** `ekrBattle` has set `gEkrBattleEndFlag`: the screen closes. */
     val isOver: Boolean
-        get() = round.idleCb == EkrBattleRound.IdleCb.NEW_EKR_POPUP ||
-            round.idleCb == EkrBattleRound.IdleCb.LVUP_HANDLER && levelsUp()
+        get() = round.idleCb == EkrBattleRound.IdleCb.NULLSUB_69
 
     private fun levelsUp(): Boolean {
         val side = if (prep.expGain[0] != 0) 0 else 1
         return prep.expPrevious[side] + prep.expGain[side] >= 100
     }
 
-    /**
-     * `UpdateBanimFrame`, then the fighters waiting in `BANIM_MODE_STANDING` where the fight's
-     * distance places them, seen from the side the view starts on.
-     */
-    fun load(initialViewSide: Int) {
+    /** `UpdateBanimFrame`: each side's scripts, sprite lists and palette. */
+    fun prepare() {
         for (side in 0..1) valid[side] = loadSide(side)
         effects.reset()
         pendingSheet.fill(null)
         waitFlag = 0
+    }
+
+    /** `gBanimValid`: a fighter that has died is not one any more. */
+    fun isValid(side: Int): Boolean = valid[side]
+
+    /** Where [side]'s sprite lists are (`gBanimOaml` / `gBanimOamr2`). */
+    fun spriteBase(side: Int): Int = SPRITE_ADDR + side * SPRITE_STRIDE
+
+    /** The bytes of [side]'s sprite lists, which [spriteBase] addresses. */
+    fun spriteLists(side: Int): ByteArray = sprites[side]
+
+    /** `gpBanimModesLeft[mode]` / `Right`: where [side]'s script of [mode] starts. */
+    fun modeOffset(side: Int, mode: Int): Int = rom.u32(modes[side] + 4 * mode)
+
+    /** The word [offset] bytes into [side]'s scripts. */
+    fun modeWord(side: Int, offset: Int): Int =
+        scriptWord(SCRIPT_ADDR + side * SCRIPT_STRIDE + offset)
+
+    /**
+     * The fighters of [prepare] waiting in `BANIM_MODE_STANDING` where the fight's distance
+     * places them, seen from the side the view starts on, with their sheets in video memory.
+     */
+    fun stand(initialViewSide: Int) {
         init.distanceType = prep.distanceType
         init.bgPosition = when {
             initialViewSide == 1 -> 0
@@ -140,6 +158,7 @@ internal class BattleFighters(
     fun begin() {
         initPending = true
         effects.reset()
+        round.idleCb = EkrBattleRound.IdleCb.MAIN
     }
 
     /** One run of the battle procs (`PROC_TREE_3`). */
@@ -157,6 +176,12 @@ internal class BattleFighters(
         // The effects started by this run of `ekrBattle` run from the next one.
         val running = effects.count
         if (!isOver) round.runIdle()
+        // The battle screen's level-up is not ported: the shut bar goes on to the popup.
+        if (round.idleCb == EkrBattleRound.IdleCb.LVUP_HANDLER && levelsUp()) {
+            expBar.hide()
+            hw.lcd.setWin0Box(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
+            round.idleCb = EkrBattleRound.IdleCb.NEW_EKR_POPUP
+        }
         effects.run(running)
     }
 
@@ -498,6 +523,14 @@ internal class BattleFighters(
         override fun drawExpBarValue(exp: Int) = expBar.setValue(exp)
 
         override fun clearLvupBg(dragonPriority: Boolean) = expBar.hide()
+
+        override fun endProcEfxWeaponIcon() = effects.endWeaponFlash()
+
+        override fun endEfxHpBarColorChange() = effects.endHpBarPulse()
+
+        override fun newEkrNamewinAppear(a: Int, b: Int, c: Int) = startNamewinExit()
+
+        override fun ekrRestoreBgm() = effects.sound.ekrRestoreBgm()
     }
 
     private companion object {
@@ -520,6 +553,8 @@ internal class BattleFighters(
         const val CHARACTER_PALETTE_STRIDE = 16
         const val OBJ_VRAM = 0x10000
         const val SONG_EXP_BAR = 0x74
+        const val SCREEN_WIDTH = 240
+        const val SCREEN_HEIGHT = 160
 
         const val OFF_CLASS_PTR = 0x04
         const val OFF_CLASS_NUMBER = 0x04

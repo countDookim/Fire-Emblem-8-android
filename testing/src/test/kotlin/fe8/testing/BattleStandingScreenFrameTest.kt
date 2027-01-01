@@ -3,11 +3,15 @@ package fe8.testing
 import fe8.game.Fe8Boot
 import fe8.game.RomView
 import fe8.game.bm.EkrBanimBg
+import fe8.game.bm.EkrBattleMainLoop
 import fe8.game.bm.MeleeBattleAnimationDispatcher
 import gba.render.FrameBuffer
+import gba.render.PackedCompositor
+import gba.testkit.MgbaColorMath
 import gba.testkit.ReferenceData
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -34,29 +38,109 @@ class BattleStandingScreenFrameTest {
     private fun battleRunning(boot: Fe8Boot) =
         boot.engine.procs.any { it.script?.name == "sProcScr_Fe8MeleeBattleAnim" }
 
+    /** The screen has opened and `ekrBattle` runs. */
+    private fun fighting(boot: Fe8Boot) =
+        boot.battleAnim?.currentMainUpdate == EkrBattleMainLoop.MainUpdate.IN_BATTLE
+
     @Test
     fun `the standing battle screen matches the capture`() {
         assumeTrue(ref.available && File(assets, "baserom.gba").isFile, "reference data / ROM")
         assumeTrue(ProcArrayDump.romNames().isNotEmpty(), "decomp nm file")
         val replay = AttackReplay(ref, assets, "ram_trace_prologue_attack_gfx", END_FRAME)
         val boot = replay.game
-        replay.runUntil { battleRunning(boot) }
-
-        val first = frameOf(boot)
-        repeat(FRAMES_INTO_ENTRY) { replay.step() }
-        assertSameButArrows(first, frameOf(boot), "the first frame of the battle")
+        replay.runUntil { fighting(boot) }
+        repeat(FRAMES_TO_SETTLE) { replay.step() }
+        boot.render()
 
         val standing = replay.run.frameRgb("f01577")
         val entry = replay.run.frameRgb("f01497")
         assertMatches(boot.screen, standing, entry) { _, _ -> true }
 
-        // The battle proc clears the anims after the entry; the fighters and the gauge stay.
+        // The battle proc makes the anims anew; the fighters and the gauge stay.
         repeat(FRAMES_INTO_BATTLE) { replay.step() }
         boot.render()
         assertMatches(boot.screen, standing, entry) { x, y -> !isArrow(x, y) && !isPulsing(x, y) }
 
         replay.runUntil { !battleRunning(boot) }
         replay.runToCombatEnd()
+    }
+
+    /**
+     * The opening and the closing, every tenth screen of `ram_trace_prologue_attack`.
+     *
+     * The frame the screen starts to fight is the game's f1496 and the frame it starts to close
+     * f1989. The console loses f1483-1484, f1497 and f1995-1997 to loading graphics, which the
+     * port does not, so the frames between are counted in steps.
+     */
+    @Test
+    fun `the screen opens and closes as the capture does`() {
+        assumeTrue(ref.available && File(assets, "baserom.gba").isFile, "reference data / ROM")
+        assumeTrue(ProcArrayDump.romNames().isNotEmpty(), "decomp nm file")
+        val replay = AttackReplay(ref, assets, "ram_trace_prologue_attack", END_FRAME)
+        val boot = replay.game
+        replay.runUntil {
+            boot.engine.find(boot.playerPhaseScript)?.scrCur == AttackReplay.IDLE_POSITION
+        }
+        // The windows blend, which mGBA rounds its own way.
+        val screen = FrameBuffer()
+        fun frameOf(boot: Fe8Boot): IntArray {
+            boot.pack()
+            PackedCompositor(boot.gpuFrame, boot.tileSheets, MgbaColorMath).render(screen)
+            return screen.pixels.copyOf()
+        }
+        val opening = ArrayList<IntArray>()
+        val nameRows = ArrayList<List<List<Short>>>()
+        while (!fighting(boot)) {
+            replay.step()
+            opening += frameOf(boot)
+            val text = boot.ui.env.hardware.mapBuffer(0)
+            nameRows += List(NAME_ROWS) { row -> List(30) { text[row * 32 + it] } }
+        }
+        assertSlidesDown(nameRows.takeLast(NAME_SLIDE_STEPS))
+        val differences = ArrayList<String>()
+        fun compare(frame: Int, got: IntArray) {
+            val want = replay.run.frameRgb("f%05d".format(frame))
+            var different = 0
+            for (y in 0 until FrameBuffer.GBA_HEIGHT) {
+                for (x in 0 until FrameBuffer.GBA_WIDTH) {
+                    if (isRiver(x, y) || isOtherUnit(x, y)) continue
+                    val at = y * FrameBuffer.GBA_WIDTH + x
+                    if (got[at] and 0xF8F8F8 != colorAt(want, x, y)) different++
+                }
+            }
+            if (different != 0) differences += "f$frame: $different pixels"
+        }
+        for ((frame, back) in OPENING_FRAMES) compare(frame, opening[opening.lastIndex - back])
+
+        replay.runUntil {
+            boot.battleAnim?.currentMainUpdate == EkrBattleMainLoop.MainUpdate.ENTRY_OR_ENDING
+        }
+        var steps = 0
+        for ((frame, after) in CLOSING_FRAMES) {
+            while (steps < after) {
+                replay.step()
+                steps++
+            }
+            compare(frame, frameOf(boot))
+        }
+        assertEquals(emptyList<String>(), differences, "differences from the capture")
+        replay.runToCombatEnd()
+        assertFalse(boot.mu.muExists(), "the actor stayed a moving unit")
+    }
+
+    /**
+     * The name boxes come in from above: at every step of [slide] the rows on screen are the last
+     * rows of the boxes where they settle (`Spec: src/banim-ekrdispup.c`, `ekrDispUPMain`).
+     */
+    private fun assertSlidesDown(slide: List<List<List<Short>>>) {
+        val settled = slide.last()
+        val heights = LinkedHashSet<Int>()
+        for (rows in slide) {
+            val height = rows.indexOfLast { row -> row.any { it != BLANK_PANEL } } + 1
+            assertEquals(settled.takeLast(height), rows.take(height), "$height rows of the boxes")
+            heights += height
+        }
+        assertEquals((1..NAME_ROWS).toSet(), heights, "heights the boxes showed at")
     }
 
     @Test
@@ -70,11 +154,9 @@ class BattleStandingScreenFrameTest {
         }
         boot.control.playSt.animationType =
             MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON_UNIQUE_BG
-        replay.runUntil { battleRunning(boot) }
-        val first = frameOf(boot)
-        repeat(FRAMES_INTO_ENTRY) { replay.step() }
-        // The first frame of the battle is already whole: picture, boxes, gauge and fighters.
-        assertSameButArrows(first, frameOf(boot), "the first frame of the battle")
+        replay.runUntil { fighting(boot) }
+        repeat(FRAMES_TO_SETTLE) { replay.step() }
+        boot.render()
 
         val standing = replay.run.frameRgb("f01577")
         val entry = replay.run.frameRgb("f01497")
@@ -129,7 +211,7 @@ class BattleStandingScreenFrameTest {
             if (!boot.units.isValid(id)) continue
             boot.battleBmMap.terrain[boot.units.yPos(id), boot.units.xPos(id)] = terrain
         }
-        replay.runUntil { battleRunning(boot) }
+        replay.runUntil { fighting(boot) }
 
         val entry = EkrBanimBg.BATTLE_BG_DATA_TABLE_ADDR + (value - 1) * 12
         val hardware = boot.ui.env.hardware
@@ -161,9 +243,6 @@ class BattleStandingScreenFrameTest {
         boot.render()
         return boot.screen.pixels.copyOf()
     }
-
-    private fun assertSameButArrows(got: IntArray, want: IntArray, what: String) =
-        assertSame(got, want, what) { x, y -> !isArrow(x, y) }
 
     private fun assertSame(
         got: IntArray,
@@ -221,6 +300,14 @@ class BattleStandingScreenFrameTest {
     private fun isPulsing(x: Int, y: Int) =
         (x in 30..180 && y in 147..151) || (x == 233 && y == 131)
 
+    /**
+     * The map sprites of the units not fighting and the top of the river, which the game clock
+     * animates.
+     */
+    private fun isOtherUnit(x: Int, y: Int) = (x in 64 until 80 && y in 56 until 80) ||
+        (x in 128 until 160 && y in 88 until 112) || (x in 160 until 176 && y in 120 until 140) ||
+        (x < 64 && y in 16 until 26)
+
     private fun isSwordTip(x: Int, y: Int) = x in 101..106 && y in 82..84
 
     /** The two stretches of river, clear of the name box. */
@@ -230,9 +317,21 @@ class BattleStandingScreenFrameTest {
 
     private companion object {
         const val END_FRAME = 2124
-        const val FRAMES_INTO_ENTRY = 3
+        /** Frames after `NewEkrBattle` until the platforms and boxes are in place. */
+        const val FRAMES_TO_SETTLE = 3
         const val FRAMES_INTO_BATTLE = 12
         const val PANELS_TOP = 112
+
+        /** The rows of the name boxes, their blank tile and the steps they slide in. */
+        const val NAME_ROWS = 6
+        const val BLANK_PANEL: Short = 0x80
+        const val NAME_SLIDE_STEPS = 11
+
+        /** Captured frames of the opening, and the steps each is before f1496. */
+        val OPENING_FRAMES = listOf(1470 to 23, 1480 to 13, 1490 to 6)
+
+        /** Captured frames of the closing, and the steps each is after f1989. */
+        val CLOSING_FRAMES = listOf(1990 to 1, 2000 to 8, 2010 to 18, 2020 to 28)
         /** The corner of the map whose river water animates once the map is back. */
         const val MAP_WATER_END_X = 130
         const val MAP_WATER_END_Y = 48

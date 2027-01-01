@@ -15,8 +15,8 @@ import gbafe.text.TextSystem
  * (darkened) or the unit-colour background, a terrain platform under each side, the name and
  * weapon boxes and the HP gauge with its HIT, DMG and CRT figures.
  *
- * [EkrDispUP] and [EkrGauge] decide what is drawn where; this class supplies their pictures. The
- * entry and exit transitions (zoom, rotating platform, sliding windows) are not drawn.
+ * [EkrDispUP] and [EkrGauge] decide what is drawn where; this class supplies their pictures.
+ * [BattleTransition] slides them in and out.
  *
  * Spec: `src/banim-ekrbattlestarting.c`, `src/banim-ekrdispup.c`, `src/banim-ekrgauge.c`,
  * `src/banim-ekrmainmini.c` (`NewEkrTerrainfx`).
@@ -61,17 +61,21 @@ internal class BattleStandingScreen(
     private var offsetX = 0
     private var offsetY = 0
 
+    /** Whether the gauge and the name boxes are running (`NewEkrGauge`, `NewEkrDispUP`). */
+    private var gaugeActive = false
+    private var nameBoxesActive = false
+
     private val dispUpHooks = object : EkrDispUP.Hooks {
         override fun fillBgRect(tileOffset: Int, width: Int, height: Int, pal: Int, chr: Int) {
             EfxUtils.fillBgRect(hw.mapBuffer(0), tileOffset, width, height, pal, chr)
         }
 
         override fun copyBgPanelLeft(iy: Int, ix1: Int, height: Int, mapIdx: Int) {
-            copyPanel(TSA_NAME_LEFT + mapIdx * 2, iy + ix1, 15, height, 2)
+            copyPanel(TSA_NAME_LEFT + mapIdx, iy + ix1, 15, height, 2)
         }
 
         override fun copyBgPanelRight(iy: Int, ix2: Int, height: Int, mapIdx: Int) {
-            copyPanel(TSA_NAME_RIGHT + mapIdx * 2, iy + ix2, 15, height, 3)
+            copyPanel(TSA_NAME_RIGHT + mapIdx, iy + ix2, 15, height, 3)
         }
 
         override fun enableBg0Sync() {
@@ -168,7 +172,7 @@ internal class BattleStandingScreen(
                 height: Int,
                 srcOffset: Int,
             ) {
-                copyPanel(TSA_GAUGE_LEFT + srcOffset * 2, rowOffset + colOffset, 15, height, 2)
+                copyPanel(TSA_GAUGE_LEFT + srcOffset, rowOffset + colOffset, 15, height, 2)
             }
 
             override fun copyBgPanelRight(
@@ -179,7 +183,7 @@ internal class BattleStandingScreen(
                 leftHidden: Boolean,
             ) {
                 val tsa = if (leftHidden) TSA_GAUGE_RIGHT_ALONE else TSA_GAUGE_RIGHT
-                copyPanel(tsa + srcOffset * 2, rowOffset + colOffset, 16, height, 3)
+                copyPanel(tsa + srcOffset, rowOffset + colOffset, 16, height, 3)
             }
 
             override fun enableBg0Sync() {
@@ -249,8 +253,9 @@ internal class BattleStandingScreen(
     )
 
     /**
-     * Takes the battle map over as `ekrBaStart_SreenFailIn`, `EfxClearScreenFx` and the intro
-     * leave it, and draws the platforms, the boxes and the gauge. [prep] must be filled.
+     * `NewEkrGauge`, `NewEkrDispUP` and `EfxClearScreenFx`: sets the battle screen up over the
+     * suspended map, with the platforms and the pictures of the boxes. [drawNameBoxes] and
+     * [drawGauge] put the boxes on screen. [prep] must be filled.
      */
     public fun open() {
         rom.wholeRomBytes().copyInto(
@@ -262,8 +267,6 @@ internal class BattleStandingScreen(
         running.reset()
         validSides[0] = prep.valid[0] != 0
         validSides[1] = prep.valid[1] != 0
-        EfxUtils.efxPalBlackInOut(hw.palette, MAP_PAL_FIRST, MAP_PAL_COUNT, MAP_PAL_FADE)
-
         hw.lcd.dispcnt = hw.lcd.dispcnt and DISPCNT_KEPT
         hw.lcd.setDispEnable(1, 1, 1, 1, 1)
         for (bg in 0..2) {
@@ -283,21 +286,57 @@ internal class BattleStandingScreen(
 
         gauge.newEkrGauge()
         dispUp.newEkrDispUp()
+        gaugeActive = true
+        nameBoxesActive = true
         putPlatforms()
         putNameBoxes()
-        dispUp.ekrDispUPMain()
-        dispUp.syncEkrDispUp()
         hw.enableBgSyncByMask(7)
         hw.enablePaletteSync()
     }
 
     /** One frame of the gauge: its sprites, and the digits and HP bar when the HP changed. */
     public fun drawGauge(quakeX: Int, quakeY: Int) {
+        if (!gaugeActive) return
         offsetX = quakeX
         offsetY = quakeY
         gauge.ekrGaugeMain()
-        // The sliding-in windows are not drawn, so the first redraw is final.
-        gauge.setInitFlag()
+    }
+
+    /** One frame of `gProc_ekrDispUP`: redraws the name boxes while they move. */
+    fun drawNameBoxes() {
+        if (nameBoxesActive) dispUp.ekrDispUPMain()
+    }
+
+    /** `EkrGauge_Clr323A`: moves the gauge, whose panels are redrawn until [settleGauge]. */
+    fun moveGauge(x: Int, y: Int) {
+        gauge.clr323A(x, y)
+    }
+
+    /** `EkrGauge_ClrInitFlag` and `EkrGauge_SetInitFlag`. */
+    fun settleGauge(settled: Boolean) {
+        if (settled) gauge.setInitFlag() else gauge.clrInitFlag()
+    }
+
+    /** `EkrDispUP_SetPositionUnsync`: moves the name boxes. */
+    fun moveNameBoxes(x: Int, y: Int) {
+        dispUp.setPositionUnsync(x, y)
+    }
+
+    /** `UnsyncEkrDispUP` and `SyncEkrDispUP`. */
+    fun settleNameBoxes(settled: Boolean) {
+        if (settled) dispUp.syncEkrDispUp() else dispUp.unsyncEkrDispUp()
+    }
+
+    /** `EndEkrDispUP`. */
+    fun endNameBoxes() {
+        dispUp.endEkrDispUp()
+        nameBoxesActive = false
+    }
+
+    /** `EndEkrGauge`. */
+    fun endGauge() {
+        gauge.endEkrGauge()
+        gaugeActive = false
     }
 
     /** `EkrGauge_Setup44`: how many BG priority levels the gauge's sprites drop back. */
@@ -312,8 +351,8 @@ internal class BattleStandingScreen(
 
     /** `EndEkrGauge`, `EndEkrDispUP`. */
     public fun close() {
-        gauge.endEkrGauge()
-        dispUp.endEkrDispUp()
+        endGauge()
+        endNameBoxes()
     }
 
     /** `gpEkrBattleUnitLeft` / `Right`. */
@@ -482,11 +521,6 @@ internal class BattleStandingScreen(
         const val DISTANCE_FAR = 1
         const val DISTANCE_FARFAR = 2
         const val DISTANCE_PROMOTION = 4
-
-        /** Map palettes darkened behind the battle: banks 6..15, step 4 of 16. */
-        const val MAP_PAL_FIRST = 6
-        const val MAP_PAL_COUNT = 10
-        const val MAP_PAL_FADE = 4
 
         /** `DISPCNT` bits kept: all but the video mode and the 1D OBJ mapping. */
         const val DISPCNT_KEPT = 0x47.inv()

@@ -180,6 +180,8 @@ public class EkrBattleEnding(
      */
     public fun start() {
         timer = 0
+        ended = false
+        breakPending = false
         cursor = Callback.C_80560F0.cursor
         callback = Callback.C_80560F0
     }

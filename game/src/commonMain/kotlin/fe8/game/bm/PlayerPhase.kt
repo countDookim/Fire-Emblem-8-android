@@ -237,7 +237,7 @@ public class PlayerPhase(
          */
         public var doesBmxFadeExist: ProcBoolFunc = ProcBoolFunc { false }
 
-        /** `ShowUnitSprite(unit)` for unit id [unit]; set by `PlayerPhaseWiring`. */
+        /** `ShowUnitSprite(unit)` for unit id [unit]; set by `Fe8Boot`. */
         public var showUnitSprite: (unit: Int) -> Unit = {}
 
         /**
@@ -274,7 +274,7 @@ public class PlayerPhase(
         /** `StartMu(unit)` (unit id [unit]); set by `Fe8Boot`. */
         public var startMu: (unit: Int) -> Unit = {}
 
-        /** `HideUnitSprite(unit)` (unit id [unit]); set by `PlayerPhaseWiring`. */
+        /** `HideUnitSprite(unit)` (unit id [unit]); set by `Fe8Boot`. */
         public var hideUnitSprite: (unit: Int) -> Unit = {}
 
         /** `SetAutoMuDefaultFacing`; set by `PlayerPhaseWiring`. */
@@ -494,7 +494,7 @@ public class PlayerPhase(
          */
         public var resumeRangeDisplay: ProcFunc = ProcFunc {}
 
-        /** `EndAllMus`; set by `PlayerPhaseWiring`. */
+        /** `EndAllMus`; set by `Fe8Boot`. */
         public var endAllMus: ProcFunc = ProcFunc {}
 
         /**

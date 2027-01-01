@@ -25,6 +25,8 @@ import fe8.game.bm.UnitTable
 import fe8.game.text.Fe8Text
 import fe8.game.ui.ItemIcon
 import fe8.game.ui.UiFrame
+import fe8.ui.map.CursorStyle
+import fe8.ui.map.MapCursorView
 import gba.core.VerifiesPort
 import gba.testkit.ReferenceData
 import gbafe.core.mechanics.Mechanics
@@ -111,6 +113,7 @@ class TargetSelectionDifferentialTest {
         val cancelled = Sim(FIRST_START)
         for (f in FIRST_START..RESTART_FRAME) cancelled.frame(f)
         assertTrue(cancelled.sawSprites > 6, "the full dumps hold the forecast's sprites")
+        assertTrue(cancelled.sawCursorSprites >= 4, "the full dumps hold the target cursor")
         assertEquals(1, cancelled.cancels, "B cancelled once")
         assertEquals(0, cancelled.selects, "A did not select")
         assertEquals(listOf(0x6B), cancelled.sounds, "cancel sound")
@@ -122,6 +125,25 @@ class TargetSelectionDifferentialTest {
         assertEquals(0, confirmed.cancels, "B did not cancel")
         assertEquals(listOf(0x6A), confirmed.sounds, "select sound")
         assertEquals(emptyList<Int>(), confirmed.restarts, "no weapon list")
+    }
+
+    @Test
+    fun `a running selection shows the gliding cursor and a frozen one holds it still`() {
+        assumeTrue(ref.available, "mGBA reference data not present (run tools/setup.sh)")
+        assumeTrue(romFile.isFile, "ROM not present (run tools/setup.sh)")
+        val sim = Sim(FIRST_START)
+        val shown = mutableListOf<CursorStyle>()
+        sim.selection.hooks.putMapCursor = MapCursorView { _, _, style -> shown += style }
+        sim.attack.makeTargetListForWeapon(sim.active.unit, sim.units.item(sim.active.unit, 0))
+        val proc = sim.selection.newTargetSelection(sim.select)
+        sim.engine.run(sim.engine.root(3))
+        assertEquals(listOf(CursorStyle.TARGET), shown)
+
+        shown.clear()
+        val state = proc.state as TargetSelection.State
+        state.flags = state.flags or TargetSelection.FLAG_FROZEN
+        sim.engine.run(sim.engine.root(3))
+        assertEquals(listOf(CursorStyle.TARGET_HELD), shown)
     }
 
     private inner class Sim(val start: Int) {
@@ -162,6 +184,7 @@ class TargetSelectionDifferentialTest {
         var proc: Proc? = null
         var menuCleared = false
         var sawSprites = 0
+        var sawCursorSprites = 0
 
         /** The dump that holds the forecast's set-up frame half run (the second selection). */
         val partial = if (start == SECOND_START) start + 2 else -1
@@ -426,8 +449,8 @@ class TargetSelectionDifferentialTest {
 
         /**
          * The forecast's sprites in the full dumps' OAM: the weapon triangle arrows (tiles 0x4C
-         * to 0x4F) and the multiplier marks (tiles 0x2E6 to 0x2EF), in OAM order, the map cursor
-         * and the rest left out.
+         * to 0x4F) and the multiplier marks (tiles 0x2E6 to 0x2EF), and the target cursor (tile
+         * 0x24), each in OAM order, the rest left out.
          */
         private fun compareSprites(d: Int, at: String) {
             val dump = data.region(names.getValue(d), "oam")
@@ -436,15 +459,21 @@ class TargetSelectionDifferentialTest {
             val want = ArrayList<List<Int>>()
             for (i in 0 until 128) {
                 val entry = (0 until 3).map { half(dump, i * 8 + 2 * it) }
-                if (isForecastTile(entry[2]) && (entry[0] shr 8) and 3 != 2) want.add(entry)
+                if ((entry[0] shr 8) and 3 != 2) want.add(entry)
             }
             val got = ArrayList<List<Int>>()
             for (i in 0 until oam.hiPut / 4) {
-                val entry = (0 until 3).map { oam.buffer[i * 4 + it].toInt() and 0xFFFF }
-                if (isForecastTile(entry[2])) got.add(entry)
+                got.add((0 until 3).map { oam.buffer[i * 4 + it].toInt() and 0xFFFF })
             }
-            assertEquals(want, got, "$at forecast sprites")
-            sawSprites += want.size
+            val forecastWant = want.filter { isForecastTile(it[2]) }
+            assertEquals(forecastWant, got.filter { isForecastTile(it[2]) }, "$at forecast sprites")
+            sawSprites += forecastWant.size
+            val cursorWant = want.filter { it[2] and 0x3FF == TARGET_CURSOR_TILE }
+            assertEquals(
+                cursorWant, got.filter { it[2] and 0x3FF == TARGET_CURSOR_TILE },
+                "$at target cursor sprites",
+            )
+            sawCursorSprites += cursorWant.size
         }
 
         private fun isForecastTile(attr2: Int): Boolean =
@@ -582,6 +611,7 @@ class TargetSelectionDifferentialTest {
         const val LIST = 0x0203DDEC
         const val COUNT = 0x0203E0EC
         const val TRAP_POOL_SIZE = 0x200
+        const val TARGET_CURSOR_TILE = 0x24
         const val MID_FRAME_DUMP = 3
         const val FIRST_DISPLAY = 7
         const val FIRST_START = 1659

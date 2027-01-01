@@ -252,14 +252,14 @@ class MapCursorViewRulesTest {
     }
 
     /** The booted game at the idle player phase of the resumed Prologue. */
-    private fun game(): Fe8Boot {
+    private fun game(held: () -> Int = { 0 }): Fe8Boot {
         val ref = ReferenceData.fromEnvironment()
         assumeTrue(ref.available && File(assets, "baserom.gba").isFile, "reference data / ROM")
         var frame = 0
         var playing = false
         val boot = Fe8Boot(
             RomView.ofRom(File(assets, "baserom.gba").readBytes()),
-            { if (!playing && frame % 20 in 5..8) 1 else 0 },
+            { if (playing) held() else if (frame % 20 in 5..8) KEY_A else 0 },
             RngService(),
             saveStorage = Image(ref.run("ram_trace_prologue_resume").sram("s01001")),
         )
@@ -337,6 +337,39 @@ class MapCursorViewRulesTest {
         assertEquals(CursorStyle.OVER_UNIT, shown.last())
     }
 
+    /** Presses [key] for one frame and lets the game react to it. */
+    private fun Fe8Boot.press(key: Int, hold: (Int) -> kotlin.Unit) {
+        hold(key)
+        frame()
+        hold(0)
+        repeat(12) { frame() }
+    }
+
+    @Test
+    fun `the range display browses and a unit wakes anew after its selection is cancelled`() {
+        var held = 0
+        val boot = game { held }
+        val shown = mutableListOf<CursorStyle>()
+        boot.cursorScheme.animation = CursorAnimation { art, style, frame ->
+            shown += style
+            VanillaCursorAnimation.picture(art, style, frame)
+        }
+        boot.restOn(PLAYER)
+        assertEquals(CursorStyle.OVER_UNIT, shown.last())
+
+        boot.press(KEY_A) { held = it }
+        shown.clear()
+        boot.frame()
+        assertEquals(listOf(CursorStyle.BROWSE), shown, "on the range, even over the unit")
+
+        // Back at the idle player phase the count starts over, so the unit wakes once more.
+        boot.press(KEY_B) { held = it }
+        assertTrue(boot.hasFigure(PLAYER))
+        shown.clear()
+        boot.frame()
+        assertEquals(listOf(CursorStyle.OVER_UNIT), shown)
+    }
+
     @Test
     @Tag("serial")
     fun `the hover and the cursor allocate nothing in steady state`() {
@@ -368,6 +401,9 @@ class MapCursorViewRulesTest {
         /** A player unit and the first enemy of the Prologue. */
         const val PLAYER = 1
         const val ENEMY = 0x81
+
+        const val KEY_A = 1
+        const val KEY_B = 2
 
         const val MARK_X = 3
         const val MARK_Y = 5

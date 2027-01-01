@@ -41,7 +41,8 @@ import java.io.File
  * and repeat callback (the `procs` watch); `gActiveUnit`, `gActiveUnitId`,
  * `gActiveUnitMoveOrigin` and the modelled fields of `gActionData`; the whole of `gBmSt` and the
  * cursor in `gPlaySt`; all unit arrays (Eirika's state is 0x1, hidden, from f1260); the unit
- * map; and, from the frame the movement range is built, the whole movement map. The hooks that
+ * map; the unit hover's count (seeded like the rest, as entering at label 9 starts it over);
+ * and, from the frame the movement range is built, the whole movement map. The hooks that
  * run are recorded with their frame and arguments: `MuExists` answers from the `procs` watch,
  * and the `DisplayMoveRangeGraphics` stand-in (PP-4) sets `BM_FLAG_0` and must get the flags the
  * dump's `sProcScr_MoveLimitView` proc holds.
@@ -191,6 +192,8 @@ class PlayerPhaseSelectDifferentialTest {
         engine.goto(proc, 9)
         engine.run(engine.root(2))
         log.clear()
+        // Label 9 started the hover count over; the game's had been running.
+        phase.hover.restingFrames = seedAction.word(HOVER_TIMER)
 
         val c = SelectChecks()
         for (f in case.seed + 1..case.last) {
@@ -214,6 +217,8 @@ class PlayerPhaseSelectDifferentialTest {
                 engine.find(phase.selectEventsScript) != null,
                 "$at select events child",
             )
+
+            assertEquals(d.word(HOVER_TIMER), phase.hover.restingFrames, "$at hover count")
 
             // Active unit and action data.
             val activeAddress = if (phase.active.unit == 0) 0
@@ -297,9 +302,6 @@ class PlayerPhaseSelectDifferentialTest {
         val a = case.aFrame
         val eirika = units.getUnitFromCharId(CHARACTER_EIRIKA)
         val expected = listOf(
-            // The hover wakes Eirika the frame before A, as in the capture.
-            "f${a - 1} startMu $eirika",
-            "f${a - 1} hideUnitSprite $eirika",
             "f$a pidStatsAddActAmt 1",
             "f${a + 1} endSideWindows",
             "f${a + 1} refreshUnitSprites",
@@ -340,6 +342,7 @@ class PlayerPhaseSelectDifferentialTest {
         const val BM_ST = 0x0202BCB0
         const val PLAY_ST = 0x0202BCF0
         const val KEY_STATUS = 0x02024CC0
+        const val HOVER_TIMER = 0x0203A4D0
         const val ACTION_DATA = 0x0203A958
         const val GACTIVEUNIT = 0x03004E50
         const val GACTIVEUNIT_ID = 0x0202BE44

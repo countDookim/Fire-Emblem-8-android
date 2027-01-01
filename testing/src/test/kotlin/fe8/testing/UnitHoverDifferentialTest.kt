@@ -38,9 +38,9 @@ import org.junit.jupiter.api.Test
 
 /**
  * Differential tests for the unit hover ([UnitHover]) against the sprite hover functions of
- * src/bmudisp.c, on the player phase's own view of the units, plus cursor OAM comparisons against reference captures
- * (`ram_trace_prologue_cancel_end` f1430/f1440, `ram_trace_prologue_select_move` f1250..f1260),
- * and a headless wired test on [Fe8Boot].
+ * src/bmudisp.c, on the player phase's own view of the units, plus cursor OAM comparisons
+ * against reference captures (`ram_trace_prologue_cancel_end` f1430/f1440,
+ * `ram_trace_prologue_select_move` f1250..f1260), and a headless wired test on [Fe8Boot].
  */
 class UnitHoverDifferentialTest {
     private val ref = ReferenceData.fromEnvironment()

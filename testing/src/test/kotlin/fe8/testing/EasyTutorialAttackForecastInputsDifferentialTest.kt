@@ -577,8 +577,7 @@ class EasyTutorialAttackForecastInputsDifferentialTest {
 
             targetSelection.hooks.playSoundEffect = { sounds += it }
             targetSelection.hooks.endFaceById = { slot -> scene.face.endFaceById(slot) }
-            targetSelection.hooks.putMapCursor =
-                cursor
+            targetSelection.hooks.putMapCursor = cursor
             targetSelection.hooks.lockGame = { bm.lock = (bm.lock + 1) and 0xFF }
             targetSelection.hooks.unlockGame = { if (bm.lock > 0) bm.lock-- }
 

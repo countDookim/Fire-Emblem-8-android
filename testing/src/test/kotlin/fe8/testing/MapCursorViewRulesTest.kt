@@ -60,6 +60,7 @@ class MapCursorViewRulesTest {
         override var isEgg: Boolean = false,
         override var canBeRepositioned: Boolean = true,
         override var isInBallista: Boolean = false,
+        override var avoidsTraps: Boolean = false,
     ) : MapUnit
 
     /** Units by tile; slot 9 stands on a tile but no unit fills it. */

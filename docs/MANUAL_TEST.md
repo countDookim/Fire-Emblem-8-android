@@ -9,7 +9,7 @@ needs your ROM, imported on first start.
 
 | | Build | Date | Report |
 |---|---|---|---|
-| Latest APK | latest (`40fc1cab`, run 1043) | 2027-01-01 | — |
+| Latest APK | latest (`16761a46`, run 1044) | 2027-01-01 | — |
 | Last owner test | 0.1.1027 | 2026-12-31 | Confirmed fixed: `Options` exit corrupted-sprite flash (`BUG-dev4b`, issue #14). New reports: a crash (`BUG-dev14`, issue #12) and glitched battle animations (`BUG-dev13`, issue #13). |
 | Last full pass | 0.1.622 (`22cfc9d`) | 2026-11-12 | HANDOFF "Device status" |
 
@@ -28,11 +28,15 @@ Install the latest CI APK (newer than `0.1.1027`), then retest:
 - **Ch1 post-seize world map & resume (`BUG-dev10`, `BUG-dev11`):**
   - Seize on Chapter 1 and watch the post-battle world map scene play cleanly without getting stuck or skipping to the end (`BUG-dev10`).
   - Close the app and resume from the end of Chapter 1, verifying it loads cleanly without crashing (`BUG-dev11`).
-- **Stat screen from a movement range (`MIG-2e`; the first run with it or newer):** In the Prologue, press
+- **Stat screen from a movement range (`MIG-2e`; run 1044 or newer):** In the Prologue, press
   confirm on an enemy so its range shows, then `R` on that enemy, then `B`. The same red and blue squares
   must be back with the enemy still drawn on its tile, and `B` must put them away. Then pick up Eirika,
   press `R` on her, `B`: her range and walking figure are back, and she can still move or be put down.
   Nothing else about selecting, moving or cancelling should differ from before.
+- **Walking to the chosen tile (`MIG-2f`; the first run after 1044 or newer):** nothing should look or
+  behave differently. Move units in the Prologue and Chapter 1: each walks the arrow's way and its menu
+  opens on arrival; `B` on the menu puts it back. On the enemy turn units walk and act as before. In a
+  fog chapter, if one is reached, a unit that walks into a hidden enemy still stops short with no menu.
 - **Story fights on the battle screen (`BUG-dev13a`, `BUG-dev13c5`, issue #13; run 1037 or newer):** New Game, watch the opening without pressing Start. When Valter attacks Seth, the full battle screen opens, also with Options animation `OFF`: Seth dodges once, the second blow takes him from 30 to 13 HP, the screen closes onto the map and the scene continues with no unit missing or shown twice. Chapter 1's opening (Breguet's critical blow on the green knight) plays the same way. The scene must never hang. Pressing Start still skips it. Known limit: Valter's line during the duel does not show (`BUG-dev13c8`).
 - **Animation settings (`BUG-dev13c5`; run 1037 or newer):** With Options animation `OFF`, your own attacks stay map battles, also right after a story fight. With `Solo`, a unit whose own animation setting is on opens the battle screen and another does not.
 - **Full-screen battle screen (`BUG-dev13b`, issue #13):** With Options animation `ON`, attack in the Prologue. A battle screen shows: the darkened map behind, a ground platform under both fighters, each name and weapon box, HIT/DMG/CRT, HP bars and weapon icons; then the map returns with the new HP. No frame of garbled tiles should flash on the way in or out. With the background setting that shows terrain pictures, a picture replaces the map as the fight starts (it does not fade, `BUG-dev13c6c`); repeat that with an enemy standing on a house or village, whose picture must not be a river.

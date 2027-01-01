@@ -1,5 +1,6 @@
 package fe8.game.bm
 
+import fe8.domain.map.UnitPlacement
 import fe8.game.RomView
 import fe8.game.bm.StructCodec.s8
 import fe8.game.bm.StructCodec.u16
@@ -20,7 +21,9 @@ import fe8.game.bm.StructCodec.u8
 public class UnitTable(
     /** The ROM that `pCharacterData` / `pClassData` point into. */
     private val rom: RomView,
-) {
+    /** `gTrapArray`, which holds the ballistae a finished move takes along. */
+    private val ballistaPool: ByteArray? = null,
+) : UnitPlacement {
     /** The raw unit arrays, blue then red, green and purple, as laid out in EWRAM. */
     public val bytes: ByteArray = ByteArray(TOTAL_SIZE)
 
@@ -242,6 +245,24 @@ public class UnitTable(
     public fun setPosition(id: Int, x: Int, y: Int) {
         bytes[unitOffset(id) + 0x10] = x.toByte()
         bytes[unitOffset(id) + 0x11] = y.toByte()
+    }
+
+    override fun columnOf(slot: Int): Int = xPos(slot)
+
+    override fun rowOf(slot: Int): Int = yPos(slot)
+
+    override fun carriedBy(slot: Int): Int =
+        if (state(slot) and US_RESCUING != 0) rescue(slot) else 0
+
+    override fun isRidingBallista(slot: Int): Boolean = state(slot) and US_IN_BALLISTA != 0
+
+    override fun place(slot: Int, x: Int, y: Int): Unit = setPosition(slot, x, y)
+
+    override fun placeBallista(slot: Int, x: Int, y: Int) {
+        val pool = checkNotNull(ballistaPool) { "no ballista pool" }
+        val trap = u8(bytes, unitOffset(slot) + OFF_BALLISTA) * TRAP_SIZE
+        pool[trap] = x.toByte()
+        pool[trap + 1] = y.toByte()
     }
 
     /** `aiFlags` (u8, 0x0A) of unit [id]: the `AI_UNIT_FLAG_*` bits of `include/cp_common.h`. */

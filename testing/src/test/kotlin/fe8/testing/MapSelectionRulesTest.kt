@@ -63,6 +63,7 @@ class MapSelectionRulesTest {
         override var isEgg: Boolean = false,
         override var canBeRepositioned: Boolean = true,
         override var isInBallista: Boolean = false,
+        override var avoidsTraps: Boolean = false,
     ) : MapUnit
 
     private class Range(
@@ -347,6 +348,7 @@ class MapSelectionRulesTest {
         return Unit(
             unit.faction, unit.hasActed, unit.hasMoved, unit.isAbsent, unit.status,
             unit.isCommandable, unit.isEgg, unit.canBeRepositioned, unit.isInBallista,
+            unit.avoidsTraps,
         )
     }
 
@@ -392,6 +394,8 @@ class MapSelectionRulesTest {
         assertEquals(
             idle.copy(isCommandable = false), view { units.setClass(1, CLASS_TENT) },
         )
+        // A thief passes over hidden traps.
+        assertEquals(idle.copy(avoidsTraps = true), view { units.setClass(1, CLASS_THIEF) })
         for (egg in intArrayOf(CLASS_GORGONEGG, CLASS_GORGONEGG2)) {
             assertEquals(idle.copy(isEgg = true), view { units.setClass(1, egg) }, "$egg")
         }
@@ -634,7 +638,11 @@ class MapSelectionRulesTest {
         val units = game.boot.units
         units.setState(1, units.state(1) or US_IN_BALLISTA)
         val (x, y) = game.positionOf(1)
-        checkNotNull(game.boot.mapTraps).addTrap(x - 1, y, MapTraps.TRAP_BALLISTA, 0)
+        val traps = checkNotNull(game.boot.mapTraps)
+        traps.addTrap(x - 1, y, MapTraps.TRAP_BALLISTA, 0)
+        // The unit mans a second ballista, which stands away from its way.
+        val ridden = traps.addTrap(0, 0, MapTraps.TRAP_BALLISTA, 0)
+        units.bytes[units.unitOffset(1) + UnitTable.OFF_BALLISTA] = ridden.toByte()
 
         aim(x - 1, y)
         game.tap(UiAction.CONFIRM.mask)
@@ -645,10 +653,72 @@ class MapSelectionRulesTest {
         aim(x, y - 1)
         game.press(UiAction.CONFIRM.mask)
         assertTrue(!sawBallista, "the other tile holds none")
-        // Finishing a ride is not ported, so the unit gets out before it arrives.
-        units.setState(1, units.state(1) and US_IN_BALLISTA.inv())
         game.idle(90)
         assertTrue(game.hasMenu(), "the unit walked there")
+        assertEquals(x to y - 1, traps.x(ridden) to traps.y(ridden), "its ballista came along")
+        assertEquals(x - 1 to y, traps.x(0) to traps.y(0), "the other one stayed")
+    }
+
+    /**
+     * Walks the first unit two tiles to the left in the booted game, [setUp] made once its
+     * range shows.
+     */
+    private fun walkLeft(setUp: Game.(x: Int, y: Int) -> kotlin.Unit): Game {
+        val game = game()
+        game.pickUp(1)
+        val (x, y) = game.positionOf(1)
+        var pick: PlayerIntent? = null
+        game.boot.cursorScheme.controls = object : CursorControls by VanillaCursorControls {
+            override fun read(input: UiInput, fast: Boolean): PlayerIntent? =
+                pick?.also { pick = null } ?: VanillaCursorControls.read(input, fast)
+        }
+        for (step in 1..2) {
+            pick = PlayerIntent.SelectTile(x - step, y)
+            game.idle()
+        }
+        assertEquals(x - 2 to y, game.cursor)
+        game.setUp(x, y)
+        game.tap(UiAction.CONFIRM.mask)
+        game.idle(90)
+        return game
+    }
+
+    @Test
+    fun `hidden units and traps cut short a walk in the booted game`() {
+        var start = 0
+        fun hide(bits: Int, column: Int, classId: Int? = null): Game =
+            walkLeft { x, y ->
+                start = x
+                boot.battleBmMap.hidden[y, x - column] = bits
+                if (classId != null) boot.units.setClass(1, classId)
+            }
+        fun Game.walked() = start - positionOf(1).first
+
+        val clear = walkLeft { x, _ -> start = x }
+        assertEquals(2, clear.walked())
+        assertTrue(clear.hasMenu(), "the unit menu is open")
+
+        val bumped = hide(HIDDEN_UNIT, column = 2)
+        assertEquals(1, bumped.walked(), "the tile before the unit")
+        assertTrue(!bumped.hasMenu(), "a stopped unit gets no menu")
+
+        val trapped = hide(HIDDEN_TRAP, column = 1)
+        assertEquals(1, trapped.walked(), "the trap's tile")
+        assertTrue(!trapped.hasMenu(), "a stopped unit gets no menu")
+
+        val thief = hide(HIDDEN_TRAP, column = 1, classId = CLASS_THIEF)
+        assertEquals(2, thief.walked(), "a thief passes the trap")
+        assertTrue(thief.hasMenu(), "the unit menu is open")
+    }
+
+    @Test
+    fun `a carried unit arrives with its carrier`() {
+        val game = walkLeft { _, _ ->
+            boot.units.setState(1, boot.units.state(1) or UnitTable.US_RESCUING)
+            boot.units.setRescue(1, 2)
+        }
+        assertEquals(game.positionOf(1), game.positionOf(2))
+        assertTrue(game.hasMenu(), "the unit menu is open")
     }
 
     @Test
@@ -732,5 +802,10 @@ class MapSelectionRulesTest {
         const val CLASS_GORGONEGG2 = 0x34
         const val CLASS_GORGONEGG = 0x62
         const val CLASS_TENT = 0x79
+        const val CLASS_THIEF = 0x0D
+
+        /** `gBmMapHidden` bits. */
+        const val HIDDEN_UNIT = 1 shl 0
+        const val HIDDEN_TRAP = 1 shl 1
     }
 }

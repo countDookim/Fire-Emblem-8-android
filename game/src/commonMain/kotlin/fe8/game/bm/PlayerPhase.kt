@@ -5,6 +5,7 @@ import fe8.domain.UnitStatus
 import fe8.domain.map.BrowseAction
 import fe8.domain.map.CommandSet
 import fe8.domain.map.CursorArea
+import fe8.domain.map.HiddenTiles
 import fe8.domain.map.HoverChange
 import fe8.domain.map.MapUnit
 import fe8.domain.map.PlayerIntent
@@ -13,6 +14,7 @@ import fe8.domain.map.TileOccupants
 import fe8.domain.map.UnitHover
 import fe8.domain.map.UnitSlots
 import fe8.domain.map.browseAction
+import fe8.domain.map.finishMove
 import fe8.domain.map.nextUnitToView
 import fe8.ui.UiInput
 import fe8.ui.map.CursorScheme
@@ -26,6 +28,9 @@ import fe8.ui.map.RangeScene
 import fe8.ui.map.RangeSound
 import fe8.ui.map.RangeSquares
 import fe8.ui.map.RangeUnit
+import fe8.ui.map.UnitWalk
+import fe8.ui.map.WalkScene
+import fe8.ui.map.WalkingUnit
 import gbafe.input.KeyStatus
 import gbafe.proc.Proc
 import gbafe.proc.ProcBoolFunc
@@ -54,7 +59,8 @@ import gbafe.proc.ProcScripts.yield
  * what the buttons do there is decided by [browseAction].
  *
  * A movement range on screen (labels 1, 6 and 11) is [MoveRangeScreen]; this class connects it
- * to the unit arrays and maps and turns its results into jumps of the script. The unit select
+ * to the unit arrays and maps and turns its results into jumps of the script. The walk to the
+ * chosen tile (labels 1 and 2) is [UnitWalk], connected the same way. The unit select
  * of the A button ([playerPhaseMainIdle]), [makeMoveunitForActiveUnit] in the child
  * [selectEventsScript] and the active unit they set ([active], `UnitBeginAction`) are here too.
  *
@@ -62,7 +68,8 @@ import gbafe.proc.ProcScripts.yield
  * `PutMapCursor` and `StartMapSongBgm`): the START action of the idle loop, the side
  * windows, `PlayerPhase_Suspend`, the tutorial event, the cursor sound effect, the attack range,
  * the range squares, the path arrow, `StartStatScreen` (`IS-1`), and every call of the script
- * after the range display idle (movement, action) have defaults that do nothing; `Fe8Boot`
+ * after the range display idle (the walk's figure and menu, the action) have defaults that do
+ * nothing; `Fe8Boot`
  * connects them (PP-17, `PlayerPhaseWiring`), and [Hooks.unitSelectEnabled] is false by default
  * (the tests that do not wire the select flow). The hooks that stay without a port are listed on
  * [Hooks], each with its plan row (M6-C to M6-I). A `PROC_REPEAT` with a default hook never
@@ -258,6 +265,54 @@ public class PlayerPhase(
         rangeUnit, rangeSquares, rangeScene,
     )
 
+    /** The walk's unit: the active unit and its action. */
+    private val walkingUnit = object : WalkingUnit {
+        override val slot: Int get() = active.unit
+        override var endX: Int
+            get() = active.action.xMove
+            set(value) { active.action.xMove = value }
+        override var endY: Int
+            get() = active.action.yMove
+            set(value) { active.action.yMove = value }
+        override val hasTakenAction: Boolean
+            get() = active.action.unitActionType != 0 || bm.takenAction != 0
+        override val isStoppedShort: Boolean
+            get() = active.action.unitActionType == UNIT_ACTION_TRAPPED
+
+        override fun stopShort() {
+            active.action.unitActionType = UNIT_ACTION_TRAPPED
+        }
+
+        override fun spendMovement() {
+            active.action.moveCount = map.movement[endY, endX]
+        }
+    }
+
+    private val walkScene = object : WalkScene, HiddenTiles {
+        override val isWalking: Boolean get() = hooks.muExistsActive()
+
+        override fun hidesTrap(x: Int, y: Int): Boolean =
+            map.hidden[y, x] and HIDDEN_BIT_TRAP != 0
+
+        override fun hidesUnit(x: Int, y: Int): Boolean =
+            map.hidden[y, x] and HIDDEN_BIT_UNIT != 0
+
+        override fun pathOrders(): IntArray? =
+            pathArrow?.also { it.getMovementScriptFromPath() }?.workingMovementScript
+
+        override fun startWalking(orders: IntArray) = hooks.setAutoMuMoveScript(orders)
+
+        override fun startArrivalEvent() {
+            hooks.startAfterUnitMovedEvent()
+        }
+
+        override fun openUnitMenu() = hooks.startUnitActionMenu(bm.cursorTargetX - bm.cameraX)
+    }
+
+    /** The unit walking to its destination (label 1, then label 2). */
+    public val walk: UnitWalk =
+        UnitWalk(cursorScheme, unitSlots, units, walkingUnit, walkScene, walkScene)
+
     /** `gWorkingMovementScript` (the path arrow's, shared with the facing command). */
     public val workingMovementScript: IntArray
         get() = checkNotNull(pathArrow) { "no PathArrow" }.workingMovementScript
@@ -267,12 +322,11 @@ public class PlayerPhase(
 
     init {
         hooks.rangeDisplayIdle = ProcFunc { playerPhaseRangeDisplayIdle(it) }
-        if (pathArrow != null) {
-            hooks.pathArrowDispInit = { pathArrow.init(it) }
-            hooks.displayUnitMovement = ProcFunc { playerPhaseDisplayUnitMovement() }
+        if (pathArrow != null) hooks.pathArrowDispInit = { pathArrow.init(it) }
+        hooks.applyUnitMovement = ProcFunc {
+            walk.arrive()
+            engine.breakProc(it)
         }
-        hooks.waitForUnitMovement = ProcFunc { playerPhaseWaitForUnitMovement(it) }
-        hooks.applyUnitMovement = ProcFunc { playerPhaseApplyUnitMovement(it) }
         hooks.prepareAction = ProcBoolFunc { playerPhasePrepareAction(it) }
         hooks.applyUnitAction = ProcBoolFunc { applyUnitAction(it) }
         hooks.handlePostActionTraps = ProcBoolFunc { handlePostActionTraps(it) }
@@ -475,16 +529,7 @@ public class PlayerPhase(
          */
         public var trapTypeAt: (x: Int, y: Int) -> Int = { _, _ -> -1 }
 
-        /**
-         * `PlayerPhase_DisplayUnitMovement`; [PlayerPhase] replaces it with the port when it has
-         * a [PathArrow], else it does nothing.
-         */
-        public var displayUnitMovement: ProcFunc = ProcFunc {}
-
-        /** `PlayerPhase_WaitForUnitMovement` (a `PROC_REPEAT`); replaced by the port. */
-        public var waitForUnitMovement: ProcFunc = ProcFunc {}
-
-        /** `PlayerPhase_ApplyUnitMovement` (a `PROC_REPEAT`); replaced by the port. */
+        /** `PlayerPhase_ApplyUnitMovement` (a `PROC_REPEAT`); [walk] arrives, then goes on. */
         public var applyUnitMovement: ProcFunc = ProcFunc {}
 
         /**
@@ -494,8 +539,8 @@ public class PlayerPhase(
         public var setAutoMuMoveScript: (script: IntArray) -> Unit = {}
 
         /**
-         * `MuExistsActive` ([Mu.muExistsActive]). The default (true) never ends the wait of
-         * [playerPhaseWaitForUnitMovement]; `Fe8Boot` sets [Mu.muExistsActive].
+         * `MuExistsActive` ([Mu.muExistsActive]). The default (true) never ends the wait for
+         * [walk]; `Fe8Boot` sets [Mu.muExistsActive].
          */
         public var muExistsActive: () -> Boolean = { true }
 
@@ -668,8 +713,8 @@ public class PlayerPhase(
             call(ProcFunc { rangeScreen.openForMove() }),
             sleep(1),
             repeat(rangeDisplayIdleCb),
-            call(ProcFunc { hooks.displayUnitMovement.invoke(it) }),
-            repeat(ProcFunc { hooks.waitForUnitMovement.invoke(it) }),
+            call(ProcFunc { walk.start() }),
+            repeat(ProcFunc { if (!walk.isWalking) engine.breakProc(it) }),
             label(2),
             repeat(ProcFunc { hooks.applyUnitMovement.invoke(it) }),
             label(7),
@@ -977,7 +1022,7 @@ public class PlayerPhase(
         if (units.currentHp(unit) != 0) {
             units.setState(unit, units.state(unit) and US_HIDDEN.inv())
         }
-        unitFinalizeMovement(unit)
+        finishMove(units, unit)
     }
 
     /**
@@ -1234,23 +1279,6 @@ public class PlayerPhase(
     }
 
     /**
-     * Ported from src/playerphase.c: PlayerPhase_DisplayUnitMovement
-     *
-     * Turns the path into the movement script ([PathArrow.getMovementScriptFromPath]), applies it
-     * to the active unit's data ([unitApplyWorkingMovementScript]: sets the destination in the
-     * action data) and gives it to the MU ([Hooks.setAutoMuMoveScript]).
-     */
-    public fun playerPhaseDisplayUnitMovement() {
-        val arrow = checkNotNull(pathArrow) { "PlayerPhase_DisplayUnitMovement needs a PathArrow" }
-        val unit = active.unit
-        arrow.getMovementScriptFromPath()
-        unitApplyWorkingMovementScript(
-            unit, units.xPos(unit), units.yPos(unit), arrow.workingMovementScript,
-        )
-        hooks.setAutoMuMoveScript(arrow.workingMovementScript)
-    }
-
-    /**
      * Ported from src/playerphase.c: ClearActiveUnit
      *
      * Cancels the active unit selection and switches the active unit to [unitId]: jumps the
@@ -1314,89 +1342,10 @@ public class PlayerPhase(
     }
 
     /**
-     * Ported from src/playerphase.c: PlayerPhase_WaitForUnitMovement
-     *
-     * Goes on once no MU moves any more ([Hooks.muExistsActive]).
-     */
-    public fun playerPhaseWaitForUnitMovement(proc: Proc) {
-        if (!hooks.muExistsActive()) engine.breakProc(proc)
-    }
-
-    /**
-     * Ported from src/playerphase.c: PlayerPhase_ApplyUnitMovement
-     *
-     * Puts the active unit on the destination of the action data, finalizes the movement and, for
-     * a unit that has not moved and not acted (`taken_action`), stores the cost of the move in
-     * `moveCount`. Then `StartAfterUnitMovedEvent` ([Hooks.startAfterUnitMovedEvent]) and the
-     * unit action menu ([Hooks.startUnitActionMenu]) unless the move was trapped; breaks. The C
-     * ends the same way whether or not an after-move event started (its `sub_801D434` is the
-     * menu and break part), so the result is not used.
-     * `ResetTextFont` is done by the wiring of [Hooks.startUnitActionMenu].
-     */
-    public fun playerPhaseApplyUnitMovement(proc: Proc) {
-        val unit = active.unit
-        val a = active.action
-        units.setPosition(unit, a.xMove, a.yMove)
-        unitFinalizeMovement(unit)
-        if ((units.state(unit) and US_HAS_MOVED) == 0 && a.unitActionType == 0 &&
-            bm.takenAction == 0
-        ) {
-            a.moveCount = map.movement[a.yMove, a.xMove]
-        }
-        hooks.startAfterUnitMovedEvent()
-        if (a.unitActionType != UNIT_ACTION_TRAPPED) {
-            hooks.startUnitActionMenu(bm.cursorTargetX - bm.cameraX)
-        }
-        engine.breakProc(proc)
-    }
-
-    /**
-     * Transcribed from src/bmidoten.c: UnitApplyWorkingMovementScript (not verified: the trap
-     * and hidden-unit branches, no capture walks onto one)
-     *
-     * Follows [script] from ([x0], [y0]), leaving the last tile in the action's xMove and yMove. A
-     * walker that is no thief, flyer or assassin stops at a hidden trap (script cut, action
-     * `UNIT_ACTION_TRAPPED`); a hidden unit on the way turns the step into a bump.
-     */
-    public fun unitApplyWorkingMovementScript(unit: Int, x0: Int, y0: Int, script: IntArray) {
-        var x = x0
-        var y = y0
-        var it = 0
-        val a = active.action
-        while (true) {
-            a.xMove = x
-            a.yMove = y
-            when (script[it]) {
-                Mu.MOVE_CMD_MOVE_UP -> y--
-                Mu.MOVE_CMD_MOVE_DOWN -> y++
-                Mu.MOVE_CMD_MOVE_LEFT -> x--
-                Mu.MOVE_CMD_MOVE_RIGHT -> x++
-            }
-            if ((units.cAttributes(unit) and (CA_THIEF or CA_FLYER or CA_ASSASSIN)) == 0) {
-                if ((map.hidden[y, x] and HIDDEN_BIT_TRAP) != 0) {
-                    script[++it] = Mu.MOVE_CMD_HALT
-                    a.unitActionType = UNIT_ACTION_TRAPPED
-                    a.xMove = x
-                    a.yMove = y
-                    return
-                }
-            }
-            if ((map.hidden[y, x] and HIDDEN_BIT_UNIT) != 0) {
-                script[it++] = Mu.MOVE_CMD_BUMP
-                script[it] = Mu.MOVE_CMD_HALT
-                a.unitActionType = UNIT_ACTION_TRAPPED
-                return
-            }
-            if (script[it] == Mu.MOVE_CMD_HALT) break
-            it++
-        }
-    }
-
-    /**
      * Ported from src/playerphase.c: PlayerPhase_BackToMove
      *
      * B on the unit menu: puts the active unit back on its move origin, finalizes the movement
-     * (a rescuer's rescuee follows; the ballista case is not ported), shows it, refreshes the
+     * ([finishMove]: a carried unit and a manned ballista follow), shows it, refreshes the
      * maps, redraws, begins the action again ([unitBeginAction], or the canto action when the
      * unit has moved: transcribed, not verified, no capture cancels after a canto), swaps the MU
      * for a fresh one ([Hooks.hideUnitSprite], [Hooks.endAllMus], [Hooks.startMu]) and jumps to
@@ -1405,7 +1354,7 @@ public class PlayerPhase(
     public fun playerPhaseBackToMove(proc: Proc) {
         val unit = active.unit
         units.setPosition(unit, active.moveOriginX, active.moveOriginY)
-        unitFinalizeMovement(unit)
+        finishMove(units, unit)
         units.setState(unit, units.state(unit) and US_HIDDEN.inv())
         entityBmMaps.refreshEntityBmMaps()
         render.renderBmMap()
@@ -1439,25 +1388,6 @@ public class PlayerPhase(
         map.unit[units.yPos(unit), units.xPos(unit)] = 0
     }
 
-    /**
-     * Transcribed from src/bmunit.c: UnitFinalizeMovement (not verified: rescuer and ballista,
-     * no capture has either)
-     *
-     * Moves a carried (rescued) unit to [unit]'s tile. The C also moves the ballista trap of a
-     * unit in a ballista; that part throws here.
-     */
-    private fun unitFinalizeMovement(unit: Int) {
-        val state = units.state(unit)
-        if ((state and US_RESCUING) != 0) {
-            // Offset 0x1B is `rescue` (the id of the carried unit) in the unit struct.
-            val rescuee = units.bytes[units.unitOffset(unit) + 0x1B].toInt() and 0xFF
-            units.setPosition(rescuee, units.xPos(unit), units.yPos(unit))
-        }
-        if ((state and UnitLoader.US_IN_BALLISTA) != 0) {
-            throw UnsupportedOperationException("UnitFinalizeMovement: ballista not ported")
-        }
-    }
-
     private inner class UnitView : MapUnit {
         var id = 0
 
@@ -1476,6 +1406,8 @@ public class PlayerPhase(
             get() = hooks.canCharacterBePrepMoved(units.charId(id))
         override val isInBallista: Boolean
             get() = (units.state(id) and UnitLoader.US_IN_BALLISTA) != 0
+        override val avoidsTraps: Boolean
+            get() = (units.cAttributes(id) and (CA_THIEF or CA_FLYER or CA_ASSASSIN)) != 0
     }
 
     /** Constants. */

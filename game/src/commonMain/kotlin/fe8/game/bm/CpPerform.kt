@@ -66,7 +66,7 @@ public class AiTargetCursorState {
  * [CpDecide.Hooks.startCpPerform].
  *
  * The unit walk reuses the player phase's ported code ([PlayerPhase.unitBeginAction],
- * [PlayerPhase.unitApplyWorkingMovementScript], [PlayerPhase.handlePostActionTraps],
+ * [PlayerPhase.walk], [PlayerPhase.handlePostActionTraps],
  * [PlayerPhase.runPotentialWaitEvents]), [MovementMap], [generateBestMovementScript] and
  * [CamMove]. Nothing allocates per frame.
  */
@@ -252,8 +252,8 @@ public class CpPerform(
      *
      * Begins the active unit's action, hides its sprite, floods its movement map, builds the
      * best movement script to the decided tile ([generateBestMovementScript]) and applies it to
-     * the action data ([PlayerPhase.unitApplyWorkingMovementScript]: the destination, or the
-     * tile of a trap), which becomes the decision's move tile. A visible walk starts the MU with
+     * the action data ([fe8.ui.map.UnitWalk.plan]: the destination, or the tile of a
+     * trap), which becomes the decision's move tile. A visible walk starts the MU with
      * the script. Verified: the action reset, the movement map, the script and the destination
      * written back, the MU walk. Not seen: the trap and hidden-unit cases of the script, the
      * sprite hide ([Hooks.hideUnitSprite]) and the default facing
@@ -270,9 +270,7 @@ public class CpPerform(
             map.movement, map.sizeX, map.sizeY, rng, decision.xMove, decision.yMove,
             workingMovementScript,
         )
-        phase.unitApplyWorkingMovementScript(
-            unit, units.xPos(unit), units.yPos(unit), workingMovementScript,
-        )
+        phase.walk.plan(workingMovementScript)
         decision.xMove = active.action.xMove
         decision.yMove = active.action.yMove
         if (state.isUnitVisible) {

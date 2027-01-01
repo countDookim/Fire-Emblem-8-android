@@ -31,6 +31,9 @@ public interface MapUnit {
 
     /** Whether the unit is manning a ballista. */
     public val isInBallista: Boolean
+
+    /** Whether the unit passes over hidden traps: a thief, a flyer or an assassin. */
+    public val avoidsTraps: Boolean
 }
 
 /** What picking a map tile amounts to. */

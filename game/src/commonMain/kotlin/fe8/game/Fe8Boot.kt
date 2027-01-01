@@ -759,7 +759,7 @@ public class Fe8Boot(
     private var activeEventRegistry: ActiveEventRegistry? = null
 
     /** The units the battle map start path touches (raw unit bytes). */
-    public val units: UnitTable by lazy { UnitTable(rom) }
+    public val units: UnitTable by lazy { UnitTable(rom, trapPool) }
 
     /**
      * Unit stats/item-rules helper shared by player phase, battle, AI, and chapter cleanup; loads

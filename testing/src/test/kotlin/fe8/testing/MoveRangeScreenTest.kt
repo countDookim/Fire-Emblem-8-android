@@ -41,6 +41,7 @@ class MoveRangeScreenTest {
         override var isEgg: Boolean = false,
         override var canBeRepositioned: Boolean = true,
         override var isInBallista: Boolean = false,
+        override var avoidsTraps: Boolean = false,
     ) : MapUnit
 
     private data class Tile(

@@ -1,9 +1,9 @@
 package fe8.game.bm
 
+import fe8.domain.map.finishMove
 import fe8.game.bm.StructCodec.put32
 import fe8.game.bm.StructCodec.put8
 import fe8.game.bm.StructCodec.u32
-import fe8.game.bm.StructCodec.u8
 import gbafe.core.rng.RngService
 import gbafe.input.KeyStatus
 import gbafe.proc.Proc
@@ -265,7 +265,7 @@ public class MuCtrl(
         setPos(unit, pos[0], pos[1])
         adjustNewUnitPosition(unit, pos, flags)
         setPos(unit, pos[0], pos[1])
-        unitFinalizeMovement(unit)
+        finishMove(table, unit)
         if (table.state(unit) and US_UNDER_A_ROOF == 0) {
             table.setState(unit, table.state(unit) and US_HIDDEN.inv())
             hooks.refreshEntityBmMaps()
@@ -278,25 +278,6 @@ public class MuCtrl(
         val o = table.unitOffset(unit)
         put8(table.bytes, o + OFF_X, x)
         put8(table.bytes, o + OFF_Y, y)
-    }
-
-    /**
-     * Transcribed from src/bmunit.c: UnitFinalizeMovement (not verified: rescuee only; no
-     * ballistae).
-     *
-     * Moves a rescued unit along with its rescuer; the ballista trap case throws.
-     */
-    private fun unitFinalizeMovement(unit: Int) {
-        val o = table.unitOffset(unit)
-        val state = table.state(unit)
-        if (state and US_RESCUING != 0) {
-            val r = table.unitOffset(u8(table.bytes, o + OFF_RESCUE))
-            table.bytes[r + OFF_X] = table.bytes[o + OFF_X]
-            table.bytes[r + OFF_Y] = table.bytes[o + OFF_Y]
-        }
-        if (state and UnitLoader.US_IN_BALLISTA != 0) {
-            throw UnsupportedOperationException("UnitFinalizeMovement: ballista not ported")
-        }
     }
 
     /**
@@ -593,7 +574,7 @@ public class MuCtrl(
             moveUnit(u, s.x, s.y, s.flags and 0xFFFE)
         } else {
             setPos(u, s.x, s.y)
-            unitFinalizeMovement(u)
+            finishMove(table, u)
             hooks.showUnitSprite(u)
             table.setState(u, table.state(u) and US_HIDDEN.inv())
             map.unit[table.yPos(u), table.xPos(u)] = table.index(u) and 0xFF
@@ -604,15 +585,13 @@ public class MuCtrl(
     }
 
     private companion object {
-        /** Byte offsets in `struct Unit`: `pClassData`, `xPos`, `yPos` and `rescue`. */
+        /** Byte offsets in `struct Unit`: `pClassData`, `xPos` and `yPos`. */
         const val OFF_CLASS = 0x04
         const val OFF_X = 0x10
         const val OFF_Y = 0x11
-        const val OFF_RESCUE = 0x1B
 
-        /** `US_HIDDEN`, `US_RESCUING` and `US_UNDER_A_ROOF` of `Unit.state`. */
+        /** `US_HIDDEN` and `US_UNDER_A_ROOF` of `Unit.state`. */
         const val US_HIDDEN = 1 shl 0
-        const val US_RESCUING = 1 shl 4
         const val US_UNDER_A_ROOF = 1 shl 7
 
         /** `A_BUTTON` of `KeyStatus.heldKeys`. */

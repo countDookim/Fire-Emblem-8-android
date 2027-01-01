@@ -89,8 +89,9 @@ boot.cursorScheme.policy = object : CursorPolicy by VanillaCursorPolicy {
 
 ## Movement range
 `CursorScheme.range` (`fe8.domain.map.MoveRangePolicy`) decides whether a unit's range also marks the tiles
-it could strike (`showsAttackReach`) and where its move may end (`canEndMoveOn`, asked about the tile under
-the cursor). The flood that finds the reachable tiles and the squares drawn over them are not replaceable yet.
+it could strike (`showsAttackReach`), where its move may end (`canEndMoveOn`, asked about the tile under
+the cursor) and whether a hidden trap on its way stops it (`springsTraps`, by default every unit but
+thieves, flyers and assassins; asked for the computer's units too). The flood that finds the reachable tiles and the squares drawn over them are not replaceable yet.
 
 ```kotlin
 boot.cursorScheme.range = object : MoveRangePolicy by VanillaMoveRangePolicy {

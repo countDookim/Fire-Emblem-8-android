@@ -15,7 +15,7 @@ public interface MoveTile {
     public val holdsBallista: Boolean
 }
 
-/** What a movement range shows and where a move may end; mods replace it. */
+/** What a movement range shows, where a move may end and what cuts it short; mods replace it. */
 public interface MoveRangePolicy {
     /**
      * Whether [unit]'s range also marks the tiles it could strike; [canAttack] is true when it
@@ -25,6 +25,9 @@ public interface MoveRangePolicy {
 
     /** Whether [unit] may end its move on [tile]. */
     public fun canEndMoveOn(unit: MapUnit, tile: MoveTile): Boolean
+
+    /** Whether a hidden trap on [unit]'s way stops it. */
+    public fun springsTraps(unit: MapUnit): Boolean = !unit.avoidsTraps
 }
 
 /**

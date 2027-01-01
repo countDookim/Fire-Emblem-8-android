@@ -101,7 +101,6 @@ class ForceAPressRangeDisplayDifferentialTest {
         }
         var mu = true
         phase.hooks.muExistsActive = { mu }
-        phase.hooks.displayUnitMovement = ProcFunc {}
         phase.hooks.applyUnitMovement = ProcFunc {}
 
         // No PlayerPhase proc: nothing happens.

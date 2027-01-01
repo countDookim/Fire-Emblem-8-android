@@ -6,13 +6,15 @@ import fe8.domain.map.MapCursorState
 import fe8.domain.map.PlayerIntent
 import fe8.domain.map.VanillaCameraPolicy
 import fe8.domain.map.VanillaCursorPolicy
-import fe8.domain.map.apply
 import fe8.domain.map.glide
+import fe8.domain.map.steer
 import fe8.game.Fe8Boot
 import fe8.game.RomView
 import fe8.game.bm.BmSt
+import fe8.ui.UiAction
+import fe8.ui.UiInput
+import fe8.ui.UiInputTracker
 import fe8.ui.map.CursorControls
-import fe8.ui.map.CursorPad
 import fe8.ui.map.CursorScheme
 import fe8.ui.map.MapCursorController
 import fe8.ui.map.VanillaCursorControls
@@ -63,18 +65,18 @@ class MapCursorRulesTest {
         dy: Int,
         area: CursorArea = Area(),
         isNewPress: Boolean = true,
-    ) = apply(PlayerIntent.StepCursor(dx, dy, isNewPress), area, VanillaCursorPolicy)
+    ) = steer(PlayerIntent.StepCursor(dx, dy, isNewPress), area, VanillaCursorPolicy)
 
     @Test
     fun `every D-pad combination steps like the original table`() {
         // The offsets the game gives each right, left, up, down bit pattern.
         val dx = intArrayOf(0, 1, -1, 0, 0, 1, -1, 0, 0, 1, -1, 0, 0, 0, 0, 0)
         val dy = intArrayOf(0, 0, 0, 0, -1, -1, -1, 0, 1, 1, 1, 0, 0, 0, 0, 0)
-        val pad = CursorPad()
+        val tracker = UiInputTracker()
         for (bits in 0..15) {
-            val keys = bits shl 4
-            pad.set(held = keys, pressed = keys, repeated = keys, pulsed = 0)
-            val step = VanillaCursorControls.read(pad, fast = false) as PlayerIntent.StepCursor
+            tracker.reset()
+            val input = tracker.updateMask(bits shl 4)
+            val step = VanillaCursorControls.read(input, fast = false) as PlayerIntent.StepCursor
             assertEquals(dx[bits] to dy[bits], step.dx to step.dy, "pattern $bits")
             assertTrue(step.isNewPress, "pattern $bits")
         }
@@ -82,16 +84,47 @@ class MapCursorRulesTest {
 
     @Test
     fun `a hurried cursor reads the pulsed buttons`() {
-        val pad = CursorPad()
-        val right = 1 shl 4
-        val cancel = 1 shl 1
-        pad.set(held = right or cancel, pressed = 0, repeated = 0, pulsed = right)
-        assertTrue(VanillaCursorControls.wantsFastCursor(pad))
-        val fast = VanillaCursorControls.read(pad, fast = true) as PlayerIntent.StepCursor
+        val input = pulsedNotRepeated(UiAction.RIGHT.mask or UiAction.CANCEL.mask)
+        assertTrue(VanillaCursorControls.wantsFastCursor(input))
+        val fast = VanillaCursorControls.read(input, fast = true) as PlayerIntent.StepCursor
         assertEquals(1, fast.dx)
         assertFalse(fast.isNewPress)
-        val slow = VanillaCursorControls.read(pad, fast = false) as PlayerIntent.StepCursor
+        val slow = VanillaCursorControls.read(input, fast = false) as PlayerIntent.StepCursor
         assertEquals(0, slow.dx)
+    }
+
+    /** The third frame of holding [keys]: all of them are pulsed again and none repeats yet. */
+    private fun pulsedNotRepeated(keys: Int): UiInput {
+        val tracker = UiInputTracker()
+        tracker.updateMask(keys)
+        tracker.updateMask(keys)
+        return tracker.updateMask(keys).also {
+            assertEquals(keys to 0, it.pulsed to it.repeated)
+        }
+    }
+
+    @Test
+    fun `holding B does not hurry the cursor between half tiles`() {
+        val bm = BmSt()
+        val cursor = bm.cursor.apply {
+            tileX = 2
+            previousTileX = 2
+            targetX = 32
+            pixelX = 32
+        }
+        val controller = MapCursorController(cursor, bm, Area(), CursorScheme())
+        val tracker = UiInputTracker()
+        // A step at normal speed leaves the picture between two half tile lines.
+        controller.update(tracker.updateMask(UiAction.RIGHT.mask), VanillaCameraPolicy)
+        assertEquals(3 to 36, cursor.tileX to cursor.pixelX)
+        val hurried = UiAction.RIGHT.mask or UiAction.CANCEL.mask
+        controller.update(pulsedNotRepeated(hurried), VanillaCameraPolicy)
+        assertEquals(3 to 40, cursor.tileX to cursor.pixelX)
+        // On the half tile line B takes effect. Nothing is pulsed on this frame.
+        tracker.reset()
+        tracker.updateMask(hurried)
+        controller.update(tracker.updateMask(hurried), VanillaCameraPolicy)
+        assertEquals(3 to 48, cursor.tileX to cursor.pixelX)
     }
 
     @Test
@@ -132,11 +165,11 @@ class MapCursorRulesTest {
     @Test
     fun `a selected tile becomes the target at once, off-map tiles are ignored`() {
         val cursor = cursorAt(2, 2)
-        cursor.apply(PlayerIntent.SelectTile(9, 7), Area(), VanillaCursorPolicy)
+        cursor.steer(PlayerIntent.SelectTile(9, 7), Area(), VanillaCursorPolicy)
         assertEquals(9 to 7, cursor.tileX to cursor.tileY)
         assertEquals(144 to 112, cursor.targetX to cursor.targetY)
         assertEquals(32 to 32, cursor.pixelX to cursor.pixelY)
-        cursor.apply(PlayerIntent.SelectTile(15, 0), Area(), VanillaCursorPolicy)
+        cursor.steer(PlayerIntent.SelectTile(15, 0), Area(), VanillaCursorPolicy)
         assertEquals(9 to 7, cursor.tileX to cursor.tileY)
     }
 
@@ -178,9 +211,10 @@ class MapCursorRulesTest {
         assumeTrue(ref.available && File(assets, "baserom.gba").isFile, "reference data / ROM")
         var frame = 0
         var playing = false
+        var buttons = 0
         val boot = Fe8Boot(
             RomView.ofRom(File(assets, "baserom.gba").readBytes()),
-            { if (!playing && frame % 20 in 5..8) 1 else 0 },
+            { if (playing) buttons else if (frame % 20 in 5..8) 1 else 0 },
             RngService(),
             saveStorage = Image(ref.run("ram_trace_prologue_resume").sram("s01001")),
         )
@@ -194,11 +228,20 @@ class MapCursorRulesTest {
         val x = if (bm.playerCursorX > 3) bm.playerCursorX - 3 else bm.playerCursorX + 3
         val y = bm.playerCursorY
         var tap: PlayerIntent? = PlayerIntent.SelectTile(x, y)
+        var seen = emptyList<Int>()
         boot.cursorScheme.controls = object : CursorControls {
-            override fun wantsFastCursor(pad: CursorPad): Boolean = false
+            override fun wantsFastCursor(input: UiInput): Boolean = false
 
-            override fun read(pad: CursorPad, fast: Boolean): PlayerIntent? =
-                tap.also { tap = null }
+            override fun read(input: UiInput, fast: Boolean): PlayerIntent? {
+                seen = listOf(
+                    input.held,
+                    input.pressed,
+                    input.repeated,
+                    input.released,
+                    input.pulsed,
+                )
+                return tap.also { tap = null }
+            }
         }
         boot.cursorScheme.policy = object : CursorPolicy by VanillaCursorPolicy {
             override fun glideSpeed(fast: Boolean): Int = 16
@@ -209,6 +252,18 @@ class MapCursorRulesTest {
         assertEquals(16, kotlin.math.abs(bm.playerCursorDisplayX - startX))
         repeat(3) { boot.frame() }
         assertEquals(x * 16 to y * 16, bm.playerCursorDisplayX to bm.playerCursorDisplayY)
+        // The controls read the pad's held, pressed, repeated, released and pulsed buttons.
+        val right = UiAction.RIGHT.mask
+        buttons = right
+        boot.frame()
+        assertEquals(listOf(right, right, right, 0, right), seen)
+        boot.frame()
+        assertEquals(listOf(right, 0, 0, 0, 0), seen)
+        boot.frame()
+        assertEquals(listOf(right, 0, 0, 0, right), seen)
+        buttons = 0
+        boot.frame()
+        assertEquals(listOf(0, 0, 0, right, 0), seen)
     }
 
     @Test
@@ -217,14 +272,14 @@ class MapCursorRulesTest {
         if (!AllocationMeter.supported) return
         val bm = BmSt()
         val controller = MapCursorController(bm.cursor, bm, Area(), CursorScheme())
-        val pad = CursorPad()
+        val tracker = UiInputTracker()
         var sink = 0
         var frame = 0
         val bytes = AllocationMeter.measureMin(warmup = 200, iterations = 100) {
             repeat(64) {
                 val keys = if (frame++ % 32 < 16) 1 shl 4 else 1 shl 5
-                pad.set(held = keys or 2, pressed = 0, repeated = keys, pulsed = keys)
-                if (controller.update(pad, VanillaCameraPolicy)) sink++
+                val input = tracker.updateMask(keys or UiAction.CANCEL.mask)
+                if (controller.update(input, VanillaCameraPolicy)) sink++
             }
         }
         assertTrue(sink > 0)

@@ -98,7 +98,7 @@ public object VanillaCursorPolicy : CursorPolicy {
  *
  * Spec: `src/bm.c` (`HandleMapCursorInput`).
  */
-public fun MapCursorState.apply(
+public fun MapCursorState.steer(
     intent: PlayerIntent?,
     area: CursorArea,
     policy: CursorPolicy,

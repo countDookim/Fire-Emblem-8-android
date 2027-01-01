@@ -1,7 +1,7 @@
 package fe8.game.bm
 
 import fe8.domain.map.CursorArea
-import fe8.ui.map.CursorPad
+import fe8.ui.UiInput
 import fe8.ui.map.CursorScheme
 import fe8.ui.map.MapCursorController
 import gbafe.input.KeyStatus
@@ -84,7 +84,7 @@ public class PlayerPhase(
     /** The cursor's controls and movement rules (mods change them). */
     cursorScheme: CursorScheme = CursorScheme(),
 ) {
-    private val cursorPad = CursorPad()
+    private val cursorInput = UiInput()
 
     private val cursorController = MapCursorController(
         bm.cursor,
@@ -894,8 +894,15 @@ public class PlayerPhase(
      * the A, B, START, R and L presses are cleared from `newKeys`.
      */
     public fun handlePlayerCursorMovement() {
-        cursorPad.set(keys.heldKeys, keys.newKeys, keys.repeatedKeys, keys.newKeys2)
-        if (cursorController.update(cursorPad, bm.cameraPolicy)) hooks.cursorSound.play(SONG_65)
+        // The key masks share UiAction's bit order.
+        cursorInput.setButtons(
+            held = keys.heldKeys,
+            pressed = keys.newKeys,
+            repeated = keys.repeatedKeys,
+            released = keys.prevKeys and keys.heldKeys.inv(),
+            pulsed = keys.newKeys2,
+        )
+        if (cursorController.update(cursorInput, bm.cameraPolicy)) hooks.cursorSound.play(SONG_65)
         if (bm.cursor.isBetweenTiles) {
             keys.newKeys = keys.newKeys and
                 (KEY_A or KEY_B or KeyStatus.START_BUTTON or KEY_R or KEY_L).inv()

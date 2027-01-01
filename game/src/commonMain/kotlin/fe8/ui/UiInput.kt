@@ -79,6 +79,15 @@ public class UiInput {
     public var released: Int = 0
         internal set
 
+    /**
+     * Bitmask of held [UiAction]s, each on every other frame: a button newly held is set, then
+     * clear, then set again. The map cursor steps on these while it is hurried.
+     *
+     * Spec: `src/hardware.c` (`_UpdateKeyStatus`).
+     */
+    public var pulsed: Int = 0
+        internal set
+
     /** Logical X coordinate (`0..239`) of a tap this frame, or `-1` when no tap occurred. */
     public var pointerX: Int = NO_POINTER
         internal set
@@ -105,12 +114,27 @@ public class UiInput {
     /** True if any direction on the D-pad was pressed or repeated this frame. */
     public val hasDirectionRepeat: Boolean get() = (repeated and DIRECTION_MASK) != 0
 
+    /**
+     * Replaces the button masks with ones timed elsewhere, and drops any pointer tap. Allocates
+     * nothing.
+     */
+    internal fun setButtons(held: Int, pressed: Int, repeated: Int, released: Int, pulsed: Int) {
+        this.held = held
+        this.pressed = pressed
+        this.repeated = repeated
+        this.released = released
+        this.pulsed = pulsed
+        pointerX = NO_POINTER
+        pointerY = NO_POINTER
+    }
+
     /** Clears all button masks and pointer state without allocating. */
     public fun clear() {
         held = 0
         pressed = 0
         repeated = 0
         released = 0
+        pulsed = 0
         pointerX = NO_POINTER
         pointerY = NO_POINTER
     }
@@ -189,6 +213,7 @@ public class UiInputTracker(
         current.pressed = pressed
         current.repeated = repeated
         current.released = released
+        current.pulsed = (current.pulsed xor cleanHeld) and cleanHeld
         current.pointerX = pointerX
         current.pointerY = pointerY
         return current

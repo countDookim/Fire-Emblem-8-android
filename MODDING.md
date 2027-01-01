@@ -62,9 +62,10 @@ from M7-27. Do not describe `UiElements` production coverage as complete before 
 
 ## Map cursor
 The battle map cursor's controls and movement rules are replaceable through `Fe8Boot.cursorScheme`.
-`fe8.ui.map.CursorControls` turns input into a `fe8.domain.map.PlayerIntent` (step by a tile, or select a
-tile directly), and `fe8.domain.map.CursorPolicy` sets the glide speed and whether a movement range holds
-a direction at its edge. There is no app touch input for tiles yet: a mod has to supply the tile.
+`fe8.ui.map.CursorControls` turns a `fe8.ui.UiInput` into a `fe8.domain.map.PlayerIntent` (step by a tile,
+or select a tile directly), and `fe8.domain.map.CursorPolicy` sets the glide speed and whether a movement
+range holds a direction at its edge. There is no app touch input for tiles yet: the booted game leaves the
+`UiInput` pointer fields empty, so a mod has to supply the tile.
 
 ```kotlin
 boot.cursorScheme.policy = object : CursorPolicy by VanillaCursorPolicy {

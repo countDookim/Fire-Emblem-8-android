@@ -44,6 +44,20 @@ class UiKitTest {
     }
 
     @Test
+    fun `a held button is pulsed every other frame`() {
+        val tracker = UiInputTracker()
+        val right = UiAction.RIGHT.mask
+        val both = right or UiAction.CANCEL.mask
+        val held = intArrayOf(right, right, right, both, both, both, 0, right)
+        val cancel = UiAction.CANCEL.mask
+        val expected = listOf(right, 0, right, cancel, right, cancel, 0, right)
+        assertEquals(expected, held.map { tracker.updateMask(it).pulsed })
+        tracker.reset()
+        assertEquals(0, tracker.current.pulsed)
+        assertEquals(right, tracker.updateMask(right).pulsed)
+    }
+
+    @Test
     fun `input tracker exposes optional pointer tap coordinates`() {
         val tracker = UiInputTracker()
         val tap = tracker.updateMask(0, pointerX = 64, pointerY = 92)

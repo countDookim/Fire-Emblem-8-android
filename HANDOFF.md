@@ -1,15 +1,14 @@
 # HANDOFF
 
-_Updated 2027-01-01 04:29Z — **`BUG-dev13c5` with the Neon review fixes (5/5) is committed on local `master`, ready for Neon review**; not pushed.
+_Updated 2027-01-01 04:34Z — **`BUG-dev13c5` (event fights on the battle screen, map fallback) is approved by Neon review and pushed**; next is `BUG-dev13c6`.
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master`, ahead of `origin/master` by the `BUG-dev13c5` commits (unpushed, awaiting review). `docs/MANUAL_TEST.md` names APK run 1036 (`aad4d9e`), which holds up to `BUG-dev13c4`.
-- **Review pointers (`BUG-dev13c5`):** the battle screen now counts in the real `gBmSt.lock` for every fight (`MeleeBattleAnimPlayer`), not only in event fights, as `ekrBattleDeamon` does; `prepareBattleGraphicsMaybe` now runs for every combat, map fights included; `Fe8Boot.startEventFight` and `actingUnit` are new legacy code; `DeviceBugRegressionsTest` and the berserk test in `BattleFighterAnimTest` changed with the new gate.
+- **Branch:** `master`, pushed with the `BUG-dev13c5` commits. `docs/MANUAL_TEST.md` still names APK run 1036 (`aad4d9e`), which holds up to `BUG-dev13c4`; set its `Latest APK` row to the build of this push on the next update.
 - **Small follow-ups from the `c4` review (still open, none touched by `c5`):** no test covers the sheet copy of `BattleFighters.newEkrChienChr` (registering it at once in `step` fails neither `BattleRangedFightTest` nor the `*BattleFighter*` tests; the direct `registerSheetGraphics` path is covered); `callSpell` sets `waitFlag` before the back-layer check, where `banim-main.c` `C05` sets it after (no effect today: nothing sets the flag to 1); the `BattlePlatforms` KDoc links `[restore]`, which does not exist (`put`).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Last completed slice (not pushed):** details in the [archive](docs/plans/TASKS-done-archive.md).
+- **Last completed slice (pushed):** details in the [archive](docs/plans/TASKS-done-archive.md).
   - `BUG-dev13c5` (issue #13): event `FIGHT`s are fought on the full screen and end the attacker's action; fights the screen cannot show, and the solo setting, are decided by `prepareBattleGraphicsMaybe`; skipped fights apply their damage. `ScriptedBattleAnimWireTest` against `ram_trace_prologue_battle_gfx`; 7/7 break-checks. No GLSL change. The owner's video was not opened: the captures were enough.
   - Neon fixes: the dispatcher lost its unreachable map and solo branches, the event map fight's death fade lost its always-true guard, the trap-tile check now asks `GetBattleAnimPreconfType` (solo setting), and a skipped fight's defender HP and the trap check are tested (4/4 break-checks).
 - **Known limits:** a ranged fight slides in and out without the unit zoom or turning platforms (`BUG-dev13c7`); no battle quote shows on the screen (`c8`, Valter's and the bosses'); a level-up closes on the shut bar, no popup, and the unit-colour background appears and stays without a fade (`c6`); spells have no animation of their own (the view pans and the blow lands, `LG-spells`); three-tile fights are transcribed only; resuming does not apply the map's changes (`BUG-dev18`, found now); the console's lag frames are not reproduced; `AnimPool.sort` allocates iterators on frames that switch a script; the first HP step of a bar run allocates 56 B once; Myrrh's dragonstone only stands.

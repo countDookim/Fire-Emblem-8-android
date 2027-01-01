@@ -10,7 +10,7 @@ one, else `-`) and the comment sentence. The plan reference is a row id or miles
 same comment; `unassigned` means the comment names none. Regenerate with
 `python3 tools/standins.py --write`; CI runs `--check`. Do not edit by hand.
 
-Total entries: 225 across 54 Kotlin files.
+Total entries: 224 across 54 Kotlin files.
 
 | Plan reference | Entries |
 | --- | --- |
@@ -18,7 +18,7 @@ Total entries: 225 across 54 Kotlin files.
 | M6-C | 5 |
 | M6-D | 12 |
 | M6-E | 34 |
-| M6-F | 5 |
+| M6-F | 4 |
 | M6-H | 38 |
 | M6-I | 26 |
 | M6-J | 10 |
@@ -125,13 +125,12 @@ Total entries: 225 across 54 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | `TalkScene` | Stand-ins until M6-E (no behaviour is invented; each is a no-op or the smallest working substitute): - `[G]` numbers (`NumberToStringAscii`) and the tactician name are not ported and fail; - the po... |
 | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | `setFaceEyes` | Stand-in (M6-E): `sub_80064D4`, the face eye state, is not ported; the call is ignored. |
 
-## M6-F (5)
+## M6-F (4)
 
 | Kotlin file | Declaration | Stand-in |
 | --- | --- | --- |
 | `game/src/commonMain/kotlin/fe8/game/Fe8Boot.kt` | `loadLegacyUiFrame` | Stand-in until M6-F for `LoadLegacyUiFrameGraphics` (uiutils.c): the window frame image of `gPlaySt.config.windowColor` to BG tile 0 and its palette to palette 1, from the ROM lookup tables (not ve... |
 | `game/src/commonMain/kotlin/fe8/game/WorldMapBoot.kt` | `loadLegacyUiFrameGraphics` | Stand-in until M6-F: `LoadLegacyUiFrameGraphics` (BG UI frame tiles) is not ported. |
-| `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `playerPhaseMainIdle` | Partially ported from src/playerphase.c: PlayerPhase_MainIdle (verified: cursor movement, A button select, L unit cycling at f1275/f1300, and R stat screen entry at f1325/f2085 in `ram_trace_prolog... |
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `startButton` | Stand-in until M6-F for the START button branch of `PlayerPhase_MainIdle` (the minimap, `Proc_Goto(proc, 9)`); runs when START is new and SELECT is not held, and A did not select (A not new, or the... |
 | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapMain.kt` | `loadLegacyUiFrameGraphics` | `LoadLegacyUiFrameGraphics`: stand-in until M6-F (shared with `ChapterMapGfx`). |
 
@@ -188,7 +187,7 @@ Total entries: 225 across 54 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerInterface.kt` | `endPrepMenuButtonDisplay` | Stand-in until M6-I for `Proc_EndEach(gProcScr_PrepMap_MenuButtonDisplay)`. |
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerInterface.kt` | `startPrepMenuButtonDisplay` | Stand-in until M6-I for `Proc_Start(gProcScr_PrepMap_MenuButtonDisplay)`, run instead of the goal window while the preparations screen is up. |
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `canCharacterBePrepMoved` | Stand-in until M6-I for `CanCharacterBePrepMoved(pid)` (only asked on the preparation screen); default false. |
-| `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `findSallyCursor` | Stand-in until M6-I for `Proc_Find(gProcScr_SALLYCURSOR)` in [trySetCursorOn]; default null. |
+| `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `findSallyCursor` | Stand-in until M6-I for `Proc_Find(gProcScr_SALLYCURSOR)` when L moves the cursor; default null. |
 | `game/src/commonMain/kotlin/fe8/game/event/EventUnitState.kt` | `getUnitStructFromEventParameter` | Pid 0 uses the stand-in (M6-I) [EventUnitStateHooks.playerLeaderPid]. |
 | `game/src/commonMain/kotlin/fe8/game/event/EventUnitState.kt` | `playerLeaderPid` | The default 1 is a stand-in until M6-I (the leader of the save is not modelled here); a caller that needs the real leader overrides it. |
 | `game/src/commonMain/kotlin/fe8/game/save/BmGameSave.kt` | `GameSaveRam` | The RAM `ReadGameSave` fills and `WriteGameSave` reads, as the objects that own it elsewhere, plus stand-ins for what has no owner yet (the world map read fallback and dungeon data, M6-I). @propert... |

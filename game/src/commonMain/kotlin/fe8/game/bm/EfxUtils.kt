@@ -66,24 +66,18 @@ public object EfxUtils {
         val pa = sx
         val pd = sy
         val affHdr = 0xFFFF0004.toInt()
-        var idx = 0
-        fun write(h: Int, w1: Int, w2: Int, w3: Int, w4: Int) {
-            val base = idx * 5
-            out[base] = h
-            out[base + 1] = w1
-            out[base + 2] = w2
-            out[base + 3] = w3
-            out[base + 4] = w4
-            idx += 1
-        }
-        write(affHdr, pa, 0, 0, pd)
-        write(affHdr, -pa, 0, 0, pd)
-        write(affHdr, pa, 0, 0, -pd)
-        write(affHdr, -pa, 0, 0, -pd)
+        putEntry(out, 0, affHdr, pa, 0, 0, pd)
+        putEntry(out, 1, affHdr, -pa, 0, 0, pd)
+        putEntry(out, 2, affHdr, pa, 0, 0, -pd)
+        putEntry(out, 3, affHdr, -pa, 0, 0, -pd)
+        var idx = 4
 
-        for (scr in src) {
+        // By index: an iterator would allocate on every zoom frame.
+        for (i in src.indices) {
+            val scr = src[i]
             if (scr.header == 1) {
-                write(1, scr.word1.toInt(), scr.word2.toInt(), scr.word3.toInt(), 0)
+                val w1 = scr.word1.toInt()
+                putEntry(out, idx++, 1, w1, scr.word2.toInt(), scr.word3.toInt(), 0)
                 break
             }
             val h = scr.header
@@ -99,9 +93,19 @@ public object EfxUtils {
             val oy = scr.word3.toInt()
             val newY = oy - (hy - (hy shl 8) / sy) - (oy - (oy shl 8) / sy)
 
-            write(newHeader, scr.word1.toInt(), newX, newY, 0)
+            putEntry(out, idx++, newHeader, scr.word1.toInt(), newX, newY, 0)
         }
         return idx
+    }
+
+    /** Stores one five-word entry at entry [index] of [out]. */
+    private fun putEntry(out: IntArray, index: Int, h: Int, w1: Int, w2: Int, w3: Int, w4: Int) {
+        val base = index * 5
+        out[base] = h
+        out[base + 1] = w1
+        out[base + 2] = w2
+        out[base + 3] = w3
+        out[base + 4] = w4
     }
 
     /**

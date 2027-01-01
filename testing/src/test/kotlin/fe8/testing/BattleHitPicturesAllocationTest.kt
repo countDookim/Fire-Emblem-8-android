@@ -16,7 +16,8 @@ import java.io.File
  * weapon's icon flashes, in the attack of `ram_trace_prologue_attack` through the real boot with
  * the soldiers changed so that blows miss or take no HP, and for the flash the Rapier made
  * effective against them; then with silenced soldiers, whose colours pulse, under a Great
- * Shield's background, and while the experience bar is up.
+ * Shield's background, and while the experience bar is up; and on the steady frames of the
+ * screen's opening and closing.
  */
 @Tag("serial")
 class BattleHitPicturesAllocationTest {
@@ -85,6 +86,54 @@ class BattleHitPicturesAllocationTest {
         val allocating = steady.filter { frame -> passes.minOf { it.bytes[frame] } != 0L }
             .map { frame -> "frame $frame: ${passes.minOf { it.bytes[frame] }} B" }
         assertEquals(emptyList<String>(), allocating, "frames with the experience bar")
+    }
+
+    /**
+     * The attack as captured, from the screen's first frame to the battle and from the last blow
+     * back to the map: the window closing and opening over the map, and the zoom with its sliding
+     * panels. Only the frames of [OPENING_EVENTS] and [CLOSING_EVENTS] may allocate.
+     */
+    @Test
+    fun `opening and closing the screen allocate nothing`() {
+        assumeTrue(ref.available && File(assets, "baserom.gba").isFile, "reference data / ROM")
+        assumeTrue(ProcArrayDump.romNames().isNotEmpty(), "decomp nm file")
+        if (!AllocationMeter.supported) return
+        val passes = List(PASSES) { openingAndClosing() }
+
+        fun check(way: String, frames: Int, events: Set<Int>, of: (Transitions) -> LongArray) {
+            for (pass in passes) assertEquals(frames, of(pass).size, "frames of the $way")
+            val allocating = (0 until frames).filter { it !in events }.mapNotNull { frame ->
+                val bytes = passes.minOf { of(it)[frame] }
+                if (bytes == 0L) null else "frame $frame: $bytes B"
+            }
+            assertEquals(emptyList<String>(), allocating, "steady frames of the $way")
+        }
+        check("opening", OPENING_FRAMES, OPENING_EVENTS) { it.opening }
+        check("closing", CLOSING_FRAMES, CLOSING_EVENTS) { it.closing }
+    }
+
+    /** What each frame on the way into the battle and out of it allocated. */
+    private class Transitions(val opening: LongArray, val closing: LongArray)
+
+    private fun openingAndClosing(): Transitions {
+        val replay = AttackReplay(ref, assets, RUN, END_FRAME)
+        val boot = replay.game
+        replay.runUntil { boot.battleAnim?.isActive == true }
+        val player = checkNotNull(boot.battleAnim)
+        val bytes = LongArray(FIGHT_LIMIT)
+        val fighting = BooleanArray(FIGHT_LIMIT)
+        var frames = 0
+        while (player.isActive) {
+            val before = AllocationMeter.current()
+            replay.step()
+            bytes[frames] = AllocationMeter.current() - before
+            fighting[frames++] =
+                player.currentMainUpdate == EkrBattleMainLoop.MainUpdate.IN_BATTLE
+        }
+        return Transitions(
+            bytes.copyOfRange(0, fighting.indexOf(true)),
+            bytes.copyOfRange(fighting.lastIndexOf(true) + 1, frames),
+        )
     }
 
     private fun rapierAgainstFighters(rom: ByteArray) {
@@ -243,6 +292,33 @@ class BattleHitPicturesAllocationTest {
         /** The left end of the experience panel's frame on BG1. */
         const val EXP_PANEL = 17 * 32 + 6
         const val MIN_BAR_FRAMES = 80
+
+        /** The frames from the screen's start to the battle, and from the battle to the map. */
+        const val OPENING_FRAMES = 28
+        const val CLOSING_FRAMES = 37
+
+        /** The frames of the opening on which a proc starts or loads. */
+        val OPENING_EVENTS = setOf(
+            0, // The combat's results are applied and the opening starts.
+            15, // The battle screen loads.
+            17, // The zoom starts.
+            18, // The zoom reads its sprite lists.
+        )
+
+        /** The frames of the closing on which a proc starts, loads or ends. */
+        val CLOSING_EVENTS = setOf(
+            2, // The ending moves on; the slide and zoom the battle interrupted run out.
+            3, // The same.
+            4, // The ending clears the fighters and starts the platform and windows.
+            5, // The zoom starts.
+            6, // The zoom reads its sprite lists.
+            10, // The name boxes have slid off.
+            18, // The map's graphics are restored.
+            19, // The zoom ends.
+            20, // The ending moves on to opening the window.
+            35, // The window is open and the ending moves on.
+            36, // The screen's proc ends.
+        )
 
         const val OBJECTS = 128
         /** `gItemData` (a ROM file offset), and what makes the Rapier effective. */

@@ -30,7 +30,7 @@ public interface WalkScene {
     /** Sets the walking figure off. */
     public fun startWalking(orders: IntArray)
 
-    /** Whether a figure is still on its way. */
+    /** Whether the walking figure has yet to arrive. */
     public val isWalking: Boolean
 
     /** Starts the scripted event of arriving where the unit now stands, if any. */
@@ -55,7 +55,7 @@ public class UnitWalk(
     private val hidden: HiddenTiles,
     private val scene: WalkScene,
 ) {
-    /** Whether the unit is still on its way. */
+    /** Whether the unit has yet to arrive. */
     public val isWalking: Boolean get() = scene.isWalking
 
     /** Finds where [orders] take the unit, cutting them short at whatever it cannot see. */

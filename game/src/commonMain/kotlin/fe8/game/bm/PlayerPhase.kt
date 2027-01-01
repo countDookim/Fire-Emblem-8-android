@@ -69,8 +69,8 @@ import gbafe.proc.ProcScripts.yield
  * windows, `PlayerPhase_Suspend`, the tutorial event, the cursor sound effect, the attack range,
  * the range squares, the path arrow, `StartStatScreen` (`IS-1`), and every call of the script
  * after the range display idle (the walk's figure and menu, the action) have defaults that do
- * nothing; `Fe8Boot`
- * connects them (PP-17, `PlayerPhaseWiring`), and [Hooks.unitSelectEnabled] is false by default
+ * nothing; `Fe8Boot` connects them (PP-17, `PlayerPhaseWiring`), and
+ * [Hooks.unitSelectEnabled] is false by default
  * (the tests that do not wire the select flow). The hooks that stay without a port are listed on
  * [Hooks], each with its plan row (M6-C to M6-I). A `PROC_REPEAT` with a default hook never
  * leaves it. Nothing allocates per frame.

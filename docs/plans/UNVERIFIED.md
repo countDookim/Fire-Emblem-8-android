@@ -7,45 +7,7 @@ written from the decomp but not covered by a `@VerifiesPort` test. Each row carr
 given in the KDoc `(not verified: ...)`. Regenerate with `python3 tools/unverified.py --write`;
 CI runs `--check`, which also fails when an entry has no `(not verified: ...)` reason.
 
-Total entries: 754 across 132 decomp files (missing reason: 0).
-
-## src/bmunit.c (33)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `GetUnitWeaponUsabilityBits` | `game/src/commonMain/kotlin/fe8/game/PlayerPhaseWiring.kt` | no magic-seal capture; the staff bit is omitted until M6-C, which needs `CanUnitUseStaff` |
-| `GetUnitPower` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no traced unit has a power bonus item, so the bonus term is not exercised |
-| `GetUnitSkill` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no bonus item and no rescuing unit in the trace |
-| `GetUnitSpeed` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no bonus item and no rescuing unit in the trace |
-| `GetUnitDefense` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no bonus item in the trace |
-| `GetUnitResistance` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no bonus item and no barrier in the trace |
-| `GetUnitLuck` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no bonus item in the trace |
-| `UnitRemoveInvalidItems` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no trace runs it yet |
-| `CanUnitRescue` | `game/src/commonMain/kotlin/fe8/game/bm/MenuTargets.kt` | f4181 never reaches it, every adjacent unit is an enemy |
-| `UnitFinalizeMovement` | `game/src/commonMain/kotlin/fe8/game/bm/MuCtrl.kt` | rescuee only; no ballistae |
-| `TickActiveFactionTurn` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseStartEnd.kt` | no unit in a capture has a barrier, torch or status duration, so the decrements and the redraw never run; the zero guards and the empty target list are seen on the Prologue enemy phase |
-| `UnitBeginCantoAction` | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | no capture begins a canto action |
-| `UnitFinalizeMovement` | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | rescuer and ballista, no capture has either |
-| `IsUnitMagicSealed` | `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | no magic weapon |
-| `UnitAutolevelRealistic` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no blue autolevel unit is loaded in the traced runs |
-| `UnitApplyBonusLevels` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | the traced runs return at once (level count 0) |
-| `UnitAutolevelPenalty` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | the traced runs return at once (level count 0) |
-| `UnitAutolevelWExp` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
-| `GetUnitItemCount` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
-| `GetUnitMaxHp` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
-| `SetUnitStatusExt` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no Prologue capture applies non-zero duration status via SetUnitStatusExt |
-| `SetUnitStatusExt` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no Prologue capture applies non-zero duration status via SetUnitStatusExt |
-| `GetUnitFromCharIdAndFaction` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
-| `CopyUnit` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
-| `UnitChangeFaction` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
-| `FixROMUnitStructPtr` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no traced unit has `CA_BIT_23`, so a broken repoint survives |
-| `UnitCheckStatCaps` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
-| `CountGreenUnits` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | no capture reads it |
-| `ClearTemporaryUnits` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | the Prologue at f9863 has no phantom, green or red unit left to clear; the blue `US_HIDDEN` part is checked against `f10300` of `ram_trace_prologue_end` by `PrologueEndingWireTest` |
-| `SetUnitStatusExt` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | no Prologue capture applies non-zero duration status via SetUnitStatusExt |
-| `UnitHasMagicRank` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | no unit in the captures has a magic rank, and no captured decision or output depends on it |
-| `SetAllUnitNotBackSprite` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | it runs in the select window, but no unit has `US_BIT8` set there, so the clearing is unobserved |
-| `SetUnitStatusExt` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | no Prologue capture applies non-zero duration status via SetUnitStatusExt |
+Total entries: 751 across 132 decomp files (missing reason: 0).
 
 ## src/scene.c (33)
 
@@ -84,6 +46,42 @@ Total entries: 754 across 132 decomp files (missing reason: 0).
 | `TalkToggleInvertedPalette` | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | no @VerifiesPort test names it |
 | `InitTalkTextWin` | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | no @VerifiesPort test names it |
 | `TalkOpen_InitBlend` | `game/src/commonMain/kotlin/fe8/game/scene/TalkScene.kt` | no |
+
+## src/bmunit.c (31)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `GetUnitWeaponUsabilityBits` | `game/src/commonMain/kotlin/fe8/game/PlayerPhaseWiring.kt` | no magic-seal capture; the staff bit is omitted until M6-C, which needs `CanUnitUseStaff` |
+| `GetUnitPower` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no traced unit has a power bonus item, so the bonus term is not exercised |
+| `GetUnitSkill` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no bonus item and no rescuing unit in the trace |
+| `GetUnitSpeed` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no bonus item and no rescuing unit in the trace |
+| `GetUnitDefense` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no bonus item in the trace |
+| `GetUnitResistance` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no bonus item and no barrier in the trace |
+| `GetUnitLuck` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no bonus item in the trace |
+| `UnitRemoveInvalidItems` | `game/src/commonMain/kotlin/fe8/game/bm/BmBattle.kt` | no trace runs it yet |
+| `CanUnitRescue` | `game/src/commonMain/kotlin/fe8/game/bm/MenuTargets.kt` | f4181 never reaches it, every adjacent unit is an enemy |
+| `TickActiveFactionTurn` | `game/src/commonMain/kotlin/fe8/game/bm/PhaseStartEnd.kt` | no unit in a capture has a barrier, torch or status duration, so the decrements and the redraw never run; the zero guards and the empty target list are seen on the Prologue enemy phase |
+| `UnitBeginCantoAction` | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | no capture begins a canto action |
+| `IsUnitMagicSealed` | `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | no magic weapon |
+| `UnitAutolevelRealistic` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no blue autolevel unit is loaded in the traced runs |
+| `UnitApplyBonusLevels` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | the traced runs return at once (level count 0) |
+| `UnitAutolevelPenalty` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | the traced runs return at once (level count 0) |
+| `UnitAutolevelWExp` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
+| `GetUnitItemCount` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
+| `GetUnitMaxHp` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
+| `SetUnitStatusExt` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no Prologue capture applies non-zero duration status via SetUnitStatusExt |
+| `SetUnitStatusExt` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no Prologue capture applies non-zero duration status via SetUnitStatusExt |
+| `GetUnitFromCharIdAndFaction` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
+| `CopyUnit` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
+| `UnitChangeFaction` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
+| `FixROMUnitStructPtr` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no traced unit has `CA_BIT_23`, so a broken repoint survives |
+| `UnitCheckStatCaps` | `game/src/commonMain/kotlin/fe8/game/bm/UnitLoader.kt` | no test checks it against a trace yet |
+| `CountGreenUnits` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | no capture reads it |
+| `ClearTemporaryUnits` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | the Prologue at f9863 has no phantom, green or red unit left to clear; the blue `US_HIDDEN` part is checked against `f10300` of `ram_trace_prologue_end` by `PrologueEndingWireTest` |
+| `SetUnitStatusExt` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | no Prologue capture applies non-zero duration status via SetUnitStatusExt |
+| `UnitHasMagicRank` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | no unit in the captures has a magic rank, and no captured decision or output depends on it |
+| `SetAllUnitNotBackSprite` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | it runs in the select window, but no unit has `US_BIT8` set there, so the clearing is unobserved |
+| `SetUnitStatusExt` | `game/src/commonMain/kotlin/fe8/game/bm/UnitTable.kt` | no Prologue capture applies non-zero duration status via SetUnitStatusExt |
 
 ## src/bmitem.c (30)
 
@@ -821,15 +819,6 @@ Total entries: 754 across 132 decomp files (missing reason: 0).
 | `EfxSplitColor` | `game/src/commonMain/kotlin/fe8/game/bm/EfxUtils.kt` | intermediate split buffers not directly diffed in BA-cap1 |
 | `EfxDecodeSplitedPalette` | `game/src/commonMain/kotlin/fe8/game/bm/EfxUtils.kt` | intermediate split buffers not directly diffed in BA-cap1 |
 
-## src/bmidoten.c (4)
-
-| Function | Kotlin file | Reason |
-| --- | --- | --- |
-| `MapSetInRange` | `game/src/commonMain/kotlin/fe8/game/bm/AttackRange.kt` | the select window never calls it |
-| `GenerateBestMovementScript` | `game/src/commonMain/kotlin/fe8/game/bm/BestMovementScript.kt` | the enemy phase walk calls it (`CpPerform_BeginUnitMovement`) and its script is compared there, but no `@VerifiesPort` test names it; the player's path arrow does not call it in the captures, it only re-routes when the cursor leaves the path; `PlayerPhaseMoveDifferentialTest` runs it on the dumped working map and compares with the script the game built from the path |
-| `GenerateMovementMapOnWorkingMap` | `game/src/commonMain/kotlin/fe8/game/bm/MovementMap.kt` | only `ResetPathArrow` and the path arrow's re-route call it, and the capture runs neither |
-| `UnitApplyWorkingMovementScript` | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | the trap and hidden-unit branches, no capture walks onto one |
-
 ## src/bmpatharrowdisp.c (4)
 
 | Function | Kotlin file | Reason |
@@ -925,6 +914,14 @@ Total entries: 754 across 132 decomp files (missing reason: 0).
 | `SaveDungeonState` | `game/src/commonMain/kotlin/fe8/game/bm/BmDifficulty.kt` | `gDungeonState` is all zeros in every reference capture, which proves the 12-byte target write into SRAM / `gGenericBuffer`, not non-zero dungeon state or the post-copy `unk_0B_4 = type` update |
 | `SaveDungeonRecords` | `game/src/commonMain/kotlin/fe8/game/bm/BmDifficulty.kt` | `gDungeonState.dungeon` is all zeros in every reference capture, which proves the 24-byte target write into SRAM / `gGenericBuffer`, not non-zero dungeon records |
 | `CanUnitSeize` | `game/src/commonMain/kotlin/fe8/game/bm/PlaySt.kt` | at f4181 the Seize item is hidden whatever this returns, so the capture does not show its value |
+
+## src/bmidoten.c (3)
+
+| Function | Kotlin file | Reason |
+| --- | --- | --- |
+| `MapSetInRange` | `game/src/commonMain/kotlin/fe8/game/bm/AttackRange.kt` | the select window never calls it |
+| `GenerateBestMovementScript` | `game/src/commonMain/kotlin/fe8/game/bm/BestMovementScript.kt` | the enemy phase walk calls it (`CpPerform_BeginUnitMovement`) and its script is compared there, but no `@VerifiesPort` test names it; the player's path arrow does not call it in the captures, it only re-routes when the cursor leaves the path; `PlayerPhaseMoveDifferentialTest` runs it on the dumped working map and compares with the script the game built from the path |
+| `GenerateMovementMapOnWorkingMap` | `game/src/commonMain/kotlin/fe8/game/bm/MovementMap.kt` | only `ResetPathArrow` and the path arrow's re-route call it, and the capture runs neither |
 
 ## src/bmitemuse.c (3)
 

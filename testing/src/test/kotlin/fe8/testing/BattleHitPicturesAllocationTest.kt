@@ -15,8 +15,8 @@ import java.io.File
  * while only the HP bars pulse, while a bar runs under its large HP figure and while an effective
  * weapon's icon flashes, in the attack of `ram_trace_prologue_attack` through the real boot with
  * the soldiers changed so that blows miss or take no HP, and for the flash the Rapier made
- * effective against them; then with silenced soldiers, whose colours pulse, and under a Great
- * Shield's background.
+ * effective against them; then with silenced soldiers, whose colours pulse, under a Great
+ * Shield's background, and while the experience bar is up.
  */
 @Tag("serial")
 class BattleHitPicturesAllocationTest {
@@ -71,6 +71,22 @@ class BattleHitPicturesAllocationTest {
         assertEquals(emptyList<String>(), allocating, "frames with the skill background")
     }
 
+    /** The attack as captured, whose experience bar opens, fills, waits and shuts. */
+    @Test
+    fun `the experience bar allocates nothing`() {
+        assumeTrue(ref.available && File(assets, "baserom.gba").isFile, "reference data / ROM")
+        assumeTrue(ProcArrayDump.romNames().isNotEmpty(), "decomp nm file")
+        if (!AllocationMeter.supported) return
+        val passes = List(PASSES) { fight { _, _ -> } }
+        val first = passes.first()
+        // The frame that loads the panel is not a steady one, nor is the one that drops it.
+        val steady = (1 until first.frames).filter { first.bar[it] && first.bar[it - 1] }
+        assertTrue(steady.size >= MIN_BAR_FRAMES, "steady bar frames: $steady")
+        val allocating = steady.filter { frame -> passes.minOf { it.bytes[frame] } != 0L }
+            .map { frame -> "frame $frame: ${passes.minOf { it.bytes[frame] }} B" }
+        assertEquals(emptyList<String>(), allocating, "frames with the experience bar")
+    }
+
     private fun rapierAgainstFighters(rom: ByteArray) {
         val pointer = ITEM_TABLE + ITEM_RAPIER * ITEM_SIZE + ITEM_EFFECTIVENESS
         var list = 0
@@ -93,6 +109,9 @@ class BattleHitPicturesAllocationTest {
 
         /** The frames with a picture on BG1. */
         val pictured = BooleanArray(FIGHT_LIMIT)
+
+        /** The frames with the experience panel on BG1. */
+        val bar = BooleanArray(FIGHT_LIMIT)
 
         /** The frames on which the right side's weapon icon took another colour. */
         val flashing = BooleanArray(FIGHT_LIMIT)
@@ -182,6 +201,7 @@ class BattleHitPicturesAllocationTest {
                 rounds[i] = round
             }
             pass.pictured[frame] = boot.ui.env.hardware.mapBuffer(1).any { it != 0.toShort() }
+            pass.bar[frame] = boot.ui.env.hardware.mapBuffer(1)[EXP_PANEL].toInt() != 0
             val now = icon()
             pass.flashing[frame] = now != colours
             colours = now
@@ -219,6 +239,10 @@ class BattleHitPicturesAllocationTest {
         const val CLASS_TABLE = 0x08807164
         const val CLASS_SIZE = 0x54
         const val MIN_PICTURE_FRAMES = 25
+
+        /** The left end of the experience panel's frame on BG1. */
+        const val EXP_PANEL = 17 * 32 + 6
+        const val MIN_BAR_FRAMES = 80
 
         const val OBJECTS = 128
         /** `gItemData` (a ROM file offset), and what makes the Rapier effective. */

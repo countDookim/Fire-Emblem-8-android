@@ -105,14 +105,54 @@ class BattleFighterAnimTest {
         assertTrue(pictureFrames.size >= MIN_PICTURE_FRAMES, "impacts seen on $pictureFrames")
         assertEquals(BLOWS * FLASH_LENGTH, whiteFrames, "frames of white flash")
 
-        // The battle screen closes where the game goes on to the experience bar.
+        replay.runToCombatEnd()
+    }
+
+    @Test
+    fun `the experience bar opens, fills and closes as the capture does`() {
+        assumeTrue(ref.available && File(assets, "baserom.gba").isFile, "reference data / ROM")
+        assumeTrue(ProcArrayDump.romNames().isNotEmpty(), "decomp nm file")
+        val replay = AttackReplay(ref, assets, RUN, END_FRAME)
+        val boot = replay.game
+        replay.runUntil { inBattle(replay) }
+
+        val differences = ArrayList<String>()
+        var compared = 0
+        for (frame in FIRST_FRAME..EXP_LAST_FRAME) {
+            if (frame in LAG_FRAMES) continue
+            replay.step()
+            if (frame <= LAST_FRAME || frame % 10 != 0) continue
+            boot.render()
+            val screen = replay.run.frameRgb("f%05d".format(frame))
+            val different = differentPixels(boot, screen)
+            if (different != 0) differences += "f$frame: $different pixels"
+            compared++
+        }
+        assertEquals(emptyList<String>(), differences, "differences from the capture")
+        assertEquals((EXP_LAST_FRAME - LAST_FRAME) / 10, compared)
         var closing = 0
-        while (player.currentMainUpdate == EkrBattleMainLoop.MainUpdate.IN_BATTLE) {
+        while (inBattle(replay)) {
             replay.step()
             closing++
         }
-        assertTrue(closing <= 1, "the battle went on for $closing frames after f$LAST_FRAME")
+        assertTrue(closing <= 2, "the battle went on for $closing frames after the bar shut")
         replay.runToCombatEnd()
+    }
+
+    @Test
+    fun `a fight that levels up shuts the experience bar and ends`() {
+        var filled = 0
+        fight(
+            setUp = { unit(it, EIRIKA)[EXP] = 99 },
+            eachFrame = { boot -> if (barTiles(boot) != 0) filled++ },
+        )
+        assertTrue(filled > 0, "no experience bar was shown")
+    }
+
+    /** The number of non-zero entries the experience panel leaves on BG1. */
+    private fun barTiles(boot: Fe8Boot): Int {
+        val bg1 = boot.ui.env.hardware.mapBuffer(1)
+        return (17 * 32 + 6 until 17 * 32 + 24).count { bg1[it].toInt() != 0 }
     }
 
     @Test
@@ -133,7 +173,7 @@ class BattleFighterAnimTest {
         val wantPans = ArrayList<String>()
         val gotPans = ArrayList<String>()
         var panned = 0
-        for (frame in FIRST_FRAME..LAST_FRAME) {
+        for (frame in FIRST_FRAME..EXP_LAST_FRAME) {
             if (frame in LAG_FRAMES) continue
             replay.step()
             val theirs = captured(frame)
@@ -150,6 +190,8 @@ class BattleFighterAnimTest {
             }
         }
         assertTrue(want.starts.size >= MIN_STARTS, "captured starts: ${want.starts}")
+        val barSong = m4a.songs.header(SONG_EXP_BAR).toString(16)
+        assertTrue(want.starts.any { it.endsWith(" $barSong") }, "the bar's song: ${want.starts}")
         assertEquals(want.starts, got.starts, "songs started (frame, player, song header)")
         assertTrue(panned > 0, "the capture pans no effect track")
         val wrong = wantPans.indices.filter { wantPans[it] != gotPans[it] }
@@ -797,7 +839,7 @@ class BattleFighterAnimTest {
     }
 
     @Test
-    fun `a mage's critical cast shows its longer circle`() {
+    fun `a mage's critical cast shows its own shorter circle`() {
         assertCasting(CLASS_MAGE, MAGE_MAPS, CAST_MAGE_CRITICAL, critical = true)
     }
 
@@ -1249,6 +1291,8 @@ class BattleFighterAnimTest {
         const val ITEM_HAMMER = 0x26
         const val AXE_RANK = 0x2A
         const val SONG_CRITICAL_HIT = 0xD8
+        const val SONG_EXP_BAR = 0x74
+        const val EXP = 0x09
         const val SONG_FIRST_HIT = 0xD2
         const val ROUND_PIERCE = 0x0200
         const val ROUND_GREAT_SHIELD = 0x0400
@@ -1351,6 +1395,9 @@ class BattleFighterAnimTest {
         const val MIN_STARTS = 10
         const val FIRST_FRAME = 1498
         const val LAST_FRAME = 1860
+
+        /** The experience bar has shut and the popup is due (f1861 opens it). */
+        const val EXP_LAST_FRAME = 1980
 
         /** Frames the console took two VBlanks for, so the first dump is taken midway. */
         val LAG_FRAMES = setOf(1581, 1751, 1788)

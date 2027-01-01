@@ -300,6 +300,11 @@ internal class BattleStandingScreen(
         gauge.setInitFlag()
     }
 
+    /** `EkrGauge_Setup44`: how many BG priority levels the gauge's sprites drop back. */
+    fun setGaugePriority(levels: Int) {
+        gauge.setup44(levels)
+    }
+
     /** The VBlank copy of the HP digits and bars the last [drawGauge] changed. */
     fun syncTiles() {
         running.syncTiles()

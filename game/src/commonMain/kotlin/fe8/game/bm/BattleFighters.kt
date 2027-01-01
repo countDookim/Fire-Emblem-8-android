@@ -23,6 +23,7 @@ import gbafe.render.OamBuffer
  * @param prep the values of the battle, filled before [load].
  * @param gaugeHp `gEkrGaugeHp[2]`, the HP the gauge shows.
  * @param startFlashProc starts the VBlank proc of the white flash.
+ * @param expBar draws the experience bar the battle ends on.
  */
 internal class BattleFighters(
     private val rom: RomView,
@@ -33,8 +34,9 @@ internal class BattleFighters(
     private val prep: BanimPrepare,
     private val battle: BmBattle,
     items: ItemInfo,
-    sound: SoundWrapper,
+    private val music: SoundWrapper,
     gaugeHp: IntArray,
+    private val expBar: BattleExpBar,
     startFlashProc: () -> Unit,
 ) {
     /** `sAnimPool`. */
@@ -74,7 +76,7 @@ internal class BattleFighters(
 
     /** What the blows start. Defeat talk waits until the battle screen closes. */
     val effects = BattleFighterEffects(
-        rom, hw, oam, prep, battle, items, sound, gaugeHp, init, pool, valid, ::soundLocation,
+        rom, hw, oam, prep, battle, items, music, gaugeHp, init, pool, valid, ::soundLocation,
         startFlashProc,
     )
 
@@ -100,10 +102,18 @@ internal class BattleFighters(
             (prep.animRoundData[0] != NO_ROUND || prep.animRoundData[1] != NO_ROUND) &&
             prep.idx[0] != BANIM_DRAGONSTONE && prep.idx[1] != BANIM_DRAGONSTONE
 
-    /** `ekrBattle` has passed the last blow and goes on to the experience bar. */
+    /**
+     * `ekrBattle` has passed the last blow and the experience bar, and goes on to the popup. A
+     * level-up stops at the shut bar: the battle screen's level-up is not ported.
+     */
     val isOver: Boolean
-        get() = round.idleCb == EkrBattleRound.IdleCb.EXEC_EXP_GAIN ||
-            round.idleCb == EkrBattleRound.IdleCb.NEW_EKR_POPUP
+        get() = round.idleCb == EkrBattleRound.IdleCb.NEW_EKR_POPUP ||
+            round.idleCb == EkrBattleRound.IdleCb.LVUP_HANDLER && levelsUp()
+
+    private fun levelsUp(): Boolean {
+        val side = if (prep.expGain[0] != 0) 0 else 1
+        return prep.expPrevious[side] + prep.expGain[side] >= 100
+    }
 
     /**
      * `UpdateBanimFrame`, then the fighters waiting in `BANIM_MODE_STANDING` where the fight's
@@ -468,6 +478,26 @@ internal class BattleFighters(
         override fun disableEfxStatusUnits(anim: Anim) = effects.status.disable(anim)
 
         override fun newEfxHpBarColorChange(anim: Anim) = effects.startHpBarPulse()
+
+        /** No dragon reaches the battle screen, so the dragon priority order is not kept. */
+        override fun drawExpBar(expValue: Int, dragonPriority: Boolean) = expBar.show(expValue)
+
+        override fun setWin0Box(left: Int, top: Int, right: Int, bottom: Int) {
+            hw.lcd.setWin0Box(left, top, right, bottom)
+        }
+
+        override fun startExpBarSong() {
+            effects.sound.efxPlaySe(SONG_EXP_BAR, 0x100)
+            effects.sound.m4aPlayWithPostionCtrl(SONG_EXP_BAR, 0x78, 0)
+        }
+
+        override fun stopExpBarSong() {
+            music.sound?.songNumStop(SONG_EXP_BAR)
+        }
+
+        override fun drawExpBarValue(exp: Int) = expBar.setValue(exp)
+
+        override fun clearLvupBg(dragonPriority: Boolean) = expBar.hide()
     }
 
     private companion object {
@@ -489,6 +519,7 @@ internal class BattleFighters(
         const val CHARACTER_PALETTES = 0x08EF8008
         const val CHARACTER_PALETTE_STRIDE = 16
         const val OBJ_VRAM = 0x10000
+        const val SONG_EXP_BAR = 0x74
 
         const val OFF_CLASS_PTR = 0x04
         const val OFF_CLASS_NUMBER = 0x04

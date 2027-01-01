@@ -86,8 +86,10 @@ public class MeleeBattleAnimPlayer(
     /** Puts the sprite lists of the fighters and the gauge's scaled figure. */
     private val battleSprites = BattleSprites(oam)
 
+    private val expBar: BattleExpBar = BattleExpBar(rom, hw) { standingScreen.setGaugePriority(it) }
+
     private val fighters =
-        BattleFighters(rom, hw, oam, battleSprites, prep, battle, items, sound, gaugeHp) {
+        BattleFighters(rom, hw, oam, battleSprites, prep, battle, items, sound, gaugeHp, expBar) {
             engine.start(flashScript, VSYNC_TREE)
         }
 
@@ -141,7 +143,7 @@ public class MeleeBattleAnimPlayer(
     }
 
     /** The platforms, boxes and gauge around the fighters. */
-    private val standingScreen = BattleStandingScreen(
+    private val standingScreen: BattleStandingScreen = BattleStandingScreen(
         rom, hw, oam, battleSprites, text, messages, items, prep, battle, gaugeHp,
         { fighters.effects.hitNow }, clock,
     )
@@ -286,6 +288,7 @@ public class MeleeBattleAnimPlayer(
             override fun clearSprites() {
                 // The step starts: the VBlank before it copied the gauge's tiles.
                 standingScreen.syncTiles()
+                expBar.syncTiles()
                 sprites.clear()
                 battleSprites.resetAffine()
             }

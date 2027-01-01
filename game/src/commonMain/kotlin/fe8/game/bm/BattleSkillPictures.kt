@@ -54,9 +54,12 @@ internal class BattleSkillPictures(
     /**
      * `NewEfxMagfcast` of the caster [anim], for its normal or [critical] cast. The mages' circle
      * differs from the other casters'. Nothing starts while another picture is up.
+     *
+     * Returns whether the circle started: the sage's critical sound belongs to it, so a caster
+     * whose circle is skipped is silent.
      */
-    fun startCasting(anim: Anim, critical: Boolean) {
-        if (hpBar.bgSemaphore != 0) return
+    fun startCasting(anim: Anim, critical: Boolean): Boolean {
+        if (hpBar.bgSemaphore != 0) return false
         pictures.clearBg1Position()
         val mage = banimIdx(position(anim)) in MAGE_ANIMATIONS
         val kind = (if (mage) 0 else 2) + (if (critical) 1 else 0)
@@ -76,6 +79,7 @@ internal class BattleSkillPictures(
             }
             value == END
         }
+        return true
     }
 
     /** `NewEfxSkillType01BG` of the attacker [anim]: Sure Shot and Pierce. */

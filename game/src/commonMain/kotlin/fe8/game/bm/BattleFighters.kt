@@ -356,10 +356,10 @@ internal class BattleFighters(
                     anim.pScrCurrent += 4
                 }
                 CMD_CALL_SPELL -> spellStandIn(anim)
-                CMD_CAST, CMD_CAST_CRITICAL -> {
-                    if (isBackLayer(anim)) {
-                        effects.skills.startCasting(anim, critical = id == CMD_CAST_CRITICAL)
-                    }
+                // `NewEfxMagfcast` plays the sound, so a circle that does not start is silent.
+                CMD_CAST, CMD_CAST_CRITICAL -> if (isBackLayer(anim) &&
+                    effects.skills.startCasting(anim, critical = id == CMD_CAST_CRITICAL)
+                ) {
                     effects.sound.playCommandSound(anim, id)
                 }
                 in CMD_CRITICAL_FIRST..CMD_CRITICAL_LAST -> criticalHit(anim, state)

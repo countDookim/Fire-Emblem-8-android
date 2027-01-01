@@ -536,6 +536,8 @@ class BattleFighterAnimTest {
         val fighters: List<List<Short>>,
         /** Where each script stands. */
         val scripts: List<Int>,
+        /** Whether each anim is frozen. */
+        val frozen: List<Boolean>,
         /** The HP the two gauges show. */
         val gauges: List<Int>,
         /** The songs the sound effect players have. */
@@ -552,6 +554,7 @@ class BattleFighterAnimTest {
             hardware.vram.copyOfRange(SPELL_VRAM, SPELL_VRAM + PICTURE_TILES),
             List(2) { palette.copyOfRange(ROW_LEFT + it * 32, ROW_LEFT + it * 32 + 16).toList() },
             player.anims.map { it?.pScrCurrent ?: 0 },
+            player.anims.map { it != null && it.state and ANIM_FROZEN != 0 },
             player.gaugeHp.toList(),
             boot.m4a?.players?.drop(FIRST_EFFECT_PLAYER)?.map { it.songHeader }.orEmpty(),
         )
@@ -637,7 +640,17 @@ class BattleFighterAnimTest {
         assertSkillPictures(frames, first, mirrored = true)
         // The sound starts with the proc, a frame before its first picture.
         assertEquals(first - 1, skillSoundStart(frames, checkNotNull(songs)), "sound frame")
+        // A Pierce frees the right side's anims again as it starts (`Spec: src/banim-main.c`).
+        assertFightersHeld(frames, first, frozen = listOf(true, true, false, false))
+    }
+
+    /**
+     * For the skill pictures from [first] the anims are [frozen] (`Spec: src/banim-efxskill.c`,
+     * `EfxSkillSetAnimState`), and the left fighter's scripts and both gauges stand still.
+     */
+    private fun assertFightersHeld(frames: List<Screen>, first: Int, frozen: List<Boolean>) {
         val during = frames.subList(first, first + SKILL_PICTURES * 2)
+        assertEquals(setOf(frozen), during.map { it.frozen }.toSet(), "anims frozen")
         for (i in LEFT_SCRIPTS) {
             assertEquals(1, during.map { it.scripts[i] }.toSet().size, "script $i moved")
         }
@@ -659,6 +672,7 @@ class BattleFighterAnimTest {
         // The sound, then the ten frames of the pan's wait that the frame steps still count.
         val sound = skillSoundStart(frames, checkNotNull(songs))
         assertEquals(first - SHIELD_SOUND_LEAD, sound, "sound frame")
+        assertFightersHeld(frames, first, frozen = List(4) { true })
         // `gFrameLut_EfxStatusUnit` with status 12: red and green, and a quarter of the blend
         // in blue. It starts the frame after the picture ends.
         val plain = frames[0].fighters[LEFT]
@@ -697,17 +711,59 @@ class BattleFighterAnimTest {
 
     @Test
     fun `a sleeping fighter pulses blue from the start of the fight`() {
+        assertPulses(STATUS_SLEEP_FOR_THREE, SLEEP_FRAMES_SEEN) { tinted(0, 0, it) }
+    }
+
+    @Test
+    fun `a silenced fighter pulses white`() {
+        assertPulses(STATUS_SILENCE_FOR_THREE, SILENCE_FRAMES_SEEN) { tinted(it, it, it) }
+    }
+
+    @Test
+    fun `a berserk fighter pulses red until an attack starts`() {
+        // The attacker's `C03` ends berserk, so only the first frames of the pulse show.
+        assertPulses(STATUS_BERSERK_FOR_THREE, BERSERK_FRAMES_SEEN) { tinted(it, 0, 0) }
+    }
+
+    /**
+     * Fights soldiers who have [status]. Over [count] frames, starting where the pulse first
+     * blends, the left palette must equal its plain colours under [tint].
+     */
+    private fun assertPulses(status: Byte, count: Int, tint: List<Short>.(Int) -> List<Short>) {
         val (_, frames) = battleScreens { boot, enemy ->
-            boot.units.bytes[enemy + STATUS] = STATUS_SLEEP_FOR_THREE
+            boot.units.bytes[enemy + STATUS] = status
         }
         val plain = frames[0].fighters[LEFT]
-        val cycle = statusCycle().map { plain.tinted(0, 0, it) }
+        val cycle = statusCycle().map { plain.tint(it) }
         val start = frames.indexOfFirst { it.fighters[LEFT] == cycle[STATUS_PLAIN] }
-        assertTrue(start >= 0, "the soldier never turned blue")
+        assertTrue(start >= 0, "the soldier never took its status colour")
         // It is not hit until then; a hit's white flash shows for one frame over the blend.
-        for (i in 0 until SLEEP_FRAMES_SEEN) {
+        for (i in 0 until count) {
             assertEquals(cycle[STATUS_PLAIN + i], frames[start + i].fighters[LEFT], "frame $i")
         }
+    }
+
+    @Test
+    fun `death stops a poisoned fighter's pulse`() {
+        // `Spec: src/banim-efxdeath.c`, `NewEfxDead`. No `C03` ends poison, so only death does.
+        val colors = ArrayList<List<Short>>()
+        var died = -1
+        fight(eachFrame = { boot ->
+            // The death starts by blinking the loser.
+            val state = boot.battleAnim?.anims?.get(0)?.state ?: 0
+            if (died < 0 && state and ANIM_HIDDEN != 0) died = colors.size
+            colors += screen(boot).fighters[LEFT]
+        }) { boot, enemy ->
+            boot.units.bytes[enemy + STATUS] = STATUS_POISON_FOR_THREE
+            boot.units.bytes[enemy + CUR_HP] = 1
+        }
+        assertTrue(died >= 0, "the soldier did not die")
+        val plain = colors.first()
+        val purple = plain.tinted(FULL_BLEND, 0, FULL_BLEND)
+        assertTrue(purple in colors.subList(0, died), "the soldier never pulsed")
+        // Longer than any step of the pulse lasts, so a running one would change.
+        val after = colors.subList(died, died + DEAD_FRAMES_SEEN)
+        assertEquals(1, after.toSet().size, "colours after the death began")
     }
 
     @Test
@@ -750,21 +806,30 @@ class BattleFighterAnimTest {
         assertCasting(CLASS_SAGE, SAGE_MAPS, CAST_SAGE, critical = false)
     }
 
+    @Test
+    fun `a sage's critical cast shows its longer circle and is heard`() {
+        assertCasting(CLASS_SAGE, SAGE_MAPS, CAST_SAGE_CRITICAL, true, SONG_SAGE_CAST)
+    }
+
     /**
      * The counter of an enemy of [classId] with a Fire tome: BG1 runs through [want], pairs of
-     * tilemap and frames of the table at [maps], and no HP is lost while it is up.
+     * tilemap and frames of the table at [maps], and no HP is lost while it is up. The circle's
+     * [song], if it has one, starts with it.
      */
     private fun assertCasting(
         classId: Int,
         maps: Int,
         want: List<Pair<Int, Int>>,
         critical: Boolean,
+        song: Int? = null,
     ) {
-        val (outcome, frames) = battleScreens(setUp = { replay ->
+        var songs: M4aSongTable? = null
+        val (outcome, frames) = battleScreens(withSound = song != null, setUp = { replay ->
             unit(replay, EIRIKA)[MAX_HP] = 60
             unit(replay, EIRIKA)[CUR_HP] = 60
             if (critical) unit(replay, EIRIKA)[LUCK] = -100
         }) { boot, enemy ->
+            songs = boot.m4a?.songs
             becomes(boot, enemy, classId, ITEM_FIRE)
             boot.units.bytes[enemy + ANIMA_RANK] = -5 // Rank S.
             boot.units.bytes[enemy + MAX_HP] = 60
@@ -778,6 +843,11 @@ class BattleFighterAnimTest {
             List(ticks) { picture(rom.u32(maps + map * 4), mirrored = true) }
         }
         val first = firstShowing(frames, shown.first())
+        if (song != null) {
+            val header = checkNotNull(songs).header(song)
+            // The sound starts with the proc, a frame before its first picture.
+            assertEquals(first - 1, frames.indexOfFirst { header in it.songs }, "sound frame")
+        }
         for ((i, map) in shown.withIndex()) {
             assertTrue(frames[first + i].map.contentEquals(map), "tilemap of frame $i")
             assertEquals(paletteRow(CASTING_PALETTE, 0), frames[first + i].colors, "frame $i")
@@ -1202,6 +1272,7 @@ class BattleFighterAnimTest {
         const val ITEM_SIZE = 0x24
         const val ITEM_EFFECT = 0x1F
         const val ITEM_EFFECTIVENESS = 0x10
+
         /** BG1's picture in VRAM, and the part of it a comparison reads. */
         const val SPELL_VRAM = 0x2000
         const val PICTURE_TILES = 0x1000
@@ -1223,12 +1294,21 @@ class BattleFighterAnimTest {
         const val STATUS = 0x30
         const val STATUS_SLEEP_FOR_THREE: Byte = 0x32
         const val STATUS_PETRIFIED: Byte = 0x3B
+        const val STATUS_POISON_FOR_THREE: Byte = 0x31
+        const val STATUS_SILENCE_FOR_THREE: Byte = 0x33
+        const val STATUS_BERSERK_FOR_THREE: Byte = 0x34
         const val EFFECT_POISON = 1
 
         /** The first frames of a status blend, which change nothing. */
         const val STATUS_PLAIN = 20
         const val POISON_FRAMES_SEEN = 40
         const val SLEEP_FRAMES_SEEN = 48
+        const val SILENCE_FRAMES_SEEN = 48
+        const val BERSERK_FRAMES_SEEN = 11
+        const val DEAD_FRAMES_SEEN = 40
+
+        /** The highest blend of the status pulse. */
+        const val FULL_BLEND = 16
         const val SHIELD_FRAMES_SEEN = 40
         const val MIN_GREY_FRAMES = 20
 
@@ -1240,6 +1320,9 @@ class BattleFighterAnimTest {
         val CAST_MAGE_CRITICAL = listOf(5 to 3)
         val CAST_SAGE =
             listOf(0 to 7, 1 to 7, 2 to 8, 3 to 11, 4 to 2, 5 to 2, 6 to 2, 7 to 2)
+        val CAST_SAGE_CRITICAL =
+            listOf(8 to 3, 9 to 23, 10 to 4, 11 to 23, 12 to 4, 13 to 26, 14 to 4, 15 to 4)
+        const val SONG_SAGE_CAST = 0x2F8
         const val CLASS_MAGE = 0x25
         const val CLASS_SAGE = 0x27
         const val CLASS_SOLDIER = 0x4E
@@ -1260,6 +1343,7 @@ class BattleFighterAnimTest {
         /** Frames a screen of standing fighters stays in battle. */
         const val STANDING_FRAMES = 20
         const val ANIM_HIDDEN = 1 shl 1
+        const val ANIM_FROZEN = 1 shl 3
         const val FIGHT_LIMIT = 1500
 
         /** The players before this one play the background music. */

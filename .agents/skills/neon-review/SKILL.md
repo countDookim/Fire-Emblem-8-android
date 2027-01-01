@@ -60,11 +60,18 @@ Also verify:
 - No changed test introduces `assumeTrue` outside `FE8_ASSETS` or hardcodes `/home/dookim/`.
 
 ### Stage B — Modern Android/Kotlin Architecture & Moddability Gate (ADR 0017 — Blocking!)
+**Migration gate (`GEMINI.md` rule 12, BLOCKING).** Start the audit here:
+- Go through every rule 12 condition. Any broken one goes on the fix list, even if the code works and all tests pass.
+- `git diff --diff-filter=A --name-only origin/master..HEAD -- game/src/commonMain/kotlin/fe8/game` must print nothing.
+- Run the rule 12 measure command yourself and compare it with the baseline in `HANDOFF.md`. Do not rely on the Builder's numbers.
+- Reject work on a paused `BUG-*`, `M6-*` or `M7` row unless rule 12 or the owner allows it.
+- A task row, handoff note or earlier review is never a reason to accept an exception.
+
 Inspect every new or migrated file in `git diff origin/master..master` through the eyes of an **Android/Kotlin developer trying to read or mod the game**:
 - **Zero C/GBA transliteration in new/migrated code (BLOCKING):**
   - Reject raw `0x08xxxxxx`/`0x09xxxxxx` ROM addresses, `RomView`, `StructCodec`, EWRAM byte offsets, `unkXX` names, or GBA bit-packed slots (`slot + 8`, `0xFF` sentinels where nullable/sealed types fit, `ICON_OAM2_PAL4`, `FACE_DISP_LEFT`) in `fe8.{data,domain,ui}.*`.
   - Reject GBA PPU/Proc leaks (`BgHardware`, `OamBuffer`, `BG_EnableSyncByMask`, `TileMap_FillRect`, `Proc_Goto`) and monolithic `*Hooks` callback interfaces in gameplay or UI code.
-  - Reject new C-shaped screens added to legacy `fe8.game.*` when they should live in `fe8.{data,domain,ui}.*`.
+  - Reject any new file in legacy `fe8.game.*`; new code lives in `fe8.{data,domain,ui}.*`.
 - **Clean, scalable, moddable design:**
   - Data comes from typed repositories (`GameDatabase`) with VFS override support—not hardcoded tables or ROM pointers.
   - Screens use clear sealed states, enums, and shared `UiKit` primitives; gameplay rules expose clean strategy/policy interfaces where appropriate.
@@ -97,7 +104,7 @@ python3 tools/ci_summary.py true
 
 ### Case 2 — Clean & Verified (`APPROVED` — Push & Watch CI)
 1. Confirm `git status -sb` is clean (zero leftover spot-check mutations or stray diagnostic edits) and remove `.cache/neon-fix-list.md` and `.cache/neon-review-checkpoint.md`.
-2. Before pushing, verify `HANDOFF.md` won't remain stale after push: if `HANDOFF.md` still says `"ready for Neon review — not pushed"`, update its status line to reflect the push (and if player-visible changes are shipping, note that `docs/MANUAL_TEST.md`'s `Latest APK` row should reflect the new build on the next update) in a small tracking commit or fold it cleanly before push.
+2. Before pushing, verify `HANDOFF.md` won't remain stale after push: if `HANDOFF.md` still says `"ready for Neon review — not pushed"`, update its status line to reflect the push, record the new rule 12 baseline (and if player-visible changes are shipping, note that `docs/MANUAL_TEST.md`'s `Latest APK` row should reflect the new build on the next update) in a small tracking commit or fold it cleanly before push.
 3. Push `master` to `origin/master`:
    ```bash
    git push origin master

@@ -78,7 +78,8 @@ Focus on the period the user asked about; otherwise use the recent window. Read 
 
 - **Features:** compare `docs/TASKS.md` with `docs/MANUAL_TEST.md`. Which player-visible problems were fixed,
   which are only claimed fixed, and which wait for the owner's device?
-- **Priorities:** did sessions skip open Priority 0 bugs? Is the reason written down?
+- **Priorities:** did sessions follow the migration-first order in `GEMINI.md` rule 12? Flag paused work that was
+  done anyway, and any new file in `fe8.game.*`.
 - **Modern code quality:** read new `fe8.{data,domain,ui}.*` files as an Android developer who has never seen the
   decomp. Look for C-shaped structure, GBA terms, magic sentinels, oversized classes, and rules a mod can't replace.
 - **Unused modern code:** for each file listed as not in use, name the task that will wire it in. Flag it if none.

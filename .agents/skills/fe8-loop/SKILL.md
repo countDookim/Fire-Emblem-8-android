@@ -86,11 +86,12 @@ Call `invoke_subagent`:
 - `Prompt`:
   > Read `/home/dookim/FE8/Fire-Emblem-8-android/.agents/skills/helium-milestone/SKILL.md` and
   > execute a complete Builder session (`go`). Follow every rule in `GEMINI.md` and the skill
-  > (never push to `origin/master`).
+  > (never push to `origin/master`). Migration comes first: follow `GEMINI.md` rule 12.
   >
   > When finished, reply in **3–5 concise lines** only:
   > - Task ID & title worked on (or why you stopped)
   > - Local commit SHA(s) created (or `none`)
+  > - Legacy code deleted, and the rule 12 measurements before and after
   > - Status: `READY_FOR_NEON`, `NO_WORK`, or `BLOCKED: <reason>`
 
 Wait for the Builder subagent to finish. Then run the post-Builder check:
@@ -100,7 +101,7 @@ git status -sb && echo "AHEAD=$(git rev-list --count origin/master..master)" && 
 
 **Builder guardrails (stop loop immediately if any trigger):**
 1. Builder returned `BLOCKED` or `NO_WORK` (e.g., queue empty, needs owner phone retest, or
-   needs a manual design decision).
+   needs a manual design decision), or worked on a task outside the `GEMINI.md` rule 12 order.
 2. `AHEAD == 0` (Helium produced zero local commits to review).
 3. Working tree is dirty (uncommitted tracked edits left behind).
 
@@ -114,11 +115,13 @@ Call `invoke_subagent`:
 - `Prompt`:
   > Read `/home/dookim/FE8/Fire-Emblem-8-android/.agents/skills/neon-review/SKILL.md` and
   > execute a complete Reviewer session (`go`). Follow every rule in `GEMINI.md` and the skill.
+  > Check `GEMINI.md` rule 12 (migration first) before anything else.
   >
   > When finished, reply in **3–5 concise lines** only:
   > - Outcome: `PUSHED`, `FIX_LIST`, `NO_WORK`, or `BLOCKED: <reason>`
   > - If `PUSHED`: pushed commit SHA, CI status, and rolling `latest` release run number
   > - If `FIX_LIST`: count of items and 1-line summary of the main issue(s)
+  > - The rule 12 measurements before and after
 
 Wait for the Reviewer subagent to finish. Then run the post-Reviewer check:
 ```bash
@@ -144,6 +147,8 @@ git status -sb && echo "AHEAD=$(git rev-list --count origin/master..master)" && 
 
 When the loop ends (cap reached or guardrail triggered), output a concise report:
 - **Cycles completed:** `<done> / <N>` and **stop reason**
+- **Migration:** legacy lines, modern lines in use, ROM reads and `*Hooks` from start to end, and the
+  legacy code deleted
 - **Shipped commits:** list of pushed SHAs, task IDs, and latest CI run / rolling release
 - **Pending state:** whether `.cache/neon-fix-list.md` or unpushed commits remain
-- **Next queued task:** top unblocked `todo` item in `docs/TASKS.md`
+- **Next queued task:** next `MIG` slice in `docs/TASKS.md`

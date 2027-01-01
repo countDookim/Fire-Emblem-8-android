@@ -3,7 +3,7 @@ name: helium-milestone
 description: >-
   Run or resume a Fire Emblem 8 Android Builder session (Helium Medium; High optional for
   MOD-1..MOD-3 API design). Automatically chooses what to do next (Neon fix list, WIP resume,
-  CI/user-report, or top ready task in docs/TASKS.md), builds/migrates modern idiomatic Kotlin
+  failing CI, or the next MIG slice in docs/TASKS.md), builds/migrates modern idiomatic Kotlin
   per ADR 0017, or executes the "wrap up" stop-and-save checkpoint protocol.
 ---
 
@@ -34,9 +34,9 @@ When the user says `"go"`, `"continue"`, or opens a session without naming a spe
 1. `cd /home/dookim/FE8/Fire-Emblem-8-android`, run `git status -sb`, `git branch -v`, and `git rev-list --count origin/master..master`. Read `GEMINI.md` and `HANDOFF.md`.
 2. **Priority 1 — Auto-apply Neon fix list:** Check `.cache/neon-fix-list.md`. If present, address every cited `file:line` + rule item in order, re-run affected tests & break-checks, delete `.cache/neon-fix-list.md`, and run **End-of-Slice Verification**.
 3. **Priority 2 — Resume active `wip/*` task:** If `HANDOFF.md` or `docs/TASKS.md` marks a task `wip:` with a local `wip/<id>` branch, restore valid edits from `wip/<id>`, finish verification, commit on `master`, and delete the merged `wip/<id>` branch.
-4. **Priority 3 — Failing CI or new `user-report` issue:** Check `gh run list --branch master --limit 1 --json conclusion` and recent `user-report` issues updated after `HANDOFF.md`'s `_Updated` timestamp; fix broken CI or triage/fix new user bugs first.
+4. **Priority 3 — Failing CI:** Check `gh run list --branch master --limit 1 --json conclusion` and fix broken CI first. Also check `user-report` issues updated after `HANDOFF.md`'s `_Updated` timestamp: log new bugs in `docs/TASKS.md` and reply on the issue, but do not fix them while `GEMINI.md` rule 12 applies.
 5. **Priority 4 — Prevent unreviewed pile-up:** If `origin/master..master` already has a verified slice marked `"ready for Neon review"` in `HANDOFF.md` (and the user did not explicitly say `"keep going"`), stop in 1–2 lines and report: *"Local `master` is ahead by N commits and ready for `neon-review`. Run Neon now, or reply `keep going` to stack the next slice."*
-6. **Priority 5 — Top ready slice in `docs/TASKS.md`:** Read the **Active Queue** in `docs/TASKS.md` top-to-bottom, pick the **first unblocked `todo` task** (or logical 1–3 task slice of ~300–600 changed lines), announce what you picked in 1 line, and start immediately.
+6. **Priority 5 — Next `MIG` slice (`GEMINI.md` rule 12):** In `docs/TASKS.md`, take the first unblocked `MIG` row and cut one slice from it (~300–600 changed lines, not counting deletions). Skip `BUG-*`, `M6-*` and `M7` rows unless the order at the top of `docs/TASKS.md` allows them. Before coding, state in 1–3 lines which legacy files or functions the slice deletes and what replaces them, then start immediately.
    - *Model hint:* If picking a foundational API design task (`MOD-1`, `MOD-2`, or `MOD-3`), note that owner may optionally run High effort for the interface design/review; proceed normally unless asked to pause.
 
 ---
@@ -83,6 +83,8 @@ Work directly in `/home/dookim/FE8/Fire-Emblem-8-android`. Keep diffs clean, foc
 ## End-of-Slice Verification Suite (Required Before Handing Off to Neon)
 
 First run a quick **pre-commit self-audit** over `git diff origin/master..HEAD` (plus working tree):
+- Every migration rule in `GEMINI.md` rule 12 holds. `git diff --diff-filter=A --name-only origin/master -- game/src/commonMain/kotlin/fe8/game` prints nothing. After committing, run the rule 12 measure command and compare it with the baseline in `HANDOFF.md`.
+- New branches and edge cases each have a test, and every new per-frame path has a `0 B/frame` check (the two things reviews sent back most often).
 - Zero ADR 0017 leaks in `fe8.{data,domain,ui}.*`, zero leftover debug/diagnostic tests or `TEMP BREAK-CHECK` mutations (`git status -sb` clean), 100-col line wraps, meaningful KDocs (no game text), and edge cases/clamps/nullability verified against the decomp spec.
 - Any `@Tag("serial")` allocation check uses `if (AllocationMeter.supported)` + `AllocationMeter.measureMin(warmup = ..., iterations = ...)` (never single-pass `AllocationMeter.current()`).
 
@@ -102,7 +104,7 @@ python3 -m unittest discover -s tools/tests
 ```
 
 Then:
-1. Update `HANDOFF.md` (`_Updated YYYY-MM-DD HH:MMZ` in UTC, concise summary of commits, mark `"ready for Neon review"`, and note next queued task). Re-run `python3 tools/check_no_game_text_in_source.py`.
+1. Update `HANDOFF.md` (`_Updated YYYY-MM-DD HH:MMZ` in UTC, concise summary of commits, mark `"ready for Neon review"`, list the legacy code deleted and the rule 12 measurements before and after, and note the next `MIG` slice). Re-run `python3 tools/check_no_game_text_in_source.py`.
 2. Commit tracking updates (`README.md`, `docs/TASKS.md`, `docs/plans/TASKS-done-archive.md`, `docs/MANUAL_TEST.md`, `HANDOFF.md`) locally on `master`.
 3. Confirm `git status -sb` is clean and **DO NOT PUSH**.
-4. Report in 4–6 lines: what was built/migrated, commit range (`origin/master..master`), verification summary, and that it is ready for `neon-review`.
+4. Report in 4–6 lines: what was built/migrated, legacy code deleted, rule 12 measurements before and after, commit range (`origin/master..master`), verification summary, and that it is ready for `neon-review`.

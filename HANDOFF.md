@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2027-01-01 07:05Z — **`BUG-dev13c6b` (popups on the battle screen) is approved by Neon review and pushed**; next is `BUG-dev13c6c`.
+_Updated 2027-01-01 07:05Z — **`BUG-dev13c6b` (popups on the battle screen) is approved by Neon review and pushed**; next is `MIG-2b`.
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
@@ -12,7 +12,8 @@ Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [
 - **Last completed slice (approved and pushed):** details in the [archive](docs/plans/TASKS-done-archive.md).
   - `BUG-dev13c6b` (issue #13): weapon-rank and broken-weapon popups (`EkrPopup` keeps the timing, `BattlePopup` draws). No published capture holds a popup. Two local mGBA runs of the `ram_trace_prologue_attack_gfx` script plus 250 frames (rank: ROM byte `0x809B10 + 9 * 0x24 + 0x20` set to 100; break: the Rapier's uses set to 1 in both suspend blocks of `prologue.sav`, checksums redone) matched every popup frame but the weapon-triangle arrows; `BattlePopupTest` holds their checksums (Neon review repeated both runs and got the same ones). 7/7 break-checks; `0 B` standing. No GLSL change; the owner's video was not opened.
 - **Known limits:** a ranged fight slides in and out without the unit zoom or turning platforms (`BUG-dev13c7`); no battle quote shows on the screen (`c8`, Valter's and the bosses'); promotion popups are not ported; no test covers a popup on the left side, in a ranged fight or after a level-up; the unit-colour background appears and stays without a fade (`c6c`); spells have no animation of their own (the view pans and the blow lands, `LG-spells`); three-tile fights are transcribed only; resuming does not apply the map's changes (`BUG-dev18`, found now); the console's lag frames are not reproduced; `AnimPool.sort` allocates iterators on frames that switch a script; the first HP step of a bar run allocates 56 B once; Myrrh's dragonstone only stands.
-- **Next queued tasks:** `BUG-dev13c6c`, `c8`, `c7`, then **`MIG-2b`**, `POL-hard` / `PW-prep-map` / `PW-prep-save-cap`. `BUG-dev16` (a Ch4 scripted fight would throw, read from source). `BUG-dev18`. `BUG-dev14` waits on a device log.
+- **Next queued tasks:** **`MIG-2b`**, then the rest of `MIG-2`, `MIG-3`, `MIG-4`, `MIG-5` (owner, 2027-01-01: migration first, [GEMINI.md](GEMINI.md) rule 12). All `BUG-*` rows are paused, including `BUG-dev13c6c`, `c7` and `c8`. `BUG-dev14` waits on a device log.
+- **Rule 12 baseline (`c400dcad`):** modern code 8,930 lines, 4,968 referenced from boot; legacy 77,853 lines; ROM reads 1,124; `*Hooks` 26.
 
 ## Pending Owner Device Confirmation (on latest CI APK)
 

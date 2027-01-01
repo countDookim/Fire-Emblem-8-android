@@ -9,7 +9,7 @@ needs your ROM, imported on first start.
 
 | | Build | Date | Report |
 |---|---|---|---|
-| Latest APK | latest (`b8404ad`, run 1042) | 2027-01-01 | — |
+| Latest APK | latest (`40fc1cab`, run 1043) | 2027-01-01 | — |
 | Last owner test | 0.1.1027 | 2026-12-31 | Confirmed fixed: `Options` exit corrupted-sprite flash (`BUG-dev4b`, issue #14). New reports: a crash (`BUG-dev14`, issue #12) and glitched battle animations (`BUG-dev13`, issue #13). |
 | Last full pass | 0.1.622 (`22cfc9d`) | 2026-11-12 | HANDOFF "Device status" |
 

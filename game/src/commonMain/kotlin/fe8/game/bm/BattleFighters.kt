@@ -27,7 +27,8 @@ import gbafe.render.OamBuffer
  * @param expBar draws the experience bar the battle ends on.
  * @param startNamewinExit starts the name boxes sliding off as the fight ends.
  * @param platforms the terrain under the fighters.
- * @param levelUpHost what a level-up asks of the screen around the fighters.
+ * @param levelUpHost what a level-up asks of the screen around the fighters. The popups take
+ *   its text system.
  */
 internal class BattleFighters(
     private val rom: RomView,
@@ -92,6 +93,12 @@ internal class BattleFighters(
     val levelUp = BattleLevelUp(
         rom, hw, painter, prep, battle, units, pool, init.anims, effects, platforms, music,
         { init.initPosReal }, levelUpHost,
+    )
+
+    /** The popups that follow the experience bar and the level-up. */
+    private val popup = BattlePopup(
+        rom, hw, prep, battle, items, pool, effects, music, levelUpHost.text,
+        levelUpHost.messages,
     )
 
     private val reader = ScriptReader { address -> scriptWord(address) }
@@ -523,6 +530,7 @@ internal class BattleFighters(
                 ais.ctrlC01Blocking = value
             }
         override val banimExpPrevious: IntArray get() = prep.expPrevious
+        override val popupEnded: Boolean get() = popup.isEnded
     }
 
     /** What the `ekrBattle` proc starts before the first blow. */
@@ -563,6 +571,10 @@ internal class BattleFighters(
         override fun checkEkrLvupDone(): Boolean = levelUp.isFinished
 
         override fun endEkrLevelUp() = levelUp.end()
+
+        override fun newEkrPopup() = popup.start()
+
+        override fun deleteAnimsOnPopup() = popup.delete()
 
         override fun clearLvupBg(dragonPriority: Boolean) = expBar.hide()
 

@@ -82,7 +82,7 @@ public class EkrBattleRound(
         /** `GetBanimDragonStatusType()` (stand-in); default: 0 (no dragon status). */
         public val banimDragonStatusType: Int get() = 0
 
-        /** `CheckEkrPopupEnded()` (stand-in); default: ended. */
+        /** `CheckEkrPopupEnded()`; default: ended. */
         public val popupEnded: Boolean get() = true
 
         /** `gEkrDebugModeMaybe`; default: 0. */
@@ -148,7 +148,7 @@ public class EkrBattleRound(
         /** `EndEkrLevelUp()` (default: nothing). */
         public fun endEkrLevelUp() {}
 
-        /** `NewEkrPopup()`; the popup content is not ported (default: nothing). */
+        /** `NewEkrPopup()` (default: nothing). */
         public fun newEkrPopup() {}
 
         /** `DeleteAnimsOnPopup()` (default: nothing). */
@@ -692,7 +692,7 @@ public class EkrBattleRound(
     /**
      * Ported from src/banim-ekrbattle.c: ekrNewEkrPopup
      *
-     * Control state only; `NewEkrPopup` (the popup content, BA-i7) goes to [Hooks.newEkrPopup].
+     * Control state only; `NewEkrPopup` goes to [Hooks.newEkrPopup].
      */
     public fun newEkrPopup() {
         hooks?.newEkrPopup()

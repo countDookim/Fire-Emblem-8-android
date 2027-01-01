@@ -10,7 +10,7 @@ one, else `-`) and the comment sentence. The plan reference is a row id or miles
 same comment; `unassigned` means the comment names none. Regenerate with
 `python3 tools/standins.py --write`; CI runs `--check`. Do not edit by hand.
 
-Total entries: 226 across 54 Kotlin files.
+Total entries: 225 across 54 Kotlin files.
 
 | Plan reference | Entries |
 | --- | --- |
@@ -39,7 +39,7 @@ Total entries: 226 across 54 Kotlin files.
 | PP-17 | 1 |
 | PP-4 | 1 |
 | PP-9 | 1 |
-| unassigned | 33 |
+| unassigned | 32 |
 
 ## M6-B (13)
 
@@ -359,7 +359,7 @@ Total entries: 226 across 54 Kotlin files.
 | --- | --- | --- |
 | `game/src/commonMain/kotlin/fe8/game/ui/Menu.kt` | `displayFrozenUiHand` | Stand-in for PP-9 follow-up (a capture that runs a frozen menu). |
 
-## unassigned (33)
+## unassigned (32)
 
 | Kotlin file | Declaration | Stand-in |
 | --- | --- | --- |
@@ -381,7 +381,6 @@ Total entries: 226 across 54 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/bm/EkrBattleRound.kt` | `dragonDead` | `CheckEkrDragonDead(gAnims[0])` (stand-in). |
 | `game/src/commonMain/kotlin/fe8/game/bm/EkrBattleRound.kt` | `inRoundIdle` | Transcribed only: the `FAR`/`FARFAR` cases (same code), `MONOCOMBAT` and `PROMOTION`, and the `B_BUTTON` speedup (the key stand-in is never held in the capture). |
 | `game/src/commonMain/kotlin/fe8/game/bm/EkrBattleRound.kt` | `namewinAppearUnexist` | `CheckEkrNamewinAppearUnexist()` (stand-in). |
-| `game/src/commonMain/kotlin/fe8/game/bm/EkrBattleRound.kt` | `popupEnded` | `CheckEkrPopupEnded()` (stand-in); default: ended. |
 | `game/src/commonMain/kotlin/fe8/game/bm/EkrBattleRound.kt` | `triangleUnitPresent` | `gpEkrTriangleUnits[0] != NULL` (stand-in). |
 | `game/src/commonMain/kotlin/fe8/game/bm/GameOverScreen.kt` | `Hooks` | What the screen leaves to other systems (stand-ins until they are ported). |
 | `game/src/commonMain/kotlin/fe8/game/bm/MapAnimApi.kt` | `mapAnimShowPoisonEffectIfAny` | Transcribed from src/mapanim.c: MapAnim_ShowPoisonEffectIfAny (not verified: no hit of the capture poisons, so the taken branch is a no-op the capture cannot tell from a stand-in) Starts the poison... |

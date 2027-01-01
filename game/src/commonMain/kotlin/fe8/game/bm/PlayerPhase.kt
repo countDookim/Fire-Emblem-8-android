@@ -401,7 +401,8 @@ public class PlayerPhase(
 
         /**
          * Marks in `gBmMapRange` the tiles unit id [unit] could strike; set by
-         * `PlayerPhaseWiring`.
+         * `PlayerPhaseWiring`. Staff ranges, and `GenerateMagicSealMap` for a unit with magic
+         * ranks, are a stand-in until M6-C.
          */
         public var markAttackReach: (unit: Int) -> Unit = {}
 
@@ -468,7 +469,10 @@ public class PlayerPhase(
          */
         public var getLastStatScreenUid: () -> Int = { 0 }
 
-        /** `GetTrapAt(x, y)->type` of src/bmtrick.c; stand-in until M6-H, -1 for no trap. */
+        /**
+         * `GetTrapAt(x, y)->type` of src/bmtrick.c, -1 for no trap; `Fe8Boot` reads the trap
+         * pool.
+         */
         public var trapTypeAt: (x: Int, y: Int) -> Int = { _, _ -> -1 }
 
         /**

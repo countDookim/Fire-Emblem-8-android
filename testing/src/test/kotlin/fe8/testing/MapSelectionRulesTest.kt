@@ -21,6 +21,7 @@ import fe8.domain.map.nextUnitToView
 import fe8.domain.map.rangeAction
 import fe8.game.Fe8Boot
 import fe8.game.RomView
+import fe8.game.bm.MapTraps
 import fe8.game.bm.MuProc
 import fe8.game.bm.UnitTable
 import fe8.ui.UiAction
@@ -32,6 +33,7 @@ import gba.core.sram.SaveStorage
 import gba.testkit.AllocationMeter
 import gba.testkit.ReferenceData
 import gbafe.core.rng.RngService
+import gbafe.proc.ProcFunc
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -577,6 +579,79 @@ class MapSelectionRulesTest {
     }
 
     @Test
+    fun `a second reach is swapped to on the live player phase`() {
+        val game = game()
+        val phase = checkNotNull(game.boot.playerPhase)
+        val bm = game.boot.loop.bmSt
+        var dangerZones = 0
+        phase.hooks.displayDangerZone = ProcFunc { dangerZones++ }
+        // Both an attack and a staff reach, which no unit of the Prologue has.
+        phase.hooks.getUnitWeaponUsabilityBits = { 3 }
+        fun proc() = checkNotNull(game.boot.engine.find(game.boot.playerPhaseScript))
+        game.pickUp(ENEMY)
+        assertTrue(proc().idleCb === phase.rangeDisplayIdleCb, "the range shows")
+        val watched = proc().scrCur
+        val swaps = bm.swapActionRangeCount
+
+        game.tap(UiAction.CONFIRM.mask)
+        assertTrue(proc().idleCb === phase.rangeDisplayIdleCb, "the range is back")
+        assertEquals(watched, proc().scrCur, "label 11")
+        assertEquals(swaps + 1, bm.swapActionRangeCount)
+        assertEquals(0, dangerZones)
+
+        bm.gameStateBits = bm.gameStateBits or BM_FLAG_3
+        game.tap(UiAction.CONFIRM.mask)
+        assertTrue(proc().idleCb === phase.rangeDisplayIdleCb, "the range shows")
+        assertNotEquals(watched, proc().scrCur, "label 12")
+        assertEquals(swaps + 2, bm.swapActionRangeCount)
+        assertEquals(1, dangerZones)
+
+        game.tap(UiAction.CANCEL.mask)
+        assertEquals(0, bm.gameStateBits and BM_FLAG_3, "the combined view is left")
+    }
+
+    @Test
+    fun `a ballista trap reaches the destination rule of the booted game`() {
+        val game = game()
+        var sawBallista = false
+        game.boot.cursorScheme.range = object : MoveRangePolicy by VanillaMoveRangePolicy {
+            override fun canEndMoveOn(unit: MapUnit, tile: MoveTile): Boolean {
+                sawBallista = tile.holdsBallista
+                return VanillaMoveRangePolicy.canEndMoveOn(unit, tile)
+            }
+        }
+        var pick: PlayerIntent? = null
+        game.pickUp(1)
+        game.boot.cursorScheme.controls = object : CursorControls by VanillaCursorControls {
+            override fun read(input: UiInput, fast: Boolean): PlayerIntent? =
+                pick?.also { pick = null } ?: VanillaCursorControls.read(input, fast)
+        }
+        fun aim(x: Int, y: Int) {
+            pick = PlayerIntent.SelectTile(x, y)
+            game.idle()
+            assertEquals(x to y, game.cursor)
+        }
+        val units = game.boot.units
+        units.setState(1, units.state(1) or US_IN_BALLISTA)
+        val (x, y) = game.positionOf(1)
+        checkNotNull(game.boot.mapTraps).addTrap(x - 1, y, MapTraps.TRAP_BALLISTA, 0)
+
+        aim(x - 1, y)
+        game.tap(UiAction.CONFIRM.mask)
+        assertTrue(sawBallista, "the trap's tile holds a ballista")
+        game.idle(60)
+        assertTrue(!game.hasMenu(), "a rider cannot drive onto another ballista")
+
+        aim(x, y - 1)
+        game.press(UiAction.CONFIRM.mask)
+        assertTrue(!sawBallista, "the other tile holds none")
+        // Finishing a ride is not ported, so the unit gets out before it arrives.
+        units.setState(1, units.state(1) and US_IN_BALLISTA.inv())
+        game.idle(90)
+        assertTrue(game.hasMenu(), "the unit walked there")
+    }
+
+    @Test
     fun `mod range rules drive the booted game`() {
         val vanilla = game()
         vanilla.pickUp(1)
@@ -644,6 +719,9 @@ class MapSelectionRulesTest {
         const val US_HAS_MOVED = 1 shl 6
         const val US_IN_BALLISTA = 1 shl 11
         const val US_BIT16 = 1 shl 16
+
+        /** `BM_FLAG_3`: the enemies' reach shows together. */
+        const val BM_FLAG_3 = 1 shl 3
 
         /** `gClassData`, its entry size and `pClassData`'s offset in a unit. */
         const val CLASS_TABLE = 0x08807164

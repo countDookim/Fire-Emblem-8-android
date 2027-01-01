@@ -2286,10 +2286,13 @@ public class Fe8Boot(
         main.hooks.gorgonEggHatchDisplay = phaseStartEnd.gorgonEggHatchDisplay
         mapTraps = trapsObj
         battleEntityMaps.traps = trapsObj
-        // `GetTrapAt(x, y)->type` for RideCommandUsability; -1 when no trap is there.
-        playerWiring?.unitMenu?.hooks?.trapTypeAt = { x, y ->
+        // `GetTrapAt(x, y)->type` for RideCommandUsability and the ballista destination rule;
+        // -1 when no trap is there.
+        val trapTypeAt = { x: Int, y: Int ->
             trapsObj.getTrapAt(x, y).let { if (it < 0) -1 else trapsObj.type(it) }
         }
+        playerWiring?.unitMenu?.hooks?.trapTypeAt = trapTypeAt
+        phase.hooks.trapTypeAt = trapTypeAt
         // `gGMData.state.bits.state_0` and `GetNextUnclearedChapter` for HasConvoyAccess.
         playerWiring?.unitMenu?.convoy?.hooks?.let { convoyHooks ->
             convoyHooks.isGmState0 = { gmData.stateRaw and 1 != 0 }

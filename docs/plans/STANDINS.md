@@ -15,11 +15,11 @@ Total entries: 222 across 54 Kotlin files.
 | Plan reference | Entries |
 | --- | --- |
 | M6-B | 13 |
-| M6-C | 5 |
+| M6-C | 6 |
 | M6-D | 12 |
 | M6-E | 33 |
 | M6-F | 4 |
-| M6-H | 38 |
+| M6-H | 37 |
 | M6-I | 26 |
 | M6-J | 10 |
 | D09-3 | 3 |
@@ -58,7 +58,7 @@ Total entries: 222 across 54 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/save/SuspendRam.kt` | `SuspendRam` | The only things held here are buffers that have no owner yet (the stand-ins [actionData] and [menuOverride] until M6-B, [traps] until M6-H, [worldMapStuff] when [gmData] is null and [dungeonState]... |
 | `game/src/commonMain/kotlin/fe8/game/save/SuspendRam.kt` | `SuspendRam` | The save packs these into 0xB0 bytes. @property gmData Optional `gGMData` world map state; when non-null, `WriteSuspendSave` serializes it via [BmSaveGmap.writeWorldMapStuff] instead of copying the... |
 
-## M6-C (5)
+## M6-C (6)
 
 | Kotlin file | Declaration | Stand-in |
 | --- | --- | --- |
@@ -67,6 +67,7 @@ Total entries: 222 across 54 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `canAttack` | Staff ranges are a stand-in until M6-C: none is drawn. |
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `getCombinedEnemyWeaponUsabilityBits` | `GetCombinedEnemyWeaponUsabilityBits`; stand-in until M6-C, default 0. |
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `getUnitWeaponUsabilityBits` | `Fe8Boot` answers the weapon bit only (the staff bit is a stand-in until M6-C). |
+| `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `markAttackReach` | Staff ranges, and `GenerateMagicSealMap` for a unit with magic ranks, are a stand-in until M6-C. |
 
 ## M6-D (12)
 
@@ -132,7 +133,7 @@ Total entries: 222 across 54 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `startButton` | Stand-in until M6-F for the START button branch of `PlayerPhase_MainIdle` (the minimap, `Proc_Goto(proc, 9)`); runs when START is new and SELECT is not held, and A did not select (A not new, or the... |
 | `game/src/commonMain/kotlin/fe8/game/worldmap/WorldMapMain.kt` | `loadLegacyUiFrameGraphics` | `LoadLegacyUiFrameGraphics`: stand-in until M6-F (shared with `ChapterMapGfx`). |
 
-## M6-H (38)
+## M6-H (37)
 
 | Kotlin file | Declaration | Stand-in |
 | --- | --- | --- |
@@ -167,7 +168,6 @@ Total entries: 222 across 54 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `execTrap` | `ExecTrap(proc, unit, 0)` for unit id [unit]; stand-in until M6-H, true (go on). |
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `newBmxFade` | `NewBMXFADE(flag)` (fog chapters only); stand-in until M6-H. |
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `renderBmMapOnBg2` | `RenderBmMapOnBg2` (fog chapters only); stand-in until M6-H. |
-| `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `trapTypeAt` | `GetTrapAt(x, y)->type` of src/bmtrick.c; stand-in until M6-H, -1 for no trap. |
 | `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | `arenaIsUnitAllowed` | Stand-in until M6-H ports arena checks. |
 | `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | `isAdjacentForSupply` | Stand-in until M6-H ports the convoy command. |
 | `game/src/commonMain/kotlin/fe8/game/bm/UnitActionMenu.kt` | `pickTargetCount` | Stand-in until M6-H ports pick target lists. |

@@ -238,13 +238,17 @@ class MoveRangeScreenTest {
         assertEquals(
             listOf("returnCursorToStart", "play CANCEL", "followPath", "showCursor"), map.take(),
         )
+        // The frame that swaps still draws the cursor (`ACT_SWAP_RANGES` breaks, no return).
+        val swapped = listOf("swapReach", "hide", "showCursor")
         map.selection = Selection.OBSERVE
         map.hasBothRanges = true
         assertEquals(RangeExit.SWAPPED, press(Command.CONFIRM))
-        assertEquals(listOf("swapReach", "hide"), map.take())
+        assertEquals(swapped, map.take())
+        map.unit = null
+        assertEquals(RangeExit.SWAPPED, press(Command.CONFIRM))
+        assertEquals(swapped, map.take())
 
         // The combined range has no unit to go back to and no path.
-        map.unit = null
         assertEquals(RangeExit.STAY, press(Command.NEXT_UNIT))
         assertEquals(listOf("showCursor"), map.take())
     }

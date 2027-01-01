@@ -235,9 +235,11 @@ public class MoveRangeScreen(
 
     /**
      * One frame with the range on screen, after the cursor has moved: does what [commands] ask
-     * for, then draws the path and the cursor if the range stays.
+     * for, then draws the path and the cursor. Nothing more is drawn once the unit walks off,
+     * the range closes or a stat screen opens; a frame that swaps reaches still draws both.
      */
     public fun update(commands: CommandSet): RangeExit {
+        var exit = RangeExit.STAY
         when (rangeAction(commands, shown)) {
             RangeAction.REFUSE -> scene.play(RangeSound.REFUSE)
             RangeAction.MOVE -> {
@@ -257,13 +259,13 @@ public class MoveRangeScreen(
             RangeAction.SWAP_RANGES -> {
                 squares.swapReach()
                 squares.hide()
-                return RangeExit.SWAPPED
+                exit = RangeExit.SWAPPED
             }
             RangeAction.DESTINATION_EVENT, RangeAction.NONE -> Unit
         }
         if (range.slot != 0 && range.selection == Selection.COMMAND) scene.followPath()
         scene.showCursor()
-        return RangeExit.STAY
+        return exit
     }
 
     /** Puts the range away and the unit back where it stood. */

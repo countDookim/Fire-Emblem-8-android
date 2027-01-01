@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 2027-01-01 04:02Z — **`BUG-dev13c5` (event fights on the battle screen, map fallback) is committed on local `master`, ready for Neon review**; not pushed.
+_Updated 2027-01-01 04:29Z — **`BUG-dev13c5` with the Neon review fixes (5/5) is committed on local `master`, ready for Neon review**; not pushed.
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
@@ -11,6 +11,7 @@ Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
 - **Last completed slice (not pushed):** details in the [archive](docs/plans/TASKS-done-archive.md).
   - `BUG-dev13c5` (issue #13): event `FIGHT`s are fought on the full screen and end the attacker's action; fights the screen cannot show, and the solo setting, are decided by `prepareBattleGraphicsMaybe`; skipped fights apply their damage. `ScriptedBattleAnimWireTest` against `ram_trace_prologue_battle_gfx`; 7/7 break-checks. No GLSL change. The owner's video was not opened: the captures were enough.
+  - Neon fixes: the dispatcher lost its unreachable map and solo branches, the event map fight's death fade lost its always-true guard, the trap-tile check now asks `GetBattleAnimPreconfType` (solo setting), and a skipped fight's defender HP and the trap check are tested (4/4 break-checks).
 - **Known limits:** a ranged fight slides in and out without the unit zoom or turning platforms (`BUG-dev13c7`); no battle quote shows on the screen (`c8`, Valter's and the bosses'); a level-up closes on the shut bar, no popup, and the unit-colour background appears and stays without a fade (`c6`); spells have no animation of their own (the view pans and the blow lands, `LG-spells`); three-tile fights are transcribed only; resuming does not apply the map's changes (`BUG-dev18`, found now); the console's lag frames are not reproduced; `AnimPool.sort` allocates iterators on frames that switch a script; the first HP step of a bar run allocates 56 B once; Myrrh's dragonstone only stands.
 - **Next queued tasks:** `BUG-dev13c6`, `c8`, `c7`, then **`MIG-2b`**, `POL-hard` / `PW-prep-map` / `PW-prep-save-cap`. `BUG-dev16` (a Ch4 scripted fight would throw, read from source). `BUG-dev18`. `BUG-dev14` waits on a device log.
 

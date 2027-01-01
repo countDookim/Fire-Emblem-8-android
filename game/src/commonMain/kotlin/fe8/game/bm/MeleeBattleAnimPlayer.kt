@@ -42,6 +42,8 @@ public class MeleeBattleAnimPlayer(
     private val sound: SoundWrapper,
     private val clock: IntSupplier,
     private val battle: BmBattle,
+    /** The units as they stand, whose stats a level-up shows. */
+    units: UnitTable,
     /** `gBmSt`: the game is locked while the battle screen runs. */
     private val bm: BmSt,
     /** `PrepareBattleGraphicsMaybe`: the values of the battle shown. */
@@ -87,7 +89,7 @@ public class MeleeBattleAnimPlayer(
     private val platforms = BattlePlatforms(rom, hw, prep)
 
     private val fighters: BattleFighters = BattleFighters(
-        rom, hw, oam, battleSprites, prep, battle, items, sound, gaugeHp, expBar,
+        rom, hw, oam, battleSprites, prep, battle, units, items, sound, gaugeHp, expBar,
         { transition.slideNameBoxesOut() },
         { engine.start(flashScript, VSYNC_TREE) },
         platforms,

@@ -21,6 +21,7 @@ import gbafe.render.OamBuffer
  * Spec: `src/banim-ekrmain.c`, `src/banim-main.c`, `src/banim-ekrbattle.c`, `src/animedrv.c`.
  *
  * @param prep the values of the battle, filled before [load].
+ * @param units the units as they stand, whose stats a level-up shows.
  * @param gaugeHp `gEkrGaugeHp[2]`, the HP the gauge shows.
  * @param startFlashProc starts the VBlank proc of the white flash.
  * @param expBar draws the experience bar the battle ends on.
@@ -36,6 +37,7 @@ internal class BattleFighters(
     private val painter: BattleSprites,
     private val prep: BanimPrepare,
     private val battle: BmBattle,
+    units: UnitTable,
     items: ItemInfo,
     private val music: SoundWrapper,
     gaugeHp: IntArray,
@@ -88,7 +90,7 @@ internal class BattleFighters(
 
     /** The level-up that follows the experience bar. */
     val levelUp = BattleLevelUp(
-        rom, hw, painter, prep, battle, pool, init.anims, effects, platforms, music,
+        rom, hw, painter, prep, battle, units, pool, init.anims, effects, platforms, music,
         { init.initPosReal }, levelUpHost,
     )
 

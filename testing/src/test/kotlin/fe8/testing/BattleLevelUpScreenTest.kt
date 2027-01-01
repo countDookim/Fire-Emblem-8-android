@@ -1,6 +1,7 @@
 package fe8.testing
 
 import fe8.game.Fe8Boot
+import fe8.game.bm.UnitTable
 import gba.render.FrameBuffer
 import gba.testkit.ReferenceData
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -19,8 +20,22 @@ internal const val LEVEL_UP_LETTERS = 0x085C71E4
 private const val EIRIKA_DATA = 0x08803D64
 
 /** Offsets of `struct Unit`. */
-private const val EXP = 0x09
+private const val INDEX = 0x0B
+private const val STATE = 0x0C
 private const val CUR_HP = 0x13
+private const val EXP = 0x09
+private const val RESCUE = 0x1B
+private const val RANKS = 0x28
+
+/** `US_RESCUING`, and `US_RESCUED | US_HIDDEN` of the unit carried. */
+private const val RESCUING = 0x10
+private const val CARRIED = 0x21
+
+/** Where a unit keeps its Anima rank. */
+private const val ANIMA = 5
+
+/** Max HP, Pow, Skl, Spd, Def, Res and Lck of `struct Unit`. */
+private val PANEL_STATS = listOf(0x12, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19)
 
 /** Where [boot]'s unit table holds Eirika. */
 private fun eirika(boot: Fe8Boot): Int = (1 until 0x40)
@@ -83,8 +98,53 @@ class BattleLevelUpScreenTest {
     )
 
     @Test
-    fun `the level-up plays over the battle screen as the capture does`() {
+    fun `the level-up plays over the battle screen as the capture does`() =
+        assertPlaysAsCapture(levelUpFightAtIdle(ref, assets, withSound = true))
+
+    /**
+     * Carrying someone halves Skl and Spd in the battle copy of the unit. The panel shows the
+     * unit's own, as the capture's unit who carries nobody does.
+     *
+     * The unit carried is a copy of the other one the Prologue has, which stays to move, so the
+     * turn does not end with the fight.
+     */
+    @Test
+    fun `a rescuing unit's panel shows its own stats`() {
         val replay = levelUpFightAtIdle(ref, assets, withSound = true)
+        val units = replay.game.units
+        val eirika = eirika(replay.game)
+        val other = (1 until 0x40)
+            .map { units.unitOffset(it) to units.isValid(it) }
+            .first { (at, valid) -> valid && at != eirika }
+            .first
+        val carried = (1 until 0x40).first { !units.isValid(it) }
+        val at = units.unitOffset(carried)
+        units.bytes.copyInto(units.bytes, at, other, other + UnitTable.UNIT_SIZE)
+        units.bytes[at + INDEX] = carried.toByte()
+        units.bytes[eirika + STATE] = (units.bytes[eirika + STATE].toInt() or RESCUING).toByte()
+        units.bytes[eirika + RESCUE] = carried.toByte()
+        units.bytes[at + STATE] = (units.bytes[at + STATE].toInt() or CARRIED).toByte()
+        units.bytes[at + RESCUE] = units.bytes[eirika + INDEX]
+        assertPlaysAsCapture(replay)
+    }
+
+    /**
+     * A weapon's stat bonuses raise the battle copy too, and no weapon here has any: once the
+     * fight is worked out every stat of the copy is changed, and it is given a magic rank.
+     */
+    @Test
+    fun `the panel takes neither stats nor magic labels from the battle copy`() =
+        assertPlaysAsCapture(levelUpFightAtIdle(ref, assets, withSound = true)) { boot ->
+            val copy = boot.sharedBattle.actor.bytes
+            for (at in PANEL_STATS) copy[at] = (copy[at] + 3).toByte()
+            copy[RANKS + ANIMA] = 1
+        }
+
+    /**
+     * Plays [replay] to the end of its fight against the capture, calling [atStart] on the
+     * level-up's first run.
+     */
+    private fun assertPlaysAsCapture(replay: AttackReplay, atStart: (Fe8Boot) -> Unit = {}) {
         val boot = replay.game
         val eirika = eirika(boot)
 
@@ -127,6 +187,7 @@ class BattleLevelUpScreenTest {
                 clocks[i] = effect.clock
             }
             if (count == 1) {
+                atStart(boot)
                 // The fanfare started before the count did: make its step relative to it.
                 for (i in starts.indices) {
                     starts[i] = starts[i].first to starts[i].second - steps + 1

@@ -1766,6 +1766,7 @@ internal class PlayerPhaseWiring(
             sound = sound,
             clock = clock,
             battle = battle,
+            units = units,
             bm = bm,
             prep = banimPrepare,
             text = talk.text,

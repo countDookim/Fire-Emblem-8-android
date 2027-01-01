@@ -16,15 +16,19 @@ import gbafe.text.TextSystem
 /**
  * The level-up on the full-screen battle screen: the fanfare, [BattleLevelUpFanfare]'s light show,
  * and the panel with the fighter's portrait whose numbers rise one at a time before it slides away.
- * The platforms are drawn with sprites while the panel's text takes their layer.
+ * The platforms are drawn with sprites while the panel's text takes their layer. The numbers are
+ * the unit's own in [units], without what the fight's copy of it adds or halves (weapon bonuses,
+ * carrying someone), plus the level's gains.
  *
  * [EkrLevelUpInit], [EkrLevelUpMain] and [EkrLevelUpFinish] keep the timing; this class does what
  * they ask of the screen. The console's lag frames are not reproduced, and neither is the
- * promotion panel.
+ * promotion panel. Not verified against mGBA: level-ups in ranged fights and of the unit on the
+ * left, the magic users' labels, platforms three tiles apart and the arrow of a lost stat.
  *
  * Spec: `src/banim-ekrlvup.c`, `src/banim-efxlvup.c`, `src/banim-ekrlvupfan.c`,
  * `src/banim-ekrmainmini.c` (`NewEkrTerrainfx`), `src/face.c`.
  *
+ * @param units `gUnitArray*`, which `GetUnit` reads.
  * @param painter puts the sprite lists of the stat arrows and the platforms.
  * @param pool the fighters' anim slots.
  * @param platforms the terrain under the fighters.
@@ -36,6 +40,7 @@ internal class BattleLevelUp(
     private val painter: BattleSprites,
     private val prep: BanimPrepare,
     private val battle: BmBattle,
+    private val units: UnitTable,
     private val pool: AnimPool,
     private val anims: Array<Anim?>,
     private val effects: BattleFighterEffects,
@@ -310,29 +315,30 @@ internal class BattleLevelUp(
     override fun initPosReal(): Int = viewSide()
 
     override fun levelUpUnitStats(isRight: Boolean): EkrLevelUpInit.UnitStatSnapshot {
-        val unit = if (isRight == prep.leftIsActor) battle.target else battle.actor
-        val bytes = unit.bytes
-        val character = pointer(bytes, 0)
-        val classData = pointer(bytes, OFF_CLASS)
+        val fighter = if (isRight == prep.leftIsActor) battle.target else battle.actor
+        val id = fighter.bytes[UnitTable.OFF_INDEX].toInt() and 0xFF
+        // `GetUnit`: the fight's copy has other stats.
+        val bytes = units.bytes
+        val unit = units.unitOffset(id)
+        val character = units.characterPointer(id)
+        val classData = pointer(bytes, unit + UnitTable.OFF_CLASS)
         val con = rom.u8(classData + CLASS_CON).toByte() +
             rom.u8(character + CHARACTER_CON).toByte()
         // In the order of `EKRLVUP_STAT_*`: HP, Pow, Skl, Spd, Lck, Def, Res, Con.
         val stats = IntArray(EkrLevelUpMain.EKRLVUP_STAT_MAX) { i ->
-            if (i < STAT_OFFSETS.size) bytes[STAT_OFFSETS[i]].toInt() else con
+            if (i < STAT_OFFSETS.size) bytes[unit + STAT_OFFSETS[i]].toInt() else con
         }
         val changes = intArrayOf(
-            unit.changeHP, unit.changePow, unit.changeSkl, unit.changeSpd,
-            unit.changeLck, unit.changeDef, unit.changeRes, unit.changeCon,
+            fighter.changeHP, fighter.changePow, fighter.changeSkl, fighter.changeSpd,
+            fighter.changeLck, fighter.changeDef, fighter.changeRes, fighter.changeCon,
         )
-        var magic = 0
-        for (rank in MAGIC_RANKS) magic = magic or bytes[OFF_RANKS + rank].toInt()
         return EkrLevelUpInit.UnitStatSnapshot(
-            levelPrevious = unit.levelPrevious,
+            levelPrevious = fighter.levelPrevious,
             baseStats = stats,
             statChanges = changes,
             portraitId = rom.u16(character + CHARACTER_PORTRAIT),
             classNameTextId = rom.u16(classData),
-            hasMagicRank = magic != 0,
+            hasMagicRank = units.unitHasMagicRank(id),
         )
     }
 
@@ -756,11 +762,6 @@ internal class BattleLevelUp(
         const val SCREEN_BLOCK = 0x800
         const val BG1_SECOND_BLOCK = 0x7000
         const val BG2_SECOND_BLOCK = 0x5800
-
-        /** The unit's `pClassData`, its weapon ranks and the magic ones of them. */
-        const val OFF_CLASS = 4
-        const val OFF_RANKS = 0x28
-        val MAGIC_RANKS = intArrayOf(4, 5, 6, 7)
 
         /** maxHP, pow, skl, spd, lck, def and res of `struct Unit`. */
         val STAT_OFFSETS = intArrayOf(0x12, 0x14, 0x15, 0x16, 0x19, 0x17, 0x18)

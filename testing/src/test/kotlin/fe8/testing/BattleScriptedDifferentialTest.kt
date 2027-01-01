@@ -101,6 +101,40 @@ class BattleScriptedDifferentialTest {
         assertEquals(null, gen.scriptedBattleHits, "scriptedBattleHits cleared")
     }
 
+    /** `StartEventBattle` for a skipped fight, on a hit list that hurts both fighters. */
+    @Test
+    fun `a skipped fight writes the HP of both fighters to the unit table`() {
+        assumeTrue(ref.available && romFile.isFile, "reference data or ROM not present")
+        val rom = RomView.ofRom(romFile.readBytes())
+        val before = ref.run(run).region("r14429", "ewram")
+
+        val table = UnitTable(rom).also { it.loadFrom(before) }
+        val playSt = PlaySt().also { it.decode(before, GPLAYST - EWRAM) }
+        val bmSt = BmSt().also { it.decode(before, GBMST - EWRAM) }
+        val rows = before.u32(GBM_MAP_TERRAIN)
+        val terrainAt = { y: Int, x: Int -> before.u8(before.u32(rows + 4 * y) + x) }
+        val rng = RngService()
+        val loader = UnitLoader(table, rom, { 0 }, rng, { false })
+        val battle = BmBattle(rom, table, loader, playSt, bmSt, terrainAt)
+        val gen = BattleGenerate(battle, rom, loader, playSt, rng, Mechanics())
+        val actorHp = table.currentHp(ACTOR_ID)
+        val targetHp = table.currentHp(TARGET_ID)
+
+        val hits = intArrayOf(
+            BattleGenerate.hit(0, 0, ACTOR_DAMAGE),
+            BattleGenerate.hit(0, BattleGenerate.INFO_RETALIATION, TARGET_DAMAGE),
+            BattleGenerate.hit(0, BattleGenerate.INFO_END, 0),
+        )
+        gen.startEventBattle(
+            table.bytes, table.unitOffset(ACTOR_ID), table.unitOffset(TARGET_ID), false, hits,
+        )
+        gen.applyUnwatchedEventBattle(table)
+
+        assertEquals(targetHp - ACTOR_DAMAGE, table.currentHp(TARGET_ID), "the defender's HP")
+        assertEquals(actorHp - TARGET_DAMAGE, table.currentHp(ACTOR_ID), "the attacker's HP")
+        assertEquals(null, gen.scriptedBattleHits, "the scripted hits are dropped")
+    }
+
     @Test
     @VerifiesPort("BattleUnitTargetSetEquippedWeapon")
     fun `BattleUnitTargetSetEquippedWeapon fills target weaponBefore from equipped weapon when empty`() {
@@ -156,5 +190,7 @@ class BattleScriptedDifferentialTest {
         const val GACTIONDATA = 0x0203A958
         const val ACTOR_ID = 0x01
         const val TARGET_ID = 0x81
+        const val ACTOR_DAMAGE = 7
+        const val TARGET_DAMAGE = 4
     }
 }

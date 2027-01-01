@@ -25,9 +25,10 @@ import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
- * End-to-end wire test for `BA-w` (`MeleeBattleAnimationDispatcher`) covering `PLAY_ANIMCONF_*`
- * dispatch (ON, OFF fallback, UNIQUE_BG), level-up trigger from `ram_trace_prologue_levelup_anim`,
- * and `@Tag("serial")` steady-state `0 B/frame` allocation check.
+ * End-to-end wire test for `BA-w` (`MeleeBattleAnimationDispatcher`): the full-screen dispatch
+ * and its unique background, which fights the screen takes under the `PLAY_ANIMCONF_*` settings,
+ * the level-up trigger from `ram_trace_prologue_levelup_anim`, and the `@Tag("serial")`
+ * steady-state `0 B/frame` allocation check.
  */
 class MeleeBattleAnimationWireTest {
     private val assetsDir: Path = Path.of(
@@ -68,50 +69,18 @@ class MeleeBattleAnimationWireTest {
     }
 
     @Test
-    fun dispatchesOnOffUniqueBgAndLevelUpAgainstCaptures() {
+    fun dispatchesUniqueBgAndLevelUpAgainstCaptures() {
         val env = FakeLoopEnv()
         val mainLoop = EkrBattleMainLoop(env)
-        var mapFallbackCalls = 0
         val uniqueBgs = mutableListOf<Int>()
         var levelUpCalls = 0
 
         val dispatcher = MeleeBattleAnimationDispatcher(
             mainLoop = mainLoop,
-            onMapFallback = { mapFallbackCalls++ },
             onUniqueBgRequested = { uniqueBgs.add(it) },
             onLevelUpStarted = { levelUpCalls++ },
         )
-
-        // PLAY_ANIMCONF_OFF dispatches to map fallback.
-        dispatcher.beginBattle(MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_OFF)
-        assertEquals(MeleeBattleAnimationDispatcher.Mode.MAP_FALLBACK, dispatcher.mode)
-        assertEquals(1, mapFallbackCalls)
-        assertEquals(0, env.startedCount)
-        assertFalse(dispatcher.maybeStartLevelUp(87, 80))
-        dispatcher.endBattle()
-
-        // PLAY_ANIMCONF_SOLO_ANIM falls back when soloEnabled is false, full-screen when true.
-        dispatcher.beginBattle(
-            MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_SOLO_ANIM,
-            soloEnabled = false,
-        )
-        assertEquals(MeleeBattleAnimationDispatcher.Mode.MAP_FALLBACK, dispatcher.mode)
-        assertEquals(2, mapFallbackCalls)
-        dispatcher.endBattle()
-
-        dispatcher.beginBattle(
-            MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_SOLO_ANIM,
-            banimBg = 3,
-            soloEnabled = true,
-            soloUniqueBg = true,
-        )
-        assertEquals(MeleeBattleAnimationDispatcher.Mode.FULL_SCREEN, dispatcher.mode)
-        assertTrue(dispatcher.usingUniqueBg)
-        assertEquals(listOf(2), uniqueBgs)
-        uniqueBgs.clear()
-        dispatcher.endBattle()
-        env.startedCount = 0
-        env.endingStartedCount = 0
+        assertFalse(dispatcher.maybeStartLevelUp(87, 80), "no battle yet")
 
         // PLAY_ANIMCONF_ON_UNIQUE_BG reads gBanimBG=3 from BA-cap4 capture and passes index 2.
         val bgPath = "reference/out/ram_trace_banim_left_exp_and_bg/banimbg.watch.bin"
@@ -120,10 +89,7 @@ class MeleeBattleAnimationWireTest {
         val capturedBg = bgWatch.getShort(1678 * 2).toInt()
         assertEquals(3, capturedBg)
 
-        dispatcher.beginBattle(
-            MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON_UNIQUE_BG,
-            banimBg = capturedBg,
-        )
+        dispatcher.beginBattle(banimBg = capturedBg)
         assertEquals(MeleeBattleAnimationDispatcher.Mode.FULL_SCREEN, dispatcher.mode)
         assertTrue(dispatcher.usingUniqueBg)
         assertEquals(listOf(capturedBg - 1), uniqueBgs)
@@ -154,11 +120,10 @@ class MeleeBattleAnimationWireTest {
         val mainLoop = EkrBattleMainLoop(env)
         val dispatcher = MeleeBattleAnimationDispatcher(
             mainLoop = mainLoop,
-            onMapFallback = {},
             onUniqueBgRequested = {},
             onLevelUpStarted = {},
         )
-        dispatcher.beginBattle(MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON)
+        dispatcher.beginBattle()
         repeat(4) { dispatcher.stepFrame() }
 
         if (AllocationMeter.supported) {
@@ -283,6 +248,19 @@ class MeleeBattleAnimationWireTest {
         // `US_SOLOANIM_1`, bit 14 of the unit state.
         on.sharedBattle.actor.bytes[OFF_STATE + 1] = (1 shl 6).toByte()
         assertTrue(fullScreenStarted(on), "the attacker's own setting is on")
+    }
+
+    @Test
+    fun theSoloSettingIsAskedAfterAFightOnATrap() {
+        val boot = bootWithFakedBattle()
+        boot.control.playSt.animationType = MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_SOLO_ANIM
+        // `HandlePostActionTraps` redraws the map sprites when the fight had no battle screen.
+        val hooks = checkNotNull(boot.playerPhase).hooks
+
+        assertTrue(hooks.battleAnimPreconfOff(), "a unit with no setting of its own")
+        // `US_SOLOANIM_1`, bit 14 of the unit state.
+        boot.sharedBattle.actor.bytes[OFF_STATE + 1] = (1 shl 6).toByte()
+        assertFalse(hooks.battleAnimPreconfOff(), "the attacker's own setting is on")
     }
 
     @Test

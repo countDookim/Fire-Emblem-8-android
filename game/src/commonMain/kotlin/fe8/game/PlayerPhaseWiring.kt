@@ -1879,7 +1879,7 @@ internal class PlayerPhaseWiring(
         mapAnim.hooks.checkBattleDefeatTalk = { pid -> infos.checkBattleDefeatTalk(pid) }
         mapAnim.hooks.displayDefeatTalkForPid = { pid -> infos.displayDefeatTalkForPid(pid) }
         combat.hooks.getBattleAnimPreconfType =
-            CombatAction.PreconfType { playSt.animationType }
+            CombatAction.PreconfType { banimSetup.getBattleAnimPreconfType() }
         mapAnim.hooks.battleAnimationsOn = { banimPrepare.prepareBattleGraphicsMaybe() }
         mapAnim.hooks.startFullScreenBattleAnim = { meleeBattleAnimPlayer.start() }
         combat.hooks.beginBattleAnimations = ProcFunc { mapAnim.beginBattleAnimations() }

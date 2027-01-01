@@ -141,8 +141,9 @@ public class BanimSetup(
     }
 
     /**
-     * Transcribed from src/banim-ekrcmd.c: CheckBattleScripted (not verified: the result only
-     *   feeds the branch of `PrepareBattleGraphicsMaybe` (EP-15) that is not taken either way)
+     * Transcribed from src/banim-ekrcmd.c: CheckBattleScripted (not verified: no `@VerifiesPort`
+     *   test names it; `ScriptedBattleAnimWireTest` turns animations off and so covers the branch
+     *   of `PrepareBattleGraphicsMaybe` for scripted fights)
      *
      * Whether the battle is scripted ([battleScripted]).
      */

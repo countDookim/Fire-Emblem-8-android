@@ -496,7 +496,7 @@ public class MapAnimApi(
             sleep(5),
             goto(0),
             label(1),
-            call(ProcFunc { mapEventBattleDisplayDeathFade() }),
+            call(ProcFunc { mapAnimDisplayDeathFade() }),
             whileTrue(ProcBoolFunc { hooks.muDeathFadeExists() }),
             call(ProcFunc { hooks.endMapAnimInfoWindow() }),
             sleep(1),
@@ -521,17 +521,6 @@ public class MapAnimApi(
         }
         mapAnimAdvanceBattleRound()
         engine.breakProc(proc)
-    }
-
-    /**
-     * The death fade of [eventScript] (`MapAnim_DisplayDeathFade`), shown only for a fight
-     * marked `BATTLE_CONFIG_MAPANIMS`.
-     *
-     * Deviation: without that mark this script stands in for the full-screen fight, after which
-     * the map shows no fade of its own; the event script removes the fallen unit.
-     */
-    public fun mapEventBattleDisplayDeathFade() {
-        if ((battle.stats.config and BattleStats.CONFIG_MAPANIMS) != 0) mapAnimDisplayDeathFade()
     }
 
     /**

@@ -78,8 +78,9 @@ public class CombatAction(
 
         /**
          * `GetBattleAnimPreconfType` (bmbattle.c): returns the battle animation preference
-         * (`PLAY_ANIMCONF_*`). Wired by `PlayerPhaseWiring` to `playSt.animationType`; defaults to
-         * `PLAY_ANIMCONF_OFF` for standalone unit tests.
+         * (`PLAY_ANIMCONF_*`) of the current battle, where the solo setting asks the player
+         * unit. Wired by `PlayerPhaseWiring` to [BanimSetup.getBattleAnimPreconfType]; defaults
+         * to `PLAY_ANIMCONF_OFF` for standalone unit tests.
          */
         public var getBattleAnimPreconfType: PreconfType = PreconfType { PLAY_ANIMCONF_OFF }
 

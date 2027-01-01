@@ -377,13 +377,9 @@ public class MeleeBattleAnimPlayer(
         },
     )
 
-    /** Dispatcher wrapping [battleMainLoop] behind `PLAY_ANIMCONF_*`. */
+    /** Dispatcher wrapping [battleMainLoop]. */
     public val dispatcher: MeleeBattleAnimationDispatcher = MeleeBattleAnimationDispatcher(
         mainLoop = battleMainLoop,
-        onMapFallback = {
-            // Map fallback handled by MapAnimApi.beginBattleMapAnims when animations are off.
-            phase = PHASE_IDLE
-        },
         onUniqueBgRequested = { bgIndex ->
             // Put over the battle screen once it is open, hiding the map.
             battleBgIndex = bgIndex
@@ -423,12 +419,7 @@ public class MeleeBattleAnimPlayer(
         saveDisplayState()
         battleSprites.resetAffine()
         // `gBanimBG` is set only for the animation setting with backgrounds (and hensei).
-        val preconf = if (prep.banimBg != 0) {
-            MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON_UNIQUE_BG
-        } else {
-            MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON
-        }
-        dispatcher.beginBattle(preconfType = preconf, banimBg = prep.banimBg)
+        dispatcher.beginBattle(banimBg = prep.banimBg)
         engine.start(script, 3)
     }
 

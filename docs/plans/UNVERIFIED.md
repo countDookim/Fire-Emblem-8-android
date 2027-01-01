@@ -908,7 +908,7 @@ Total entries: 754 across 132 decomp files (missing reason: 0).
 | --- | --- | --- |
 | `IsItemDisplayedInBattle` | `game/src/commonMain/kotlin/fe8/game/bm/BanimSetup.kt` | no captured battle uses an item of type "item"; only [getBattleAnimationId] calls it |
 | `FilterBattleAnimCharacterPalette` | `game/src/commonMain/kotlin/fe8/game/bm/BanimSetup.kt` | the captures show only the null default; the ballista animations are not in a capture |
-| `CheckBattleScripted` | `game/src/commonMain/kotlin/fe8/game/bm/BanimSetup.kt` | the result only feeds the branch of `PrepareBattleGraphicsMaybe` (EP-15) that is not taken either way |
+| `CheckBattleScripted` | `game/src/commonMain/kotlin/fe8/game/bm/BanimSetup.kt` | no `@VerifiesPort` test names it; `ScriptedBattleAnimWireTest` turns animations off and so covers the branch of `PrepareBattleGraphicsMaybe` for scripted fights |
 
 ## src/bksel.c (3)
 

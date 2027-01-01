@@ -2,15 +2,15 @@ package fe8.game.bm
 
 /**
  * Dispatcher wiring full-screen melee battle animations (`EkrBattleMainLoop`, `EkrBanimBg`,
- * `EkrLvupFan`, `EkrLevelUpInit`, `EkrLevelUpMain`, `EfxLevelUpScroll`, `EkrLevelUpFinish`)
- * behind `gPlaySt.config.animationType` (`PLAY_ANIMCONF_*`).
+ * `EkrLvupFan`, `EkrLevelUpInit`, `EkrLevelUpMain`, `EfxLevelUpScroll`, `EkrLevelUpFinish`).
+ * Whether a battle is shown this way at all, or as a map animation, is the caller's question
+ * ([BanimPrepare.prepareBattleGraphicsMaybe]).
  *
  * Pre-allocates no per-frame objects during [stepFrame] so steady-state battle animation frames
  * stay at `0 B/frame`.
  */
 public class MeleeBattleAnimationDispatcher(
     private val mainLoop: EkrBattleMainLoop,
-    private val onMapFallback: () -> Unit,
     private val onUniqueBgRequested: (bgIndex: Int) -> Unit,
     private val onLevelUpStarted: () -> Unit,
 ) {
@@ -19,11 +19,8 @@ public class MeleeBattleAnimationDispatcher(
         /** No active battle animation. */
         IDLE,
 
-        /** Full-screen melee animation (`PLAY_ANIMCONF_ON` or `PLAY_ANIMCONF_ON_UNIQUE_BG`). */
+        /** Full-screen melee animation. */
         FULL_SCREEN,
-
-        /** Map-only battle animation (`PLAY_ANIMCONF_OFF`). */
-        MAP_FALLBACK,
     }
 
     /** Currently active dispatch mode. */
@@ -34,46 +31,16 @@ public class MeleeBattleAnimationDispatcher(
     public var usingUniqueBg: Boolean = false
         private set
 
-    /** Dispatches a battle via [preconfType] (`PLAY_ANIMCONF_*`), [banimBg], and [soloEnabled]. */
-    public fun beginBattle(
-        preconfType: Int,
-        banimBg: Int = 0,
-        soloEnabled: Boolean = false,
-        soloUniqueBg: Boolean = false,
-    ) {
-        when (preconfType) {
-            PLAY_ANIMCONF_ON -> {
-                mode = Mode.FULL_SCREEN
-                usingUniqueBg = false
-                mainLoop.beginAnimsOnBattleAnimations()
-            }
-            PLAY_ANIMCONF_ON_UNIQUE_BG -> {
-                mode = Mode.FULL_SCREEN
-                usingUniqueBg = (banimBg != 0)
-                mainLoop.beginAnimsOnBattleAnimations()
-                if (usingUniqueBg) {
-                    onUniqueBgRequested(banimBg - 1)
-                }
-            }
-            PLAY_ANIMCONF_SOLO_ANIM -> {
-                if (soloEnabled) {
-                    mode = Mode.FULL_SCREEN
-                    usingUniqueBg = (soloUniqueBg && banimBg != 0)
-                    mainLoop.beginAnimsOnBattleAnimations()
-                    if (usingUniqueBg) {
-                        onUniqueBgRequested(banimBg - 1)
-                    }
-                } else {
-                    mode = Mode.MAP_FALLBACK
-                    usingUniqueBg = false
-                    onMapFallback()
-                }
-            }
-            else -> {
-                mode = Mode.MAP_FALLBACK
-                usingUniqueBg = false
-                onMapFallback()
-            }
+    /**
+     * Opens the full-screen battle, asking for the unique background when [banimBg]
+     * (`gBanimBG`) names one, that is when it is not 0.
+     */
+    public fun beginBattle(banimBg: Int = 0) {
+        mode = Mode.FULL_SCREEN
+        usingUniqueBg = (banimBg != 0)
+        mainLoop.beginAnimsOnBattleAnimations()
+        if (usingUniqueBg) {
+            onUniqueBgRequested(banimBg - 1)
         }
     }
 

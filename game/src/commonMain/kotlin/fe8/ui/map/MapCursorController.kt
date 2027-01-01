@@ -5,19 +5,27 @@ import fe8.domain.map.CursorArea
 import fe8.domain.map.CursorPolicy
 import fe8.domain.map.MapCamera
 import fe8.domain.map.MapCursorState
+import fe8.domain.map.SelectionPolicy
 import fe8.domain.map.VanillaCursorPolicy
+import fe8.domain.map.VanillaSelectionPolicy
 import fe8.domain.map.followCursor
 import fe8.domain.map.glide
 import fe8.domain.map.steer
 import fe8.ui.UiInput
 
-/** The replaceable parts of cursor handling. A change takes effect on the next frame. */
+/**
+ * The replaceable parts of cursor and unit selection handling. A change takes effect on the next
+ * frame.
+ */
 public class CursorScheme {
     /** Which intents the input asks for. */
     public var controls: CursorControls = VanillaCursorControls
 
     /** How fast the cursor moves and how a movement range holds it. */
     public var policy: CursorPolicy = VanillaCursorPolicy
+
+    /** Which units may be picked up, read and jumped to. */
+    public var selection: SelectionPolicy = VanillaSelectionPolicy
 }
 
 /** Drives the map cursor each frame the player steers it, with the view following. */

@@ -67,6 +67,11 @@ or select a tile directly), and `fe8.domain.map.CursorPolicy` sets the glide spe
 range holds a direction at its edge. There is no app touch input for tiles yet: the booted game leaves the
 `UiInput` pointer fields empty, so a mod has to supply the tile.
 
+`CursorControls.commands` names the other presses (`PlayerIntent.Command`: confirm, cancel, next unit,
+inspect, overview), so a mod can move them to other buttons. `CursorScheme.selection`
+(`fe8.domain.map.SelectionPolicy`) decides which units can be commanded, only looked at, inspected or
+reached with the next-unit button.
+
 ```kotlin
 boot.cursorScheme.policy = object : CursorPolicy by VanillaCursorPolicy {
     override fun stopsAtRangeEdge(isNewPress: Boolean) = false

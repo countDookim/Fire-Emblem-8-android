@@ -121,7 +121,7 @@ public fun MapCursorState.steer(
                 y = intent.y
             }
         }
-        null -> Unit
+        is PlayerIntent.Command, null -> Unit
     }
     if (x in 0 until area.width) {
         targetX += (x - tileX) * TILE_PIXELS

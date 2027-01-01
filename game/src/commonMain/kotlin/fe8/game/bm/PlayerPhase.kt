@@ -1,6 +1,19 @@
 package fe8.game.bm
 
+import fe8.domain.Faction
+import fe8.domain.UnitStatus
+import fe8.domain.map.BrowseAction
+import fe8.domain.map.CommandSet
 import fe8.domain.map.CursorArea
+import fe8.domain.map.MapUnit
+import fe8.domain.map.PlayerIntent
+import fe8.domain.map.RangeAction
+import fe8.domain.map.Selection
+import fe8.domain.map.ShownRange
+import fe8.domain.map.UnitSlots
+import fe8.domain.map.browseAction
+import fe8.domain.map.nextUnitToView
+import fe8.domain.map.rangeAction
 import fe8.ui.UiInput
 import fe8.ui.map.CursorScheme
 import fe8.ui.map.MapCursorController
@@ -28,9 +41,10 @@ import gbafe.proc.ProcScripts.yield
  * The player phase of src/playerphase.c: `gProcScr_PlayerPhase` (0x0859AAD8, transcribed 1:1,
  * 66 commands, checked against the ROM by `PlayerPhaseScriptRomTest`) and the functions the
  * idle part of it runs: [playerPhaseHandleAutoEnd], [handlePlayerCursorMovement] and the
- * cursor part of [playerPhaseMainIdle]; the cursor itself moves by [MapCursorController].
+ * cursor part of [playerPhaseMainIdle]; the cursor itself moves by [MapCursorController], and
+ * what the buttons do is decided by [browseAction] and [rangeAction].
  *
- * The unit select of the A button ([playerPhaseMainIdle], [getPlayerSelectKind]), the script
+ * The unit select of the A button ([playerPhaseMainIdle]), the script
  * commands after label 1 up to the range display idle ([playerPhaseInitUnitMovementSelect],
  * [displayUnitEffectRange], [makeMoveunitForActiveUnit] in the child [selectEventsScript]), the
  * non-controlled unit range display at label 11 ([displayActiveUnitEffectRange]) and the active
@@ -81,8 +95,8 @@ public class PlayerPhase(
      * Drawing it is [PathArrow.drawPathArrow] (PP-6).
      */
     private val pathArrow: PathArrow? = null,
-    /** The cursor's controls and movement rules (mods change them). */
-    cursorScheme: CursorScheme = CursorScheme(),
+    /** The cursor's controls, movement rules and selection rules (mods change them). */
+    private val cursorScheme: CursorScheme = CursorScheme(),
 ) {
     private val cursorInput = UiInput()
 
@@ -98,6 +112,27 @@ public class PlayerPhase(
         },
         cursorScheme,
     )
+
+    /** One view of a unit, pointed at another one by [mapUnit]. */
+    private val unitView = UnitView()
+
+    private val unitSlots = UnitSlots { mapUnit(it) }
+
+    /** The movement range on screen, as [rangeAction] sees it. */
+    private val shownRange = object : ShownRange {
+        override val unit: MapUnit? get() = mapUnit(active.unit)
+        override val selection: Selection get() = selectionOf(active.unit)
+        override val hasBothRanges: Boolean
+            get() = if (active.unit == 0) {
+                hooks.getCombinedEnemyWeaponUsabilityBits() == 3
+            } else {
+                hooks.getUnitWeaponUsabilityBits(active.unit) == 3
+            }
+        override val canStopAtCursor: Boolean
+            get() = canMoveActiveUnitTo(bm.playerCursorX, bm.playerCursorY)
+
+        override fun startDestinationEvent(): Boolean = hooks.startDestSelectedEvent()
+    }
 
     /** `gWorkingMovementScript` (the path arrow's, shared with the facing command). */
     public val workingMovementScript: IntArray
@@ -317,8 +352,8 @@ public class PlayerPhase(
         public var hideMoveRangeGraphics: ProcFunc = ProcFunc {}
 
         /**
-         * Stand-in until M6-I for `Proc_Find(gProcScr_SALLYCURSOR)` in [trySetCursorOn]; default
-         * null.
+         * Stand-in until M6-I for `Proc_Find(gProcScr_SALLYCURSOR)` when L moves the cursor;
+         * default null.
          */
         public var findSallyCursor: () -> Proc? = { null }
 
@@ -894,6 +929,15 @@ public class PlayerPhase(
      * the A, B, START, R and L presses are cleared from `newKeys`.
      */
     public fun handlePlayerCursorMovement() {
+        readButtons()
+        if (cursorController.update(cursorInput, bm.cameraPolicy)) hooks.cursorSound.play(SONG_65)
+        if (bm.cursor.isBetweenTiles) {
+            keys.newKeys = keys.newKeys and
+                (KEY_A or KEY_B or KeyStatus.START_BUTTON or KEY_R or KEY_L).inv()
+        }
+    }
+
+    private fun readButtons() {
         // The key masks share UiAction's bit order.
         cursorInput.setButtons(
             held = keys.heldKeys,
@@ -902,123 +946,88 @@ public class PlayerPhase(
             released = keys.prevKeys and keys.heldKeys.inv(),
             pulsed = keys.newKeys2,
         )
-        if (cursorController.update(cursorInput, bm.cameraPolicy)) hooks.cursorSound.play(SONG_65)
-        if (bm.cursor.isBetweenTiles) {
-            keys.newKeys = keys.newKeys and
-                (KEY_A or KEY_B or KeyStatus.START_BUTTON or KEY_R or KEY_L).inv()
-        }
+    }
+
+    /** This frame's commands, without the presses the moving cursor swallowed. */
+    private fun pressedCommands(): CommandSet {
+        readButtons()
+        return cursorScheme.controls.commands(cursorInput)
     }
 
     /**
-     * Partially ported from src/playerphase.c: PlayerPhase_MainIdle (verified: cursor movement,
-     * A button select, L unit cycling at f1275/f1300, and R stat screen entry at f1325/f2085 in
-     * `ram_trace_prologue_statscreen`; unverified: START minimap stand-in until M6-F
-     * ([Hooks.startButton]), `DoesBMXFADEExist` true arm, R on empty or gorgon-egg tile, and
-     * non-control A kinds)
+     * Unit [id] as the selection rules see it, or null for no unit. The view is shared: it is
+     * only good until the next call.
+     */
+    public fun mapUnit(id: Int): MapUnit? =
+        if (units.isValid(id)) unitView.also { it.id = id } else null
+
+    private val actingFaction: Faction
+        get() = checkNotNull(Faction.fromBaseId(playSt.faction))
+
+    private val isPreparing: Boolean get() = (bm.gameStateBits and BM_FLAG_PREPSCREEN) != 0
+
+    private fun selectionOf(id: Int): Selection =
+        cursorScheme.selection.selectionOf(mapUnit(id), actingFaction, isPreparing)
+
+    /**
+     * The idle loop of the phase (`PlayerPhase_MainIdle`): moves the cursor, does what
+     * [browseAction] makes of the buttons, then updates the unit hover and draws the cursor.
      *
-     * The unit sprite hover ([hover], through the hooks PlayerPhase sets) runs at the end when the
-     * proc does not leave. `DoesBMXFADEExist` and `PutMapCursor` are hooks.
-     *
-     * With L new: cycles the cursor to the next selectable blue unit ([trySwitchViewedUnit]) and
-     * plays `SONG_CANCEL`. With R new on a tile holding a unit passing [canShowUnitStatScreen]:
-     * ends MUs and side windows, sets [STATSCREEN_CONFIG_MAP], calls [Hooks.startStatScreen] and
-     * jumps to label 5.
-     *
-     * With A new on the cursor tile: no unit or a unit that cannot act opens the map menu
-     * (transcribed, not verified: no select run has it) and jumps to label 9; a unit to control
-     * begins its action ([unitBeginAction]) and breaks to label 1; a unit that cannot be
-     * controlled begins its action, clears `swapActionRangeCount`, and jumps to label 11
-     * (verified for an enemy unit in `ram_trace_prologue_enemy_range`; asleep and berserk units
-     * remain unverified); kind 4 (preparation screen) falls through to the START branch.
+     * Opening a stat screen, the map menu or the overview leaves the loop for the frame.
      */
     public fun playerPhaseMainIdle(proc: Proc) {
         handlePlayerCursorMovement()
 
-        if ((keys.newKeys and KEY_L) != 0) {
-            trySwitchViewedUnit(bm.playerCursorX, bm.playerCursorY)
-            hooks.playSoundEffect.play(SONG_CANCEL)
-        } else if (!hooks.doesBmxFadeExist.invoke(proc)) {
-            val cursorUnit = map.unit[bm.playerCursorY, bm.playerCursorX]
-            val unit = if (units.unitOffset(cursorUnit) >= 0) cursorUnit else 0
-            if ((keys.newKeys and KEY_R) != 0 && cursorUnit != 0) {
-                if (canShowUnitStatScreen(unit)) {
+        var commands = pressedCommands()
+        if (!hooks.unitSelectEnabled) commands -= PlayerIntent.Command.CONFIRM
+        val cursorUnit = map.unit[bm.playerCursorY, bm.playerCursorX]
+        val action = browseAction(
+            commands, mapUnit(cursorUnit), actingFaction, isPreparing,
+            hooks.doesBmxFadeExist.invoke(proc), cursorScheme.selection,
+        )
+        when (action) {
+            BrowseAction.NEXT_UNIT -> {
+                viewNextUnit()
+                hooks.playSoundEffect.play(SONG_CANCEL)
+            }
+            BrowseAction.UNIT_STATS -> {
+                hooks.endAllMus.invoke(proc)
+                hooks.endSideWindows.invoke(proc)
+                hooks.setStatScreenConfig(STATSCREEN_CONFIG_MAP)
+                hooks.startStatScreen(cursorUnit, proc)
+                engine.goto(proc, 5)
+                return
+            }
+            BrowseAction.MAP_MENU -> {
+                hooks.endSideWindows.invoke(proc)
+                playSt.xCursor = bm.playerCursorX
+                playSt.yCursor = bm.playerCursorY
+                if (units.isValid(cursorUnit)) {
                     hooks.endAllMus.invoke(proc)
-                    hooks.endSideWindows.invoke(proc)
-                    hooks.setStatScreenConfig(STATSCREEN_CONFIG_MAP)
-                    hooks.startStatScreen(unit, proc)
-                    engine.goto(proc, 5)
-                    return
+                    hooks.showUnitSprite(cursorUnit)
                 }
+                hooks.startMapMenu(bm.cursorTargetX - bm.cameraX)
+                engine.goto(proc, 9)
+                return
             }
-            var handled = false
-            if ((keys.newKeys and KEY_A) != 0 && hooks.unitSelectEnabled) {
-                when (getPlayerSelectKind(unit)) {
-                    SELECT_NOUNIT, SELECT_TURNENDED -> {
-                        hooks.endSideWindows.invoke(proc)
-                        playSt.xCursor = bm.playerCursorX
-                        playSt.yCursor = bm.playerCursorY
-                        if (unit != 0) {
-                            hooks.endAllMus.invoke(proc)
-                            hooks.showUnitSprite(unit)
-                        }
-                        hooks.startMapMenu(bm.cursorTargetX - bm.cameraX)
-                        engine.goto(proc, 9)
-                        return
-                    }
-                    SELECT_CONTROL -> {
-                        unitBeginAction(unit)
-                        hooks.pidStatsAddActAmt(units.charId(active.unit))
-                        engine.breakProc(proc)
-                        handled = true
-                    }
-                    SELECT_NOCONTROL -> {
-                        unitBeginAction(unit)
-                        bm.swapActionRangeCount = 0
-                        engine.goto(proc, 11)
-                        handled = true
-                    }
-                }
+            BrowseAction.TAKE_COMMAND -> {
+                unitBeginAction(cursorUnit)
+                hooks.pidStatsAddActAmt(units.charId(active.unit))
+                engine.breakProc(proc)
             }
-            if (!handled && (keys.newKeys and KEY_START) != 0 &&
-                (keys.heldKeys and KEY_SELECT) == 0
-            ) {
-                if (hooks.startButton.invoke(proc)) return
+            BrowseAction.SHOW_RANGE -> {
+                unitBeginAction(cursorUnit)
+                bm.swapActionRangeCount = 0
+                engine.goto(proc, 11)
             }
+            BrowseAction.OVERVIEW -> if (hooks.startButton.invoke(proc)) return
+            BrowseAction.NONE -> Unit
         }
 
         hooks.unitSpriteHoverUpdate.invoke(proc)
         val hover = hooks.isUnitSpriteHoverEnabledAt(bm.playerCursorX, bm.playerCursorY)
         val kind = if (hover) 3 else 0
         hooks.putMapCursor.put(bm.playerCursorDisplayX, bm.playerCursorDisplayY, kind)
-    }
-
-    /**
-     * Ported from src/playerphase.c: GetPlayerSelectKind
-     *
-     * What A on [unit] (a unit id, 0 for none) selects: `PLAYER_SELECT_NOUNIT` (0) for none,
-     * `PLAYER_SELECT_TURNENDED` (1) for a unit of the phase's faction that cannot be selected
-     * (`US_UNSELECTABLE`: it has acted; or its class has `CA_UNSELECTABLE`),
-     * `PLAYER_SELECT_CONTROL` (2) for one the player can move,
-     * `PLAYER_SELECT_NOCONTROL` (3) for another faction's unit (verified for an enemy unit) or an
-     * asleep or berserk one (not verified: no capture selects one), and 4 on the preparation screen
-     * for a character that cannot be moved there. The preparation screen branch (`BM_FLAG_PREPSCREEN`,
-     * [Hooks.canCharacterBePrepMoved]) is transcribed (not verified: no run is in preparations).
-     */
-    public fun getPlayerSelectKind(unit: Int): Int {
-        var faction = playSt.faction
-        if (unit == 0) return SELECT_NOUNIT
-        if ((bm.gameStateBits and BM_FLAG_PREPSCREEN) != 0) {
-            if (!hooks.canCharacterBePrepMoved(units.charId(unit))) return SELECT_4
-            faction = 0
-        }
-        if ((units.index(unit) and 0xC0) != faction) return SELECT_NOCONTROL
-        if ((units.state(unit) and UnitTable.US_UNSELECTABLE) != 0) return SELECT_TURNENDED
-        if ((units.cAttributes(unit) and UnitTable.CA_UNSELECTABLE) != 0) return SELECT_TURNENDED
-        val status = units.statusIndex(unit)
-        if (status != UnitTable.STATUS_SLEEP && status != UnitTable.STATUS_BERSERK) {
-            return SELECT_CONTROL
-        }
-        return SELECT_NOCONTROL
     }
 
     /**
@@ -1125,116 +1134,61 @@ public class PlayerPhase(
     }
 
     /**
-     * Ported from src/playerphase.c: PlayerPhase_RangeDisplayIdle
-     *
-     * The idle loop while the movement range shows: moves the cursor, then picks one action from
-     * the keys. A with an active unit: a destination event ([Hooks.startDestSelectedEvent])
-     * does nothing more; a unit that is not controllable (`GetPlayerSelectKind` is not 2) and has
-     * not moved swaps the ranges (when it has both weapon and staff usability) or cancels; else
-     * the cursor tile is moved to ([canMoveActiveUnitTo]: keeps the camera on the origin, hides
-     * the range squares, breaks the proc) or refused (`SONG_6C`). B cancels ([cancelSelect])
-     * unless the unit has moved (refused), restoring an enemy unit's `US_HIDDEN` state, map unit
-     * cell, and sprite (verified in `ram_trace_prologue_enemy_range`; keeping the moved cursor on
-     * a non-blue unit is not exercised because the cursor stayed on `(8,6)`). R opens the stat
-     * screen (label 6 on return), L puts the cursor back on the origin. R and L are transcribed
-     * (not verified: no capture presses them in the range display), as are A without an active
-     * unit, the destination event, the range swap, A on a non-controllable unit in range display,
-     * B with `US_HAS_MOVED`, and the refused A (no capture exercises them). Unless the proc left,
-     * the path arrow follows the cursor for a controllable unit ([pathArrow],
-     * [PathArrow.drawUpdatedPathArrow]) and the cursor sprite is drawn.
+     * The idle loop while a movement range shows (`PlayerPhase_RangeDisplayIdle`): moves the
+     * cursor and does what [rangeAction] makes of the buttons. Unless the proc left, the path
+     * arrow then follows the cursor for a unit under orders and the cursor is drawn.
      */
     public fun playerPhaseRangeDisplayIdle(proc: Proc) {
-        var action = ACT_NONE
         handlePlayerCursorMovement()
-
-        var checkB = true
-        if ((keys.newKeys and KEY_A) != 0) {
-            checkB = false
-            val unit = active.unit
-            if (unit == 0) {
-                action = if (hooks.getCombinedEnemyWeaponUsabilityBits() == 3) {
-                    ACT_SWAP_RANGES
-                } else {
-                    ACT_CANCEL
-                }
-            } else if (hooks.startDestSelectedEvent()) {
-                action = ACT_EVENT
-            } else if (getPlayerSelectKind(unit) != SELECT_CONTROL &&
-                (units.state(unit) and US_HAS_MOVED) == 0
-            ) {
-                action = if (hooks.getUnitWeaponUsabilityBits(unit) == 3) {
-                    ACT_SWAP_RANGES
-                } else {
-                    ACT_CANCEL
-                }
-            } else if (!canMoveActiveUnitTo(bm.playerCursorX, bm.playerCursorY)) {
-                action = ACT_FAIL
-            } else {
-                action = ACT_MOVE
-                checkB = true
-            }
-        }
-        if (checkB) {
-            if ((keys.newKeys and KEY_B) != 0) {
-                val moved = (units.state(active.unit) and US_HAS_MOVED) != 0
-                action = if (moved) ACT_FAIL else ACT_CANCEL
-            } else if ((keys.newKeys and KEY_R) != 0) {
-                action = ACT_INFOSCREEN
-            } else if ((keys.newKeys and KEY_L) != 0) {
-                action = ACT_RESET_CURSOR
-            }
-        }
-        // Note: the C jumps into the B check from ACT_MOVE (`goto else_stmt`), where B or R or L
-        // can overwrite the action; A and B in one frame is not a capture case.
-
-        when (action) {
-            ACT_FAIL -> hooks.playSoundEffect.play(SONG_6C)
-            ACT_MOVE -> {
+        when (rangeAction(pressedCommands(), shownRange)) {
+            RangeAction.REFUSE -> hooks.playSoundEffect.play(SONG_6C)
+            RangeAction.MOVE -> {
                 camMove.ensureCameraOntoPosition(proc, active.moveOriginX, active.moveOriginY)
                 hooks.hideMoveRangeGraphics.invoke(proc)
                 engine.breakProc(proc)
                 return
             }
-            ACT_CANCEL -> {
+            RangeAction.CANCEL -> {
                 cancelSelect(proc)
                 return
             }
-            ACT_INFOSCREEN -> {
-                if (eventEngineExists()) {
-                    // An event is running: R does nothing.
-                } else {
-                    var uid = map.unit[bm.playerCursorY, bm.playerCursorX]
-                    if (active.moveOriginX == bm.playerCursorX &&
-                        active.moveOriginY == bm.playerCursorY
-                    ) {
-                        uid = units.index(active.unit) and 0xFF
-                    }
-                    if (uid != 0 && canShowUnitStatScreen(uid)) {
-                        hooks.endAllMus.invoke(proc)
-                        hooks.setStatScreenConfig(STATSCREEN_CONFIG_MAP)
-                        hooks.startStatScreen(uid, proc)
-                        engine.goto(proc, 6)
-                        return
-                    }
-                }
-            }
-            ACT_RESET_CURSOR -> if (active.unit != 0) {
+            RangeAction.UNIT_STATS -> if (openRangeStats(proc)) return
+            RangeAction.RETURN_TO_START -> if (active.unit != 0) {
                 camMove.ensureCameraOntoPosition(proc, active.moveOriginX, active.moveOriginY)
                 bm.placeCursor(active.moveOriginX, active.moveOriginY)
                 hooks.playSoundEffect.play(SONG_CANCEL)
             }
-            ACT_EVENT -> {}
-            ACT_SWAP_RANGES -> {
+            RangeAction.SWAP_RANGES -> {
                 bm.swapActionRangeCount = (bm.swapActionRangeCount + 1) and 0xFF
                 hooks.hideMoveRangeGraphics.invoke(proc)
                 engine.goto(proc, if ((bm.gameStateBits and BM_FLAG_3) != 0) 12 else 11)
             }
+            RangeAction.DESTINATION_EVENT, RangeAction.NONE -> Unit
         }
 
-        if (getPlayerSelectKind(active.unit) == SELECT_CONTROL) {
+        if (selectionOf(active.unit) == Selection.COMMAND) {
             pathArrow?.drawUpdatedPathArrow()
         }
         hooks.putMapCursor.put(bm.playerCursorDisplayX, bm.playerCursorDisplayY, 1)
+    }
+
+    /**
+     * R on a range: opens the stats of the unit under the cursor (the active unit on its move
+     * origin), unless an event runs. True when the stat screen took over.
+     */
+    private fun openRangeStats(proc: Proc): Boolean {
+        if (eventEngineExists()) return false
+        var id = map.unit[bm.playerCursorY, bm.playerCursorX]
+        if (active.moveOriginX == bm.playerCursorX && active.moveOriginY == bm.playerCursorY) {
+            id = units.index(active.unit) and 0xFF
+        }
+        val unit = (if (id == 0) null else mapUnit(id)) ?: return false
+        if (!cursorScheme.selection.canShowStats(unit)) return false
+        hooks.endAllMus.invoke(proc)
+        hooks.setStatScreenConfig(STATSCREEN_CONFIG_MAP)
+        hooks.startStatScreen(id, proc)
+        engine.goto(proc, 6)
+        return true
     }
 
     /**
@@ -1260,66 +1214,16 @@ public class PlayerPhase(
         engine.goto(proc, 9)
     }
 
-    /**
-     * Partially ported from src/playerphase.c: CanShowUnitStatScreen (verified: true arm on Eirika
-     * at f1325 and Soldier 1 at f2085 in `ram_trace_prologue_statscreen`; unverified:
-     * `CLASS_GORGONEGG` / `CLASS_GORGONEGG2` false arm)
-     *
-     * True if [unit] can open the stat screen (every valid unit except gorgon eggs).
-     */
-    public fun canShowUnitStatScreen(unit: Int): Boolean {
-        if (!units.isValid(unit)) return false
-        val cls = units.classId(unit)
-        return cls != CLASS_GORGONEGG && cls != CLASS_GORGONEGG2
-    }
-
-    /**
-     * Partially ported from src/playerphase.c: TrySetCursorOn (verified: valid/invalid blue unit
-     * scan and cursor/camera update at f1275 and f1300 in `ram_trace_prologue_statscreen`;
-     * unverified: unit state skip `US_HIDDEN`/`US_UNSELECTABLE`/`US_DEAD`/`US_BIT16`,
-     * sleep/berserk status skip, and `gProcScr_SALLYCURSOR` fallback)
-     *
-     * Places the cursor and ensures the camera onto [unitId] if it is valid, selectable, and not
-     * asleep or berserk. Returns true if the cursor moved to [unitId].
-     */
-    public fun trySetCursorOn(unitId: Int): Boolean {
-        if (!units.isValid(unitId)) return false
-        if ((units.state(unitId) and (US_HIDDEN or US_UNSELECTABLE or US_DEAD or US_BIT16)) != 0) {
-            return false
-        }
-        val status = units.statusIndex(unitId)
-        if (status == UnitTable.STATUS_BERSERK || status == UnitTable.STATUS_SLEEP) {
-            return false
-        }
-        val proc = engine.find(script) ?: hooks.findSallyCursor()
-        val ux = units.xPos(unitId)
-        val uy = units.yPos(unitId)
-        camMove.ensureCameraOntoPosition(proc, ux, uy)
-        bm.placeCursor(ux, uy)
-        return true
-    }
-
-    /**
-     * Partially ported from src/playerphase.c: TrySwitchViewedUnit (verified: blue-unit L cycling
-     * Eirika `(4,5)` -> Seth `(4,4)` at f1275 and Seth `(4,4)` -> Eirika `(4,5)` at f1300 in
-     * `ram_trace_prologue_statscreen`; unverified: non-blue/empty-tile reset to 0 and no-target
-     * fallback)
-     *
-     * Moves the cursor to the next selectable blue unit after the unit at ([x], [y]), wrapping
-     * around from unit id 1.
-     */
-    public fun trySwitchViewedUnit(x: Int, y: Int) {
-        var unitId = map.unit[y, x]
-        if ((unitId and 0xC0) != 0) {
-            unitId = 0
-        }
-        unitId++
-        for (i in unitId until 0x3F) {
-            if (trySetCursorOn(i)) return
-        }
-        for (i in 1..unitId) {
-            if (trySetCursorOn(i)) return
-        }
+    /** L while browsing: moves the cursor and the view to the next unit that can still act. */
+    private fun viewNextUnit() {
+        val id = nextUnitToView(
+            map.unit[bm.playerCursorY, bm.playerCursorX], unitSlots, cursorScheme.selection,
+        )
+        if (id == 0) return
+        val x = units.xPos(id)
+        val y = units.yPos(id)
+        camMove.ensureCameraOntoPosition(engine.find(script) ?: hooks.findSallyCursor(), x, y)
+        bm.placeCursor(x, y)
     }
 
     /**
@@ -1573,6 +1477,24 @@ public class PlayerPhase(
         }
     }
 
+    private inner class UnitView : MapUnit {
+        var id = 0
+
+        override val faction: Faction
+            get() = checkNotNull(Faction.fromBaseId(units.index(id) and Faction.ID_MASK))
+        override val hasActed: Boolean get() = (units.state(id) and US_UNSELECTABLE) != 0
+        override val hasMoved: Boolean get() = (units.state(id) and US_HAS_MOVED) != 0
+        override val isAbsent: Boolean
+            get() = (units.state(id) and (US_HIDDEN or US_DEAD or US_BIT16)) != 0
+        override val status: UnitStatus get() = UnitStatus.fromId(units.statusIndex(id))
+        override val isCommandable: Boolean
+            get() = (units.cAttributes(id) and UnitTable.CA_UNSELECTABLE) == 0
+        override val isEgg: Boolean
+            get() = units.classId(id).let { it == CLASS_GORGONEGG || it == CLASS_GORGONEGG2 }
+        override val canBeRepositioned: Boolean
+            get() = hooks.canCharacterBePrepMoved(units.charId(id))
+    }
+
     /** Constants. */
     public companion object {
         /** `PROC_MARK_MAIN`. */
@@ -1589,21 +1511,6 @@ public class PlayerPhase(
 
         /** `SONG_68`, played when displaying a non-controlled unit's effect range. */
         public const val SONG_68: Int = 0x68
-
-        /** `PLAYER_SELECT_NOUNIT`. */
-        public const val SELECT_NOUNIT: Int = 0
-
-        /** `PLAYER_SELECT_TURNENDED`. */
-        public const val SELECT_TURNENDED: Int = 1
-
-        /** `PLAYER_SELECT_CONTROL`. */
-        public const val SELECT_CONTROL: Int = 2
-
-        /** `PLAYER_SELECT_NOCONTROL`. */
-        public const val SELECT_NOCONTROL: Int = 3
-
-        /** `PLAYER_SELECT_4` (a character that cannot be moved on the preparation screen). */
-        public const val SELECT_4: Int = 4
 
         /** `LIMITVIEW_BLUE`. */
         public const val LIMITVIEW_BLUE: Int = 1 shl 0
@@ -1643,15 +1550,6 @@ public class PlayerPhase(
 
         private const val TRAP_BALLISTA = 1
 
-        // The `ACT_*` enum of `PlayerPhase_RangeDisplayIdle`; ACT_NONE is its initial -1.
-        private const val ACT_NONE = -1
-        private const val ACT_FAIL = 0
-        private const val ACT_MOVE = 1
-        private const val ACT_CANCEL = 2
-        private const val ACT_INFOSCREEN = 3
-        private const val ACT_RESET_CURSOR = 4
-        private const val ACT_EVENT = 5
-        private const val ACT_SWAP_RANGES = 6
         private const val US_HIDDEN = 1 shl 0
         private const val UNIT_ACTION_WAIT_TYPE = 1
         private const val UNIT_ACTION_TRAPPED = 0x1E
@@ -1695,8 +1593,6 @@ public class PlayerPhase(
         private const val ITEM_SOLARBRACE = 0x99
         private const val ITEM_UNK_C1 = 0xC1
         private const val US_RESCUING = 1 shl 4
-        private const val KEY_SELECT = 1 shl 2
-        private const val KEY_START = KeyStatus.START_BUTTON
         private const val KEY_A = 1 shl 0
         private const val KEY_B = 1 shl 1
         private const val KEY_R = 1 shl 8

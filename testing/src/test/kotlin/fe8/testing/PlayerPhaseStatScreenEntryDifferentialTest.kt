@@ -1,5 +1,6 @@
 package fe8.testing
 
+import fe8.domain.map.VanillaSelectionPolicy
 import fe8.game.Fe8Boot
 import fe8.game.RomView
 import fe8.game.bm.BmMap
@@ -214,7 +215,10 @@ class PlayerPhaseStatScreenEntryDifferentialTest {
         hw.lcd.dispcnt = 0x0080
 
         val eirika = boot.units.getUnitFromCharId(1)
-        assertTrue(phase.canShowUnitStatScreen(eirika), "Eirika can show stat screen")
+        assertTrue(
+            VanillaSelectionPolicy.canShowStats(checkNotNull(phase.mapUnit(eirika))),
+            "Eirika can show stat screen",
+        )
         phase.hooks.getLastStatScreenUid = { eirika }
         boot.loop.bmSt.playerCursorX = 0
         boot.loop.bmSt.playerCursorY = 0

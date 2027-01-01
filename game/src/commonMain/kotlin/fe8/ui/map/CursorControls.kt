@@ -1,5 +1,6 @@
 package fe8.ui.map
 
+import fe8.domain.map.CommandSet
 import fe8.domain.map.PlayerIntent
 import fe8.ui.UiAction
 import fe8.ui.UiInput
@@ -14,6 +15,23 @@ public interface CursorControls {
      * really moves fast this frame. Called once per frame, so it should not allocate while idle.
      */
     public fun read(input: UiInput, fast: Boolean): PlayerIntent?
+
+    /**
+     * The commands pressed this frame. The original buttons unless replaced: A confirms, B
+     * cancels, L asks for the next unit, R inspects, and START without SELECT opens the map
+     * overview.
+     */
+    public fun commands(input: UiInput): CommandSet {
+        var commands = CommandSet.NONE
+        if (input.isPressed(UiAction.CONFIRM)) commands += PlayerIntent.Command.CONFIRM
+        if (input.isPressed(UiAction.CANCEL)) commands += PlayerIntent.Command.CANCEL
+        if (input.isPressed(UiAction.NEXT_UNIT)) commands += PlayerIntent.Command.NEXT_UNIT
+        if (input.isPressed(UiAction.INFO)) commands += PlayerIntent.Command.INSPECT
+        if (input.isPressed(UiAction.MENU) && !input.isHeld(UiAction.SELECT)) {
+            commands += PlayerIntent.Command.OVERVIEW
+        }
+        return commands
+    }
 }
 
 /**

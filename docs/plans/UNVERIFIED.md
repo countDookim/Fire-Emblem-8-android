@@ -1225,7 +1225,7 @@ Total entries: 750 across 132 decomp files (missing reason: 0).
 
 | Function | Kotlin file | Reason |
 | --- | --- | --- |
-| `EfxStatusUnitFlashing` | `game/src/commonMain/kotlin/fe8/game/bm/EfxStatusUnit.kt` | both combatants have `UNIT_STATUS_NONE` in `BA-cap1` |
+| `EfxStatusUnitFlashing` | `game/src/commonMain/kotlin/fe8/game/bm/EfxStatusUnit.kt` | no capture holds a unit with a status |
 
 ## src/banim-ekrbattle.c (1)
 

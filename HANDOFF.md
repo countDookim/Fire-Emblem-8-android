@@ -1,14 +1,15 @@
 # HANDOFF
 
-_Updated 2027-01-01 08:15Z — **`MIG-2b` (map cursor and its input) is ready for Neon review**, local only; next is `MIG-2c`.
+_Updated 2027-01-01 08:39Z — **`MIG-2b` (map cursor and its input) has its Neon fixes and is ready for Neon review again**, local only; next is `MIG-2c`.
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
 - **Branch:** `master`, ahead of `origin/master` with the `MIG-2b` commits, **ready for Neon review**. `docs/MANUAL_TEST.md` still names APK run 1038 (`131f5d2`), which holds up to `BUG-dev13c6a`; set its `Latest APK` row to the build of the next push.
-- **`MIG-2b`:** the map cursor is `fe8.domain.map.MapCursorState` and `fe8.ui.map.MapCursorController`, driven by `PlayerIntent`s; mods change `Fe8Boot.cursorScheme`. Deleted `PlayerPhase.handleMapCursorInput`, `handleMoveMapCursor`, `handleMoveCameraWithMapCursor`, the D-pad tables and the old body of `handlePlayerCursorMovement`. No player-visible change. Full suite, `serialTest`, Dokka and Python guards green; 4/4 break-checks.
-- **Rule 12 after `MIG-2b`:** modern code 9,103 lines (was 8,930), 5,248 referenced from boot (was 4,968; part of the rise is the existing `UiInput.kt` becoming referenced); legacy 77,819 lines (was 77,853); ROM reads 1,124 and `*Hooks` 26 (unchanged).
+- **`MIG-2b`:** the map cursor is `fe8.domain.map.MapCursorState` and `fe8.ui.map.MapCursorController`, driven by `PlayerIntent`s; mods change `Fe8Boot.cursorScheme`. Deleted `PlayerPhase.handleMapCursorInput`, `handleMoveMapCursor`, `handleMoveCameraWithMapCursor`, the D-pad tables and the old body of `handlePlayerCursorMovement`. No player-visible change. The first Neon review (at `b05b8d30`) asked for three changes, now made: the cursor reads `fe8.ui.UiInput` (new `pulsed` mask; `CursorPad` deleted), `MapCursorState.apply` is `steer`, and `MapCursorRulesTest` holds that B does not hurry the cursor between half tiles (4/4 new break-checks, both alignment mutations among them). Full suite, `serialTest`, Dokka and Python guards green.
+- **Rule 12 after `MIG-2b`:** modern code 9,101 lines (was 8,930), 5,246 referenced from boot (was 4,968; part of the rise is the existing `UiInput.kt` becoming referenced); legacy 77,825 lines (was 77,853); ROM reads 1,124 and `*Hooks` 26 (unchanged).
 - **Small follow-ups from the `c4` review (still open, none touched by `c5`):** no test covers the sheet copy of `BattleFighters.newEkrChienChr` (registering it at once in `step` fails neither `BattleRangedFightTest` nor the `*BattleFighter*` tests; the direct `registerSheetGraphics` path is covered); `callSpell` sets `waitFlag` before the back-layer check, where `banim-main.c` `C05` sets it after (no effect today: nothing sets the flag to 1); the `BattlePlatforms` KDoc links `[restore]`, which does not exist (`put`).
+- **For a later `MIG-2` slice:** `fe8.domain.BattleMapState` still has its own eight cursor fields beside `MapCursorState`; when the session owns the map state it should hold a `MapCursorState`.
 - **Flaky test, fixed (test only):** `OpSubtitleBootTest` read the allocation meter in one pass; it now plays the monologue five times and takes each tick's least.
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
 - **Last completed slice (approved and pushed):** details in the [archive](docs/plans/TASKS-done-archive.md).

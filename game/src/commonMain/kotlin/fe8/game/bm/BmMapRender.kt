@@ -1,5 +1,21 @@
 package fe8.game.bm
 
+import fe8.data.RangeTint
+import fe8.data.loader.RomRangeSquaresArtLoader
+import fe8.domain.map.ReachTiles
+import fe8.game.RomView
+import fe8.game.scene.IntSupplier
+import fe8.ui.backend.BgRangeSquaresCanvas
+import fe8.ui.map.CursorScheme
+import fe8.ui.map.RangeShading
+import fe8.ui.map.RangeSquaresView
+import gbafe.proc.ProcEngine
+import gbafe.proc.ProcFunc
+import gbafe.proc.ProcScript
+import gbafe.proc.ProcScripts.end
+import gbafe.proc.ProcScripts.mark
+import gbafe.proc.ProcScripts.repeat
+import gbafe.proc.ProcScripts.setEndCb
 import gbafe.render.BgHardware
 
 /**
@@ -16,8 +32,8 @@ import gbafe.render.BgHardware
  * metatiles around `mapRenderOrigin`) and moves the BG3 scroll by the camera's offset inside
  * the 16 pixel grid. One more column and row than the window is drawn (16x11), because between
  * grid lines the screen shows part of one more. `DisplayMovementViewTile` (the BG2 range
- * overlay, drawn while `gameStateBits & BM_FLAG_0`, bit 0) is not ported: [movementView] stands
- * in for it and is null unless something sets it.
+ * overlay, drawn while `gameStateBits & BM_FLAG_0`, bit 0) is [rangeSquares], which
+ * [RangeSquaresProc] sets.
  */
 public class BmMapRender(
     /** `gBmSt`: camera in, `mapRenderOrigin` out. */
@@ -54,23 +70,8 @@ public class BmMapRender(
         bg[destBufferIndex + 0x21] = (paletteBase + half(config, tile + 6)).toShort()
     }
 
-    /**
-     * Stand-in until M6-B for `DisplayMovementViewTile` (bmmap.c:342), called by the scroll
-     * renderers while `gBmSt.gameStateBits & 1` is set. In the C it writes the BG2 range overlay
-     * for one map tile: a movement tile (palette 4, tiles 0x280..0x283) where `gBmMapMovement` is
-     * reachable, a range tile (palette 5) where `gBmMapRange` is set, otherwise empty. Not
-     * ported; no trace reaches it.
-     */
-    public fun interface MovementViewTile {
-        /**
-         * Draws the range tile of map tile ([xBmMap], [yBmMap]) at ([xTileMap], [yTileMap]) of
-         * [bg].
-         */
-        public fun display(bg: ShortArray, xBmMap: Int, yBmMap: Int, xTileMap: Int, yTileMap: Int)
-    }
-
-    /** The `DisplayMovementViewTile` stand-in (until M6-B), or null to draw nothing on BG2. */
-    public var movementView: MovementViewTile? = null
+    /** The range squares, drawn into the tiles that scroll into view while they show. */
+    public var rangeSquares: RangeSquaresView? = null
 
     /** Reads an unsigned little-endian 16-bit halfword from [bytes] at [offset]. */
     private fun half(bytes: ByteArray, offset: Int): Int =
@@ -185,11 +186,11 @@ public class BmMapRender(
         val yBmMap = (bm.cameraY shr 4) and 0xFFFF
         val xTileMap = ((bm.cameraX shr 4) - bm.mapRenderOriginX + xOffset) and 0xF
         val yTileMap = ((bm.cameraY shr 4) - bm.mapRenderOriginY) and 0xFFFF
-        val movementOverlay = if (bm.gameStateBits and 1 != 0) movementView else null
+        val squares = if (bm.gameStateBits and 1 != 0) rangeSquares else null
         for (rowOffset in 10 downTo 0) {
             val wrappedTileY = (yTileMap + rowOffset) and 0xF
             displayBmTile(bg3Buffer, xTileMap, wrappedTileY, xBmMap, (yBmMap + rowOffset) and 0xFFFF)
-            movementOverlay?.display(hardware.mapBuffer(BG2), xBmMap, (yBmMap + rowOffset) and 0xFFFF, xTileMap, wrappedTileY)
+            squares?.drawTile(xBmMap, (yBmMap + rowOffset) and 0xFFFF, xTileMap, wrappedTileY)
         }
         hardware.enableBgSyncByMask(
             if (bm.gameStateBits and 1 != 0) BG2_SYNC_BIT or BG3_SYNC_BIT else BG3_SYNC_BIT,
@@ -212,11 +213,11 @@ public class BmMapRender(
         val yBmMap = ((bm.cameraY shr 4) + yOffset) and 0xFFFF
         val xTileMap = ((bm.cameraX shr 4) - bm.mapRenderOriginX) and 0xFFFF
         val yTileMap = ((bm.cameraY shr 4) - bm.mapRenderOriginY + yOffset) and 0xF
-        val movementOverlay = if (bm.gameStateBits and 1 != 0) movementView else null
+        val squares = if (bm.gameStateBits and 1 != 0) rangeSquares else null
         for (colOffset in 15 downTo 0) {
             val wrappedTileX = (xTileMap + colOffset) and 0xF
             displayBmTile(bg3Buffer, wrappedTileX, yTileMap, (xBmMap + colOffset) and 0xFFFF, yBmMap)
-            movementOverlay?.display(hardware.mapBuffer(BG2), (xBmMap + colOffset) and 0xFFFF, yBmMap, wrappedTileX, yTileMap)
+            squares?.drawTile((xBmMap + colOffset) and 0xFFFF, yBmMap, wrappedTileX, yTileMap)
         }
         hardware.enableBgSyncByMask(
             if (bm.gameStateBits and 1 != 0) BG2_SYNC_BIT or BG3_SYNC_BIT else BG3_SYNC_BIT,
@@ -249,5 +250,108 @@ public class BmMapRender(
          * draws from the map tileset.
          */
         public const val TILESET_OFFSET: Int = 0x8000
+    }
+}
+
+/**
+ * Runs the range squares ([squares]) on the legacy battle map: a proc of tree 4 gives it its
+ * frames and takes it down when ended, [render] draws the tiles that scroll into view, and the
+ * legacy callers' `LIMITVIEW_*` bits pick the colouring. The reach is read from
+ * `gBmMapMovement` and `gBmMapRange`.
+ */
+public class RangeSquaresProc(
+    private val engine: ProcEngine,
+    private val bm: BmSt,
+    private val map: BmMap,
+    hardware: BgHardware,
+    rom: RomView,
+    private val render: BmMapRender,
+    scheme: CursorScheme = CursorScheme(),
+) {
+    /** `GetGameClock`: the frame counter that times the colour cycle. */
+    public var gameClock: IntSupplier = IntSupplier { 0 }
+
+    private val tiles = object : ReachTiles {
+        // 0xFF in `gBmMapMovement` marks a tile out of reach.
+        override fun canWalkTo(x: Int, y: Int): Boolean = map.movement[y, x] < 0x80
+
+        override fun canStrike(x: Int, y: Int): Boolean = map.range[y, x] != 0
+    }
+
+    /** The squares this proc runs. */
+    public val squares: RangeSquaresView = RangeSquaresView(
+        art = lazy { RomRangeSquaresArtLoader.load(rom.wholeRomBytes()) },
+        tiles = tiles,
+        canvas = BgRangeSquaresCanvas(hardware),
+        clock = { gameClock() },
+        scheme = scheme,
+    )
+
+    /** The proc that is alive while the squares show (`sProcScr_MoveLimitView`). */
+    public val script: ProcScript = ProcScript(
+        "sProcScr_MoveLimitView",
+        listOf(
+            mark(PROC_MARK_DISP),
+            setEndCb(
+                ProcFunc {
+                    squares.hide()
+                    bm.gameStateBits = bm.gameStateBits and (BM_FLAG_0 or BM_FLAG_1).inv()
+                },
+            ),
+            repeat(ProcFunc { squares.update() }),
+            end(),
+        ),
+    )
+
+    init {
+        render.rangeSquares = squares
+    }
+
+    /** `DisplayMoveRangeGraphics`: shows the squares coloured as the [flags] say. */
+    public fun show(flags: Int) {
+        if (engine.find(script) == null) engine.start(script, TREE)
+        bm.gameStateBits = bm.gameStateBits or BM_FLAG_0
+        render.renderBmMap()
+        squares.show(
+            shadingOf(flags),
+            bm.mapRenderOriginX.toShort().toInt(),
+            bm.mapRenderOriginY.toShort().toInt(),
+        )
+    }
+
+    /** `HideMoveRangeGraphics`: takes the squares off the map. */
+    public fun hide() {
+        engine.endEach(script)
+    }
+
+    /** The `LIMITVIEW_*` bits of the legacy callers. */
+    public companion object {
+        /** `LIMITVIEW_BLUE`: walking reach, in the movement colours. */
+        public const val LIMITVIEW_BLUE: Int = 1 shl 0
+
+        /** `LIMITVIEW_RED`: striking reach, in the attack colours. */
+        public const val LIMITVIEW_RED: Int = 1 shl 1
+
+        /** `LIMITVIEW_GREEN`: staff reach. */
+        public const val LIMITVIEW_GREEN: Int = 1 shl 2
+
+        /** `LIMITVIEW_UNK`: the second reach in the movement colours (the formation screen). */
+        public const val LIMITVIEW_UNK: Int = 1 shl 4
+
+        private const val BM_FLAG_0 = 1 shl 0
+        private const val BM_FLAG_1 = 1 shl 1
+        private const val PROC_MARK_DISP = 1
+        private const val TREE = 4
+
+        /** The colouring the [flags] ask for; of several strike colours the later bit wins. */
+        public fun shadingOf(flags: Int): RangeShading = RangeShading(
+            walk = flags and LIMITVIEW_BLUE != 0,
+            strike = when {
+                flags and LIMITVIEW_UNK != 0 -> RangeTint.MOVE
+                flags and LIMITVIEW_GREEN != 0 -> RangeTint.STAFF
+                flags and LIMITVIEW_RED != 0 -> RangeTint.ATTACK
+                else -> null
+            },
+        )
     }
 }

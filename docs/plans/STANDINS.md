@@ -10,11 +10,11 @@ one, else `-`) and the comment sentence. The plan reference is a row id or miles
 same comment; `unassigned` means the comment names none. Regenerate with
 `python3 tools/standins.py --write`; CI runs `--check`. Do not edit by hand.
 
-Total entries: 222 across 54 Kotlin files.
+Total entries: 220 across 53 Kotlin files.
 
 | Plan reference | Entries |
 | --- | --- |
-| M6-B | 13 |
+| M6-B | 11 |
 | M6-C | 6 |
 | M6-D | 12 |
 | M6-E | 33 |
@@ -40,7 +40,7 @@ Total entries: 222 across 54 Kotlin files.
 | PP-9 | 1 |
 | unassigned | 32 |
 
-## M6-B (13)
+## M6-B (11)
 
 | Kotlin file | Declaration | Stand-in |
 | --- | --- | --- |
@@ -49,8 +49,6 @@ Total entries: 222 across 54 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/bm/BMapMain.kt` | `suspendPointType` | Stand-in until M6-B. |
 | `game/src/commonMain/kotlin/fe8/game/bm/BattleMapStart.kt` | `resetMenuOverrides` | Stand-in until M6-B. |
 | `game/src/commonMain/kotlin/fe8/game/bm/BattleMapStart.kt` | `resumeActionUnit` | Stand-in until M6-B (needs MU and the active unit). |
-| `game/src/commonMain/kotlin/fe8/game/bm/BmMapRender.kt` | `interface` | Stand-in until M6-B for `DisplayMovementViewTile` (bmmap.c:342), called by the scroll renderers while `gBmSt.gameStateBits & 1` is set. |
-| `game/src/commonMain/kotlin/fe8/game/bm/BmMapRender.kt` | `movementView` | The `DisplayMovementViewTile` stand-in (until M6-B), or null to draw nothing on BG2. |
 | `game/src/commonMain/kotlin/fe8/game/bm/Mu.kt` | `MuHooks` | `Fe8Boot.mu` overrides the sprite animation player calls, class lookups, and fog bump hooks; the rest are stand-ins until M6-B. |
 | `game/src/commonMain/kotlin/fe8/game/bm/MuCtrl.kt` | `MuCtrl` | Stand-ins until M6-B: `SortMus` (called by several steps of these procs in the C; it only orders the MUs' sprite animation `objLayer` values, so it is not called here) and `ClearEventMoveBuffer` (s... |
 | `game/src/commonMain/kotlin/fe8/game/bm/MuCtrl.kt` | `MuCtrl` | Stand-ins until M6-H: `DisableAllLightRunes` / `EnableAllLightRunes` (traps are not ported). |

@@ -6,9 +6,8 @@ import fe8.game.bm.BmMap
 import fe8.game.bm.BmMapRender
 import fe8.game.bm.BmSt
 import fe8.game.bm.ChapterData
-import fe8.game.bm.MoveLimitView
+import fe8.game.bm.RangeSquaresProc
 import fe8.game.bm.PlaySt
-import gba.core.VerifiesPort
 import gba.testkit.ReferenceData
 import gbafe.proc.ProcEngine
 import gbafe.render.BgHardware
@@ -20,30 +19,28 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * The range squares ([MoveLimitView]) against the per-frame RAM of the Prologue captures. Every
- * stretch in which the `procs` watch has `sProcScr_MoveLimitView` is replayed: seeded from the
- * dump of the frame before it, `DisplayMoveRangeGraphics` is called at the first frame with the
- * `LIMITVIEW_*` flags the dump's proc holds (the caller, `DisplayUnitEffectRange`, is PP-3) and
- * `BM_FLAG_1` set (also PP-3's), the tree 4 procs run one frame per dump, and on the frame after
- * the stretch `HideMoveRangeGraphics` is called (the callers are the cancel and move branches of
- * `PlayerPhase_RangeDisplayIdle`, PP-7). `gBmMapMovement` and `gBmMapRange` are seeded from the
- * first dump of the stretch (PP-1 and PP-2 verify them).
+ * The range squares ([RangeSquaresProc] running `RangeSquaresView`) against the per-frame RAM of
+ * the Prologue captures. Every stretch in which the `procs` watch has `sProcScr_MoveLimitView`
+ * is replayed: seeded from the dump of the frame before it, the squares are shown at the first
+ * frame with the `LIMITVIEW_*` flags the dump's proc holds and `BM_FLAG_1` set (the player
+ * phase's), the tree 4 procs run one frame per dump, and on the frame after the stretch they are
+ * hidden. `gBmMapMovement` and `gBmMapRange` are seeded from the first dump of the stretch.
  *
- * Compared after every frame: both procs' existence, script positions, `flags` (+0x4A) and
- * `unk_4C`; `gBG2TilemapBuffer` and `gBG3TilemapBuffer` entry by entry; the 32 palette colours
- * from 0x40 the view animates; the LCD control buffer's window enable, BG control priorities, BG2
+ * Compared after every frame: whether the squares are up, their colouring against `flags`
+ * (+0x4A), whether they still grow and how far against the change proc and its `unk_4C`;
+ * `gBG2TilemapBuffer` and `gBG3TilemapBuffer` entry by entry; the 32 palette colours from 0x40
+ * the squares animate; the LCD control buffer's window enable, BG control priorities, BG2
  * scroll, blend control and coefficients; `gameStateBits` bits 0 and 1; and, at the frames with a
- * full dump, VRAM 0x5000 to 0x50FF (the opening images; they are copied at once here and queued
- * until VBlank in the game; the stretch the attack run's unit menu starts, f1365, is not
- * compared: its VRAM at f1370 is still the old image).
+ * full dump, VRAM 0x5000 to 0x50FF (the pictures are copied at once here and queued until VBlank
+ * in the game; the stretch the attack run's unit menu starts, f1365, is not compared: its VRAM
+ * at f1370 is still the old image).
  *
- * Not exercised: the attack run's second stretch (started by the unit menu after the move, f1365 on; the
- * driver supports it, but its palette at f1400 is overwritten by the weapon list and its VRAM
- * queue timing is unchecked), the view being redrawn while it exists (`DisplayMoveRangeGraphics` with a view
- * up, `MoveLimitViewChange_OnInit` with `BM_FLAG_0` set), the green and unknown palette tables,
- * and a flags value other than blue plus red.
+ * Not exercised: the attack run's second stretch (started by the unit menu after the move, f1365
+ * on; its palette at f1400 is overwritten by the weapon list and its VRAM queue timing is
+ * unchecked), and what `RangeSquaresViewTest` holds instead: squares shown again while up, and
+ * colourings other than movement with attack.
  */
-class MoveLimitViewDifferentialTest {
+class RangeSquaresDifferentialTest {
     private val ref = ReferenceData.fromEnvironment()
     private val romFile = File(
         System.getProperty("fe8.assets") ?: System.getenv("FE8_ASSETS") ?: ".assets",
@@ -51,33 +48,18 @@ class MoveLimitViewDifferentialTest {
     )
 
     @Test
-    @VerifiesPort(
-        "DisplayMoveRangeGraphics", "MoveLimitView_OnInit", "MoveLimitView_OnLoop",
-        "MoveLimitView_OnEnd", "MoveLimitViewChange_OnInit", "MoveLimitViewChange_OnLoop",
-        "HideMoveRangeGraphics", "DisplayMovementViewTile",
-    )
     fun `select_move range squares match the game`() {
         val c = run("ram_trace_prologue_select_move", 1255, 1420)
         assertTrue(c.stretches == 1 && c.frames >= 30, "$c")
     }
 
     @Test
-    @VerifiesPort(
-        "DisplayMoveRangeGraphics", "MoveLimitView_OnInit", "MoveLimitView_OnLoop",
-        "MoveLimitView_OnEnd", "MoveLimitViewChange_OnInit", "MoveLimitViewChange_OnLoop",
-        "HideMoveRangeGraphics", "DisplayMovementViewTile",
-    )
     fun `cancel_end range squares match the game`() {
         val c = run("ram_trace_prologue_cancel_end", 1255, 1650)
         assertTrue(c.stretches == 3 && c.frames >= 80, "$c")
     }
 
     @Test
-    @VerifiesPort(
-        "DisplayMoveRangeGraphics", "MoveLimitView_OnInit", "MoveLimitView_OnLoop",
-        "MoveLimitView_OnEnd", "MoveLimitViewChange_OnInit", "MoveLimitViewChange_OnLoop",
-        "HideMoveRangeGraphics", "DisplayMovementViewTile",
-    )
     fun `attack range squares match the game`() {
         val c = run("ram_trace_prologue_attack", 1255, 1335)
         assertTrue(c.stretches == 1 && c.frames >= 30, "$c")
@@ -156,7 +138,7 @@ class MoveLimitViewDifferentialTest {
         hardware.lcd.readFrom(seedI, LCD_BUFFER - IWRAM)
         val engine = ProcEngine()
         val render = BmMapRender(bm, map, hardware)
-        val view = MoveLimitView(engine, bm, map, hardware, rom, render)
+        val view = RangeSquaresProc(engine, bm, map, hardware, rom, render)
         val wantLcd = LcdControl()
 
         for (f in start..end + 1) {
@@ -172,33 +154,27 @@ class MoveLimitViewDifferentialTest {
                 val flags = startWant.find("sProcScr_MoveLimitView")!!.u16(0x4A)
                 // PlayerPhase_InitUnitMovementSelect sets BM_FLAG_1 for the select stretches.
                 if (!lateStart) bm.gameStateBits = bm.gameStateBits or BM_FLAG_1
-                view.displayMoveRangeGraphics(flags)
+                view.show(flags)
             }
             if (f == start && !lateStart) begin()
-            if (f == end + 1) view.hideMoveRangeGraphics()
+            if (f == end + 1) view.hide()
             engine.run(engine.root(4))
             if (f == start && lateStart) begin()
 
-            // Procs: existence, script position, flags, unk_4C.
+            // The squares: up, their colouring, and how far they have grown.
             val want = ProcArrayDump.ofWatch(trace, f, names)
             val wantView = want.find("sProcScr_MoveLimitView")
-            val gotView = engine.find(view.viewScript)
-            assertEquals(wantView != null, gotView != null, "$at view proc exists")
-            if (wantView != null) {
-                assertEquals(wantView.scrCur, gotView!!.scrCur, "$at view script position")
-                assertEquals(
-                    wantView.u16(0x4A), (gotView.state as MoveLimitView.State).flags,
-                    "$at view flags",
-                )
-            }
+            assertEquals(wantView != null, engine.find(view.script) != null, "$at squares exist")
+            assertEquals(
+                wantView?.let { RangeSquaresProc.shadingOf(it.u16(0x4A)) }, view.squares.shading,
+                "$at colouring",
+            )
+            // The original grows the squares in a child proc; its `unk_4C` is the next picture.
             val wantChange = want.find("sProcScr_MoveLimitViewChange")
-            val gotChange = engine.find(view.changeScript)
-            assertEquals(wantChange != null, gotChange != null, "$at change proc exists")
+            assertEquals(wantChange != null, view.squares.isOpening, "$at growing")
             if (wantChange != null) {
-                assertEquals(wantChange.scrCur, gotChange!!.scrCur, "$at change script position")
                 assertEquals(
-                    wantChange.u16(0x4C), (gotChange.state as MoveLimitView.State).unk4C,
-                    "$at change unk_4C",
+                    wantChange.u16(0x4C), view.squares.openingFrame + 2, "$at growing frame",
                 )
             }
 

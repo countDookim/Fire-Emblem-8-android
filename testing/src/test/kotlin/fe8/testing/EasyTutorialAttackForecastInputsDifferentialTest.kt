@@ -23,7 +23,7 @@ import fe8.game.bm.ItemInfo
 import fe8.game.bm.ItemMenuLine
 import fe8.game.bm.MenuItemPanel
 import fe8.game.bm.MenuTargets
-import fe8.game.bm.MoveLimitView
+import fe8.game.bm.RangeSquaresProc
 import fe8.game.bm.MovementMap
 import fe8.game.bm.Mu
 import fe8.game.bm.MuHooks
@@ -332,7 +332,7 @@ class EasyTutorialAttackForecastInputsDifferentialTest {
         )
         val support = SupportReliance(rom, units, playSt) { bm.gameStateBits }
         val menuTargets = MenuTargets(attackTargets, entityMaps, units, rom, support)
-        val view = MoveLimitView(engine, bm, map, hw, rom, BmMapRender(bm, map, hw)).also {
+        val view = RangeSquaresProc(engine, bm, map, hw, rom, BmMapRender(bm, map, hw)).also {
             it.gameClock = IntSupplier { clock }
         }
         val messages = buildMessages(romBytes)
@@ -552,7 +552,7 @@ class EasyTutorialAttackForecastInputsDifferentialTest {
                 engine, selectTargets, active, units, facing, camMove, forecast, hw,
             ).also {
                 it.hooks.eventEngineExists = { events.eventEngineExists() }
-                it.hooks.hideMoveRangeGraphics = { view.hideMoveRangeGraphics() }
+                it.hooks.hideMoveRangeGraphics = { view.hide() }
                 it.hooks.lockGame = { bm.lock = (bm.lock + 1) and 0xFF }
                 it.hooks.unlockGame = { if (bm.lock > 0) bm.lock-- }
                 it.hooks.restartWeaponList = { unitMenu.unitActionMenuAttackFromProc() }
@@ -634,8 +634,8 @@ class EasyTutorialAttackForecastInputsDifferentialTest {
             }
             unitMenu.hooks.resetTextFont = { scene.text.resetTextFont() }
             unitMenu.hooks.displayMoveRangeGraphics =
-                IntConsumer { view.displayMoveRangeGraphics(it) }
-            unitMenu.hooks.hideMoveRangeGraphics = { view.hideMoveRangeGraphics() }
+                IntConsumer { view.show(it) }
+            unitMenu.hooks.hideMoveRangeGraphics = { view.hide() }
             unitMenu.install(menu, rom)
             registerMenuStandIns(Menu.UNIT_ACTION_MENU_DEF)
             registerMenuStandIns(Menu.WEAPON_SELECT_MENU_DEF)
@@ -688,8 +688,8 @@ class EasyTutorialAttackForecastInputsDifferentialTest {
             }
             h.shouldCallEndEvent = { infos.shouldCallEndEvent() }
             h.startTutorialEvent = ProcFunc { infos.startPlayerPhaseStartTutorialEvent() }
-            h.displayMoveRangeGraphics = { f -> view.displayMoveRangeGraphics(f) }
-            h.hideMoveRangeGraphics = ProcFunc { view.hideMoveRangeGraphics() }
+            h.displayMoveRangeGraphics = { f -> view.show(f) }
+            h.hideMoveRangeGraphics = ProcFunc { view.hide() }
             h.canAttack = { true }
             h.markAttackReach = { unit -> range.generateUnitCompleteAttackRange(unit) }
             h.pathArrowDispInit = { mode -> arrow.init(mode) }
@@ -739,10 +739,10 @@ class EasyTutorialAttackForecastInputsDifferentialTest {
 
             // Seed MoveLimitView (already open at r22434 with blue+red flags) and PlayerPhase at
             // rangeDisplayIdle (scrCur=25).
-            view.displayMoveRangeGraphics(
-                MoveLimitView.LIMITVIEW_BLUE or MoveLimitView.LIMITVIEW_RED,
+            view.show(
+                RangeSquaresProc.LIMITVIEW_BLUE or RangeSquaresProc.LIMITVIEW_RED,
             )
-            engine.endEach(view.changeScript)
+            while (view.squares.isOpening) view.squares.update()
             ppProc = engine.start(phase.script, 2)
             ppProc.scrCur = 25
             engine.setRepeatCb(ppProc, phase.rangeDisplayIdleCb)
@@ -840,13 +840,13 @@ class EasyTutorialAttackForecastInputsDifferentialTest {
                     assertEquals(capPp.scrCur, ppProc.scrCur, "PlayerPhase scrCur at f$step")
 
                     val capView = capProcs.find("sProcScr_MoveLimitView")
-                    val myView = engine.find(view.viewScript)
+                    val myView = engine.find(view.script)
                     assertEquals(capView != null, myView != null, "MoveLimitView at f$step")
                     if (capView != null && myView != null) {
                         assertEquals(
-                            capView.u16(0x4A),
-                            (myView.state as MoveLimitView.State).flags,
-                            "MoveLimitView flags at f$step",
+                            RangeSquaresProc.shadingOf(capView.u16(0x4A)),
+                            view.squares.shading,
+                            "MoveLimitView colouring at f$step",
                         )
                     }
 

@@ -1084,7 +1084,7 @@ public class Fe8Boot(
                     }
 
                     override fun hideMoveRangeGraphics() {
-                        playerWiring?.moveLimitView?.hideMoveRangeGraphics()
+                        playerWiring?.rangeSquares?.hide()
                     }
 
                     override fun displayUnitEffectRange(unitId: Int) {
@@ -2153,7 +2153,7 @@ public class Fe8Boot(
             mu, active, loader,
             { start.hooks.getBattleMapKind() }, trapPool,
             { resetIcons() }, IntConsumer { palId -> loadIconPalettes(palId) },
-            drawnIconLookupTable, iconGfxIdLookupTable, mapCursor, battle,
+            drawnIconLookupTable, iconGfxIdLookupTable, mapCursor, cursorScheme, battle,
             battleGenerate,
             { eventEngine.eventEngineExists() },
             { eventEngine.battleEventEngineExists() },

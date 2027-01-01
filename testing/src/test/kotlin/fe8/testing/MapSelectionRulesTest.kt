@@ -10,6 +10,8 @@ import fe8.domain.map.MoveTile
 import fe8.domain.map.PlayerIntent
 import fe8.domain.map.PlayerIntent.Command
 import fe8.domain.map.RangeAction
+import fe8.domain.map.ReachSquare
+import fe8.domain.map.ReachTiles
 import fe8.domain.map.Selection
 import fe8.domain.map.SelectionPolicy
 import fe8.domain.map.ShownRange
@@ -615,6 +617,18 @@ class MapSelectionRulesTest {
     }
 
     @Test
+    fun `a mod square rule draws the range on the booted game`() {
+        val game = game()
+        game.boot.cursorScheme.range = object : MoveRangePolicy by VanillaMoveRangePolicy {
+            override fun squareOf(tiles: ReachTiles, x: Int, y: Int): ReachSquare =
+                if (tiles.canWalkTo(x, y)) ReachSquare.STRIKE else ReachSquare.NONE
+        }
+        game.pickUp(1)
+        val banks = game.squares().map { it.toInt() and 0xF000 }.toSet()
+        assertEquals(setOf(0, STRIKE_BANK), banks, "walking reach in the striking colours")
+    }
+
+    @Test
     fun `a ballista trap reaches the destination rule of the booted game`() {
         val game = game()
         var sawBallista = false
@@ -791,6 +805,7 @@ class MapSelectionRulesTest {
         const val US_BIT16 = 1 shl 16
 
         /** `BM_FLAG_3`: the enemies' reach shows together. */
+        const val STRIKE_BANK = 0x5000
         const val BM_FLAG_3 = 1 shl 3
 
         /** `gClassData`, its entry size and `pClassData`'s offset in a unit. */

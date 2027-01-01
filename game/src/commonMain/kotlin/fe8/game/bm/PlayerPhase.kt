@@ -198,8 +198,8 @@ public class PlayerPhase(
         override fun markAttackReach() = hooks.markAttackReach(active.unit)
 
         override fun show(withAttackReach: Boolean) {
-            val attack = if (withAttackReach) MoveLimitView.LIMITVIEW_RED else 0
-            hooks.displayMoveRangeGraphics(MoveLimitView.LIMITVIEW_BLUE or attack)
+            val attack = if (withAttackReach) RangeSquaresProc.LIMITVIEW_RED else 0
+            hooks.displayMoveRangeGraphics(RangeSquaresProc.LIMITVIEW_BLUE or attack)
         }
 
         override fun hide() = hooks.hideMoveRangeGraphics.invoke(checkNotNull(rangeProc))
@@ -462,7 +462,7 @@ public class PlayerPhase(
 
         /**
          * `DisplayMoveRangeGraphics(flags)`: `Fe8Boot` sets
-         * [MoveLimitView.displayMoveRangeGraphics] (PP-4).
+         * [RangeSquaresProc.show] (PP-4).
          */
         public var displayMoveRangeGraphics: (flags: Int) -> Unit = {}
 
@@ -495,7 +495,7 @@ public class PlayerPhase(
         public var getCombinedEnemyWeaponUsabilityBits: () -> Int = { 0 }
 
         /**
-         * `HideMoveRangeGraphics`: `Fe8Boot` sets [MoveLimitView.hideMoveRangeGraphics] (PP-4).
+         * `HideMoveRangeGraphics`: `Fe8Boot` sets [RangeSquaresProc.hide] (PP-4).
          */
         public var hideMoveRangeGraphics: ProcFunc = ProcFunc {}
 

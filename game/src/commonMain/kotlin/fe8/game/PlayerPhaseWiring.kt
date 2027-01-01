@@ -39,7 +39,7 @@ import fe8.game.bm.MapShop
 import fe8.game.bm.MeleeBattleAnimPlayer
 import fe8.game.bm.MenuItemPanel
 import fe8.game.bm.MenuTargets
-import fe8.game.bm.MoveLimitView
+import fe8.game.bm.RangeSquaresProc
 import fe8.game.bm.Mu
 import fe8.game.bm.MuProc
 import fe8.game.bm.MuUnit
@@ -135,6 +135,7 @@ import fe8.game.unitlist.UnitListSort
 import fe8.game.unitlist.UnitListSprites
 import fe8.game.unitlist.UnitListState
 import fe8.game.worldmap.WorldMapApHost
+import fe8.ui.map.CursorScheme
 import fe8.ui.map.MapCursorView
 import gbafe.core.flags.EventFlags
 import gbafe.input.KeyStatus
@@ -192,6 +193,8 @@ internal class PlayerPhaseWiring(
     private val drawnIconLookupTable: ByteArray,
     private val iconGfxIdLookupTable: ByteArray,
     private val mapCursor: MapCursorView,
+    /** The map rules mods replace; the range squares follow its reach rule. */
+    private val cursorScheme: CursorScheme,
     /** The battle units and the forecast battle (`gBattleActor`, `BattleGenerateSimulation`). */
     internal val battle: BmBattle,
     private val battleGenerate: BattleGenerate,
@@ -274,9 +277,10 @@ internal class PlayerPhaseWiring(
     }
 
     /** The range squares of the movement and attack range. */
-    val moveLimitView: MoveLimitView = MoveLimitView(engine, bm, map, hw, rom, render).also {
-        it.gameClock = clock
-    }
+    val rangeSquares: RangeSquaresProc =
+        RangeSquaresProc(engine, bm, map, hw, rom, render, cursorScheme).also {
+            it.gameClock = clock
+        }
 
     /** The terrain, goal and unit windows. */
     val playerInterface: PlayerInterface = PlayerInterface(
@@ -1086,7 +1090,7 @@ internal class PlayerPhaseWiring(
             engine, attackTargets.targets, active, units, facing, camMove, forecast, hw,
         )
         select.hooks.eventEngineExists = eventEngineExists
-        select.hooks.hideMoveRangeGraphics = { moveLimitView.hideMoveRangeGraphics() }
+        select.hooks.hideMoveRangeGraphics = { rangeSquares.hide() }
         select.hooks.lockGame = { loop.lockGame() }
         select.hooks.unlockGame = { loop.unlockGame() }
         select.hooks.restartWeaponList = { unitMenu.unitActionMenuAttackFromProc() }
@@ -1154,8 +1158,8 @@ internal class PlayerPhaseWiring(
         unitMenu.hooks.resetIconGraphics = resetIcons
         unitMenu.hooks.loadIconPalettes = loadIconPalettes
         unitMenu.hooks.displayMoveRangeGraphics =
-            IntConsumer { flags -> moveLimitView.displayMoveRangeGraphics(flags) }
-        unitMenu.hooks.hideMoveRangeGraphics = { moveLimitView.hideMoveRangeGraphics() }
+            IntConsumer { flags -> rangeSquares.show(flags) }
+        unitMenu.hooks.hideMoveRangeGraphics = { rangeSquares.hide() }
         // The unit menu commands without a port are hidden.
         unitMenu.hooks.unportedUsability = { _, _ -> Menu.MENU_NOTSHOWN }
         wireM6HUnitSystems(infos, phase)
@@ -1343,7 +1347,7 @@ internal class PlayerPhaseWiring(
         m6hRescue.hooks.refreshEntityBmMaps = { entityMaps.refreshEntityBmMaps() }
         m6hRescue.hooks.refreshUnitSprites = refreshUnitSprites
         m6hRescue.hooks.hideUnitSprite = { uid -> handles.hideUnitSprite(uid) }
-        m6hRescue.hooks.hideMoveRangeGraphics = { moveLimitView.hideMoveRangeGraphics() }
+        m6hRescue.hooks.hideMoveRangeGraphics = { rangeSquares.hide() }
         m6hRescue.hooks.resetTextFont = { talk.text.resetTextFont() }
         m6hRescue.hooks.fillBg2Zero = { hw.mapBuffer(2).fill(0) }
         m6hRescue.hooks.enableBg2Sync = { hw.enableBgSyncByMask(1 shl 2) }
@@ -1470,7 +1474,7 @@ internal class PlayerPhaseWiring(
         m6hStaffMenu.hooks.getItemRequiredExp = { item -> items.getItemRequiredExp(item) }
         m6hStaffMenu.hooks.getItemType = { item -> items.getItemType(item) }
         m6hStaffMenu.hooks.getItemMaxRange = { item -> items.getItemMaxRange(item) }
-        m6hStaffMenu.hooks.hideMoveRangeGraphics = { moveLimitView.hideMoveRangeGraphics() }
+        m6hStaffMenu.hooks.hideMoveRangeGraphics = { rangeSquares.hide() }
         m6hStaffMenu.hooks.clearAndSyncBg2 = {
             hw.mapBuffer(2).fill(0)
             hw.enableBgSyncByMask(1 shl 2)
@@ -1567,12 +1571,12 @@ internal class PlayerPhaseWiring(
             map.bmMapFill(map.range, 0)
             if (reach != 0) {
                 attackRange.generateUnitStandingReachRange(active.unit, reach)
-                moveLimitView.displayMoveRangeGraphics(5) // MOVLIMITV_MMAP_BLUE | MOVLIMITV_RMAP_GREEN
+                rangeSquares.show(5) // MOVLIMITV_MMAP_BLUE | MOVLIMITV_RMAP_GREEN
             }
             0
         }
         unitMenu.hooks.onHideStaffRange = { _, _ ->
-            moveLimitView.hideMoveRangeGraphics()
+            rangeSquares.hide()
             0
         }
         unitMenu.hooks.onTalkCommand = { _, _ -> Menu.MENU_ACT_SND6B }
@@ -1676,10 +1680,9 @@ internal class PlayerPhaseWiring(
     }
 
     private fun wireRange(phase: PlayerPhase) {
-        val view = moveLimitView
         val h = phase.hooks
-        h.displayMoveRangeGraphics = { flags -> view.displayMoveRangeGraphics(flags) }
-        h.hideMoveRangeGraphics = ProcFunc { view.hideMoveRangeGraphics() }
+        h.displayMoveRangeGraphics = { flags -> rangeSquares.show(flags) }
+        h.hideMoveRangeGraphics = ProcFunc { rangeSquares.hide() }
         h.getUnitWeaponUsabilityBits = { unit -> weaponUsabilityBits(unit) }
         h.canAttack = { unit -> weaponUsabilityBits(unit) == USEBIT_WEAPON }
         h.markAttackReach = { unit -> attackRange.generateUnitCompleteAttackRange(unit) }

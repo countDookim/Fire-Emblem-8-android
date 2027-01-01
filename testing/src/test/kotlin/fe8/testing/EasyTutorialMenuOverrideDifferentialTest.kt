@@ -17,7 +17,7 @@ import fe8.game.bm.ItemInfo
 import fe8.game.bm.ItemMenuLine
 import fe8.game.bm.MenuItemPanel
 import fe8.game.bm.MenuTargets
-import fe8.game.bm.MoveLimitView
+import fe8.game.bm.RangeSquaresProc
 import fe8.game.bm.PlaySt
 import fe8.game.bm.SelectTargets
 import fe8.game.bm.SupportReliance
@@ -332,7 +332,7 @@ class EasyTutorialMenuOverrideDifferentialTest {
         val support = SupportReliance(rom, units, playSt) { bmSt.gameStateBits }
         val menuTargets = MenuTargets(attackTargets, entityMaps, units, rom, support)
         val unitMenu = UnitActionMenu(units, active, itemInfo, loader, map, range, hw, bmSt, playSt)
-        val view = MoveLimitView(engine, bmSt, map, hw, rom, BmMapRender(bmSt, map, hw))
+        val view = RangeSquaresProc(engine, bmSt, map, hw, rom, BmMapRender(bmSt, map, hw))
         val menu: Menu
         val scene: TalkScene
         val itemLine: ItemMenuLine
@@ -481,8 +481,8 @@ class EasyTutorialMenuOverrideDifferentialTest {
             }
             unitMenu.hooks.resetTextFont = { scene.text.resetTextFont() }
             unitMenu.hooks.displayMoveRangeGraphics =
-                IntConsumer { view.displayMoveRangeGraphics(it) }
-            unitMenu.hooks.hideMoveRangeGraphics = { view.hideMoveRangeGraphics() }
+                IntConsumer { view.show(it) }
+            unitMenu.hooks.hideMoveRangeGraphics = { view.hide() }
             unitMenu.install(menu, rom)
             for (callback in listOf(
                 UnitActionMenu.EFFECT_WAIT,
@@ -892,12 +892,12 @@ class EasyTutorialMenuOverrideDifferentialTest {
 
         private fun compareView(dump: ProcArrayDump, at: String) {
             val original = dump.find("sProcScr_MoveLimitView")
-            val mine = engine.find(view.viewScript)
+            val mine = engine.find(view.script)
             assertEquals(original != null, mine != null, "$at range view exists")
             if (original == null) return
             assertEquals(
-                original.u16(0x4A), (mine!!.state as MoveLimitView.State).flags,
-                "$at range view flags",
+                RangeSquaresProc.shadingOf(original.u16(0x4A)), view.squares.shading,
+                "$at range view colouring",
             )
         }
 

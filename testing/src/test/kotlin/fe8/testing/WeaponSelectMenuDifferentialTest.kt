@@ -15,7 +15,7 @@ import fe8.game.bm.EntityBmMaps
 import fe8.game.bm.ItemInfo
 import fe8.game.bm.ItemMenuLine
 import fe8.game.bm.MenuItemPanel
-import fe8.game.bm.MoveLimitView
+import fe8.game.bm.RangeSquaresProc
 import fe8.game.bm.PlaySt
 import fe8.game.bm.SelectTargets
 import fe8.game.bm.UnitActionMenu
@@ -160,7 +160,7 @@ class WeaponSelectMenuDifferentialTest {
         val map: BmMap
         val menu: Menu
         val unitMenu: UnitActionMenu
-        val view: MoveLimitView
+        val view: RangeSquaresProc
         lateinit var itemLine: ItemMenuLine
         lateinit var panel: MenuItemPanel
         lateinit var battle: BmBattle
@@ -196,7 +196,7 @@ class WeaponSelectMenuDifferentialTest {
                 map, units, itemInfo, range, ByteArray(TRAP_POOL_SIZE), SelectTargets(),
             )
             unitMenu = UnitActionMenu(units, active, itemInfo, loader, map, range, hw)
-            view = MoveLimitView(engine, bm, map, hw, rom, BmMapRender(bm, map, hw))
+            view = RangeSquaresProc(engine, bm, map, hw, rom, BmMapRender(bm, map, hw))
             view.gameClock = IntSupplier { clock }
             unitMenu.hooks.weaponTargetCount = { unit, item ->
                 targets.makeTargetListForWeapon(unit, item)
@@ -258,8 +258,8 @@ class WeaponSelectMenuDifferentialTest {
             }
             unitMenu.hooks.resetTextFont = { text.resetTextFont() }
             unitMenu.hooks.displayMoveRangeGraphics =
-                IntConsumer { view.displayMoveRangeGraphics(it) }
-            unitMenu.hooks.hideMoveRangeGraphics = { view.hideMoveRangeGraphics() }
+                IntConsumer { view.show(it) }
+            unitMenu.hooks.hideMoveRangeGraphics = { view.hide() }
             unitMenu.install(menu, rom)
         }
 
@@ -561,12 +561,12 @@ class WeaponSelectMenuDifferentialTest {
 
         private fun compareView(dump: ProcArrayDump, at: String) {
             val original = dump.find("sProcScr_MoveLimitView")
-            val mine = engine.find(view.viewScript)
+            val mine = engine.find(view.script)
             assertEquals(original != null, mine != null, "$at range view exists")
             if (original == null) return
             assertEquals(
-                original.u16(0x4A), (mine!!.state as MoveLimitView.State).flags,
-                "$at range view flags",
+                RangeSquaresProc.shadingOf(original.u16(0x4A)), view.squares.shading,
+                "$at range view colouring",
             )
         }
 

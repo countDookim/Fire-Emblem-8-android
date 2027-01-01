@@ -11,7 +11,7 @@ import fe8.game.bm.CamMove
 import fe8.game.bm.ChapterData
 import fe8.game.bm.EntityBmMaps
 import fe8.game.bm.ItemInfo
-import fe8.game.bm.MoveLimitView
+import fe8.game.bm.RangeSquaresProc
 import fe8.game.bm.MovementMap
 import fe8.game.bm.PlaySt
 import fe8.game.bm.PlayerPhase
@@ -133,7 +133,7 @@ class EnemyRangeDisplayDifferentialTest {
         val keys = KeyStatus().also { it.readFrom(keyStruct(SEED_FRAME)) }
         val entityMaps = EntityBmMaps(map, units, playSt)
         val render = BmMapRender(bm, map, hardware)
-        val moveLimitView = MoveLimitView(engine, bm, map, hardware, rom, render)
+        val moveLimitView = RangeSquaresProc(engine, bm, map, hardware, rom, render)
         val moves = MovementMap(rom, map, units, playSt)
         val loader = UnitLoader(units, rom, { 0 }, RngService(), { false })
         val attackRange = AttackRange(map, units, ItemInfo(rom), entityMaps, loader)
@@ -179,11 +179,11 @@ class EnemyRangeDisplayDifferentialTest {
         }
         h.displayMoveRangeGraphics = { flags ->
             hookLog += "f$frame displayMoveRangeGraphics $flags"
-            moveLimitView.displayMoveRangeGraphics(flags)
+            moveLimitView.show(flags)
         }
         h.hideMoveRangeGraphics = ProcFunc {
             hookLog += "f$frame hideMoveRangeGraphics"
-            moveLimitView.hideMoveRangeGraphics()
+            moveLimitView.hide()
         }
         h.canAttack = { true }
         h.markAttackReach = { unit -> attackRange.generateUnitCompleteAttackRange(unit) }
@@ -232,27 +232,24 @@ class EnemyRangeDisplayDifferentialTest {
                 )
             }
 
-            // MoveLimitView and MoveLimitViewChange proc state.
+            // The squares: up, their colouring, and how far they have grown.
             val wantView = want.find("sProcScr_MoveLimitView")
-            val gotView = engine.find(moveLimitView.viewScript)
-            assertEquals(wantView != null, gotView != null, "$at MoveLimitView exists")
-            if (wantView != null && gotView != null) {
-                assertEquals(wantView.scrCur, gotView.scrCur, "$at MoveLimitView scrCur")
-                assertEquals(
-                    wantView.u16(0x4A),
-                    (gotView.state as MoveLimitView.State).flags,
-                    "$at MoveLimitView flags",
-                )
-            }
+            val gotView = engine.find(moveLimitView.script)
+            assertEquals(wantView != null, gotView != null, "$at range squares exist")
+            assertEquals(
+                wantView?.let { RangeSquaresProc.shadingOf(it.u16(0x4A)) },
+                moveLimitView.squares.shading,
+                "$at range squares colouring",
+            )
+            // The original grows the squares in a child proc; its `unk_4C` is the next picture.
             val wantChange = want.find("sProcScr_MoveLimitViewChange")
-            val gotChange = engine.find(moveLimitView.changeScript)
-            assertEquals(wantChange != null, gotChange != null, "$at MoveLimitViewChange exists")
-            if (wantChange != null && gotChange != null) {
-                assertEquals(wantChange.scrCur, gotChange.scrCur, "$at MoveLimitViewChange scrCur")
+            assertEquals(
+                wantChange != null, moveLimitView.squares.isOpening, "$at squares growing",
+            )
+            if (wantChange != null) {
                 assertEquals(
-                    wantChange.u16(0x4C),
-                    (gotChange.state as MoveLimitView.State).unk4C,
-                    "$at MoveLimitViewChange unk_4C",
+                    wantChange.u16(0x4C), moveLimitView.squares.openingFrame + 2,
+                    "$at growing frame",
                 )
             }
 

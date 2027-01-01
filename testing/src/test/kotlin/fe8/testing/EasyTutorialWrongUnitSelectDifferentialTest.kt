@@ -11,7 +11,7 @@ import fe8.game.bm.CamMove
 import fe8.game.bm.ChapterData
 import fe8.game.bm.EntityBmMaps
 import fe8.game.bm.ItemInfo
-import fe8.game.bm.MoveLimitView
+import fe8.game.bm.RangeSquaresProc
 import fe8.game.bm.MovementMap
 import fe8.game.bm.Mu
 import fe8.game.bm.MuHooks
@@ -480,7 +480,7 @@ class EasyTutorialWrongUnitSelectDifferentialTest {
         val arrow = PathArrow(map, units, moves, active, bm)
         val camMove = CamMove(engine, bm)
         val range = AttackRange(map, units, itemInfo, entityMaps, loader)
-        val view = MoveLimitView(engine, bm, map, hw, rom, BmMapRender(bm, map, hw)).also {
+        val view = RangeSquaresProc(engine, bm, map, hw, rom, BmMapRender(bm, map, hw)).also {
             it.gameClock = IntSupplier { clock }
         }
         val messages = buildMessages(romBytes)
@@ -695,8 +695,8 @@ class EasyTutorialWrongUnitSelectDifferentialTest {
             h.startDestSelectedEvent = { infos.startDestSelectedEvent() }
             h.startAfterUnitMovedEvent = { infos.startAfterUnitMovedEvent() }
             h.startTutorialEvent = ProcFunc { infos.startPlayerPhaseStartTutorialEvent() }
-            h.displayMoveRangeGraphics = { f -> view.displayMoveRangeGraphics(f) }
-            h.hideMoveRangeGraphics = ProcFunc { view.hideMoveRangeGraphics() }
+            h.displayMoveRangeGraphics = { f -> view.show(f) }
+            h.hideMoveRangeGraphics = ProcFunc { view.hide() }
             h.canAttack = { true }
             h.markAttackReach = { unit -> range.generateUnitCompleteAttackRange(unit) }
             h.pathArrowDispInit = { mode -> arrow.init(mode) }
@@ -721,7 +721,7 @@ class EasyTutorialWrongUnitSelectDifferentialTest {
             }
 
             events.register(0x31, EventHandler {
-                view.hideMoveRangeGraphics()
+                view.hide()
                 phase.rangeScreen.showRange()
                 EVC_ADVANCE_YIELD
             })
@@ -788,7 +788,7 @@ class EasyTutorialWrongUnitSelectDifferentialTest {
                 }
 
                 val capView = capProcs.find("sProcScr_MoveLimitView")
-                val myView = engine.find(view.viewScript)
+                val myView = engine.find(view.script)
                 assertEquals(capView != null, myView != null, "MoveLimitView at f$step")
 
                 val capDispCur = capProcs.find("ProcScr_EventDisplayCursor")

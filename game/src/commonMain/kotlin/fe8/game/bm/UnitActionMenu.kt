@@ -302,11 +302,11 @@ public class UnitActionMenu(
 
         /**
          * `DisplayMoveRangeGraphics(flags)` with `LIMITVIEW_*` flags; the game wires
-         * [MoveLimitView].
+         * [RangeSquaresProc].
          */
         public var displayMoveRangeGraphics: IntConsumer = IntConsumer {}
 
-        /** `HideMoveRangeGraphics()`; the game wires [MoveLimitView]. */
+        /** `HideMoveRangeGraphics()`; the game wires [RangeSquaresProc]. */
         public var hideMoveRangeGraphics: () -> Unit = {}
 
         /**
@@ -1372,7 +1372,7 @@ public class UnitActionMenu(
         }
 
         hooks.displayMoveRangeGraphics.invoke(
-            MoveLimitView.LIMITVIEW_BLUE or MoveLimitView.LIMITVIEW_RED,
+            RangeSquaresProc.LIMITVIEW_BLUE or RangeSquaresProc.LIMITVIEW_RED,
         )
 
         return 0
@@ -1453,7 +1453,7 @@ public class UnitActionMenu(
         )
         range.generateUnitStandingReachRange(active.unit, reach)
 
-        hooks.displayMoveRangeGraphics.invoke(MoveLimitView.LIMITVIEW_RED)
+        hooks.displayMoveRangeGraphics.invoke(RangeSquaresProc.LIMITVIEW_RED)
 
         return 0
     }

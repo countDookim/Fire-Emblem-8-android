@@ -14,7 +14,7 @@ import fe8.game.bm.EntityBmMaps
 import fe8.game.bm.ItemInfo
 import fe8.game.bm.ItemMenuLine
 import fe8.game.bm.MenuItemPanel
-import fe8.game.bm.MoveLimitView
+import fe8.game.bm.RangeSquaresProc
 import fe8.game.bm.PlaySt
 import fe8.game.bm.SelectTargets
 import fe8.game.bm.UnitActionMenu
@@ -348,7 +348,7 @@ class MenuAutoHelpBoxDifferentialTest {
             CamMove(engine, bm).script,
         )
         val unitMenu = UnitActionMenu(units, active, itemInfo, loader, map, range, hw, bm, playSt)
-        val viewLimit = MoveLimitView(engine, bm, map, hw, view, BmMapRender(bm, map, hw))
+        val viewLimit = RangeSquaresProc(engine, bm, map, hw, view, BmMapRender(bm, map, hw))
         val iconTable = ByteArray(ItemIcon.MAX_ICON_COUNT * ItemIcon.ICON_ENTRY_SIZE)
         val iconGfxTable = ByteArray(ItemIcon.MAX_ICON_GFX_COUNT)
         val scene = TalkScene(
@@ -431,8 +431,8 @@ class MenuAutoHelpBoxDifferentialTest {
             }
             unitMenu.hooks.resetTextFont = { text.resetTextFont() }
             unitMenu.hooks.displayMoveRangeGraphics =
-                IntConsumer { flags -> viewLimit.displayMoveRangeGraphics(flags) }
-            unitMenu.hooks.hideMoveRangeGraphics = { viewLimit.hideMoveRangeGraphics() }
+                IntConsumer { flags -> viewLimit.show(flags) }
+            unitMenu.hooks.hideMoveRangeGraphics = { viewLimit.hide() }
             unitMenu.hooks.startItemHelpBox = { x, y, item ->
                 box.startItemHelpBox(x, y, item)
             }

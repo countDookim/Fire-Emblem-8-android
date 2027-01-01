@@ -1,6 +1,9 @@
 package fe8.game.bm
 
-import fe8.domain.map.followCursor
+import fe8.domain.map.CursorArea
+import fe8.ui.map.CursorPad
+import fe8.ui.map.CursorScheme
+import fe8.ui.map.MapCursorController
 import gbafe.input.KeyStatus
 import gbafe.proc.Proc
 import gbafe.proc.ProcBoolFunc
@@ -25,8 +28,7 @@ import gbafe.proc.ProcScripts.yield
  * The player phase of src/playerphase.c: `gProcScr_PlayerPhase` (0x0859AAD8, transcribed 1:1,
  * 66 commands, checked against the ROM by `PlayerPhaseScriptRomTest`) and the functions the
  * idle part of it runs: [playerPhaseHandleAutoEnd], [handlePlayerCursorMovement] and the
- * cursor part of [playerPhaseMainIdle], with the cursor handling of src/bm.c
- * ([handleMapCursorInput], [handleMoveMapCursor], [handleMoveCameraWithMapCursor]).
+ * cursor part of [playerPhaseMainIdle]; the cursor itself moves by [MapCursorController].
  *
  * The unit select of the A button ([playerPhaseMainIdle], [getPlayerSelectKind]), the script
  * commands after label 1 up to the range display idle ([playerPhaseInitUnitMovementSelect],
@@ -79,7 +81,24 @@ public class PlayerPhase(
      * Drawing it is [PathArrow.drawPathArrow] (PP-6).
      */
     private val pathArrow: PathArrow? = null,
+    /** The cursor's controls and movement rules (mods change them). */
+    cursorScheme: CursorScheme = CursorScheme(),
 ) {
+    private val cursorPad = CursorPad()
+
+    private val cursorController = MapCursorController(
+        bm.cursor,
+        bm,
+        object : CursorArea {
+            override val width: Int get() = map.sizeX
+            override val height: Int get() = map.sizeY
+            override val isRangeShown: Boolean get() = bm.gameStateBits and BM_FLAG_1 != 0
+
+            override fun isInRange(x: Int, y: Int): Boolean = map.movement[y, x] < MAP_MOVEMENT_MAX
+        },
+        cursorScheme,
+    )
+
     /** `gWorkingMovementScript` (the path arrow's, shared with the facing command). */
     public val workingMovementScript: IntArray
         get() = checkNotNull(pathArrow) { "no PathArrow" }.workingMovementScript
@@ -871,26 +890,13 @@ public class PlayerPhase(
     }
 
     /**
-     * Ported from src/playerphase.c: HandlePlayerCursorMovement
-     *
-     * Moves the cursor from the key state: with B held and the display cursor on an 8 pixel
-     * boundary, 8 pixels per frame on a new press (`newKeys2`); otherwise 4 pixels per frame on
-     * auto-repeat. While the display cursor is between tiles, the A, B, START, R and L presses
-     * are cleared from `newKeys`.
+     * Runs the cursor for one frame ([MapCursorController]). While the cursor is between tiles,
+     * the A, B, START, R and L presses are cleared from `newKeys`.
      */
     public fun handlePlayerCursorMovement() {
-        if ((keys.heldKeys and KEY_B) != 0 && (bm.playerCursorDisplayX and 7) == 0 &&
-            (bm.playerCursorDisplayY and 7) == 0
-        ) {
-            handleMapCursorInput(keys.newKeys2)
-            handleMoveMapCursor(8)
-            handleMoveCameraWithMapCursor(8)
-        } else {
-            handleMapCursorInput(keys.repeatedKeys)
-            handleMoveMapCursor(4)
-            handleMoveCameraWithMapCursor(4)
-        }
-        if (((bm.playerCursorDisplayX or bm.playerCursorDisplayY) and 0xF) != 0) {
+        cursorPad.set(keys.heldKeys, keys.newKeys, keys.repeatedKeys, keys.newKeys2)
+        if (cursorController.update(cursorPad, bm.cameraPolicy)) hooks.cursorSound.play(SONG_65)
+        if (bm.cursor.isBetweenTiles) {
             keys.newKeys = keys.newKeys and
                 (KEY_A or KEY_B or KeyStatus.START_BUTTON or KEY_R or KEY_L).inv()
         }
@@ -1560,85 +1566,6 @@ public class PlayerPhase(
         }
     }
 
-    /**
-     * Ported from src/bm.c: HandleMapCursorInput
-     *
-     * Moves the cursor one tile by the D-pad bits of [dirKeys] (opposite directions cancel):
-     * updates `playerCursor`, `cursorPrevious` and `cursorTarget` per axis where the new position
-     * is on the map. With the movement range shown (`BM_FLAG_1`) a step off the reachable area
-     * only counts when the D-pad is a new press. `SONG_65` plays on a move when `BM_FLAG_2` is
-     * clear, and that call sets the flag; the next call clears it, so a held direction sounds on
-     * every other step.
-     */
-    public fun handleMapCursorInput(dirKeys: Int) {
-        val dir = (dirKeys shr 4) and 0xF
-        val dx = DIR_X[dir]
-        val dy = DIR_Y[dir]
-        val newX = bm.playerCursorX + dx
-        val newY = bm.playerCursorY + dy
-
-        if ((bm.gameStateBits and (1 shl 1)) != 0) {
-            if (map.movement[bm.playerCursorY, bm.playerCursorX] < MAP_MOVEMENT_MAX) {
-                if (map.movement[newY, newX] >= MAP_MOVEMENT_MAX) {
-                    if ((dirKeys and DPAD_ANY) != (keys.newKeys and DPAD_ANY)) return
-                }
-            }
-        }
-        if (newX >= 0 && newX < map.sizeX) {
-            bm.cursorTargetX = s16(bm.cursorTargetX + dx * 16)
-            bm.cursorPreviousX = bm.playerCursorX
-            bm.playerCursorX = newX
-        }
-        if (newY >= 0 && newY < map.sizeY) {
-            bm.cursorTargetY = s16(bm.cursorTargetY + dy * 16)
-            bm.cursorPreviousY = bm.playerCursorY
-            bm.playerCursorY = newY
-        }
-        if ((bm.gameStateBits and (1 shl 2)) == 0) {
-            if (bm.playerCursorX == bm.cursorPreviousX && bm.playerCursorY == bm.cursorPreviousY) {
-                return
-            }
-            hooks.cursorSound.play(SONG_65)
-            bm.gameStateBits = bm.gameStateBits or (1 shl 2)
-        } else {
-            bm.gameStateBits = bm.gameStateBits and (1 shl 2).inv()
-        }
-    }
-
-    /**
-     * Ported from src/bm.c: HandleMoveMapCursor
-     *
-     * Moves the display cursor [step] pixels per axis towards the cursor target.
-     */
-    public fun handleMoveMapCursor(step: Int) {
-        if (bm.playerCursorDisplayX < bm.cursorTargetX) {
-            bm.playerCursorDisplayX = s16(bm.playerCursorDisplayX + step)
-        }
-        if (bm.playerCursorDisplayX > bm.cursorTargetX) {
-            bm.playerCursorDisplayX = s16(bm.playerCursorDisplayX - step)
-        }
-        if (bm.playerCursorDisplayY < bm.cursorTargetY) {
-            bm.playerCursorDisplayY = s16(bm.playerCursorDisplayY + step)
-        }
-        if (bm.playerCursorDisplayY > bm.cursorTargetY) {
-            bm.playerCursorDisplayY = s16(bm.playerCursorDisplayY - step)
-        }
-    }
-
-    /**
-     * Ported from src/bm.c: HandleMoveCameraWithMapCursor
-     *
-     * Scrolls the view [step] pixels per axis after the display cursor, under the margins of the
-     * map's [BmSt.cameraPolicy] (see [followCursor]).
-     *
-     * Verified on the scroll and clamp paths; the tile-finish branch and the exact `cameraMax`
-     * boundary of the x clamp are not reached by any reference run (they need a direction
-     * reversal or a camera stop mid-tile).
-     */
-    public fun handleMoveCameraWithMapCursor(step: Int) {
-        bm.followCursor(bm.cameraPolicy, bm.playerCursorDisplayX, bm.playerCursorDisplayY, step)
-    }
-
     /** Constants. */
     public companion object {
         /** `PROC_MARK_MAIN`. */
@@ -1767,12 +1694,5 @@ public class PlayerPhase(
         private const val KEY_B = 1 shl 1
         private const val KEY_R = 1 shl 8
         private const val KEY_L = 1 shl 9
-        private const val DPAD_ANY = 0xF0
-
-        /** `sDirKeysToOffsetLut` x offsets by the D-pad nibble (right, left, up, down). */
-        private val DIR_X = intArrayOf(0, 1, -1, 0, 0, 1, -1, 0, 0, 1, -1, 0, 0, 0, 0, 0)
-
-        /** `sDirKeysToOffsetLut` y offsets by the D-pad nibble. */
-        private val DIR_Y = intArrayOf(0, 0, 0, 0, -1, -1, -1, 0, 1, 1, 1, 0, 0, 0, 0, 0)
     }
 }

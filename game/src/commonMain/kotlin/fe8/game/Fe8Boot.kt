@@ -172,6 +172,7 @@ import fe8.game.worldmap.WmNodeData
 import fe8.game.worldmap.WmPathData
 import fe8.game.worldmap.WorldMapPath
 import fe8.game.worldmap.WorldMapNodes
+import fe8.ui.map.CursorScheme
 import gba.audio.M4aDriver
 import gba.audio.M4aSound
 import gba.audio.PcmStream
@@ -265,6 +266,9 @@ public class Fe8Boot(
         set(value) {
             loop.bmSt.cameraPolicy = value
         }
+
+    /** The map cursor's controls and movement rules; mods replace either. Vanilla by default. */
+    public val cursorScheme: CursorScheme = CursorScheme()
 
     /** `gKeyStatusPtr`. */
     public val keys: KeyStatus = KeyStatus()
@@ -1933,6 +1937,7 @@ public class Fe8Boot(
             entityBmMaps, render, keys,
             eventEngine::eventEngineExists,
             active = active, movementMap = moves, pathArrow = arrow,
+            cursorScheme = cursorScheme,
         ).also { pp -> pp.hooks.startMapSongBgm = ProcFunc { music.startMapSongBgm() } }
         main.hooks.playerPhase = phase.script
         playerPhaseOrNull = phase

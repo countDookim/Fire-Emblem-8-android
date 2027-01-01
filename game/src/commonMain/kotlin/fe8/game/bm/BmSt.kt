@@ -3,6 +3,7 @@ package fe8.game.bm
 import fe8.domain.map.CameraPolicy
 import fe8.domain.map.MapAxis
 import fe8.domain.map.MapCamera
+import fe8.domain.map.MapCursorState
 import fe8.domain.map.TILE_PIXELS
 import fe8.domain.map.VanillaCameraPolicy
 import fe8.game.bm.StructCodec.put16
@@ -29,6 +30,11 @@ public class BmSt : MapCamera {
      * [decode] and [encode] leave it alone, so a mod's policy survives suspend and resume.
      */
     public var cameraPolicy: CameraPolicy = VanillaCameraPolicy
+
+    /** The map cursor; the struct's cursor fields below are views of it. */
+    public val cursor: MapCursorState = MapCursorState()
+
+    private var stateBits = 0
 
     /**
      * `main_loop_ended` (s8, 0x00): set to 1 at the end of each main loop frame (the map's
@@ -62,7 +68,12 @@ public class BmSt : MapCamera {
      * `BM_FLAG_PREPSCREEN`, 0x20 `BM_FLAG_5` (the decomp guesses it mutes battle animation
      * music), 0x40 `BM_FLAG_LINKARENA` (a link arena battle).
      */
-    public var gameStateBits: Int = 0
+    public var gameStateBits: Int
+        get() = if (cursor.moveSoundPlayed) stateBits or BM_FLAG_2 else stateBits
+        set(value) {
+            stateBits = value and BM_FLAG_2.inv()
+            cursor.moveSoundPlayed = value and BM_FLAG_2 != 0
+        }
 
     /** `_unk05` (u8, 0x05): unknown; no read or write of it was found in src/. */
     public var unk05: Int = 0
@@ -94,37 +105,37 @@ public class BmSt : MapCamera {
     public var cameraPreviousY: Int = 0
 
     /** `playerCursor.x` (s16, 0x14): the map cursor's tile column. */
-    public var playerCursorX: Int = 0
+    public var playerCursorX: Int by cursor::tileX
 
     /** `playerCursor.y` (s16, 0x16): the map cursor's tile row. */
-    public var playerCursorY: Int = 0
+    public var playerCursorY: Int by cursor::tileY
 
     /**
      * `cursorPrevious.x` (s16, 0x18): the cursor column of the last unit-info refresh (-1 forces
      * one; src/bmudisp.c).
      */
-    public var cursorPreviousX: Int = 0
+    public var cursorPreviousX: Int by cursor::previousTileX
 
     /** `cursorPrevious.y` (s16, 0x1A): the cursor row of the last unit-info refresh. */
-    public var cursorPreviousY: Int = 0
+    public var cursorPreviousY: Int by cursor::previousTileY
 
     /**
      * `cursorTarget.x` (s16, 0x1C): the cursor's target x in map pixels; menus open beside it
      * (`cursorTarget.x - camera.x`, src/bmmenu.c).
      */
-    public var cursorTargetX: Int = 0
+    public var cursorTargetX: Int by cursor::targetX
 
     /** `cursorTarget.y` (s16, 0x1E): the cursor's target y in map pixels. */
-    public var cursorTargetY: Int = 0
+    public var cursorTargetY: Int by cursor::targetY
 
     /**
      * `playerCursorDisplay.x` (s16, 0x20): where the cursor sprite is drawn, in map pixels; it is a
      * multiple of 16 once the cursor has arrived (src/playerphase.c).
      */
-    public var playerCursorDisplayX: Int = 0
+    public var playerCursorDisplayX: Int by cursor::pixelX
 
     /** `playerCursorDisplay.y` (s16, 0x22): the cursor sprite's y, likewise. */
-    public var playerCursorDisplayY: Int = 0
+    public var playerCursorDisplayY: Int by cursor::pixelY
 
     /**
      * `mapRenderOrigin.x` (u16, 0x24): the map tile column at the top left of the drawn map,
@@ -342,6 +353,9 @@ public class BmSt : MapCamera {
 
     /** Struct size and layout constants. */
     public companion object {
+        /** `BM_FLAG_2` of [gameStateBits], kept by [cursor]. */
+        private const val BM_FLAG_2 = 1 shl 2
+
         /** `sizeof(struct BmSt)`: 0x40 (64 bytes). */
         public const val SIZE: Int = 0x40
     }

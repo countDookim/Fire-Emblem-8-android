@@ -52,6 +52,9 @@ internal class BattleFighterEffects(
 
     private val paletteBackup = Array(2) { ShortArray(16) }
 
+    /** `DisableEfxWeaponIcon` and `DisableEfxHpBarColorChange`. */
+    private var hudPaused = false
+
     /** The running HP bar pulse and weapon icon flash of [tree3]. */
     private var pulse: (() -> Boolean)? = null
     private var iconFlash: (() -> Boolean)? = null
@@ -112,6 +115,7 @@ internal class BattleFighterEffects(
         tree3.clear()
         tree4.clear()
         quake.reset()
+        hudPaused = false
         hpBar.hpBarCount = 0
         hpBar.hpLutOff.fill(0)
         hpBar.hitNow.fill(0)
@@ -193,7 +197,7 @@ internal class BattleFighterEffects(
 
     /** `NewEfxHpBarColorChange`, which runs until [endHpBarPulse]. */
     fun startHpBarPulse() {
-        val proc = hpBarPulse.start()
+        val proc = pausable(hpBarPulse.start())
         pulse = proc
         tree3.add(proc)
     }
@@ -206,7 +210,7 @@ internal class BattleFighterEffects(
 
     /** `NewEfxWeaponIcon`, which runs until [endWeaponFlash]. */
     fun startWeaponFlash() {
-        val proc = weaponFlash.start()
+        val proc = pausable(weaponFlash.start())
         iconFlash = proc
         tree3.add(proc)
     }
@@ -216,6 +220,29 @@ internal class BattleFighterEffects(
         iconFlash?.let { tree3.remove(it) }
         iconFlash = null
         weaponFlash.end()
+    }
+
+    private fun pausable(proc: () -> Boolean): () -> Boolean = { !hudPaused && proc() }
+
+    /**
+     * Holds the HP bar pulse, the weapon icon's flash and the status colours of [fighters] still
+     * while a level-up is up, and lets them go on after it.
+     */
+    fun pauseHud(paused: Boolean, fighters: List<Anim>) {
+        hudPaused = paused
+        for (fighter in fighters) {
+            if (paused) status.disable(fighter) else status.enable(fighter)
+        }
+    }
+
+    /** Adds a proc of `PROC_TREE_3`, which returns true when it ends. */
+    fun addEffect(proc: () -> Boolean) {
+        tree3.add(proc)
+    }
+
+    /** Adds a proc of `PROC_TREE_4`, which returns true when it ends. */
+    fun addFlash(proc: () -> Boolean) {
+        tree4.add(proc)
     }
 
     /** `NewEfxStatusUnit`, which runs until [BattleStatusFlash.end]. */

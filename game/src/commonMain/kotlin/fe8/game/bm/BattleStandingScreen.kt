@@ -341,6 +341,12 @@ internal class BattleStandingScreen(
         gauge.setup44(levels)
     }
 
+    /** `gBanimMaxHP[1]` and `gEkrGaugeHpBak[1] = -1`: the right bar grows with a level-up. */
+    fun showRightMaxHp(hp: Int) {
+        prep.maxHp[1] = hp
+        gauge.hpBak[1] = -1
+    }
+
     /** The VBlank copy of the HP digits and bars the last [drawGauge] changed. */
     fun syncTiles() {
         running.syncTiles()

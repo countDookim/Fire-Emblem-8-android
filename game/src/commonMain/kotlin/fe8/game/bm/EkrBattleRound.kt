@@ -136,6 +136,18 @@ public class EkrBattleRound(
          */
         public fun clearLvupBg(dragonPriority: Boolean) {}
 
+        /** `NewEkrLvlupFan()` (default: nothing). */
+        public fun newEkrLvlupFan() {}
+
+        /** `NewEkrLevelup(anim)` (default: nothing). */
+        public fun newEkrLevelup(anim: Anim) {}
+
+        /** `CheckEkrLvupDone()` (default: done). */
+        public fun checkEkrLvupDone(): Boolean = true
+
+        /** `EndEkrLevelUp()` (default: nothing). */
+        public fun endEkrLevelUp() {}
+
         /** `NewEkrPopup()`; the popup content is not ported (default: nothing). */
         public fun newEkrPopup() {}
 
@@ -220,6 +232,12 @@ public class EkrBattleRound(
         /** `ekrBattleLvupHanlder`. */
         LVUP_HANDLER,
 
+        /** `ekrBattle_ExecEkrLvup`. */
+        EXEC_EKR_LVUP,
+
+        /** `ekrBattle_WaitEkrLvupIdle`. */
+        WAIT_EKR_LVUP_IDLE,
+
         /** `ekrNewEkrPopup`. */
         NEW_EKR_POPUP,
 
@@ -287,6 +305,8 @@ public class EkrBattleRound(
             IdleCb.POST_EXP_BAR_IDLE -> postExpBarIdle()
             IdleCb.EXP_8050AB8 -> exp8050AB8()
             IdleCb.LVUP_HANDLER -> lvupHandler()
+            IdleCb.EXEC_EKR_LVUP -> execEkrLvup()
+            IdleCb.WAIT_EKR_LVUP_IDLE -> waitEkrLvupIdle()
             IdleCb.NEW_EKR_POPUP -> newEkrPopup()
             IdleCb.WAIT_FOR_POPUP -> waitForPopup()
             IdleCb.POST_POPUP -> postPopup()
@@ -629,16 +649,13 @@ public class EkrBattleRound(
      * Ported from src/banim-ekrbattle.c: ekrBattleLvupHanlder
      *
      * Verified (`ram_trace_prologue_attack` f1941..f1982) for the exp-gain-on-the-right,
-     * `c < 100` arm with the default priority arm. Transcribed only: the `gain[L] != 0` sum and
-     * the dragon priority arm (a [Hooks.clearLvupBg] argument). The `c >= 100` arms
-     * (`NewEkrLvlupFan`, `ekrBattle_ExecEkrLvup`, `ekrBattle_WaitEkrLvupIdle`) throw
-     * (BA-level-inv / BA-cap4).
+     * `c < 100` arm with the default priority arm, and for the fanfare and hand-over of
+     * `c >= 100` against `ram_trace_prologue_levelup_anim`. Transcribed only: the `gain[L] != 0`
+     * sum and the dragon priority arm (a [Hooks.clearLvupBg] argument).
      */
     public fun lvupHandler() {
         val env = env()
-        if (++procTimer == 0x18) {
-            if (lvupSum(env) >= 100) TODO("ekrBattleLvupHanlder: NewEkrLvlupFan (BA-cap4)")
-        }
+        if (++procTimer == 0x18 && lvupSum(env) >= 100) hooks?.newEkrLvlupFan()
 
         if (procTimer <= 0x28) return
 
@@ -646,13 +663,30 @@ public class EkrBattleRound(
         hooks?.clearLvupBg(type == DRAGON_DRACO_ZOMBIE || type == DRAGON_DEMON_KING)
         hooks?.setWin0Box(0, 0, 0xF0, 0xA0)
 
-        if (lvupSum(env) >= 100) TODO("ekrBattle_ExecEkrLvup arm (BA-level-inv / BA-cap4)")
-        idleCb = IdleCb.NEW_EKR_POPUP
+        idleCb = if (lvupSum(env) >= 100) IdleCb.EXEC_EKR_LVUP else IdleCb.NEW_EKR_POPUP
     }
 
     private fun lvupSum(env: Env): Int {
         val side = if (env.banimExpGain[POS_L] != 0) POS_L else POS_R
         return env.banimExpPrevious[side] + env.banimExpGain[side]
+    }
+
+    /**
+     * Ported from src/banim-ekrbattle.c: ekrBattle_ExecEkrLvup
+     *
+     * Verified for the right side; the left one is Transcribed.
+     */
+    public fun execEkrLvup() {
+        val side = if (env().banimExpGain[POS_L] != 0) POS_L else POS_R
+        hooks?.newEkrLevelup(anims[side * 2]!!)
+        idleCb = IdleCb.WAIT_EKR_LVUP_IDLE
+    }
+
+    /** Ported from src/banim-ekrbattle.c: ekrBattle_WaitEkrLvupIdle */
+    public fun waitEkrLvupIdle() {
+        if (hooks?.checkEkrLvupDone() == false) return
+        hooks?.endEkrLevelUp()
+        idleCb = IdleCb.NEW_EKR_POPUP
     }
 
     /**

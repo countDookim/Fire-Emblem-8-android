@@ -27,8 +27,7 @@ import org.junit.jupiter.api.Test
 /**
  * End-to-end wire test for `BA-w` (`MeleeBattleAnimationDispatcher`): the full-screen dispatch
  * and its unique background, which fights the screen takes under the `PLAY_ANIMCONF_*` settings,
- * the level-up trigger from `ram_trace_prologue_levelup_anim`, and the `@Tag("serial")`
- * steady-state `0 B/frame` allocation check.
+ * and the `@Tag("serial")` steady-state `0 B/frame` allocation check.
  */
 class MeleeBattleAnimationWireTest {
     private val assetsDir: Path = Path.of(
@@ -69,18 +68,15 @@ class MeleeBattleAnimationWireTest {
     }
 
     @Test
-    fun dispatchesUniqueBgAndLevelUpAgainstCaptures() {
+    fun dispatchesUniqueBgAgainstCaptures() {
         val env = FakeLoopEnv()
         val mainLoop = EkrBattleMainLoop(env)
         val uniqueBgs = mutableListOf<Int>()
-        var levelUpCalls = 0
 
         val dispatcher = MeleeBattleAnimationDispatcher(
             mainLoop = mainLoop,
             onUniqueBgRequested = { uniqueBgs.add(it) },
-            onLevelUpStarted = { levelUpCalls++ },
         )
-        assertFalse(dispatcher.maybeStartLevelUp(87, 80), "no battle yet")
 
         // PLAY_ANIMCONF_ON_UNIQUE_BG reads gBanimBG=3 from BA-cap4 capture and passes index 2.
         val bgPath = "reference/out/ram_trace_banim_left_exp_and_bg/banimbg.watch.bin"
@@ -94,17 +90,6 @@ class MeleeBattleAnimationWireTest {
         assertTrue(dispatcher.usingUniqueBg)
         assertEquals(listOf(capturedBg - 1), uniqueBgs)
         assertEquals(1, env.startedCount)
-
-        // Level-up trigger uses captured Eirika exp (87 + 80 = 167 >= 100).
-        val calls = Files.readAllLines(
-            assetsDir.resolve("reference/out/ram_trace_prologue_levelup_anim/calls.txt"),
-        )
-        val fanCall = calls.first { it.startsWith("call_NewEkrLvlupFan_1_entry ") }.split(" ")
-        val gain = fanCall[3].toInt(16)
-        val total = fanCall[4].toInt(16)
-        assertFalse(dispatcher.maybeStartLevelUp(0, 32))
-        assertTrue(dispatcher.maybeStartLevelUp(total - gain, gain))
-        assertEquals(1, levelUpCalls)
 
         dispatcher.stepFrame()
         assertEquals(1, env.vblankCount)
@@ -121,7 +106,6 @@ class MeleeBattleAnimationWireTest {
         val dispatcher = MeleeBattleAnimationDispatcher(
             mainLoop = mainLoop,
             onUniqueBgRequested = {},
-            onLevelUpStarted = {},
         )
         dispatcher.beginBattle()
         repeat(4) { dispatcher.stepFrame() }

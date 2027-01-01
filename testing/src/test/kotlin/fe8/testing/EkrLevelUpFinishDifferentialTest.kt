@@ -129,7 +129,7 @@ class EkrLevelUpFinishDifferentialTest {
         EkrLevelUpFinish.banimDrawStatupAp(env, 0xA0, 1, 0x45, 0x56, 1, 1)
         assertEquals(1 to 1, env.eobjArgs)
 
-        // 5. EkrLvup_PutWindowOffScreen runs 9 ticks to scroll=0x90, faceY=0x30, fade=0.
+        // 5. EkrLvup_PutWindowOffScreen runs 9 ticks to scroll=0x90, faceY=0xA0, fade=0.
         val mainAnim = Anim().apply { oam2Base = 0x9B00 }
         val coreAnim = Anim().apply { oam2Base = 0x7A00 }
         val proc = EkrLevelUpFinish.LevelUpProcState(aisMain = mainAnim, aisCore = coreAnim)
@@ -140,7 +140,7 @@ class EkrLevelUpFinishDifferentialTest {
         }
         assertTrue(proc.broken)
         assertEquals(0x90 to 0x90, env.lastScroll)
-        assertEquals(0x30, env.lastFaceY)
+        assertEquals(0xA0, env.lastFaceY)
         assertEquals(0, env.lastFade)
 
         // 6. EkrLvup_ResetScreen restores layer 2, BG priorities, BG2 offset 0x7000, gauge 0.

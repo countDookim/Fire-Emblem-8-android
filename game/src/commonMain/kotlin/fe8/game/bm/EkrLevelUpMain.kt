@@ -7,8 +7,8 @@ package fe8.game.bm
  * `EkrLvup_InitCounterForMainAnim`, `EkrLvup_MainAnime`, and `EkrLvup_SetHBlank`.
  */
 public object EkrLevelUpMain {
-    /** `EKR_LVUP_UI_BASE` (`0x18` = 24). */
-    public const val EKR_LVUP_UI_BASE: Int = 0x18
+    /** `EKR_LVUP_UI_BASE` (`0x50` = 80). */
+    public const val EKR_LVUP_UI_BASE: Int = 0x50
 
     /** `EKRLVUP_STAT_HP`. */
     public const val EKRLVUP_STAT_HP: Int = 0
@@ -24,8 +24,8 @@ public object EkrLevelUpMain {
 
     /** `sEfxLvupPartsPos[8]` tilemap offsets inside `gBG2TilemapBuffer`. */
     public val PARTS_POS: IntArray = intArrayOf(
-        0x142, 0x182, 0x1C2, 0x202,
-        0x14A, 0x18A, 0x1CA, 0x20A,
+        0x162, 0x1A2, 0x1E2, 0x222,
+        0x16A, 0x1AA, 0x1EA, 0x22A,
     )
 
     /** Mutable state for the main animation callbacks of `ProcScr_EkrLevelup`. */

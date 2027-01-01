@@ -1,8 +1,7 @@
 package fe8.game.bm
 
 /**
- * Dispatcher wiring full-screen melee battle animations (`EkrBattleMainLoop`, `EkrBanimBg`,
- * `EkrLvupFan`, `EkrLevelUpInit`, `EkrLevelUpMain`, `EfxLevelUpScroll`, `EkrLevelUpFinish`).
+ * Dispatcher wiring full-screen melee battle animations (`EkrBattleMainLoop`, `EkrBanimBg`).
  * Whether a battle is shown this way at all, or as a map animation, is the caller's question
  * ([BanimPrepare.prepareBattleGraphicsMaybe]).
  *
@@ -12,7 +11,6 @@ package fe8.game.bm
 public class MeleeBattleAnimationDispatcher(
     private val mainLoop: EkrBattleMainLoop,
     private val onUniqueBgRequested: (bgIndex: Int) -> Unit,
-    private val onLevelUpStarted: () -> Unit,
 ) {
     /** Active animation mode chosen at battle start. */
     public enum class Mode {
@@ -49,14 +47,6 @@ public class MeleeBattleAnimationDispatcher(
         if (mode == Mode.FULL_SCREEN) {
             mainLoop.inBattleMainRoutine()
         }
-    }
-
-    /** Triggers the level-up fanfare and panel sequence when exp reaches `>= 100`. */
-    public fun maybeStartLevelUp(expPrevious: Int, expGain: Int): Boolean {
-        if (mode != Mode.FULL_SCREEN) return false
-        if (expPrevious + expGain < 100) return false
-        onLevelUpStarted()
-        return true
     }
 
     /** Completes the active battle and returns to [Mode.IDLE]. */

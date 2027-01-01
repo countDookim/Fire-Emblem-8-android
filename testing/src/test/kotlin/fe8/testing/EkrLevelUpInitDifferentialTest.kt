@@ -203,7 +203,7 @@ class EkrLevelUpInitDifferentialTest {
         EkrLevelUpInit.ekrLvupInitLevelUpBox(env, proc)
         assertTrue(proc.broken)
         assertEquals(EkrLevelUpInit.EKR_LVUP_UI_BASE, proc.timer)
-        assertEquals(listOf(0x02, 0xBC, 0x18, 0x1042, 0xA0), env.faceArgs)
+        assertEquals(listOf(0x02, 0xBC, 0x50, 0x1042, 0xA0), env.faceArgs)
         assertEquals(preLevel, env.preLevel)
         assertEquals(postLevel, env.postLevel)
         for (i in 0 until 8) {

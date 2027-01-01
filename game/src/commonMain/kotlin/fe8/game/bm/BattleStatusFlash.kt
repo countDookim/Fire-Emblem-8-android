@@ -63,6 +63,9 @@ internal class BattleStatusFlash(
     /** `DisableEfxStatusUnits`, for a fighter that dies. */
     fun disable(anim: Anim) = units.disableEfxStatusUnits(anim)
 
+    /** `EnableEfxStatusUnits`. */
+    fun enable(anim: Anim) = units.enableEfxStatusUnits(anim)
+
     /** `EndEfxStatusUnits` of both sides, to be called when the fight is over. */
     fun end() {
         for (side in 0..1) {

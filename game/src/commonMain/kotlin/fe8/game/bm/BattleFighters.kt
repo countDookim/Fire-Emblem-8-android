@@ -26,6 +26,7 @@ import gbafe.render.OamBuffer
  * @param expBar draws the experience bar the battle ends on.
  * @param startNamewinExit starts the name boxes sliding off as the fight ends.
  * @param platforms the terrain under the fighters.
+ * @param levelUpHost what a level-up asks of the screen around the fighters.
  */
 internal class BattleFighters(
     private val rom: RomView,
@@ -42,6 +43,7 @@ internal class BattleFighters(
     private val startNamewinExit: () -> Unit,
     startFlashProc: () -> Unit,
     platforms: BattlePlatforms,
+    levelUpHost: BattleLevelUp.Host,
 ) {
     /** `sAnimPool`. */
     val pool = AnimPool()
@@ -84,6 +86,12 @@ internal class BattleFighters(
         startFlashProc, platforms,
     )
 
+    /** The level-up that follows the experience bar. */
+    val levelUp = BattleLevelUp(
+        rom, hw, painter, prep, battle, pool, init.anims, effects, platforms, music,
+        { init.initPosReal }, levelUpHost,
+    )
+
     private val reader = ScriptReader { address -> scriptWord(address) }
     private val ais = BattleAisCommands(AisHooks(), init.anims)
     private val round =
@@ -114,15 +122,11 @@ internal class BattleFighters(
     val isOver: Boolean
         get() = round.idleCb == EkrBattleRound.IdleCb.NULLSUB_69
 
-    private fun levelsUp(): Boolean {
-        val side = if (prep.expGain[0] != 0) 0 else 1
-        return prep.expPrevious[side] + prep.expGain[side] >= 100
-    }
-
     /** `UpdateBanimFrame`: each side's scripts, sprite lists and palette. */
     fun prepare() {
         for (side in 0..1) valid[side] = loadSide(side)
         effects.reset()
+        levelUp.reset()
         pendingSheet.fill(null)
         queuedSheet.fill(null)
         waitFlag = 0
@@ -185,12 +189,6 @@ internal class BattleFighters(
         // The effects started by this run of `ekrBattle` run from the next one.
         val running = effects.count
         if (!isOver) round.runIdle()
-        // The battle screen's level-up is not ported: the shut bar goes on to the popup.
-        if (round.idleCb == EkrBattleRound.IdleCb.LVUP_HANDLER && levelsUp()) {
-            expBar.hide()
-            hw.lcd.setWin0Box(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
-            round.idleCb = EkrBattleRound.IdleCb.NEW_EKR_POPUP
-        }
         effects.run(running)
     }
 
@@ -556,6 +554,14 @@ internal class BattleFighters(
 
         override fun drawExpBarValue(exp: Int) = expBar.setValue(exp)
 
+        override fun newEkrLvlupFan() = levelUp.startFanfare()
+
+        override fun newEkrLevelup(anim: Anim) = levelUp.start(anim)
+
+        override fun checkEkrLvupDone(): Boolean = levelUp.isFinished
+
+        override fun endEkrLevelUp() = levelUp.end()
+
         override fun clearLvupBg(dragonPriority: Boolean) = expBar.hide()
 
         override fun endProcEfxWeaponIcon() = effects.endWeaponFlash()
@@ -587,8 +593,6 @@ internal class BattleFighters(
         const val CHARACTER_PALETTE_STRIDE = 16
         const val OBJ_VRAM = 0x10000
         const val SONG_EXP_BAR = 0x74
-        const val SCREEN_WIDTH = 240
-        const val SCREEN_HEIGHT = 160
 
         const val OFF_CLASS_PTR = 0x04
         const val OFF_CLASS_NUMBER = 0x04

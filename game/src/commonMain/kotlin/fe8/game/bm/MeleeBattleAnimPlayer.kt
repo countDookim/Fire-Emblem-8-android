@@ -28,9 +28,9 @@ import gbafe.text.TextSystem
  * [BattleStandingScreen] and the fighters with their hit effects across real `Fe8Boot.frame()`
  * ticks, allocating only when a blow starts an effect.
  *
- * A fight between two units plays its blows, panning the view when they are apart. Spells,
- * level-ups, dragons, arena, hensei and the triangle variants are not done (`docs/TASKS.md`,
- * `docs/MANUAL_TEST.md`).
+ * A fight between two units plays its blows, panning the view when they are apart, and the
+ * level-up it earns ([BattleLevelUp]). Spells, dragons, arena, hensei and the triangle variants
+ * are not done (`docs/TASKS.md`, `docs/MANUAL_TEST.md`).
  */
 public class MeleeBattleAnimPlayer(
     private val engine: ProcEngine,
@@ -56,7 +56,6 @@ public class MeleeBattleAnimPlayer(
     private val onResumeMap: () -> Unit = {},
     private val checkBattleDefeatTalk: (pid: Int) -> Boolean = { false },
     private val displayDefeatTalkForPid: (pid: Int) -> Unit = {},
-    private val onLevelUpTriggered: () -> Unit = {},
 ) {
     /** Active battle animation phase within [script]: opening, fighting or closing. */
     private var phase: Int = PHASE_IDLE
@@ -92,7 +91,18 @@ public class MeleeBattleAnimPlayer(
         { transition.slideNameBoxesOut() },
         { engine.start(flashScript, VSYNC_TREE) },
         platforms,
+        LevelUpHost(text, messages),
     )
+
+    /** What a level-up asks of the screen around the fighters. */
+    private inner class LevelUpHost(
+        override val text: TextSystem,
+        override val messages: MsgStrings,
+    ) : BattleLevelUp.Host {
+        override val sprites: SpriteLayers get() = this@MeleeBattleAnimPlayer.sprites
+        override fun setGaugePriority(levels: Int) = standingScreen.setGaugePriority(levels)
+        override fun showRightMaxHp(hp: Int) = standingScreen.showRightMaxHp(hp)
+    }
 
     /** `ProcScr_efxFlashBG`, run by the VBlank before the display sync. */
     private val flashScript: ProcScript by lazy {
@@ -118,8 +128,6 @@ public class MeleeBattleAnimPlayer(
     private val ekrPids: IntArray = IntArray(2)
 
     private val endHp: IntArray = IntArray(2)
-    private var expPrevious: Int = 0
-    private var expGain: Int = 0
     /** The unit-colour background picture, read by [banimBgEnv] while it is loaded. */
     private var battleBgIndex: Int = 0
 
@@ -288,7 +296,6 @@ public class MeleeBattleAnimPlayer(
                 if (phase != PHASE_ACTIVE) return
                 phase = PHASE_ENDING
                 phaseTimer = 0
-                dispatcher.maybeStartLevelUp(expPrevious, expGain)
                 transition.close()
             }
             override fun startEkrBattleProc() {
@@ -336,6 +343,7 @@ public class MeleeBattleAnimPlayer(
                 fighters.syncSheets()
                 standingScreen.syncTiles()
                 expBar.syncTiles()
+                fighters.levelUp.vblank()
                 sprites.clear()
                 battleSprites.resetAffine()
             }
@@ -354,12 +362,21 @@ public class MeleeBattleAnimPlayer(
                             if (fighters.isOver) battleMainLoop.battleEndFlag = 1
                         }
                     }
-                    4 -> if (fightersRun) fighters.effects.runFlashes()
-                    5 -> standingScreen.drawNameBoxes()
+                    4 -> if (fightersRun) {
+                        fighters.effects.runFlashes()
+                        fighters.levelUp.drawPlatforms()
+                    }
+                    5 -> {
+                        standingScreen.drawNameBoxes()
+                        if (fightersRun) fighters.levelUp.drawSprites()
+                    }
                 }
             }
             override fun pushSpriteLayerObjects(layer: Int) {
                 sprites.pushLayerObjects(layer, pushSprite)
+                // The battle's update stands for `OnMain`, whose own push follows this proc:
+                // what was pushed here (the level-up's face) must not go out twice.
+                if (layer == LAST_SPRITE_LAYER_HEAD) sprites.clear()
             }
             override fun animUpdateAll() {
                 when {
@@ -385,7 +402,6 @@ public class MeleeBattleAnimPlayer(
             battleBgIndex = bgIndex
             pendingBg = true
         },
-        onLevelUpStarted = onLevelUpTriggered,
     )
 
     /** Proc script running the multi-frame battle animation on `PROC_TREE_3`. */
@@ -432,8 +448,6 @@ public class MeleeBattleAnimPlayer(
             endHp[side] = (unit.bytes[OFF_CUR_HP].toInt() and 0xFF).coerceIn(0, max)
             ekrPids[side] = prep.pids[side]
         }
-        expPrevious = actor.expPrevious
-        expGain = actor.expGain
     }
 
     private fun saveDisplayState() {
@@ -503,6 +517,7 @@ public class MeleeBattleAnimPlayer(
         battleMainLoop.endEkrBattleDeamon()
         battleMainLoop.ekrBattleDeamonDestructor()
         dispatcher.endBattle()
+        fighters.levelUp.reset()
         fighters.clear()
         restoreMapDisplay()
         phase = PHASE_IDLE
@@ -591,6 +606,7 @@ public class MeleeBattleAnimPlayer(
         }
 
         private const val VSYNC_TREE = 0
+        private const val LAST_SPRITE_LAYER_HEAD = 0x0D
         private const val PHASE_IDLE = 0
         private const val PHASE_ENTRY = 1
         private const val PHASE_ACTIVE = 2

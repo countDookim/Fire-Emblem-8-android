@@ -116,6 +116,15 @@ public class EfxStatusUnit(
     }
 
     /**
+     * Lets the flashing [disableEfxStatusUnits] stopped go on, as the end of a level-up does.
+     *
+     * Ported from src/banim-efxstatusunit.c: EnableEfxStatusUnits
+     */
+    public fun enableEfxStatusUnits(anim: Anim) {
+        activeProcs[env.animPosition(anim)]?.invalid = false
+    }
+
+    /**
      * Transcribed from src/banim-efxstatusunit.c: EfxStatusUnitFlashing
      * (not verified: no capture holds a unit with a status).
      */

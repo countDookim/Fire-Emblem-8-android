@@ -125,14 +125,14 @@ class EkrLevelUpMainDifferentialTest {
         EkrLevelUpMain.ekrLvupDrawPreLevelValue(env)
         assertEquals(Triple(preLv, 13, 7), env.drawnLevel)
 
-        // 2. EkrLvup_PutWindowOnScreen runs 0x15 frames reaching scroll (0, 0) and faceY 0x18.
+        // 2. EkrLvup_PutWindowOnScreen runs 0x15 frames reaching scroll (0, 0) and faceY 0x50.
         for (tick in 0..0x14) {
             EkrLevelUpMain.ekrLvupPutWindowOnScreen(env, proc)
             if (tick < 0x14) assertFalse(proc.broken)
         }
         assertTrue(proc.broken)
         assertEquals(0 to 0, env.lastScroll)
-        assertEquals(0x18, env.lastFaceY)
+        assertEquals(0x50, env.lastFaceY)
         assertEquals(8, env.lastFade)
 
         // 3. EkrLvup_PrepareApGfx matches ProcScr_EkrLvupApfx active at f10194.

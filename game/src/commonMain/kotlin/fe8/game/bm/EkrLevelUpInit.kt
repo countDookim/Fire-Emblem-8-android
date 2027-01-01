@@ -11,8 +11,8 @@ public object EkrLevelUpInit {
     /** `EKR_DISTANCE_PROMOTION`. */
     public const val EKR_DISTANCE_PROMOTION: Int = 4
 
-    /** `EKR_LVUP_UI_BASE` (`0x18` = 24). */
-    public const val EKR_LVUP_UI_BASE: Int = 0x18
+    /** `EKR_LVUP_UI_BASE` (`0x50` = 80). */
+    public const val EKR_LVUP_UI_BASE: Int = 0x50
 
     /** `EKRLVUP_STAT_MAX` (`8`). */
     public const val EKRLVUP_STAT_MAX: Int = 8
@@ -54,7 +54,7 @@ public object EkrLevelUpInit {
     public class UnitStatSnapshot(
         /** `unit->level` / `bunit2->levelPrevious`. */
         public val levelPrevious: Int,
-        /** Base stats in `EKRLVUP_STAT_*` order: HP, POW, SKL, LCK, SPD, DEF, RES, CON. */
+        /** Base stats in `EKRLVUP_STAT_*` order: HP, POW, SKL, SPD, LCK, DEF, RES, CON. */
         public val baseStats: IntArray,
         /** Stat changes (`changeHP..changeCon`). */
         public val statChanges: IntArray,

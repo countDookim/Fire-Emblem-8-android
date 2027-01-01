@@ -9,8 +9,8 @@ import gbafe.anim.Anim
  * `EkrLvup_OnEnd`, and `EndEkrLevelUp`.
  */
 public object EkrLevelUpFinish {
-    /** `EKR_LVUP_UI_BASE` (`0x18` = 24). */
-    public const val EKR_LVUP_UI_BASE: Int = 0x18
+    /** `EKR_LVUP_UI_BASE` (`0x50` = 80). */
+    public const val EKR_LVUP_UI_BASE: Int = 0x50
 
     /** `OAM2_LAYER(0x3)` mask inside `oam2Base`. */
     public const val OAM2_LAYER_MASK: Int = 0x3 shl 10

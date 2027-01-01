@@ -13,11 +13,12 @@ import gbafe.render.OamBuffer
  * drainer's running up), the struck fighter and its HP bar flashing, the screen shaking, the
  * dodge wait of a miss, the shudder of a blow that does no damage, the death blink and fade, and
  * the battle sounds. The HP bars pulse ([BattleHpBarPulse]), an effective weapon's icon flashes
- * ([BattleWeaponFlash]) and [pictures] draws the flash, the impact, critical, MISS and NO DAMAGE
- * pictures.
+ * ([BattleWeaponFlash]), a status colours its fighter ([status]), [pictures] draws the flash, the
+ * impact, critical, MISS and NO DAMAGE pictures and [skills] the casting and skill ones.
  *
  * Spec: `src/banim-ekrutils.c`, `src/banim-efxhpbar.c`, `src/banim-efxbattle.c`,
- * `src/banim-efxflashunit.c`, `src/banim-efxdeath.c`, `src/banim-efxsound.c`.
+ * `src/banim-efxflashunit.c`, `src/banim-efxdeath.c`, `src/banim-efxsound.c`,
+ * `src/banim-efxstatusunit.c`.
  *
  * @param gaugeHp `gEkrGaugeHp[2]`, lowered by the HP bar.
  * @param init the fighters' anims and positions.
@@ -48,6 +49,9 @@ internal class BattleFighterEffects(
 
     private val paletteBackup = Array(2) { ShortArray(16) }
 
+    /** The status colours of the fighters. */
+    val status = BattleStatusFlash(hw, { unitOf(it).unitStatusIndex }, paletteBackup)
+
     /** How far a hit's shake moves the gauge sideways. */
     var gaugeX: Int = 0
         private set
@@ -69,6 +73,12 @@ internal class BattleFighterEffects(
     val pictures: BattleHitPictures = BattleHitPictures(
         rom, hw, oam, { hits }, hpBar, ::roundFlag, ::otherSide, { prep.distanceType },
         { tree3.add(it) }, startFlashProc,
+    )
+
+    /** The casting and skill pictures. */
+    val skills = BattleSkillPictures(
+        rom, hw, pictures, hpBar, init.anims, { prep.idx[it] }, status::setDebuff, ::playAt,
+        { tree3.add(it) },
     )
 
     /** `gEkrHitNow[2]`: 1 while a side's HP bar runs. */
@@ -93,6 +103,7 @@ internal class BattleFighterEffects(
         hpBar.hitNow.fill(0)
         hpBar.bgSemaphore = 0
         pictures.reset()
+        status.reset()
         gaugeX = 0
         gaugeY = 0
     }
@@ -101,6 +112,7 @@ internal class BattleFighterEffects(
     fun backUpPalette(side: Int) {
         val base = 0x100 + (0x7 + side * 2) * 16
         for (i in 0 until 16) paletteBackup[side][i] = hw.palette[base + i]
+        status.tintPetrified(side)
     }
 
     /** Runs the first [running] effects of `PROC_TREE_3`; those they start wait a frame. */
@@ -174,6 +186,11 @@ internal class BattleFighterEffects(
 
     /** `EndProcEfxWeaponIcon`, to be called when the fight is over. */
     fun endWeaponFlash() = weaponFlash.end()
+
+    /** `NewEfxStatusUnit`, which runs until [BattleStatusFlash.end]. */
+    fun startStatusFlash(anim: Anim) {
+        tree3.add(status.start(anim))
+    }
 
     /** `NewEfxQuake(kind)`. */
     fun startQuake(kind: Int) {
@@ -263,6 +280,10 @@ internal class BattleFighterEffects(
         override fun animPosition(anim: Anim): Int = position(anim)
 
         override fun anotherSide(anim: Anim): Anim = otherSide(anim)
+
+        override fun unitEfxDebuff(anim: Anim): Int = status.debuff(anim)
+
+        override fun setUnitEfxDebuff(anim: Anim, debuff: Int) = status.setDebuff(anim, debuff)
 
         override fun animAt(index: Int): Anim = checkNotNull(init.anims[index])
 
@@ -426,9 +447,7 @@ internal class BattleFighterEffects(
 
         override fun setDeadExist(value: Int) = Unit
 
-        override fun disableEfxStatusUnits(anim: Anim) {
-            anim.state3 = anim.state3 and 0xFF
-        }
+        override fun disableEfxStatusUnits(anim: Anim) = status.disable(anim)
 
         override fun isBackgroundAndSpellIdle(): Boolean = hpBar.bgSemaphore == 0
 

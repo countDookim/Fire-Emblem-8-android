@@ -9,7 +9,8 @@ import gbafe.render.OamBuffer
  * The pictures a blow puts on the full-screen battle screen: the white flash, the impact or
  * critical picture on BG1 (with their piercing variants) and the MISS or NO DAMAGE letters.
  *
- * The mage's casting picture and the skill backgrounds are not drawn yet (`BUG-dev13c2c`).
+ * [BattleSkillPictures] draws the pictures that come before a blow with the same tilemap and
+ * colour-effect steps.
  *
  * Spec: `src/banim-efxhit.c`, `src/banim-efxflashbg.c`, `src/banim-ekrutils.c`,
  * `src/banim-efxutils.c`.
@@ -233,7 +234,8 @@ internal class BattleHitPictures(
     private fun isPierced(anim: Anim): Boolean =
         roundFlag(otherSide(anim)) and EfxCriticalAndRoundChecks.ANIM_ROUND_PIERCE != 0
 
-    private fun registerBg(image: Int, palette: Int) {
+    /** `SpellFx_RegisterBgGfx` and `SpellFx_RegisterBgPal`: the tiles and colours of BG1. */
+    fun registerBg(image: Int, palette: Int) {
         copyBgPalette(palette)
         rom.decompressInto(image, hw.vram, SPELL_VRAM)
     }
@@ -245,8 +247,8 @@ internal class BattleHitPictures(
         hw.enablePaletteSync()
     }
 
-    /** The 30x20 tilemap at [address] into BG1, mirrored for the left side. */
-    private fun writeBgMap(anim: Anim, address: Int) {
+    /** `SpellFx_WriteBgMap`: the 30x20 tilemap at [address] into BG1, mirrored on the left. */
+    fun writeBgMap(anim: Anim, address: Int) {
         rom.decompressInto(address, tsa, 0)
         val mirrored = position(anim) == 0
         val map = hw.mapBuffer(1)

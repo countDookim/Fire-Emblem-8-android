@@ -88,9 +88,6 @@ internal class BattleFighters(
     private var initPending = false
     private var waitFlag = 0
 
-    /** A skill background was started and ends on the next [step]. */
-    private var skillEnding = false
-
     private val display: (Anim) -> Unit = { draw(it) }
     private val sort: () -> Unit = { pool.sort() }
 
@@ -117,7 +114,6 @@ internal class BattleFighters(
         effects.reset()
         pendingSheet.fill(null)
         waitFlag = 0
-        skillEnding = false
         init.distanceType = prep.distanceType
         init.bgPosition = when {
             initialViewSide == 1 -> 0
@@ -151,7 +147,6 @@ internal class BattleFighters(
         // The effects started by this run of `ekrBattle` run from the next one.
         val running = effects.count
         if (!isOver) round.runIdle()
-        if (skillEnding) endSkillBackground()
         effects.run(running)
     }
 
@@ -335,10 +330,10 @@ internal class BattleFighters(
             waitFlag = value
         }
 
-        /** Status flashing is not drawn. */
-        override fun unitEfxDebuff(anim: Anim): Int = 0
+        override fun unitEfxDebuff(anim: Anim): Int = effects.status.debuff(anim)
 
-        override fun setUnitEfxDebuff(anim: Anim, value: Int) = Unit
+        override fun setUnitEfxDebuff(anim: Anim, value: Int) =
+            effects.status.setDebuff(anim, value)
 
         /** The legendary weapons' shine is not drawn, so the wait for it ends at once. */
         override fun newEfxSpecialEffect(anim: Anim) = endBlocking(anim)
@@ -348,17 +343,11 @@ internal class BattleFighters(
 
         override fun roundFlag(anim: Anim): Int = effects.roundFlag(anim)
 
-        /**
-         * The skill backgrounds are not drawn, so the wait for them ends on the next [step]. It
-         * cannot end inside `C07`, which has already passed its word and would skip another.
-         */
-        override fun newEfxSkillType01Bg(anim: Anim) {
-            skillEnding = true
-        }
+        override fun newEfxSkillType01Bg(anim: Anim) = effects.skills.startSkill(anim)
 
-        override fun newEfxSkillCommonBg(anim: Anim, kind: Int) {
-            skillEnding = true
-        }
+        /** [kind] is always the Great Shield's, which marks its user. */
+        override fun newEfxSkillCommonBg(anim: Anim, kind: Int) =
+            effects.skills.startGreatShield(anim)
 
         override fun command(anim: Anim, id: Int, state: BattleAisHooks.ExecState) {
             when (id) {
@@ -367,6 +356,12 @@ internal class BattleFighters(
                     anim.pScrCurrent += 4
                 }
                 CMD_CALL_SPELL -> spellStandIn(anim)
+                CMD_CAST, CMD_CAST_CRITICAL -> {
+                    if (isBackLayer(anim)) {
+                        effects.skills.startCasting(anim, critical = id == CMD_CAST_CRITICAL)
+                    }
+                    effects.sound.playCommandSound(anim, id)
+                }
                 in CMD_CRITICAL_FIRST..CMD_CRITICAL_LAST -> criticalHit(anim, state)
                 // No thrown weapon is drawn, so the wait for its return ends on its second run.
                 CMD_WAIT_THROW -> if (anim.state3 and BLOCKING == 0) {
@@ -405,12 +400,6 @@ internal class BattleFighters(
     private fun endBlocking(anim: Anim) {
         val first = position(anim) * 2
         for (i in first..first + 1) anims[i]?.let { it.state3 = it.state3 or BLOCK_END }
-    }
-
-    /** `EfxSkillResetAnimState`, which both skill backgrounds call for both sides at their end. */
-    private fun endSkillBackground() {
-        skillEnding = false
-        for (anim in anims) anim?.let { it.state3 = it.state3 or BLOCK_END }
     }
 
     /**
@@ -470,13 +459,13 @@ internal class BattleFighters(
         override val banimExpPrevious: IntArray get() = prep.expPrevious
     }
 
-    /** Status flashing is not drawn. */
+    /** What the `ekrBattle` proc starts before the first blow. */
     private inner class RoundHooks : EkrBattleRound.Hooks {
-        override fun newEfxStatusUnit(anim: Anim) = Unit
+        override fun newEfxStatusUnit(anim: Anim) = effects.startStatusFlash(anim)
 
         override fun newEfxWeaponIcon() = effects.startWeaponFlash()
 
-        override fun disableEfxStatusUnits(anim: Anim) = Unit
+        override fun disableEfxStatusUnits(anim: Anim) = effects.status.disable(anim)
 
         override fun newEfxHpBarColorChange(anim: Anim) = effects.startHpBarPulse()
     }
@@ -529,6 +518,8 @@ internal class BattleFighters(
 
         const val CMD_WAIT_02 = 0x02
         const val CMD_CALL_SPELL = 0x05
+        const val CMD_CAST = 0x2E
+        const val CMD_CAST_CRITICAL = 0x2F
         const val CMD_CRITICAL_FIRST = 0x08
         const val CMD_CRITICAL_LAST = 0x0C
         const val CMD_WAIT_THROW = 0x13

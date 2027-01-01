@@ -140,7 +140,26 @@ public class ColorFade(
          * Ported from src/banim-efxutils.c: EfxPalWhiteInOut
          */
         public fun efxPalWhiteInOut(palBuf: ShortArray, line: Int, length: Int, ref: Int) {
-            val scaledRef = (ref * 0x20) / 0x10
+            efxPalFlashingInOut(palBuf, line, length, ref, ref, ref)
+        }
+
+        /**
+         * As [efxPalWhiteInOut], but each channel rises towards its maximum by its own amount out
+         * of `0x10`: [red], [green] and [blue], which tints the colours.
+         *
+         * Ported from src/banim-efxutils.c: EfxPalFlashingInOut
+         */
+        public fun efxPalFlashingInOut(
+            palBuf: ShortArray,
+            line: Int,
+            length: Int,
+            red: Int,
+            green: Int,
+            blue: Int,
+        ) {
+            val scaledRed = (red * 0x20) / 0x10
+            val scaledGreen = (green * 0x20) / 0x10
+            val scaledBlue = (blue * 0x20) / 0x10
             for (i in line until line + length) {
                 val base = i * 0x10
                 for (j in 0 until 0x10) {
@@ -149,9 +168,9 @@ public class ColorFade(
                     val r = color and 0x1F
                     val g = (color shr 5) and 0x1F
                     val b = (color shr 10) and 0x1F
-                    val rOut = r + (((0x1F - r) * scaledRef) shr 5)
-                    val gOut = g + (((0x1F - g) * scaledRef) shr 5)
-                    val bOut = b + (((0x1F - b) * scaledRef) shr 5)
+                    val rOut = r + (((0x1F - r) * scaledRed) shr 5)
+                    val gOut = g + (((0x1F - g) * scaledGreen) shr 5)
+                    val bOut = b + (((0x1F - b) * scaledBlue) shr 5)
                     palBuf[idx] = (rOut or (gOut shl 5) or (bOut shl 10)).toShort()
                 }
             }

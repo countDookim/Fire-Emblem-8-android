@@ -5,10 +5,12 @@ import fe8.game.RomView
 import fe8.game.bm.EkrBattleMainLoop
 import fe8.game.bm.EkrBattleRound
 import gba.audio.M4aPlayer
+import gba.audio.M4aSongTable
 import gba.audio.M4aTrack
 import gba.render.FrameBuffer
 import gba.testkit.ReferenceData
 import gbafe.anim.Anim
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -524,6 +526,284 @@ class BattleFighterAnimTest {
         assertEquals(rows, shown, "palettes of the picture")
     }
 
+    /** What one frame shows of the pictures behind the fighters. */
+    private class Screen(
+        /** BG1's tilemap, its palette and the first tiles of its picture. */
+        val map: ShortArray,
+        val colors: List<Short>,
+        val tiles: ByteArray,
+        /** The two fighters' palette rows. */
+        val fighters: List<List<Short>>,
+        /** Where each script stands. */
+        val scripts: List<Int>,
+        /** The HP the two gauges show. */
+        val gauges: List<Int>,
+        /** The songs the sound effect players have. */
+        val songs: List<Int>,
+    )
+
+    private fun screen(boot: Fe8Boot): Screen {
+        val hardware = boot.ui.env.hardware
+        val player = checkNotNull(boot.battleAnim)
+        val palette = hardware.palette
+        return Screen(
+            hardware.mapBuffer(1).copyOf(),
+            palette.copyOfRange(16, 32).toList(),
+            hardware.vram.copyOfRange(SPELL_VRAM, SPELL_VRAM + PICTURE_TILES),
+            List(2) { palette.copyOfRange(ROW_LEFT + it * 32, ROW_LEFT + it * 32 + 16).toList() },
+            player.anims.map { it?.pScrCurrent ?: 0 },
+            player.gaugeHp.toList(),
+            boot.m4a?.players?.drop(FIRST_EFFECT_PLAYER)?.map { it.songHeader }.orEmpty(),
+        )
+    }
+
+    private fun battleScreens(
+        setUp: (AttackReplay) -> Unit = {},
+        patchRom: (ByteArray) -> Unit = {},
+        withSound: Boolean = false,
+        change: (Fe8Boot, Int) -> Unit,
+    ): Pair<Outcome, List<Screen>> {
+        val frames = ArrayList<Screen>()
+        val outcome = fight(
+            patchRom = patchRom, setUp = setUp, withSound = withSound,
+            eachFrame = { frames += screen(it) }, change = change,
+        )
+        return outcome to frames
+    }
+
+    private fun romView(): RomView {
+        assumeTrue(File(assets, "baserom.gba").isFile, "ROM")
+        return RomView.ofRom(File(assets, "baserom.gba").readBytes())
+    }
+
+    /** The first frame on which BG1 shows [map], which must happen. */
+    private fun firstShowing(frames: List<Screen>, map: ShortArray): Int {
+        val first = frames.indexOfFirst { it.map.contentEquals(map) }
+        assertTrue(first >= 0, "the picture's first tilemap was never shown")
+        return first
+    }
+
+    /**
+     * The 16 pictures of the skill background from frame [first], 2 frames each
+     * (`FrameLut_EfxSkill`), on the left side when [mirrored], and BG1 empty after them.
+     */
+    private fun assertSkillPictures(frames: List<Screen>, first: Int, mirrored: Boolean) {
+        val rom = romView()
+        for (i in 0 until SKILL_PICTURES * 2) {
+            val at = frames[first + i]
+            val picture = i / 2
+            assertTrue(at.map.contentEquals(skillMap(picture, mirrored)), "tilemap of frame $i")
+            val palette = rom.u32(SKILL_PALETTES + picture * 4)
+            assertEquals(paletteRow(palette, 0), at.colors, "palette of frame $i")
+            val tiles = ByteArray(PICTURE_BUFFER)
+            val size = rom.decompressInto(rom.u32(SKILL_IMAGES + picture * 4), tiles, 0)
+            val shown = minOf(size, PICTURE_TILES)
+            assertArrayEquals(tiles.copyOf(shown), at.tiles.copyOf(shown), "tiles of frame $i")
+        }
+        val after = frames[first + SKILL_PICTURES * 2]
+        assertTrue(after.map.all { it == 0.toShort() }, "the picture was not cleared")
+    }
+
+    /** Picture [index] of the skill background, its last two columns repeating its first tile. */
+    private fun skillMap(index: Int, mirrored: Boolean): ShortArray {
+        val map = picture(romView().u32(SKILL_MAPS + index * 4), mirrored)
+        for (row in 0 until 20) {
+            map[row * 32 + 30] = map[0]
+            map[row * 32 + 31] = map[0]
+        }
+        return map
+    }
+
+    private fun skillSoundStart(frames: List<Screen>, table: M4aSongTable): Int {
+        val header = table.header(SONG_SKILL)
+        val start = frames.indexOfFirst { header in it.songs }
+        assertTrue(start >= 0, "the skill's sound never started")
+        return start
+    }
+
+    @Test
+    fun `a Pierce round plays the skill background while the fighters stand still`() {
+        var songs: M4aSongTable? = null
+        val (outcome, frames) = battleScreens(withSound = true, setUp = { replay ->
+            unit(replay, EIRIKA)[MAX_HP] = 60
+            unit(replay, EIRIKA)[CUR_HP] = 60
+        }) { boot, enemy ->
+            songs = checkNotNull(boot.m4a).songs
+            piercingWyvern(boot, enemy)
+        }
+        assertTrue(outcome.roundFlags and ROUND_PIERCE != 0, "no Pierce round")
+        // The Wyvern Knight attacks from the left.
+        val first = firstShowing(frames, skillMap(0, mirrored = true))
+        assertSkillPictures(frames, first, mirrored = true)
+        // The sound starts with the proc, a frame before its first picture.
+        assertEquals(first - 1, skillSoundStart(frames, checkNotNull(songs)), "sound frame")
+        val during = frames.subList(first, first + SKILL_PICTURES * 2)
+        for (i in LEFT_SCRIPTS) {
+            assertEquals(1, during.map { it.scripts[i] }.toSet().size, "script $i moved")
+        }
+        assertEquals(1, during.map { it.gauges }.toSet().size, "a blow landed under the picture")
+    }
+
+    @Test
+    fun `a Great Shield round shows the background late and leaves its user pulsing yellow`() {
+        var songs: M4aSongTable? = null
+        val level100: (AttackReplay) -> Unit = { replay -> unit(replay, EIRIKA)[LEVEL] = 100 }
+        val (outcome, frames) = battleScreens(setUp = level100, withSound = true) { boot, enemy ->
+            songs = checkNotNull(boot.m4a).songs
+            becomes(boot, enemy, CLASS_GENERAL, ITEM_IRON_LANCE)
+        }
+        assertTrue(outcome.roundFlags and ROUND_GREAT_SHIELD != 0, "no Great Shield round")
+        // The General stands on the left.
+        val first = firstShowing(frames, skillMap(0, mirrored = true))
+        assertSkillPictures(frames, first, mirrored = true)
+        // The sound, then the ten frames of the pan's wait that the frame steps still count.
+        val sound = skillSoundStart(frames, checkNotNull(songs))
+        assertEquals(first - SHIELD_SOUND_LEAD, sound, "sound frame")
+        // `gFrameLut_EfxStatusUnit` with status 12: red and green, and a quarter of the blend
+        // in blue. It starts the frame after the picture ends.
+        val plain = frames[0].fighters[LEFT]
+        val want = statusCycle().map { plain.tinted(it, it, (it + 1) shr 2) }
+        val from = first + SKILL_PICTURES * 2 + 1
+        val got = frames.drop(from).map { it.fighters[LEFT] }
+        for (i in 0 until SHIELD_FRAMES_SEEN) assertEquals(want[i], got[i], "frame $i of pulse")
+        assertEquals(plain, got.last(), "the mark stayed on")
+    }
+
+    @Test
+    fun `a poisoning blow leaves the struck fighter pulsing purple`() {
+        val (_, frames) = battleScreens(
+            patchRom = withWeaponEffect(ITEM_IRON_LANCE, EFFECT_POISON),
+            setUp = { replay ->
+                unit(replay, EIRIKA)[MAX_HP] = 60
+                unit(replay, EIRIKA)[CUR_HP] = 60
+            },
+        ) { boot, enemy ->
+            becomes(boot, enemy, CLASS_SOLDIER, ITEM_IRON_LANCE)
+            boot.units.bytes[enemy + LANCE_RANK] = -5 // Rank S.
+            boot.units.bytes[enemy + SKILL] = 100
+            boot.units.bytes[enemy + MAX_HP] = 60
+            boot.units.bytes[enemy + CUR_HP] = 60
+        }
+        val plain = frames[0].fighters[RIGHT]
+        val cycle = statusCycle().map { plain.tinted(it, 0, it) }
+        // The blend starts at none for 20 frames, then steps on.
+        val start = frames.indexOfFirst { it.fighters[RIGHT] == cycle[STATUS_PLAIN] }
+        assertTrue(start > STATUS_PLAIN, "Eirika never turned purple")
+        for (i in 0 until POISON_FRAMES_SEEN) {
+            assertEquals(cycle[STATUS_PLAIN + i], frames[start + i].fighters[RIGHT], "frame $i")
+        }
+        assertEquals(frames[0].fighters[LEFT], frames[start].fighters[LEFT], "the soldier")
+    }
+
+    @Test
+    fun `a sleeping fighter pulses blue from the start of the fight`() {
+        val (_, frames) = battleScreens { boot, enemy ->
+            boot.units.bytes[enemy + STATUS] = STATUS_SLEEP_FOR_THREE
+        }
+        val plain = frames[0].fighters[LEFT]
+        val cycle = statusCycle().map { plain.tinted(0, 0, it) }
+        val start = frames.indexOfFirst { it.fighters[LEFT] == cycle[STATUS_PLAIN] }
+        assertTrue(start >= 0, "the soldier never turned blue")
+        // It is not hit until then; a hit's white flash shows for one frame over the blend.
+        for (i in 0 until SLEEP_FRAMES_SEEN) {
+            assertEquals(cycle[STATUS_PLAIN + i], frames[start + i].fighters[LEFT], "frame $i")
+        }
+    }
+
+    @Test
+    fun `a petrified fighter is grey until an attack starts and again while closing`() {
+        val closing = ArrayList<List<Short>>()
+        val frames = ArrayList<List<Short>>()
+        fight(
+            eachFrame = { frames += screen(it).fighters[LEFT] },
+            closing = { closing += screen(it).fighters[LEFT] },
+        ) { boot, enemy -> boot.units.bytes[enemy + STATUS] = STATUS_PETRIFIED }
+        val grey = frames.first()
+        assertTrue(
+            grey.all { it.toInt() and 0x1F == it.toInt() shr 5 and 0x1F } &&
+                grey.all { it.toInt() and 0x1F == it.toInt() shr 10 and 0x1F },
+            "not grey: $grey",
+        )
+        // The attacker's `C03` ends every status with the bits 0xC, petrification among them
+        // (`Spec: src/banim-main.c`).
+        val cleared = frames.indexOfFirst { it != grey }
+        assertTrue(cleared >= MIN_GREY_FRAMES, "grey for $cleared frames")
+        // The last step is the one that ends the fight and starts to close.
+        val back = frames.subList(cleared, frames.size - 1).count { it == grey }
+        assertEquals(0, back, "grey frames after the attack began")
+        assertTrue(closing.size >= CLOSING_FRAMES, "closing frames: ${closing.size}")
+        assertEquals(List(closing.size) { grey }, closing, "colour while closing")
+    }
+
+    @Test
+    fun `a mage's cast shows its circle before the blow`() {
+        assertCasting(CLASS_MAGE, MAGE_MAPS, CAST_MAGE, critical = false)
+    }
+
+    @Test
+    fun `a mage's critical cast shows its longer circle`() {
+        assertCasting(CLASS_MAGE, MAGE_MAPS, CAST_MAGE_CRITICAL, critical = true)
+    }
+
+    @Test
+    fun `a sage's cast shows its own circle`() {
+        assertCasting(CLASS_SAGE, SAGE_MAPS, CAST_SAGE, critical = false)
+    }
+
+    /**
+     * The counter of an enemy of [classId] with a Fire tome: BG1 runs through [want], pairs of
+     * tilemap and frames of the table at [maps], and no HP is lost while it is up.
+     */
+    private fun assertCasting(
+        classId: Int,
+        maps: Int,
+        want: List<Pair<Int, Int>>,
+        critical: Boolean,
+    ) {
+        val (outcome, frames) = battleScreens(setUp = { replay ->
+            unit(replay, EIRIKA)[MAX_HP] = 60
+            unit(replay, EIRIKA)[CUR_HP] = 60
+            if (critical) unit(replay, EIRIKA)[LUCK] = -100
+        }) { boot, enemy ->
+            becomes(boot, enemy, classId, ITEM_FIRE)
+            boot.units.bytes[enemy + ANIMA_RANK] = -5 // Rank S.
+            boot.units.bytes[enemy + MAX_HP] = 60
+            boot.units.bytes[enemy + CUR_HP] = 60
+            if (critical) boot.units.bytes[enemy + SKILL] = 100
+        }
+        // A spell's critical is the far one, however close the units stand.
+        assertEquals(critical, ROUND_CRIT_FAR in outcome.roundTypes, "${outcome.roundTypes}")
+        val rom = romView()
+        val shown = want.flatMap { (map, ticks) ->
+            List(ticks) { picture(rom.u32(maps + map * 4), mirrored = true) }
+        }
+        val first = firstShowing(frames, shown.first())
+        for ((i, map) in shown.withIndex()) {
+            assertTrue(frames[first + i].map.contentEquals(map), "tilemap of frame $i")
+            assertEquals(paletteRow(CASTING_PALETTE, 0), frames[first + i].colors, "frame $i")
+        }
+        assertTrue(frames[first + shown.size].map.all { it == 0.toShort() }, "not cleared")
+        assertEquals(1, frames.subList(first, first + shown.size).map { it.gauges }.toSet().size)
+    }
+
+    /** The blend of each frame of one turn of `gFrameLut_EfxStatusUnit`, repeated. */
+    private fun statusCycle(): List<Int> {
+        val turn = listOf(0 to 20, 4 to 6, 8 to 5, 12 to 6, 16 to 20, 12 to 6, 8 to 5, 4 to 6)
+            .flatMap { (value, ticks) -> List(ticks) { value } }
+        return turn + turn + turn
+    }
+
+    /** Each colour blended towards red, green and blue by [red], [green] and [blue] of 16. */
+    private fun List<Short>.tinted(red: Int, green: Int, blue: Int): List<Short> = map { color ->
+        val steps = intArrayOf(red, green, blue)
+        var out = 0
+        for (channel in 0..2) {
+            val value = color.toInt() shr channel * 5 and 0x1F
+            out = out or (value + ((0x1F - value) * steps[channel] * 2 shr 5) shl channel * 5)
+        }
+        out.toShort()
+    }
+
     @Test
     fun `the icon of an effective weapon flashes while the other stays`() {
         // The Rapier is effective against a General's armour; the General's lance is not against
@@ -878,6 +1158,7 @@ class BattleFighterAnimTest {
         const val LUCK = 0x19
         const val SPEED = 0x16
         const val ROUND_CRIT_CLOSE = 1
+        const val ROUND_CRIT_FAR = 3
         const val DEFENSE = 0x17
         const val MAX_HP = 0x12
         const val POWER = 0x14
@@ -921,6 +1202,50 @@ class BattleFighterAnimTest {
         const val ITEM_SIZE = 0x24
         const val ITEM_EFFECT = 0x1F
         const val ITEM_EFFECTIVENESS = 0x10
+        /** BG1's picture in VRAM, and the part of it a comparison reads. */
+        const val SPELL_VRAM = 0x2000
+        const val PICTURE_TILES = 0x1000
+        const val PICTURE_BUFFER = 0x8000
+
+        /** `TsaLut_EfxSkill`, `ImgLut_EfxSkill`, `PalLut_EfxSkill` and the skills' song. */
+        const val SKILL_MAPS = 0x085D9330
+        const val SKILL_IMAGES = 0x085D9370
+        const val SKILL_PALETTES = 0x085D93B0
+        const val SKILL_PICTURES = 16
+        const val SONG_SKILL = 0x3D1
+        const val SHIELD_SOUND_LEAD = 11
+
+        /** The left side's scripts, and the palette row of its fighter. */
+        val LEFT_SCRIPTS = 0..1
+        const val ROW_LEFT = 0x100 + 0x7 * 16
+
+        /** `Unit.statusIndex` with its duration. */
+        const val STATUS = 0x30
+        const val STATUS_SLEEP_FOR_THREE: Byte = 0x32
+        const val STATUS_PETRIFIED: Byte = 0x3B
+        const val EFFECT_POISON = 1
+
+        /** The first frames of a status blend, which change nothing. */
+        const val STATUS_PLAIN = 20
+        const val POISON_FRAMES_SEEN = 40
+        const val SLEEP_FRAMES_SEEN = 48
+        const val SHIELD_FRAMES_SEEN = 40
+        const val MIN_GREY_FRAMES = 20
+
+        /** `TsaLut1_EfxMagfcastBG`, `TsaLut2`, the palette and the four frame tables. */
+        const val MAGE_MAPS = 0x085D8FC4
+        const val SAGE_MAPS = 0x085D8FDC
+        const val CASTING_PALETTE = 0x085EF24C
+        val CAST_MAGE = listOf(0 to 2, 1 to 3, 2 to 7, 3 to 3, 4 to 2)
+        val CAST_MAGE_CRITICAL = listOf(5 to 3)
+        val CAST_SAGE =
+            listOf(0 to 7, 1 to 7, 2 to 8, 3 to 11, 4 to 2, 5 to 2, 6 to 2, 7 to 2)
+        const val CLASS_MAGE = 0x25
+        const val CLASS_SAGE = 0x27
+        const val CLASS_SOLDIER = 0x4E
+        const val ITEM_FIRE = 0x38
+        const val ANIMA_RANK = 0x2D
+
         const val FLASH_PALETTE = 0x802D24
         const val FIGHTER_PALETTE = 0x100 + 0x7 * 16
 

@@ -17,6 +17,12 @@ public class EfxHitEffects(
         /** `GetAnimPosition(anim)` (`0` = left, `1` = right). */
         public fun animPosition(anim: Anim): Int
 
+        /** `GetUnitEfxDebuff`: the status the side of [anim] flashes for, 0 for none. */
+        public fun unitEfxDebuff(anim: Anim): Int = 0
+
+        /** `SetUnitEfxDebuff`. */
+        public fun setUnitEfxDebuff(anim: Anim, debuff: Int) {}
+
         /** `GetAnimAnotherSide(anim)`. */
         public fun anotherSide(anim: Anim): Anim
 
@@ -133,7 +139,7 @@ public class EfxHitEffects(
 
     /**
      * Partially ported from src/banim-ekrutils.c: StartBattleAnimHitEffects
-     * (not ported: the poison status; unexercised: the devil, critical-hit and no-damage arms).
+     * (unexercised against a capture: the poison, devil, critical-hit and no-damage arms).
      */
     public fun startBattleAnimHitEffects(
         anim: Anim,
@@ -146,6 +152,8 @@ public class EfxHitEffects(
         val animTarget = env.animAt(if (left) 0 else 2)
         when (type) {
             EKR_HITTED -> {
+                poisonIfFlagged(animAttacker)
+                poisonIfFlagged(animTarget)
                 // A devil axe turns the blow on its owner.
                 val devil = (env.roundFlag(animAttacker) or env.roundFlag(animTarget)) and
                     ANIM_ROUND_DEVIL != 0
@@ -167,6 +175,15 @@ public class EfxHitEffects(
             }
 
             EKR_MISS -> env.startAvoid(animTarget)
+        }
+    }
+
+    /** A poisoning round leaves a fighter without a status poisoned. */
+    private fun poisonIfFlagged(anim: Anim) {
+        if (env.roundFlag(anim) and ANIM_ROUND_POISON != 0 &&
+            env.unitEfxDebuff(anim) == UNIT_STATUS_NONE
+        ) {
+            env.setUnitEfxDebuff(anim, UNIT_STATUS_POISON)
         }
     }
 
@@ -297,6 +314,9 @@ public class EfxHitEffects(
         const val FLASH_HP_DURATION: Int = 5
         const val FLASH_UNIT_DURATION: Int = 8
         const val ANIM_ROUND_PIERCE: Int = 0x0200
+        const val ANIM_ROUND_POISON: Int = 0x2000
+        const val UNIT_STATUS_NONE: Int = 0
+        const val UNIT_STATUS_POISON: Int = 1
         const val ANIM_ROUND_DEVIL: Int = 0x8000
         const val NORMAL_FLASH_TICK: Int = 1
         const val NORMAL_FLASH_DURATION: Int = 4

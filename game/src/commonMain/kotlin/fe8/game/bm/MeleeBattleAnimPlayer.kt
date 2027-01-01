@@ -444,6 +444,7 @@ public class MeleeBattleAnimPlayer(
                     // `ekrBattle_PostPopup`, which runs before the screen closes; the popup and
                     // the exit between them are not ported.
                     fighters.effects.endWeaponFlash()
+                    fighters.effects.status.end()
                     // Check level-up trigger before ending.
                     dispatcher.maybeStartLevelUp(expPrevious, expGain)
                     battleMainLoop.battleEndFlag = 1

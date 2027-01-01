@@ -182,3 +182,5 @@ fe8.game.worldmap files that had none (sizes on that date).
 | game | fe8.game.bm (BUG-dev13c1: BattleFighters, BattleFighterEffects) | 2 | 1201 | done 2026-12-31 BUG-dev13c1 |
 | game | fe8.game.bm (BUG-dev13c2a: BattleHitPictures, BattleHpBarPulse) | 2 | 404 | done 2026-12-31 BUG-dev13c2a |
 | game | fe8.game.bm (BUG-dev13c2b: BattleSprites, BattleRunningGauge, BattleWeaponFlash) | 3 | 241 | done 2026-12-31 BUG-dev13c2b |
+| game | fe8.game.bm (BUG-dev13c2c: BattleSkillPictures, BattleStatusFlash) | 2 | 346 | todo |
+| game | fe8.game.bm (BUG-dev13c3: BattleExpBar, BattleTransition) | 2 | 652 | done 2027-01-01 BUG-dev13c3 |

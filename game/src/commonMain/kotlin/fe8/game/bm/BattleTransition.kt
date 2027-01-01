@@ -19,8 +19,8 @@ import gbafe.render.BgHardware
  * the screen opens or closes.
  *
  * The frames the console loses loading graphics are not reproduced. Only a fight between
- * adjacent units zooms: the ranged platforms are not ported. A unit-colour background
- * (`gBanimBG`) is neither faded in nor out.
+ * adjacent units zooms: the ranged platforms are not ported (`BUG-dev13c7`). A unit-colour
+ * background (`gBanimBG`) is neither faded in nor out.
  *
  * Spec: `src/banim-ekrbattlestarting.c`, `src/banim-ekrbattleending.c`,
  * `src/banim-ekrbattleintro.c`.

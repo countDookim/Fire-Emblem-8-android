@@ -14,7 +14,8 @@ import gbafe.render.OamBuffer
  * dodge wait of a miss, the shudder of a blow that does no damage, the death blink and fade, and
  * the battle sounds. The HP bars pulse ([BattleHpBarPulse]), an effective weapon's icon flashes
  * ([BattleWeaponFlash]), a status colours its fighter ([status]), [pictures] draws the flash, the
- * impact, critical, MISS and NO DAMAGE pictures and [skills] the casting and skill ones.
+ * impact, critical, MISS and NO DAMAGE pictures, [skills] the casting and skill ones,
+ * [projectiles] flies the thrown weapons and arrows and [startFarAttack] pans a ranged fight.
  *
  * Spec: `src/banim-ekrutils.c`, `src/banim-efxhpbar.c`, `src/banim-efxbattle.c`,
  * `src/banim-efxflashunit.c`, `src/banim-efxdeath.c`, `src/banim-efxsound.c`,
@@ -25,6 +26,7 @@ import gbafe.render.OamBuffer
  * @param valid `gBanimValid[2]`, cleared for a fighter that has died.
  * @param soundLocation `GetProperAnimSoundLocation`, which reads the fighters' sprite lists.
  * @param startFlashProc starts the VBlank proc of the white flash.
+ * @param platforms the terrain under the fighters, which pans and shakes with them.
  */
 internal class BattleFighterEffects(
     private val rom: RomView,
@@ -40,6 +42,7 @@ internal class BattleFighterEffects(
     private val valid: BooleanArray,
     private val soundLocation: (Anim) -> Int,
     startFlashProc: () -> Unit,
+    private val platforms: BattlePlatforms,
 ) {
     /** The effect procs of `PROC_TREE_3`, each returning true when it ends. */
     private val tree3 = ArrayList<() -> Boolean>(16)
@@ -82,8 +85,15 @@ internal class BattleFighterEffects(
     /** The casting and skill pictures. */
     val skills = BattleSkillPictures(
         rom, hw, pictures, hpBar, init.anims, { prep.idx[it] }, status::setDebuff, ::playAt,
-        { tree3.add(it) },
+        { tree3.add(it) }, { startFarAttack(it) }, ::panFrames,
     )
+
+    /** The weapons that fly. */
+    val projectiles = BattleProjectiles(rom, hw, pool, hpBar, ProjectileHost())
+
+    /** `gEfxFarAttackExist`: the view is panning. */
+    private var farAttackExists = false
+    private val farEnv = FarEnv()
 
     /** `gEkrHitNow[2]`: 1 while a side's HP bar runs. */
     val hitNow: IntArray get() = hpBar.hitNow
@@ -108,6 +118,9 @@ internal class BattleFighterEffects(
         hpBar.bgSemaphore = 0
         pictures.reset()
         status.reset()
+        projectiles.reset()
+        hpBar.spellAnimExists = 0
+        farAttackExists = false
         gaugeX = 0
         gaugeY = 0
     }
@@ -208,6 +221,32 @@ internal class BattleFighterEffects(
     /** `NewEfxStatusUnit`, which runs until [BattleStatusFlash.end]. */
     fun startStatusFlash(anim: Anim) {
         tree3.add(status.start(anim))
+    }
+
+    /**
+     * `NewEfxFarAttackWithDistance`: pans the view of a ranged fight away from [anim]'s side,
+     * which takes [arg] frames, or the distance's usual time for -1. Nothing in an adjacent one.
+     */
+    fun startFarAttack(anim: Anim, arg: Int = -1) {
+        val proc = EfxFarAttack.newEfxFarAttackWithDistance(farEnv, anim, arg) ?: return
+        var step = 0
+        tree3.add {
+            proc.broken = false
+            when (step) {
+                0 -> EfxFarAttack.initOffset(farEnv, proc)
+                1 -> EfxFarAttack.panHalf1(farEnv, proc)
+                else -> EfxFarAttack.panHalf2(farEnv, proc)
+            }
+            if (proc.broken) step++
+            step == PAN_STEPS
+        }
+    }
+
+    /** `EfxGetCamMovDuration`. */
+    private fun panFrames(): Int = when (prep.distanceType) {
+        BanimInit.EKR_DISTANCE_FARFAR -> 0x18
+        BanimInit.EKR_DISTANCE_FAR -> 0x10
+        else -> 0
     }
 
     /** `NewEfxQuake(kind)`. */
@@ -438,6 +477,9 @@ internal class BattleFighterEffects(
 
         override fun playDrainSe(xPosition: Int) = playAt(SONG_75, xPosition)
 
+        override fun newEfxFarAttackWithDistance(anim: Anim, distance: Int) =
+            startFarAttack(anim, distance)
+
         override fun onCameraSync(proc: EfxHpBar.ProcEfxHpBar) {
             hw.enableBgSyncByMask(1 shl 2)
         }
@@ -542,7 +584,7 @@ internal class BattleFighterEffects(
     }
 
     private inner class QuakeEnv : EfxQuake.Env {
-        override val farAttackExist: Int get() = 0
+        override val farAttackExist: Int get() = if (farAttackExists) 1 else 0
         override val distanceType: Int get() = prep.distanceType
         override val bgPosition: Int get() = init.bgPosition
         override val bg0QuakeX: Int get() = 0
@@ -579,6 +621,92 @@ internal class BattleFighterEffects(
             quakeVector(HIT_QUAKE_VECTORS[if (kind in 0..5) kind else 0])
 
         override fun frontAnim(side: Int): Anim? = init.anims[side * 2]
+
+        override fun animPosition(anim: Anim): Int = position(anim)
+
+        override fun liftTerrain(side: Int): Anim? {
+            platforms.lift(side, init.bgPosition)
+            val script = if (side == 0) TERRAIN_SCRIPT_LEFT else TERRAIN_SCRIPT_RIGHT
+            val sprite = pool.create(script, TERRAIN_PRIORITY) ?: return null
+            sprite.oam2Base = TERRAIN_OAM2
+            sprite.pSpriteData = 0
+            moveTerrain(sprite, side, 0, 0)
+            return sprite
+        }
+
+        override fun clearTerrainRows(side: Int) = platforms.clearRows(side)
+
+        override fun moveTerrain(sprite: Anim, side: Int, x: Int, y: Int) {
+            val column = if (side == 0) TERRAIN_X_LEFT else TERRAIN_X_RIGHT
+            sprite.xPosition = column + x - (init.bgPosition - init.xPosBase[side])
+            sprite.yPosition = TERRAIN_Y - y
+        }
+
+        override fun scrollTerrain() = platforms.scroll(init.bgPosition)
+
+        override fun restoreTerrain(sprite: Anim) {
+            pool.delete(sprite)
+            platforms.put(init.initPosReal)
+        }
+    }
+
+    /** What the view's pan moves. */
+    private inner class FarEnv : EfxFarAttack.Env {
+        override fun distanceType(): Int = prep.distanceType
+        override fun animPosition(anim: Anim): Int = position(anim)
+        override fun anim(index: Int): Anim? = init.anims[index]
+        override fun ekrXPosReal(side: Int): Int = init.xPosReal[side]
+
+        override fun setBgPosition(value: Int) {
+            init.bgPosition = value
+        }
+
+        override fun setFarAttackExist(value: Boolean) {
+            farAttackExists = value
+        }
+
+        override fun setInitPosReal(value: Int) {
+            init.initPosReal = value
+        }
+
+        /** Only a dragon's body is on BG3. */
+        override fun copyDragonTm(x: Int) = Unit
+
+        override fun updateBgPositions(x: Int) = platforms.scroll(x)
+    }
+
+    private inner class ProjectileHost : BattleProjectiles.Host {
+        override fun panFrom(anim: Anim) = startFarAttack(anim)
+
+        override fun land(attacker: Anim, miss: Boolean) {
+            val struck = otherSide(attacker)
+            struck.state3 = struck.state3 or TAKE_BACK or HIT_APPLIED
+            hits.startBattleAnimHitEffectsDefault(struck, if (miss) 1 else 0)
+            if (sound.getEfxHpChangeType(struck) != HP_NOT_CHANGED) {
+                if (EfxCriticalAndRoundChecks.checkRoundCrit(attacker)) {
+                    pictures.startCritical(struck)
+                } else if (miss) {
+                    return
+                } else {
+                    pictures.startNormalEffect(attacker)
+                }
+            }
+            if (!miss) sound.efxPlayHittedSfx(struck)
+        }
+
+        override fun playSound(songId: Int, x: Int) = playAt(songId, x)
+
+        override fun soundLocation(anim: Anim): Int =
+            this@BattleFighterEffects.soundLocation(anim)
+
+        override fun startEffect(effect: () -> Boolean) {
+            tree3.add(effect)
+        }
+
+        override val panFrames: Int get() = this@BattleFighterEffects.panFrames()
+
+        override val isAdjacent: Boolean
+            get() = prep.distanceType == BanimInit.EKR_DISTANCE_CLOSE
     }
 
     private inner class SoundEnv(private val music: SoundWrapper) : EfxSound.Env {
@@ -640,6 +768,21 @@ internal class BattleFighterEffects(
     }
 
     private companion object {
+        /** `sub_80534E4`, `sub_8053514` and `sub_8053584`. */
+        const val PAN_STEPS = 3
+        const val TAKE_BACK = 1 shl 0
+        const val HIT_APPLIED = 1 shl 3
+        const val HP_NOT_CHANGED = 2
+
+        /** `AnimScr_EkrMainMini_R_Far` for the left side and `L_Far` for the right one. */
+        const val TERRAIN_SCRIPT_LEFT = 0x085C7338
+        const val TERRAIN_SCRIPT_RIGHT = 0x085C72AC
+        const val TERRAIN_PRIORITY = 5
+        const val TERRAIN_OAM2 = (3 shl 12) or (3 shl 10) or 0xC0
+        const val TERRAIN_X_LEFT = 64
+        const val TERRAIN_X_RIGHT = 176
+        const val TERRAIN_Y = 104
+
         const val NO_ROUND = 0xFFFF
         const val FRONT_FRAME = 1 shl 8
         const val POS_RIGHT = 1 shl 9

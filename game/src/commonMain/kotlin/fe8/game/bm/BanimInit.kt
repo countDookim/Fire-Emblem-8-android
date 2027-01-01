@@ -10,8 +10,8 @@ import gbafe.anim.AnimPool
  * public fields indexed by side (0 left, 1 right); the RAM tables they read are passed as
  * parameters.
  *
- * Only the `EKR_DISTANCE_CLOSE` arm of [initMainAnims] is ported (verified at the two animated
- * windows); the other distances fail loudly.
+ * The `EKR_DISTANCE_CLOSE` arm of [initMainAnims] is verified at the two animated windows and the
+ * `FAR` arm by `BattleRangedFightTest`; `FARFAR` is transcribed.
  *
  * @param rom the ROM holding `BanimDefaultModeConfig`, `BanimTypesPosLeft/Right` and
  *   `BanimLeftDefaultPos`.
@@ -75,17 +75,26 @@ public class BanimInit(
     /** `gEkrBgPosition`. */
     public var bgPosition: Int = 0
 
+    /** `gEkrInitPosReal`: the side the view is on in a ranged fight, 0 left or 1 right. */
+    public var initPosReal: Int = 1
+
     /**
      * Ported from src/banim-ekrmain.c: InitMainAnims
      *
-     * Only the CLOSE arm (and the identical MONOCOMBAT and PROMOTION entry) is ported; FAR and
-     * FARFAR stay unported and throw.
+     * In a `FARFAR` fight the side the view is not on starts off the screen.
      */
     public fun initMainAnims() {
         when (distanceType) {
             EKR_DISTANCE_CLOSE, EKR_DISTANCE_MONOCOMBAT, EKR_DISTANCE_PROMOTION ->
                 initBattleAnimFrame(ROUND_TAKING_HIT_CLOSE, ROUND_TAKING_HIT_CLOSE)
-            else -> TODO("InitMainAnims: FAR and FARFAR arms are not ported")
+            else -> {
+                initBattleAnimFrame(ROUND_TAKING_HIT_FAR, ROUND_TAKING_HIT_FAR)
+                if (distanceType == EKR_DISTANCE_FARFAR) {
+                    val first = if (initPosReal == 0) 2 else 0
+                    anims[first]?.xPosition = OFF_SCREEN_X
+                    anims[first + 1]?.xPosition = OFF_SCREEN_X
+                }
+            }
         }
         hpLutOff[0] = 0
         hpLutOff[1] = 0
@@ -167,6 +176,12 @@ public class BanimInit(
         /** `EKR_DISTANCE_CLOSE`. */
         public const val EKR_DISTANCE_CLOSE: Int = 0
 
+        /** `EKR_DISTANCE_FAR`. */
+        public const val EKR_DISTANCE_FAR: Int = 1
+
+        /** `EKR_DISTANCE_FARFAR`. */
+        public const val EKR_DISTANCE_FARFAR: Int = 2
+
         /** `EKR_DISTANCE_MONOCOMBAT`. */
         public const val EKR_DISTANCE_MONOCOMBAT: Int = 3
 
@@ -176,9 +191,13 @@ public class BanimInit(
         /** `ANIM_ROUND_TAKING_HIT_CLOSE`. */
         public const val ROUND_TAKING_HIT_CLOSE: Int = 6
 
+        /** `ANIM_ROUND_TAKING_HIT_FAR`. */
+        public const val ROUND_TAKING_HIT_FAR: Int = 8
+
         /** `ANIM_BIT_HIDDEN`. */
         public const val ANIM_BIT_HIDDEN: Int = 1 shl 1
 
+        private const val OFF_SCREEN_X = 0x180
         private const val MODE_CONFIG = 0x080DAEF0 // BanimDefaultModeConfig
         private const val TYPES_POS_LEFT = 0x080DAF1D
         private const val TYPES_POS_RIGHT = 0x080DAF22

@@ -27,11 +27,14 @@ internal class AttackReplay(
     withSound: Boolean = false,
     /** Changes the ROM's game tables before the boot reads them. */
     patchRom: (ByteArray) -> Unit = {},
+    /** The save the boot resumes from; the capture's `--sram` image. */
+    save: ByteArray = ref.run("ram_trace_prologue_resume").sram("s01001"),
 ) {
     val run = ref.run(runName)
     val rng = RngService()
     private var frame = 0
     private var idleAt = -1
+    private var idleStep = 0
     private val boot: Fe8Boot
 
     /** The ROM the boot reads. */
@@ -59,6 +62,7 @@ internal class AttackReplay(
             idleFrame++
         }
         assertTrue(idleFrame < endFrame, "no idle player phase in the capture")
+        idleStep = idleFrame
         val captured = Array<Any>(run.inputs.size) { run.inputs[it] }
         val pulse = arrayOf<Any>(0, 1)
         val rom = RomView.ofRom(romBytes)
@@ -73,10 +77,13 @@ internal class AttackReplay(
                 }
             } as () -> Int),
             rng,
-            saveStorage = Image(ref.run("ram_trace_prologue_resume").sram("s01001")),
+            saveStorage = Image(save),
             m4a = if (withSound) Fe8Sound.create(rom) else null,
         )
     }
+
+    /** The capture frame the boot is on, once it has reached the idle player phase. */
+    val captureFrame: Int get() = frame - idleAt + idleStep
 
     private fun position() = boot.engine.find(boot.playerPhaseScript)?.scrCur ?: -1
     private fun hasCombat() = boot.engine.procs.any { it.script?.name == "sProcScr_CombatAction" }

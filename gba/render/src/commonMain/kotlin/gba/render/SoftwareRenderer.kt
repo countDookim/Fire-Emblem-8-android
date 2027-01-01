@@ -14,8 +14,8 @@ package gba.render
  * is drawn in front of every BG layer whose priority value is greater than or equal to its own.
  * Effects: windows 0/1 (incl. wrap-around bounds when left > right) and the OBJ window select
  * per pixel which layers are visible and whether colour effects apply; alpha blending of the top two
- * visible pixels, brightness up/down, semi-transparent sprites (always blended over a second target, in any
- * window),
+ * visible pixels, brightness up/down, semi-transparent sprites (always blended over a second
+ * target, in any window),
  * BG mosaic. Per-line window x bounds and blend coefficients from [RenderState.lines] are applied.
  * Affine BG layers: 8bpp maps of 16..128 tiles with one-byte tile indices, sampled at
  * `(ref + pa·x, ref + pc·x) >> 8` per line, the line reference advancing by `pb`/`pd` per line (a LineTable
@@ -185,7 +185,8 @@ public class SoftwareRenderer(
                 if (filled < 2) push(backdrop, Effects.BACKDROP, false)
                 var color = color1
                 if (semiTransparent1 && blendBottom and layerBit2 != 0) {
-                    // A window that turns colour effects off does not stop a semi-transparent sprite.
+                    // A window that turns colour effects off does not stop a semi-transparent
+                    // sprite.
                     color = colorMath.alpha(color1, color2, eva, evb)
                 } else if (wmask and Effects.BACKDROP != 0) {
                     if (blendTop and layerBit1 != 0) {

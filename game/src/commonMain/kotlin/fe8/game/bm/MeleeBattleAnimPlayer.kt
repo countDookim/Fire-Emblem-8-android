@@ -28,9 +28,9 @@ import gbafe.text.TextSystem
  * [BattleStandingScreen] and the fighters with their hit effects across real `Fe8Boot.frame()`
  * ticks, allocating only when a blow starts an effect.
  *
- * A fight between adjacent units plays its blows. In other fights the fighters only stand.
- * Spells, ranged panning, level-ups, dragons, arena, hensei and the triangle variants are not
- * done (`docs/TASKS.md`, `docs/MANUAL_TEST.md`).
+ * A fight between two units plays its blows, panning the view when they are apart. Spells,
+ * level-ups, dragons, arena, hensei and the triangle variants are not done (`docs/TASKS.md`,
+ * `docs/MANUAL_TEST.md`).
  */
 public class MeleeBattleAnimPlayer(
     private val engine: ProcEngine,
@@ -83,10 +83,13 @@ public class MeleeBattleAnimPlayer(
 
     private val expBar: BattleExpBar = BattleExpBar(rom, hw) { standingScreen.setGaugePriority(it) }
 
+    private val platforms = BattlePlatforms(rom, hw, prep)
+
     private val fighters: BattleFighters = BattleFighters(
         rom, hw, oam, battleSprites, prep, battle, items, sound, gaugeHp, expBar,
         { transition.slideNameBoxesOut() },
         { engine.start(flashScript, VSYNC_TREE) },
+        platforms,
     )
 
     /** `ProcScr_efxFlashBG`, run by the VBlank before the display sync. */
@@ -147,7 +150,7 @@ public class MeleeBattleAnimPlayer(
     /** The platforms, boxes and gauge around the fighters. */
     private val standingScreen: BattleStandingScreen = BattleStandingScreen(
         rom, hw, oam, battleSprites, text, messages, items, prep, battle, gaugeHp,
-        { fighters.effects.hitNow }, clock,
+        { fighters.effects.hitNow }, clock, platforms,
     )
 
     /** The way into and out of the screen. */
@@ -328,7 +331,8 @@ public class MeleeBattleAnimPlayer(
                 keys.heldKeys
             }
             override fun clearSprites() {
-                // The step starts: the VBlank before it copied the gauge's tiles.
+                // The step starts: the VBlank before it copied the queued tiles.
+                fighters.syncSheets()
                 standingScreen.syncTiles()
                 expBar.syncTiles()
                 sprites.clear()

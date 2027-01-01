@@ -237,17 +237,20 @@ class MeleeBattleAnimationWireTest {
     }
 
     @Test
-    fun aFightAtARangeShowsStandingFightersAndEnds() {
+    fun aFightAtARangePlaysItsBlowsAndEnds() {
         val boot = bootWithFakedBattle()
         boot.sharedBattle.target.bytes[0x10] = 2 // xPos: two tiles from the attacker.
         checkNotNull(boot.mapAnim).hooks.startFullScreenBattleAnim()
         var frames = 0
+        var round = 0
         while (boot.engine.procs.any { it.script?.name == "sProcScr_Fe8MeleeBattleAnim" }) {
             boot.frame()
-            check(++frames < 120) { "the standing battle screen did not end" }
+            round = maxOf(round, boot.battleAnim?.anims?.get(0)?.nextRoundId ?: 0)
+            check(++frames < FIGHT_LIMIT) { "the ranged battle screen did not end" }
         }
-        // Entry, the standing wait and the exit: no blows are played at a range.
-        assertEquals(RANGED_FRAMES, frames)
+        // The scripts ran their rounds; the faked battle's hits are whatever the struct held.
+        assertTrue(round > 0, "no round was played")
+        assertTrue(frames > STANDING_FRAMES, "frames of the fight: $frames")
     }
 
     @Test
@@ -395,8 +398,11 @@ class MeleeBattleAnimationWireTest {
         /** A frame of the battle proc's wait before the first blow, the fighters moving. */
         const val STEADY_FRAME = 44
 
-        /** 30 steps to open the screen, 14 standing, 35 to close it, and the closing step. */
-        const val RANGED_FRAMES = 80
+        /** How long a screen with fighters that only stand lasts. */
+        const val STANDING_FRAMES = 80
+
+        /** More frames than any fight takes. */
+        const val FIGHT_LIMIT = 1800
     }
 
     private fun writeLe16(bytes: ByteArray, offset: Int, value: Int) {

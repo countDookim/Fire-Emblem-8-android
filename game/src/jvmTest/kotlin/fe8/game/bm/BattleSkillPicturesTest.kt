@@ -33,6 +33,7 @@ class BattleSkillPicturesTest {
         val skills = BattleSkillPictures(
             rom, hw, pictures, hpBar, arrayOfNulls(4), { error("unused") },
             { _, _ -> error("unused") }, { _, _ -> error("unused") }, { started++ },
+            { error("unused") }, { error("unused") },
         )
         hpBar.bgSemaphore = 1
 

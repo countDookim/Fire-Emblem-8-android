@@ -74,7 +74,14 @@ internal class BattleHitPictures(
     fun startImpact(anim: Anim) {
         impact = if (isPierced(anim)) PIERCE_IMPACT else IMPACT
         val proc = hits().newEfxNormalEffectBg(anim)
+        placeAside(anim)
         startEffect { hits().efxNormalEffectBgMain(proc) }
+    }
+
+    /** In a ranged fight, moves BG1 so its picture stands on [anim]'s fighter. */
+    fun placeAside(anim: Anim) {
+        if (distanceType() == BanimInit.EKR_DISTANCE_CLOSE) return
+        hw.lcd.setBgPosition(1, if (position(anim) == 0) ASIDE_LEFT else ASIDE_RIGHT, 0)
     }
 
     /** `NewEfxPierceCritical` on the struck fighter [anim]. */
@@ -281,6 +288,10 @@ internal class BattleHitPictures(
         const val SCREEN_ROWS = 20
         const val HFLIP = 1 shl 10
         const val BG1_SYNC = 1 shl 1
+        /** BG1's offset when a ranged fight's picture is on the left or the right fighter. */
+        const val ASIDE_LEFT = 0x18
+        const val ASIDE_RIGHT = 0xE8
+
         const val WIN0_BLEND_BIT = 5
         const val WOUT_BLEND_BIT = 21
         const val CRITICAL_FRAMES = 0x11

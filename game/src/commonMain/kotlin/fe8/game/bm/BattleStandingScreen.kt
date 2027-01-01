@@ -39,16 +39,12 @@ internal class BattleStandingScreen(
     /** `gEkrHitNow[2]`: a side's HP figure is drawn double height while its HP bar runs. */
     private val hitNow: () -> IntArray,
     private val clock: IntSupplier,
+    /** The terrain under the fighters. */
+    private val platforms: BattlePlatforms,
 ) {
     /** `gBanimFont`: the font of the name and weapon boxes. */
     private val font = Font()
     private val nameTexts = Array(4) { Text() }
-
-    /** Work area for one LZ77 unpack (`gUnk_Banim_020145C8` and friends). */
-    private val scratch = ByteArray(0x2000)
-
-    /** `gTmA_Banim`: where the two platform tilemaps are composed. */
-    private val platformMap = ShortArray(0x800)
 
     /** The `AnimSpriteData` lists of the gauge, copied from the ROM by [open]. */
     private val gaugeSprites = ByteArray(GAUGE_SPRITES_END - GAUGE_SPRITES)
@@ -288,7 +284,8 @@ internal class BattleStandingScreen(
         dispUp.newEkrDispUp()
         gaugeActive = true
         nameBoxesActive = true
-        putPlatforms()
+        // The side the view starts on in a ranged fight (battle quotes are not asked).
+        platforms.load(prep.initialHitSide)
         putNameBoxes()
         hw.enableBgSyncByMask(7)
         hw.enablePaletteSync()
@@ -404,73 +401,6 @@ internal class BattleStandingScreen(
         )
     }
 
-    /**
-     * `NewEkrTerrainfx` for the BG platforms (`bg_index` 2) and `EkrTerrainfx_PutTiles`: each
-     * side's ground tiles and palette, placed by the distance of the fight.
-     */
-    private fun putPlatforms() {
-        platformMap.fill(0)
-        val distance = prep.distanceType
-        // The side the view starts on in a ranged fight (battle quotes are not asked).
-        val startsLeft = prep.initialHitSide != 1
-        var offsetA = 0
-        var offsetB = 0
-        var offsetC = 0
-        when (distance) {
-            DISTANCE_CLOSE, DISTANCE_PROMOTION -> {
-                offsetA = 33
-                offsetB = 48
-            }
-            DISTANCE_FAR -> {
-                offsetA = 29
-                offsetB = 48
-                if (startsLeft) offsetC = -4
-            }
-            DISTANCE_FARFAR -> {
-                offsetA = 3
-                offsetB = 48
-                if (startsLeft) offsetC = -30
-            }
-            else -> {
-                if (prep.floorfx[0] != -1) {
-                    offsetA = 39
-                    offsetB = 3
-                }
-                if (prep.floorfx[1] != -1) {
-                    offsetA = 3
-                    offsetB = 42
-                }
-            }
-        }
-        val near = distance == DISTANCE_CLOSE || distance == DISTANCE_PROMOTION
-        val half = if (near) 0 else 0x800
-        for (side in 0..1) {
-            val floor = prep.floorfx[side]
-            if (floor == -1) continue
-            val entry = TERRAIN_TABLE + floor * TERRAIN_ENTRY_SIZE
-            rom.decompressInto(rom.u32(entry + 12), scratch, 0)
-            val chr = if (side == 0) PLATFORM_CHR + 0x40 else PLATFORM_CHR
-            scratch.copyInto(hw.vram, chr * TILE_BYTES, half, half + 0x800)
-            copyPalette(rom.u32(entry + 16), 4 + side)
-            val tsa = rom.u32(TSA_PLATFORMS + (distance * 2 + side) * 4)
-            val start = PLATFORM_ORIGIN + if (side == 0) offsetA else offsetB
-            val attributes = ((4 + side) shl 12) + PLATFORM_CHR
-            for (row in 0 until 5) {
-                for (column in 0 until 15) {
-                    platformMap[start + row * PLATFORM_STRIDE + column] =
-                        (rom.u16(tsa + (row * 15 + column) * 2) + attributes).toShort()
-                }
-            }
-        }
-        val view = PLATFORM_ORIGIN + offsetC - PLATFORM_VIEW
-        val bg2 = hw.mapBuffer(2)
-        for (row in 0 until 20) {
-            for (column in 0 until 32) {
-                bg2[row * 32 + column] = platformMap[view + row * PLATFORM_STRIDE + column]
-            }
-        }
-    }
-
     /** `EfxPrepareScreenFx`: the panel tiles, the four box texts and BG0's blank fill. */
     private fun putNameBoxes() {
         rom.decompressInto(IMG_PANELS, hw.vram, PANEL_CHR * TILE_BYTES)
@@ -517,11 +447,6 @@ internal class BattleStandingScreen(
     private companion object {
         val NO_NAME = byteArrayOf(0)
 
-        const val DISTANCE_CLOSE = 0
-        const val DISTANCE_FAR = 1
-        const val DISTANCE_FARFAR = 2
-        const val DISTANCE_PROMOTION = 4
-
         /** `DISPCNT` bits kept: all but the video mode and the 1D OBJ mapping. */
         const val DISPCNT_KEPT = 0x47.inv()
 
@@ -530,15 +455,6 @@ internal class BattleStandingScreen(
         const val OBJ_PAL = 16
         const val PANEL_CHR = 0x80
         const val TEXT_CHR = 0xC4
-        const val PLATFORM_CHR = 640
-
-        const val PLATFORM_ORIGIN = 0x35A
-        const val PLATFORM_VIEW = 0x2B5
-        const val PLATFORM_STRIDE = 0x42
-
-        const val TERRAIN_TABLE = 0x08EE0008
-        const val TERRAIN_ENTRY_SIZE = 24
-        const val TSA_PLATFORMS = 0x085B9D6C
 
         const val TSA_NAME_LEFT = 0x0880210C
         const val TSA_NAME_RIGHT = 0x088021C0

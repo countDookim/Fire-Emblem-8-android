@@ -6,9 +6,9 @@ import gbafe.anim.Anim
  * Battle-animation screen quake procs (`src/banim-efxbattle.c`): `NewEfxQuake`, `efxQuake_Loop`,
  * `NewEfxHitQuake`, and `efxHitQuake_Loop`.
  *
- * Ports the normal close-range path observed in `BA-cap1` (`ram_trace_prologue_attack_gfx` and
- * `ram_trace_prologue_battle_gfx`). Dragon, arena, and far-distance terrain-mini arms remain
- * unexercised.
+ * The close-range path was observed in `BA-cap1` (`ram_trace_prologue_attack_gfx` and
+ * `ram_trace_prologue_battle_gfx`), the ranged hit quake in `ram_trace_banim_far_attack`. Dragon
+ * and arena arms remain unported.
  */
 public class EfxQuake(
     private val env: Env,
@@ -59,6 +59,27 @@ public class EfxQuake(
 
         /** `gAnims[side * 2]` (front anim for left/right). */
         public fun frontAnim(side: Int): Anim?
+
+        /** `GetAnimPosition(anim)`: 0 left, 1 right. */
+        public fun animPosition(anim: Anim): Int = 0
+
+        /**
+         * The terrain part of `NewEfxHitQuake` in a ranged fight: takes [side]'s platform off the
+         * background and returns the sprite that stands in for it, or null.
+         */
+        public fun liftTerrain(side: Int): Anim? = null
+
+        /** The first frame of that shake: blanks the rows [side]'s platform covered. */
+        public fun clearTerrainRows(side: Int) {}
+
+        /** Moves the sprite of [side]'s platform by the shake's ([x], [y]). */
+        public fun moveTerrain(sprite: Anim, side: Int, x: Int, y: Int) {}
+
+        /** The ranged end of a hit quake: the platforms follow the view again (`sub_8053618`). */
+        public fun scrollTerrain() {}
+
+        /** `AnimDelete` of the sprite and `EkrTerrainfx_PutTiles`. */
+        public fun restoreTerrain(sprite: Anim) {}
     }
 
     /** `struct ProcEfxQuake` fields used by `efxQuake` and `efxHitQuake`. */
@@ -74,6 +95,9 @@ public class EfxQuake(
     ) {
         /** `timer` (+0x2C, s16). */
         public var timer: Int = 0
+
+        /** `unk_64`: the sprite that stands in for the struck side's platform. */
+        public var terrain: Anim? = null
     }
 
     /** `gEfxQuakeExist`. */
@@ -108,7 +132,7 @@ public class EfxQuake(
 
     /**
      * Partially ported from src/banim-efxbattle.c: efxQuake_Loop
-     * (unexercised: dragon-status and `EKR_DISTANCE_FAR`/`FARFAR` arms).
+     * (unexercised: dragon-status arms; the ranged arm is not seen in a capture).
      *
      * Returns `true` when the vector terminator (`INT16_MAX`) is reached and `Proc_End` runs.
      */
@@ -126,33 +150,30 @@ public class EfxQuake(
         env.setBg2QuakeVec(qx, qy)
         proc.timer++
         env.setBgPosition(BG_2, qx, qy)
-        val x1 = (env.xPosReal(0) + qx) - env.bgPosition
-        val y1 = env.yPosReal(0) - qy
-        val x2 = (env.xPosReal(1) + qx) - env.bgPosition
-        val y2 = env.yPosReal(1) - qy
-        env.setFrontAnimPosition(0, x1, y1)
-        env.setFrontAnimPosition(1, x2, y2)
+        shakeFighters(proc, qx, qy)
         return false
     }
 
     /**
      * Partially ported from src/banim-efxbattle.c: NewEfxHitQuake
-     * (unexercised: dragon, arena, and non-close `EkrMainMini` terrain-copy arms).
+     * (unexercised: dragon and arena arms).
      */
     public fun newEfxHitQuake(anim1: Anim, anim2: Anim, kind: Int): ProcEfxQuake? {
         if (hitQuakeExist != 0) return null
         hitQuakeExist = 1
-        return ProcEfxQuake(
+        val proc = ProcEfxQuake(
             vec = env.hitQuakeVec(kind),
             quakeUi = 1,
             animL = anim1,
             animR = anim2,
         )
+        if (isRanged()) proc.terrain = env.liftTerrain(env.animPosition(anim1))
+        return proc
     }
 
     /**
      * Partially ported from src/banim-efxbattle.c: efxHitQuake_Loop
-     * (unexercised: dragon, far terrain-mini, and non-close arms).
+     * (unexercised: dragon arms).
      *
      * Returns `true` when the vector terminator (`INT16_MAX`) is reached and `Proc_End` runs.
      */
@@ -161,7 +182,8 @@ public class EfxQuake(
         val qx = proc.vec[idx].toInt()
         if (qx == INT16_MAX) {
             env.setBg2QuakeVec(0, 0)
-            env.setBgPosition(BG_2, 0, 0)
+            if (isRanged()) env.scrollTerrain() else env.setBgPosition(BG_2, 0, 0)
+            proc.terrain?.let { env.restoreTerrain(it) }
             env.setFrontAnimPosition(0, env.xPosReal(0) - env.bgPosition, env.yPosReal(0))
             env.setFrontAnimPosition(1, env.xPosReal(1) - env.bgPosition, env.yPosReal(1))
             hitQuakeExist = 0
@@ -173,9 +195,16 @@ public class EfxQuake(
             return true
         }
         val qy = proc.vec[idx + 1].toInt()
+        val sprite = proc.terrain
+        val side = proc.animL?.let { env.animPosition(it) } ?: 0
+        if (proc.timer == 0 && sprite != null) env.clearTerrainRows(side)
         env.setBg2QuakeVec(qx, qy)
         proc.timer++
-        env.setBgPosition(BG_2, qx, qy)
+        if (sprite != null) {
+            env.moveTerrain(sprite, side, qx, qy)
+        } else {
+            env.setBgPosition(BG_2, qx, qy)
+        }
         if (proc.quakeUi == 1) {
             val ox = qx + env.bg0QuakeX
             val oy = qy + env.bg0QuakeY
@@ -183,14 +212,24 @@ public class EfxQuake(
             env.setGaugeOffset(-ox, -oy)
             env.setDispUpPosition(-ox, -oy)
         }
-        val x1 = (env.xPosReal(0) + qx) - env.bgPosition
-        val y1 = env.yPosReal(0) - qy
-        val x2 = (env.xPosReal(1) + qx) - env.bgPosition
-        val y2 = env.yPosReal(1) - qy
-        env.setFrontAnimPosition(0, x1, y1)
-        env.setFrontAnimPosition(1, x2, y2)
+        shakeFighters(proc, qx, qy)
         return false
     }
+
+    /** Moves the fighters with the shake: in a ranged fight only the side of `anim_l`. */
+    private fun shakeFighters(proc: ProcEfxQuake, qx: Int, qy: Int) {
+        val only = if (isRanged()) proc.animL?.let { env.animPosition(it) } else null
+        for (side in 0..1) {
+            if (only != null && only != side) continue
+            env.setFrontAnimPosition(
+                side, (env.xPosReal(side) + qx) - env.bgPosition, env.yPosReal(side) - qy,
+            )
+        }
+    }
+
+    private fun isRanged(): Boolean =
+        env.distanceType == BanimInit.EKR_DISTANCE_FAR ||
+            env.distanceType == BanimInit.EKR_DISTANCE_FARFAR
 
     private companion object {
         const val BG_0: Int = 0

@@ -94,6 +94,9 @@ public class EkrBattleRound(
         /** `NewEfxStatusUnit(anim)`. */
         public fun newEfxStatusUnit(anim: Anim)
 
+        /** `NewEfxFarAttackWithDistance(anim, arg)` (default: nothing). */
+        public fun newEfxFarAttackWithDistance(anim: Anim, arg: Int) {}
+
         /** `NewEfxWeaponIcon(gBanimEffectiveness[0], gBanimEffectiveness[1])`. */
         public fun newEfxWeaponIcon()
 
@@ -346,8 +349,7 @@ public class EkrBattleRound(
      *
      * Verified for `gEkrInitialHitSide == gEkrInitPosReal`. When the other side strikes first,
      * the view pans over (`NewEfxFarAttackWithDistance`, which does nothing for adjacent
-     * fighters) and waits in `ekrBattle_8050290`; the pan of a ranged fight is not ported and
-     * throws.
+     * fighters) and waits in `ekrBattle_8050290`.
      */
     public fun postDragonIntro() {
         val env = env()
@@ -369,7 +371,8 @@ public class EkrBattleRound(
     private fun startFarAttack() {
         val distance = env().distanceType
         if (distance == DISTANCE_FAR || distance == DISTANCE_FARFAR) {
-            TODO("NewEfxFarAttackWithDistance: far attack arm not ported")
+            val anim = anims[env().initPosReal * 2] ?: return
+            hooks?.newEfxFarAttackWithDistance(anim, -1)
         }
     }
 
@@ -489,7 +492,8 @@ public class EkrBattleRound(
      *
      * Verified for the arm that falls through to `ekrBattle_WaitForPostBattleAct` with no
      * far attack (dragon not dead, `pos == gEkrInitPosReal` or no speedup); the three wait
-     * returns are Transcribed. The far-attack pan of a ranged fight throws.
+     * returns are Transcribed. In a ranged fight the view pans back to the side that gains the
+     * experience.
      */
     public fun battleEnd8050600() {
         val env = env()

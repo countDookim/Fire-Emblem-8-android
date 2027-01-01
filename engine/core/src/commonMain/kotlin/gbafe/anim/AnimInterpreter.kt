@@ -54,7 +54,8 @@ public fun animInterpret(anim: Anim, reader: ScriptReader): Boolean {
         }
         ANIM_INS_TYPE_END -> TODO("AnimInterpret END arm: no capture reaches it")
         ANIM_INS_TYPE_LOOP -> TODO("AnimInterpret LOOP arm: no capture reaches it")
-        ANIM_INS_TYPE_WAIT -> TODO("AnimInterpret WAIT arm: no capture reaches it")
+        // The thrown javelin's script holds its last picture this way.
+        ANIM_INS_TYPE_WAIT -> anim.timer = instruction and 0xFFFF
         ANIM_INS_TYPE_MOVE -> TODO("AnimInterpret MOVE arm: no capture reaches it")
         ANIM_INS_TYPE_COMMAND -> {
             anim.state2 = (anim.state2 and 0xFFF) or ANIM_BIT2_COMMAND

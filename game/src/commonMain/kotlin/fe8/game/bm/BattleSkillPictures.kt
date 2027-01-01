@@ -9,8 +9,8 @@ import gbafe.render.BgHardware
  * mage's casting circle and the backgrounds of the Sure Shot, Pierce and Great Shield skills, both
  * of which hold the fighters still while they play.
  *
- * Only the adjacent fight's placing is done: in a ranged one the pictures are also moved aside and
- * the Great Shield pans the view (`BUG-dev13c4`).
+ * In a ranged fight the pictures are moved aside to their fighter, and the Great Shield pans the
+ * view to its user and back.
  *
  * Spec: `src/banim-efxmisc.c` (`NewEfxMagfcast`), `src/banim-efxskill.c`.
  *
@@ -21,6 +21,8 @@ import gbafe.render.BgHardware
  * @param setDebuff `SetUnitEfxDebuff`.
  * @param playSound `PlaySFX` of a song at a screen column.
  * @param startEffect adds a proc of `PROC_TREE_3`, which returns true when it ends.
+ * @param panFrom pans the view of a ranged fight away from a fighter's side.
+ * @param panFrames `EfxGetCamMovDuration`: how long that takes, 0 for an adjacent fight.
  */
 internal class BattleSkillPictures(
     private val rom: RomView,
@@ -32,6 +34,8 @@ internal class BattleSkillPictures(
     private val setDebuff: (Anim, Int) -> Unit,
     private val playSound: (Int, Int) -> Unit,
     private val startEffect: (() -> Boolean) -> Unit,
+    private val panFrom: (Anim) -> Unit,
+    private val panFrames: () -> Int,
 ) {
     /** `EfxAdvanceFrameLut` over the ROM's pairs of value and frames at [table], ending in -1. */
     private inner class FrameSteps(private val table: Int, var timer: Int = 0) {
@@ -66,6 +70,7 @@ internal class BattleSkillPictures(
         hpBar.bgSemaphore++
         pictures.registerBg(CASTING_IMAGE, CASTING_PALETTE)
         pictures.setSomeColorEffect()
+        pictures.placeAside(anim)
         val maps = if (mage) MAGE_MAPS else CASTING_MAPS
         val steps = FrameSteps(CASTING_FRAMES[kind])
         startEffect {
@@ -86,6 +91,7 @@ internal class BattleSkillPictures(
     fun startSkill(anim: Anim) {
         val other = otherSide(anim)
         pictures.setSomeColorEffect()
+        pictures.placeAside(anim)
         hold(anim)
         hold(other)
         playSound(SONG_SKILL, anim.xPosition)
@@ -112,8 +118,10 @@ internal class BattleSkillPictures(
     fun startGreatShield(anim: Anim) {
         val shielder = otherSide(anim)
         pictures.setSomeColorEffect()
+        pictures.placeAside(shielder)
+        val pan = panFrames() + PAN_TAIL
         // The frame steps share the timer of the wait before them, so they begin late.
-        val steps = FrameSteps(SKILL_FRAMES, timer = PAN_FRAMES)
+        val steps = FrameSteps(SKILL_FRAMES, timer = pan)
         var part = 0
         var timer = 0
         startEffect {
@@ -123,8 +131,11 @@ internal class BattleSkillPictures(
                     hold(shielder)
                     part++
                 }
-                // The view's pan, which an adjacent fight does not move.
-                1 -> if (++timer == PAN_FRAMES) part++
+                // The view's pan to the shield's user.
+                1 -> {
+                    if (++timer == 1) panFrom(anim)
+                    if (timer == pan) part++
+                }
                 2 -> {
                     playSound(SONG_SKILL, anim.xPosition)
                     part++
@@ -142,9 +153,12 @@ internal class BattleSkillPictures(
                     }
                 }
                 // The pan back.
-                4 -> if (++timer == PAN_FRAMES) {
-                    shielder.state3 = shielder.state3 or BLOCK_END
-                    part++
+                4 -> {
+                    if (++timer == 1) panFrom(shielder)
+                    if (timer == pan) {
+                        shielder.state3 = shielder.state3 or BLOCK_END
+                        part++
+                    }
                 }
                 else -> {
                     release(anim)
@@ -211,8 +225,8 @@ internal class BattleSkillPictures(
         /** `UNIT_STATUS_12`. */
         const val UNIT_STATUS_SHIELD = 12
 
-        /** The frames of a pan's wait when the fighters are adjacent. */
-        const val PAN_FRAMES = 10
+        /** The frames a pan's wait lasts beyond the pan itself. */
+        const val PAN_TAIL = 10
         const val GREAT_SHIELD_PARTS = 6
 
         /** `FrameLut_EfxSkill`, `TsaLut_EfxSkill`, `ImgLut_EfxSkill` and `PalLut_EfxSkill`. */

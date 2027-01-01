@@ -14,9 +14,9 @@ import gbafe.render.OamBuffer
  * the animation scripts and their commands, keeps the battle's round sequence and draws the
  * fighters. [BattleFighterEffects] holds what a landed or missed blow starts.
  *
- * Only fights between two adjacent units are played ([isPlayable]); in the others the fighters
- * stand. Script and sprite addresses are the ones the game uses in RAM, so they can be compared
- * with a capture.
+ * Fights between two units are played, adjacent or ranged ([isPlayable]); in the others the
+ * fighters stand. Script and sprite addresses are the ones the game uses in RAM, so they can be
+ * compared with a capture.
  *
  * Spec: `src/banim-ekrmain.c`, `src/banim-main.c`, `src/banim-ekrbattle.c`, `src/animedrv.c`.
  *
@@ -25,6 +25,7 @@ import gbafe.render.OamBuffer
  * @param startFlashProc starts the VBlank proc of the white flash.
  * @param expBar draws the experience bar the battle ends on.
  * @param startNamewinExit starts the name boxes sliding off as the fight ends.
+ * @param platforms the terrain under the fighters.
  */
 internal class BattleFighters(
     private val rom: RomView,
@@ -40,6 +41,7 @@ internal class BattleFighters(
     private val expBar: BattleExpBar,
     private val startNamewinExit: () -> Unit,
     startFlashProc: () -> Unit,
+    platforms: BattlePlatforms,
 ) {
     /** `sAnimPool`. */
     val pool = AnimPool()
@@ -79,7 +81,7 @@ internal class BattleFighters(
     /** What the blows start. Defeat talk waits until the battle screen closes. */
     val effects = BattleFighterEffects(
         rom, hw, oam, prep, battle, items, music, gaugeHp, init, pool, valid, ::soundLocation,
-        startFlashProc,
+        startFlashProc, platforms,
     )
 
     private val reader = ScriptReader { address -> scriptWord(address) }
@@ -89,6 +91,9 @@ internal class BattleFighters(
 
     /** Sheets `NewEkrChienCHR` shows on the next frame. */
     private val pendingSheet = arrayOfNulls<Anim>(2)
+
+    /** Sheets the next VBlank copies (`RegisterDataMove`), with the sprites that use them. */
+    private val queuedSheet = arrayOfNulls<Anim>(2)
     private var initPending = false
     private var waitFlag = 0
 
@@ -96,11 +101,12 @@ internal class BattleFighters(
     private val sort: () -> Unit = { pool.sort() }
 
     /**
-     * True when the fight is one the scripts can play: both fighters, adjacent, with a blow, and
-     * neither the dragon of the dragonstone, whose attack scripts hold no hit (`LG-dragons`).
+     * True when the fight is one the scripts can play: both fighters, adjacent or ranged, with a
+     * blow, and neither the dragon of the dragonstone, whose attack scripts hold no hit
+     * (`LG-dragons`).
      */
     val isPlayable: Boolean
-        get() = prep.distanceType == BanimInit.EKR_DISTANCE_CLOSE && valid[0] && valid[1] &&
+        get() = prep.distanceType <= BanimInit.EKR_DISTANCE_FARFAR && valid[0] && valid[1] &&
             (prep.animRoundData[0] != NO_ROUND || prep.animRoundData[1] != NO_ROUND) &&
             prep.idx[0] != BANIM_DRAGONSTONE && prep.idx[1] != BANIM_DRAGONSTONE
 
@@ -118,6 +124,7 @@ internal class BattleFighters(
         for (side in 0..1) valid[side] = loadSide(side)
         effects.reset()
         pendingSheet.fill(null)
+        queuedSheet.fill(null)
         waitFlag = 0
     }
 
@@ -143,6 +150,9 @@ internal class BattleFighters(
      */
     fun stand(initialViewSide: Int) {
         init.distanceType = prep.distanceType
+        // `GetBanimInitPosReal`: an adjacent fight is seen from the right.
+        init.initPosReal =
+            if (prep.distanceType == BanimInit.EKR_DISTANCE_CLOSE) 1 else initialViewSide
         init.bgPosition = when {
             initialViewSide == 1 -> 0
             prep.distanceType == DISTANCE_FAR -> -0x20
@@ -169,8 +179,7 @@ internal class BattleFighters(
             return
         }
         for (side in 0..1) {
-            val anim = pendingSheet[side] ?: continue
-            registerSheet(anim)
+            queuedSheet[side] = pendingSheet[side] ?: continue
             pendingSheet[side] = null
         }
         // The effects started by this run of `ekrBattle` run from the next one.
@@ -183,6 +192,14 @@ internal class BattleFighters(
             round.idleCb = EkrBattleRound.IdleCb.NEW_EKR_POPUP
         }
         effects.run(running)
+    }
+
+    /** The VBlank copy of the sheets the last [step] asked for. */
+    fun syncSheets() {
+        for (side in 0..1) {
+            registerSheet(queuedSheet[side] ?: continue)
+            queuedSheet[side] = null
+        }
     }
 
     /** `AnimUpdateAll`: advances the scripts and draws the fighters. */
@@ -214,10 +231,7 @@ internal class BattleFighters(
         pool.clearAll()
         init.valid[0] = valid[0]
         init.valid[1] = valid[1]
-        init.initBattleAnimFrame(
-            BanimInit.ROUND_TAKING_HIT_CLOSE,
-            BanimInit.ROUND_TAKING_HIT_CLOSE,
-        )
+        init.initMainAnims()
     }
 
     /** `ekrBattle_Init`. */
@@ -300,18 +314,28 @@ internal class BattleFighters(
 
     /** `GetProperAnimSoundLocation` of the frame [anim] shows. */
     private fun soundLocation(anim: Anim): Int {
+        if (anim.pSpriteData >= RomView.ROM_BASE) {
+            val list = anim.pSpriteData - RomView.ROM_BASE
+            return EfxSound.properAnimSoundLocation(rom.wholeRomBytes(), list)
+        }
         val side = position(anim)
         val at = anim.pSpriteData - (SPRITE_ADDR + side * SPRITE_STRIDE)
         if (at < 0 || at + SPRITE_ENTRY_BYTES > sprites[side].size) return Int.MAX_VALUE
         return EfxSound.properAnimSoundLocation(sprites[side], at)
     }
 
-    /** The affine matrices and objects of the frame [anim] shows. */
+    /**
+     * The affine matrices and objects of the frame [anim] shows. The weapons and the platform
+     * sprite have their lists in the ROM, the fighters in their side's buffer.
+     */
     private fun draw(anim: Anim) {
+        val list = anim.pSpriteData
+        if (list == 0) return
+        val fromRom = list >= RomView.ROM_BASE
         val side = position(anim)
         painter.display(
-            sprites[side],
-            anim.pSpriteData - (SPRITE_ADDR + side * SPRITE_STRIDE),
+            if (fromRom) rom.wholeRomBytes() else sprites[side],
+            list - if (fromRom) RomView.ROM_BASE else SPRITE_ADDR + side * SPRITE_STRIDE,
             anim.xPosition,
             anim.yPosition,
             anim.oamBase,
@@ -355,7 +379,9 @@ internal class BattleFighters(
 
         override fun newEfxNormalEffect(anim: Anim) = effects.pictures.startNormalEffect(anim)
 
-        override fun registerSheetGraphics(anim: Anim) = registerSheet(anim)
+        override fun registerSheetGraphics(anim: Anim) {
+            queuedSheet[position(anim)] = anim
+        }
 
         override fun checkEkrHitDone(): Boolean = effects.isHitDone
 
@@ -390,7 +416,7 @@ internal class BattleFighters(
                     anim.state3 = anim.state3 and TAKE_BACK.inv()
                     anim.pScrCurrent += 4
                 }
-                CMD_CALL_SPELL -> spellStandIn(anim)
+                CMD_CALL_SPELL -> callSpell(anim)
                 // `NewEfxMagfcast` plays the sound, so a circle that does not start is silent.
                 CMD_CAST, CMD_CAST_CRITICAL -> if (isBackLayer(anim) &&
                     effects.skills.startCasting(anim, critical = id == CMD_CAST_CRITICAL)
@@ -398,10 +424,10 @@ internal class BattleFighters(
                     effects.sound.playCommandSound(anim, id)
                 }
                 in CMD_CRITICAL_FIRST..CMD_CRITICAL_LAST -> criticalHit(anim, state)
-                // No thrown weapon is drawn, so the wait for its return ends on its second run.
+                // The thrower waits for the axe to come back.
                 CMD_WAIT_THROW -> if (anim.state3 and BLOCKING == 0) {
                     anim.state3 = anim.state3 or BLOCKING
-                } else {
+                } else if (effects.projectiles.takeReturnedAxe()) {
                     anim.state3 = anim.state3 and BLOCKING.inv()
                     anim.pScrCurrent += 4
                 }
@@ -438,16 +464,22 @@ internal class BattleFighters(
     }
 
     /**
-     * Spell animations are not drawn (`LG-spells`): `C05` lands the blow at once, as the end of
-     * the spell does.
+     * `C05`: a thrown weapon or arrow flies ([BattleProjectiles]). Spell animations are not drawn
+     * (`LG-spells`): the view of a ranged fight pans as a spell starts it, and the blow lands at
+     * once, as the end of the spell does.
      */
-    private fun spellStandIn(anim: Anim) {
+    private fun callSpell(anim: Anim) {
         anim.pScrCurrent += 4
         anim.state3 = anim.state3 or TAKE_BACK or HIT_APPLIED
+        if (waitFlag != 0) waitFlag = 2
         if (!isBackLayer(anim)) return
         val other = anims[(1 xor position(anim)) * 2] ?: return
+        val spell = prep.spellAnimIndex[position(anim)]
+        val miss = isMiss(effects.roundTypeOfOtherSide(anim))
+        if (effects.projectiles.start(spell, anim, miss)) return
+        effects.startFarAttack(anim)
         other.state3 = other.state3 or TAKE_BACK or HIT_APPLIED
-        effects.startHit(other, isMiss(effects.roundTypeOfOtherSide(anim)))
+        effects.startHit(other, miss)
     }
 
     /** `C08`..`C0C`, the critical hit. The silencer's chill is not drawn. */
@@ -472,8 +504,7 @@ internal class BattleFighters(
     private inner class RoundEnv : EkrBattleRound.Env {
         override val initialHitSide: Int get() = prep.initialHitSide
 
-        /** `GetBanimInitPosReal` for adjacent fighters: the view starts on the right. */
-        override val initPosReal: Int get() = 1
+        override val initPosReal: Int get() = init.initPosReal
         override val banimLinkArenaFlag: Int get() = 0
         override val triangleUnitPresent: Boolean get() = false
         override val battleConfigRefresh: Boolean
@@ -496,6 +527,9 @@ internal class BattleFighters(
 
     /** What the `ekrBattle` proc starts before the first blow. */
     private inner class RoundHooks : EkrBattleRound.Hooks {
+        override fun newEfxFarAttackWithDistance(anim: Anim, arg: Int) =
+            effects.startFarAttack(anim, arg)
+
         override fun newEfxStatusUnit(anim: Anim) = effects.startStatusFlash(anim)
 
         override fun newEfxWeaponIcon() = effects.startWeaponFlash()

@@ -295,14 +295,18 @@ class PlayerPhaseSelectDifferentialTest {
 
         // Which hooks ran, in which order (frames from the proc positions above).
         val a = case.aFrame
+        val eirika = units.getUnitFromCharId(CHARACTER_EIRIKA)
         val expected = listOf(
+            // The hover wakes Eirika the frame before A, as in the capture.
+            "f${a - 1} startMu $eirika",
+            "f${a - 1} hideUnitSprite $eirika",
             "f$a pidStatsAddActAmt 1",
             "f${a + 1} endSideWindows",
             "f${a + 1} refreshUnitSprites",
             "f${a + 1} muExists true",
             "f${a + 1} setAutoMuDefaultFacing",
             "f${a + 1} tryCallSelectEvents",
-            "f${a + 2} generateAttackRange ${units.getUnitFromCharId(CHARACTER_EIRIKA)}",
+            "f${a + 2} generateAttackRange $eirika",
             "f${a + 2} displayMoveRangeGraphics $attackRangeFlags",
             "f${a + 2} pathArrowDispInit 0",
             "f${a + 2} playSoundEffect ${PlayerPhase.SONG_69}",

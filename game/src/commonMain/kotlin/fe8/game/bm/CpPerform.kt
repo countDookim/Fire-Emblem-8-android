@@ -1,5 +1,7 @@
 package fe8.game.bm
 
+import fe8.ui.map.CursorStyle
+import fe8.ui.map.MapCursorView
 import gbafe.core.rng.RngService
 import gbafe.input.KeyStatus
 import gbafe.proc.Proc
@@ -47,7 +49,7 @@ public class AiTargetCursorState {
     /** `unk_30`: map pixel y of the cursor. */
     public var y: Int = 0
 
-    /** `unk_58`: the `kind` argument of `PutMapCursor`; the camera step passes 2. */
+    /** `unk_58`: the C cursor kind, always the target cursor (2); only mirrored here. */
     public var kind: Int = 0
 
     /** `unk_64` (s16): frames the cursor has been shown; the proc ends once it is above 45. */
@@ -111,8 +113,8 @@ public class CpPerform(
         /** `StartMu(unit)` for a unit id. */
         public var startMu: AiIntStep? = null
 
-        /** `PutMapCursor(x, y, kind)` ([MapCursor.put]). */
-        public var putMapCursor: PlayerPhase.PutMapCursor? = null
+        /** The cursor on the computer's target. */
+        public var putMapCursor: MapCursorView? = null
 
         /**
          * Stand-in for `RideBallista(gActiveUnit)` (bmunit.c; EP-12: the ballista branch of
@@ -485,7 +487,7 @@ public class CpPerform(
      */
     public fun aiTargetCursorMain(proc: Proc) {
         val state = proc.state as AiTargetCursorState
-        hooks.putMapCursor?.put(state.x, state.y, state.kind)
+        hooks.putMapCursor?.show(state.x, state.y, CursorStyle.TARGET)
         if (keys.heldKeys and (A_BUTTON or KeyStatus.START_BUTTON) != 0 || state.timer > 45) {
             engine.breakProc(proc)
         }

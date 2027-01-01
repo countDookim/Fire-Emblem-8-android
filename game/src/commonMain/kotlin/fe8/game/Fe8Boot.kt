@@ -2,6 +2,7 @@ package fe8.game
 
 import fe8.data.GameDatabase
 import fe8.data.loader.RomGameDatabaseLoader
+import fe8.data.loader.RomMapCursorArtLoader
 import fe8.domain.map.CameraPolicy
 import fe8.game.bm.ActiveUnit
 import fe8.game.bm.AiDecision
@@ -52,7 +53,6 @@ import fe8.game.bm.MuHooks
 import fe8.game.bm.MuProc
 import fe8.game.bm.MuUnit
 import fe8.game.bm.MuSpriteAnim
-import fe8.game.bm.MapCursor
 import fe8.game.bm.MapMusic
 import fe8.game.bm.GameOverScreen
 import fe8.game.bm.MapTraps
@@ -172,7 +172,9 @@ import fe8.game.worldmap.WmNodeData
 import fe8.game.worldmap.WmPathData
 import fe8.game.worldmap.WorldMapPath
 import fe8.game.worldmap.WorldMapNodes
+import fe8.ui.backend.SpriteCursorCanvas
 import fe8.ui.map.CursorScheme
+import fe8.ui.map.MapCursorSprite
 import gba.audio.M4aDriver
 import gba.audio.M4aSound
 import gba.audio.PcmStream
@@ -276,9 +278,15 @@ public class Fe8Boot(
     /** `gGameClock`. */
     public val clock: GameClock = GameClock()
 
-    /** `gMapCursor` sprite renderer (`PutMapCursor`). */
-    public val mapCursor: MapCursor by lazy {
-        MapCursor(rom, loop.bmSt, loop.sprites).also { it.clockSource = clock }
+    /** The map cursor on screen; mods change how it pulses through [cursorScheme]. */
+    public val mapCursor: MapCursorSprite by lazy {
+        MapCursorSprite(
+            art = lazy { RomMapCursorArtLoader.load(rom.wholeRomBytes()) },
+            camera = loop.bmSt,
+            clock = { clock.frames.toInt() },
+            canvas = SpriteCursorCanvas(loop.sprites),
+            scheme = cursorScheme,
+        )
     }
 
     /** Proc trees. */
@@ -941,7 +949,7 @@ public class Fe8Boot(
             )
             val shinningCursor = EventShinningCursor(rom, loop.bmSt, hw, loop.oam)
             val cursorScript = createProcScrEventDisplayCursor(
-                putMapCursor = { x, y, kind -> mapCursor.put(x, y, kind) },
+                putMapCursor = mapCursor,
                 eventShinningCursorAdvance = { x, y, counter ->
                     shinningCursor.advance(x, y, counter)
                 },
@@ -1709,7 +1717,7 @@ public class Fe8Boot(
         wiring.banimSetup.battleScripted = true
         phase.unitBeginAction(attacker)
         spriteHandles?.hideUnitSprite(attacker)
-        phase.hover.hooks.startMu(attacker)
+        phase.hooks.startMu(attacker)
         mu.setAutoMuDefaultFacing()
         // Staff fights are not ported (`startEventBattle`), so the action is always combat.
         active.action.unitActionType = PlayerPhase.UNIT_ACTION_COMBAT
@@ -2210,7 +2218,7 @@ public class Fe8Boot(
         }
         perform.hooks.startMapSongBgm = AiStep { main.hooks.startMapSongBgm() }
         perform.hooks.hideUnitSprite = AiIntStep { id -> handles.hideUnitSprite(id) }
-        perform.hooks.startMu = AiIntStep { id -> phase.hover.hooks.startMu(id) }
+        perform.hooks.startMu = AiIntStep { id -> phase.hooks.startMu(id) }
         perform.hooks.endAllMus = AiStep { mu.endAllMus() }
         perform.hooks.updateAllPhaseHealingAIStatus = AiStep {
             cp.utility?.updateAllPhaseHealingAiStatus()
@@ -2220,9 +2228,7 @@ public class Fe8Boot(
         perform.hooks.newBmxFade = AiIntStep { flag -> bmxFade.newBmxFade(flag != 0) }
         perform.hooks.showUnitSprite = AiIntStep { id -> handles.showUnitSprite(id) }
         perform.hooks.refreshUnitSprites = AiStep { main.hooks.refreshUnitSprites() }
-        perform.hooks.putMapCursor = PlayerPhase.PutMapCursor { x, y, kind ->
-            mapCursor.put(x, y, kind)
-        }
+        perform.hooks.putMapCursor = mapCursor
         cp.decide.hooks.startCpPerform = perform.start
         cpPerform = perform
         aiDecision = cp.decide.decision
@@ -2394,7 +2400,7 @@ public class Fe8Boot(
                 sharedActiveUnit.unitId = subject
                 map.unit[units.yPos(subject), units.xPos(subject)] = 0
                 handles.hideUnitSprite(subject)
-                phase.hover.hooks.startMu(subject)
+                phase.hooks.startMu(subject)
                 (engine.find(mu.script)?.state as? MuProc)?.let { mu.setMuDefaultFacing(it) }
             }
         }
@@ -2402,15 +2408,13 @@ public class Fe8Boot(
         main.hooks.refreshUnitSprites = refresh
         val refreshProc = ProcFunc { refresh() }
         phase.hooks.refreshUnitSprites = refreshProc
-        phase.hooks.putMapCursor = PlayerPhase.PutMapCursor {
-            x, y, kind -> mapCursor.put(x, y, kind)
-        }
-        phase.hover.hooks.hideUnitSprite = { id -> handles.hideUnitSprite(id) }
-        phase.hover.hooks.showUnitSprite = { id -> handles.showUnitSprite(id) }
-        phase.hover.hooks.endAllMus = { mu.endAllMus() }
+        phase.hooks.putMapCursor = mapCursor
+        phase.hooks.hideUnitSprite = { id -> handles.hideUnitSprite(id) }
+        phase.hooks.showUnitSprite = { id -> handles.showUnitSprite(id) }
+        phase.hooks.endAllMus = ProcFunc { mu.endAllMus() }
         // One snapshot refilled per hover start: the idle loop must not allocate.
         val hoverMuUnit = MuUnit(address = 0, xPos = 0, yPos = 0, classId = 0, state = 0)
-        phase.hover.hooks.startMu = { id ->
+        phase.hooks.startMu = { id ->
             hoverMuUnit.address = UnitTable.BLUE_ADDRESS + units.unitOffset(id)
             hoverMuUnit.xPos = units.xPos(id)
             hoverMuUnit.yPos = units.yPos(id)

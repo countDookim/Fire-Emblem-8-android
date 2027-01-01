@@ -54,7 +54,7 @@ class CpPerformDifferentialTest {
         // show the new MU before its first loop, Soldier 2 after it), so it is not compared; every
         // later step is one engine frame.
         for (f in first + 1..last) {
-            s.cursor.gameClock = {
+            s.gameClock = {
                 GbaMem.u32(s.iwram(f), GbaMem.IWRAM, CpPerformSim.GAME_CLOCK) + CLOCK_AT_PUT
             }
             s.frame()
@@ -133,14 +133,14 @@ class CpPerformDifferentialTest {
         val e = s.ewram(f)
         assertEquals(
             GbaMem.u16(e, GbaMem.EWRAM, CpPerformSim.LAST_COORD).toShort().toInt(),
-            s.cursor.lastCoordX, "sLastCoordMapCursorDrawn.x $at",
+            s.cursor.glideX, "sLastCoordMapCursorDrawn.x $at",
         )
         assertEquals(
             GbaMem.u16(e, GbaMem.EWRAM, CpPerformSim.LAST_COORD + 2).toShort().toInt(),
-            s.cursor.lastCoordY, "sLastCoordMapCursorDrawn.y $at",
+            s.cursor.glideY, "sLastCoordMapCursorDrawn.y $at",
         )
         assertEquals(
-            GbaMem.u32(e, GbaMem.EWRAM, CpPerformSim.LAST_TIME), s.cursor.lastTimeDrawn,
+            GbaMem.u32(e, GbaMem.EWRAM, CpPerformSim.LAST_TIME), s.cursor.glideFrame,
             "sLastTimeMapCursorDrawn $at",
         )
     }

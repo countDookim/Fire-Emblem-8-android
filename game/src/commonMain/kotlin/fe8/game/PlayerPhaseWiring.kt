@@ -32,7 +32,6 @@ import fe8.game.bm.MapAnimApi
 import fe8.game.bm.MapAnimExpBar
 import fe8.game.bm.MapAnimInfoBox
 import fe8.game.bm.MapAnimScanline
-import fe8.game.bm.MapCursor
 import fe8.game.bm.MapLevelUpFrame
 import fe8.game.bm.MapLevelUpStats
 import fe8.game.bm.MapMenu
@@ -136,6 +135,7 @@ import fe8.game.unitlist.UnitListSort
 import fe8.game.unitlist.UnitListSprites
 import fe8.game.unitlist.UnitListState
 import fe8.game.worldmap.WorldMapApHost
+import fe8.ui.map.MapCursorView
 import gbafe.core.flags.EventFlags
 import gbafe.input.KeyStatus
 import gbafe.proc.Proc
@@ -191,7 +191,7 @@ internal class PlayerPhaseWiring(
     /** `DrawnIconLookupTable` and `IconGFXIDLookupTable`, read by the item rows. */
     private val drawnIconLookupTable: ByteArray,
     private val iconGfxIdLookupTable: ByteArray,
-    private val mapCursor: MapCursor,
+    private val mapCursor: MapCursorView,
     /** The battle units and the forecast battle (`gBattleActor`, `BattleGenerateSimulation`). */
     internal val battle: BmBattle,
     private val battleGenerate: BattleGenerate,
@@ -394,8 +394,7 @@ internal class PlayerPhaseWiring(
     ) { UiFrame.clearBg0Bg1(hw) }.also {
         it.hooks.playSoundEffect = { song -> sound.playSoundEffect(song) }
         it.hooks.endFaceById = { slot -> menu.hooks.endFaceById(slot) }
-        it.hooks.putMapCursor =
-            PlayerPhase.PutMapCursor { x, y, kind -> mapCursor.put(x, y, kind) }
+        it.hooks.putMapCursor = mapCursor
         it.hooks.lockGame = { loop.lockGame() }
         it.hooks.unlockGame = { loop.unlockGame() }
     }
@@ -1719,10 +1718,6 @@ internal class PlayerPhaseWiring(
         h.muExists = gbafe.proc.ProcBoolFunc { mu.muExists() }
         h.muExistsActive = { mu.muExistsActive() }
         h.setAutoMuMoveScript = { script -> mu.setAutoMuMoveScript(script) }
-        h.endAllMus = ProcFunc { mu.endAllMus() }
-        h.showUnitSprite = { id -> handles.showUnitSprite(id) }
-        h.hideUnitSprite = { id -> handles.hideUnitSprite(id) }
-        h.startMu = phase.hover.hooks.startMu
         h.setAutoMuDefaultFacing = ProcFunc {
             val proc = engine.find(mu.script)
             if (proc != null) mu.setMuDefaultFacing(proc.state as MuProc)
@@ -1781,7 +1776,7 @@ internal class PlayerPhaseWiring(
                 bMapDispResume()
                 // `BMapDispResume_FromBattleDelayed`: the actor stands on the map again until
                 // the action ends (`EndAllMus`).
-                phase.hover.hooks.startMu(battle.actor.bytes[UNIT_INDEX].toInt() and 0xFF)
+                phase.hooks.startMu(battle.actor.bytes[UNIT_INDEX].toInt() and 0xFF)
                 engine.find(mu.script)?.let { mu.setMuDefaultFacing(it.state as MuProc) }
             },
             checkBattleDefeatTalk = { pid -> infos.checkBattleDefeatTalk(pid) },

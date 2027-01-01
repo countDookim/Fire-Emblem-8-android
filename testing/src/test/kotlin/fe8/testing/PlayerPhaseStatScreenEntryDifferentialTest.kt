@@ -15,6 +15,7 @@ import fe8.game.bm.ResetCursorPosition
 import fe8.game.bm.UnitTable
 import gba.core.VerifiesPort
 import gba.core.sram.SaveStorage
+import gba.testkit.GbaMem
 import gba.testkit.ReferenceData
 import gbafe.core.rng.RngService
 import gbafe.input.KeyStatus
@@ -39,7 +40,7 @@ import java.io.File
  *
  * - `f1249..1324`: `LEFT` to Eirika `(4,5)` and `L` cycling Eirika `(4,5)` <-> Seth `(4,4)`
  *   (`TrySwitchViewedUnit`, `TrySetCursorOn`, `PlayerPhase_MainIdle`, cursor/camera, `SONG_CANCEL`,
- *   and `UnitSpriteHover` MU handoff).
+ *   and `UnitHover` MU handoff).
  * - `f1325` and `f2085`: `R` on Eirika `(4,5)` and enemy Soldier 1 `(8,6)`
  *   (`PlayerPhase_MainIdle` R branch, `CanShowUnitStatScreen`, `SetStatScreenConfig`,
  *   `StartStatScreen` dispatch, and `Proc_Goto(proc, 5)`).
@@ -83,7 +84,8 @@ class PlayerPhaseStatScreenEntryDifferentialTest {
             EntityBmMaps(map, units, playSt), BmMapRender(bm, map, BgHardware()),
             keys, { false },
         )
-        phase.hover.loadFrom(seedEw)
+        val hoverTimer = GbaMem.u32(seedEw, GbaMem.EWRAM, HOVER_TIMER)
+        phase.hover.restingFrames = hoverTimer
 
         val sounds = ArrayList<Pair<Int, Int>>()
         val muEvents = ArrayList<String>()
@@ -91,16 +93,16 @@ class PlayerPhaseStatScreenEntryDifferentialTest {
         phase.hooks.unitSelectEnabled = true
         phase.hooks.playSoundEffect = PlayerPhase.SoundEffect { song -> sounds += frame to song }
         phase.hooks.cursorSound = PlayerPhase.SoundEffect { song -> sounds += frame to song }
-        phase.hover.hooks.startMu = { id -> muEvents += "f$frame startMu $id" }
-        phase.hover.hooks.hideUnitSprite = { id -> muEvents += "f$frame hide $id" }
-        phase.hover.hooks.endAllMus = { muEvents += "f$frame endAllMus" }
-        phase.hover.hooks.showUnitSprite = { id -> muEvents += "f$frame show $id" }
+        phase.hooks.startMu = { id -> muEvents += "f$frame startMu $id" }
+        phase.hooks.hideUnitSprite = { id -> muEvents += "f$frame hide $id" }
+        phase.hooks.endAllMus = ProcFunc { muEvents += "f$frame endAllMus" }
+        phase.hooks.showUnitSprite = { id -> muEvents += "f$frame show $id" }
 
         val proc = engine.start(phase.script, 2)
         engine.goto(proc, 9)
         engine.run(engine.root(2))
         // Sync hover timer to f1248 after the initial label-9 ResetUnitSpriteHover call.
-        phase.hover.loadFrom(seedEw)
+        phase.hover.restingFrames = hoverTimer
         sounds.clear()
         muEvents.clear()
 
@@ -145,7 +147,7 @@ class PlayerPhaseStatScreenEntryDifferentialTest {
                 "f1305 hide 2",
             ),
             muEvents,
-            "UnitSpriteHover MU transitions across L cycling",
+            "hover MU transitions across L cycling",
         )
     }
 
@@ -464,6 +466,9 @@ class PlayerPhaseStatScreenEntryDifferentialTest {
     private companion object {
         const val RUN = "ram_trace_prologue_statscreen"
         const val EWRAM = 0x02000000
+
+        /** `gMapSpriteSwitchHoverTimer`. */
+        const val HOVER_TIMER = 0x0203A4D0
         const val IWRAM = 0x03000000
         const val BM_ST = 0x0202BCB0
         const val PLAY_ST = 0x0202BCF0

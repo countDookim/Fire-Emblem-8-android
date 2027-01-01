@@ -13,6 +13,7 @@ import fe8.game.event.MapCursorProc
 import fe8.game.event.ScriptMemory
 import fe8.game.event.createProcScrEventDisplayCursor
 import fe8.game.event.eventDisplayCursorLoop
+import fe8.ui.map.CursorStyle
 import gba.core.VerifiesPort
 import gba.testkit.ReferenceData
 import gbafe.proc.ProcEngine
@@ -70,18 +71,18 @@ class EventCursorCameraTest {
             val state = MapCursorProc(x = x, y = y, subcmd = subcmd, timer = timer)
             var cursorX = -1
             var cursorY = -1
-            var cursorKind = -1
+            var cursorStyle: CursorStyle? = null
             eventDisplayCursorLoop(
                 state,
-                putMapCursor = { cx, cy, kind ->
+                putMapCursor = { cx, cy, style ->
                     cursorX = cx
                     cursorY = cy
-                    cursorKind = kind
+                    cursorStyle = style
                 },
             )
             assertEquals(x * 16, cursorX, "putMapCursor x at step $step")
             assertEquals(y * 16, cursorY, "putMapCursor y at step $step")
-            assertEquals(0, cursorKind, "putMapCursor kind at step $step")
+            assertEquals(CursorStyle.BROWSE, cursorStyle, "plain cursor at step $step")
 
             matchedOccurrences++
         }

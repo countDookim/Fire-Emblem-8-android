@@ -6,6 +6,8 @@ import fe8.game.event.EventConst.EVC_ADVANCE_YIELD
 import fe8.game.event.EventConst.EVC_ERROR
 import fe8.game.event.EventConst.EV_STATE_FADEDIN
 import fe8.game.event.EventConst.EV_STATE_SKIPPING
+import fe8.ui.map.CursorStyle
+import fe8.ui.map.MapCursorView
 import gbafe.proc.ProcEngine
 import gbafe.proc.ProcFunc
 import gbafe.proc.ProcScript
@@ -263,18 +265,17 @@ public class MapCursorProc(
  * [proc]. Other bit values draw nothing.
  *
  * @param proc the cursor proc state.
- * @param putMapCursor `PutMapCursor`: draws a map cursor at a pixel position (the tile times 16);
- *   `kind` 0 is passed for the plain cursor.
+ * @param putMapCursor shows the plain map cursor at a pixel position (the tile times 16).
  * @param eventShinningCursorAdvance draws the flashing cursor at a tile and returns the next
  *   frame counter.
  */
 public fun eventDisplayCursorLoop(
     proc: MapCursorProc,
-    putMapCursor: (x: Int, y: Int, kind: Int) -> Unit = { _, _, _ -> },
+    putMapCursor: MapCursorView = MapCursorView { _, _, _ -> },
     eventShinningCursorAdvance: (x: Int, y: Int, counter: Int) -> Int = { _, _, c -> c },
 ) {
     when (proc.subcmd and 0xc) {
-        0 -> putMapCursor(proc.x * 16, proc.y * 16, 0)
+        0 -> putMapCursor.show(proc.x * 16, proc.y * 16, CursorStyle.BROWSE)
         4 -> proc.timer = eventShinningCursorAdvance(proc.x, proc.y, proc.timer)
     }
 }
@@ -286,7 +287,7 @@ public fun eventDisplayCursorLoop(
  * all 5 Chapter 1 opening windows and `f15600`/`f20300` OAM).
  */
 public fun createProcScrEventDisplayCursor(
-    putMapCursor: (x: Int, y: Int, kind: Int) -> Unit = { _, _, _ -> },
+    putMapCursor: MapCursorView = MapCursorView { _, _, _ -> },
     eventShinningCursorAdvance: (x: Int, y: Int, counter: Int) -> Int = { _, _, c -> c },
 ): ProcScript = ProcScript(
     name = "ProcScr_EventDisplayCursor",

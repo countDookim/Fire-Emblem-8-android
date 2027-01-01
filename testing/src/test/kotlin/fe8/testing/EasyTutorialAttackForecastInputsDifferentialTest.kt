@@ -21,7 +21,6 @@ import fe8.game.bm.CombatAction
 import fe8.game.bm.EntityBmMaps
 import fe8.game.bm.ItemInfo
 import fe8.game.bm.ItemMenuLine
-import fe8.game.bm.MapCursor
 import fe8.game.bm.MenuItemPanel
 import fe8.game.bm.MenuTargets
 import fe8.game.bm.MoveLimitView
@@ -385,7 +384,7 @@ class EasyTutorialAttackForecastInputsDifferentialTest {
         val targetSelection = TargetSelection(
             engine, selectTargets, keys, camMove,
         ) { UiFrame.clearBg0Bg1(hw) }
-        val cursor = MapCursor(rom, bm, sprites).also { it.gameClock = { clock } }
+        val cursor = testMapCursor(rom, bm, sprites) { clock }
         val attackSelect: AttackMapSelect
         val combat = CombatAction(engine, battle, gen, units, active)
         val flags = Fe8EventFlags.create()
@@ -579,7 +578,7 @@ class EasyTutorialAttackForecastInputsDifferentialTest {
             targetSelection.hooks.playSoundEffect = { sounds += it }
             targetSelection.hooks.endFaceById = { slot -> scene.face.endFaceById(slot) }
             targetSelection.hooks.putMapCursor =
-                PlayerPhase.PutMapCursor { x, y, kind -> cursor.put(x, y, kind) }
+                cursor
             targetSelection.hooks.lockGame = { bm.lock = (bm.lock + 1) and 0xFF }
             targetSelection.hooks.unlockGame = { if (bm.lock > 0) bm.lock-- }
 

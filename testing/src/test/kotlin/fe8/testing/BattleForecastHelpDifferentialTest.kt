@@ -16,7 +16,6 @@ import fe8.game.bm.CamMove
 import fe8.game.bm.ChapterData
 import fe8.game.bm.EntityBmMaps
 import fe8.game.bm.ItemInfo
-import fe8.game.bm.MapCursor
 import fe8.game.bm.PlaySt
 import fe8.game.bm.SelectTargets
 import fe8.game.bm.TargetSelection
@@ -180,12 +179,10 @@ class BattleForecastHelpDifferentialTest {
             clock = { rig.clock },
             keys = keys,
         )
-        val cursor = MapCursor(view, bm, layers).apply { gameClock = { rig.clock } }
+        val cursor = testMapCursor(view, bm, layers) { rig.clock }
         val selection = TargetSelection(engine, targets, keys, camMove) {}
         selection.hooks.playSoundEffect = { sounds += it }
-        selection.hooks.putMapCursor = fe8.game.bm.PlayerPhase.PutMapCursor { x, y, kind ->
-            cursor.put(x, y, kind)
-        }
+        selection.hooks.putMapCursor = cursor
         val facing = UnitFacing(units, active, IntArray(0x40))
         val select = AttackMapSelect(engine, targets, active, units, facing, camMove, forecast, hw)
 

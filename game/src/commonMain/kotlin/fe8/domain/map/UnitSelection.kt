@@ -61,13 +61,17 @@ public interface SelectionPolicy {
 
     /** Whether the next-unit button may stop on [unit], one of the player's. */
     public fun canCycleTo(unit: MapUnit): Boolean
+
+    /** Whether [unit] comes to life under a cursor that rests on it. */
+    public fun wakesUnderCursor(unit: MapUnit): Boolean
 }
 
 /**
  * The original rules: only the acting army takes orders, and sleeping or berserk units can only
  * be looked at.
  *
- * Spec: `src/playerphase.c` (`GetPlayerSelectKind`, `CanShowUnitStatScreen`, `TrySetCursorOn`).
+ * Spec: `src/playerphase.c` (`GetPlayerSelectKind`, `CanShowUnitStatScreen`, `TrySetCursorOn`),
+ * `src/bmudisp.c` (`IsUnitSpriteHoverEnabledAt`).
  */
 public object VanillaSelectionPolicy : SelectionPolicy {
     override fun selectionOf(unit: MapUnit?, phase: Faction, isPreparing: Boolean): Selection {
@@ -86,6 +90,9 @@ public object VanillaSelectionPolicy : SelectionPolicy {
 
     override fun canCycleTo(unit: MapUnit): Boolean =
         !unit.isAbsent && !unit.hasActed && !isOutOfControl(unit)
+
+    override fun wakesUnderCursor(unit: MapUnit): Boolean =
+        unit.faction == Faction.BLUE && !unit.hasActed && !isOutOfControl(unit)
 
     private fun isOutOfControl(unit: MapUnit): Boolean =
         unit.status == UnitStatus.SLEEP || unit.status == UnitStatus.BERSERK

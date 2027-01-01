@@ -68,7 +68,7 @@ fe8.game.worldmap files that had none (sizes on that date).
 | game | fe8.game (Fe8Boot lines 1-680) | 1 | 680 | done 2026-11-09 ee10196; audit done 2026-11-14 807d1b8d |
 | game | fe8.game (Fe8Boot lines 681-1350) | 1 | 670 | done 2026-11-09 ee10196; audit done 2026-11-14 60960a1a |
 | game | fe8.game.bm (PlaySt, PlayConfig, BmSt, StructCodec) | 4 | 727 | done 2026-11-10 bac8ed1; audit done 2026-11-13 d2196f8 |
-| game | fe8.game.bm (CamMove, MapCursor, ResetCursorPosition, MapMusic) | 4 | 711 | done 2026-11-10 bac8ed1; audit done 2026-11-13 3efb79c |
+| game | fe8.game.bm (CamMove, ResetCursorPosition, MapMusic) | 3 | 584 | done 2026-11-10 bac8ed1; audit done 2026-11-13 3efb79c |
 | game | fe8.game.bm (BmMap, BmMapRender, EntityBmMaps) | 3 | 720 | done 2026-11-10 bac8ed1; audit done 2026-11-13 fdfa97f |
 | game | fe8.game.bm (BMapMain, BattleMapKind) | 2 | 653 | done 2026-11-10 bac8ed1; audit done 2026-11-13 0996517 |
 | game | fe8.game.bm (ChapterData, ChapterMapGfx) | 2 | 370 | done 2026-11-10 bac8ed1; audit done 2026-11-13 ce5b043 |
@@ -99,7 +99,7 @@ fe8.game.worldmap files that had none (sizes on that date).
 | game | fe8.game.bm (AttackMapSelect, AttackRange, AttackTargets) | 3 | 513 | done 2026-11-15 57c52073 |
 | game | fe8.game.bm (SelectTargets, TargetSelection, CombatAction) | 3 | 730 | done 2026-11-15 ad2f9cf2 |
 | game | fe8.game.bm (MovementMap, PathArrow) | 2 | 601 | done 2026-11-15 64d74db1 |
-| game | fe8.game.bm (MoveLimitView, UnitFacing, UnitSpriteHover, ActiveUnit, BestMovementScript) | 5 | 617 | done 2026-11-15 b9433f12 |
+| game | fe8.game.bm (MoveLimitView, UnitFacing, ActiveUnit, BestMovementScript) | 4 | 484 | done 2026-11-15 b9433f12 |
 | game | fe8.game.bm (CpPerform) | 1 | 479 | done 2026-11-21 0af1c5df |
 | game | fe8.game.bm (CpEquip, BmxFade, MapAnimApi) | 3 | 1715 | done 2026-11-21 8b940d62 |
 | game | fe8.game (SpacialSe) | 1 | 42 | done 2026-11-21 659406ef; source audit, no edits |

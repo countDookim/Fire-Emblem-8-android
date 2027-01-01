@@ -70,13 +70,18 @@ range holds a direction at its edge. There is no app touch input for tiles yet: 
 `CursorControls.commands` names the other presses (`PlayerIntent.Command`: confirm, cancel, next unit,
 inspect, overview), so a mod can move them to other buttons. `CursorScheme.selection`
 (`fe8.domain.map.SelectionPolicy`) decides which units can be commanded, only looked at, inspected or
-reached with the next-unit button.
+reached with the next-unit button, and which unit comes to life under a resting cursor
+(`wakesUnderCursor`). `CursorScheme.animation` (`fe8.ui.map.CursorAnimation`) picks the cursor's picture
+for each `CursorStyle` and frame, from the original art or a mod's own `CursorPicture`.
 
 Whichever buttons send them, commands are ignored while the cursor is between tiles, and the tutorial's
-forced confirm stays a confirm without asking the controls. The walking animation of a unit the cursor
-rests on still follows the original rule (the player's own units that can act), whatever the policy says.
+forced confirm stays a confirm without asking the controls.
 
 ```kotlin
+boot.cursorScheme.animation = CursorAnimation { art, style, frame ->
+    // Never pulse.
+    if (style == CursorStyle.OVER_UNIT) art.overUnit else art.pulse[0]
+}
 boot.cursorScheme.policy = object : CursorPolicy by VanillaCursorPolicy {
     override fun stopsAtRangeEdge(isNewPress: Boolean) = false
 }

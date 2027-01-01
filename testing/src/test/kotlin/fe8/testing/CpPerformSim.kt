@@ -13,6 +13,7 @@ import fe8.game.bm.BmBattle
 import fe8.game.bm.CombatAction
 import fe8.game.bm.ItemInfo
 import fe8.game.bm.UnitLoader
+import fe8.ui.map.MapCursorSprite
 import gbafe.core.mechanics.Mechanics
 import gbafe.proc.ProcBoolFunc
 import gbafe.proc.ProcFunc
@@ -31,7 +32,6 @@ import fe8.game.bm.CpPerform
 import fe8.game.bm.AiState
 import fe8.game.bm.ActiveUnit
 import fe8.game.bm.EntityBmMaps
-import fe8.game.bm.MapCursor
 import fe8.game.bm.MovementMap
 import fe8.game.bm.Mu
 import fe8.game.bm.MuHooks
@@ -84,7 +84,10 @@ internal class CpPerformSim(
     /** Whether [seLog] is filled (off by default: building the strings allocates). */
     var logSe = false
     val mu = Mu(engine, bm, playSt, keys, camMove.script, ClassHooks(), rom)
-    val cursor: MapCursor
+
+    /** `gGameClock` as the target cursor reads it. */
+    var gameClock: () -> Int = { 0 }
+    val cursor: MapCursorSprite
     val phase: PlayerPhase
     val decide: CpDecide
     val perform: CpPerform
@@ -133,7 +136,7 @@ internal class CpPerformSim(
         map.initChapterMap(playSt.chapterIndex)
         val entityMaps = EntityBmMaps(map, units, playSt)
         val moves = MovementMap(rom, map, units, playSt)
-        cursor = MapCursor(rom, bm, SpriteLayers())
+        cursor = testMapCursor(rom, bm, SpriteLayers()) { gameClock() }
         phase = PlayerPhase(
             engine, bm, playSt, map, units, camMove, entityMaps,
             BmMapRender(bm, map, hardware), keys, { false }, active = active,
@@ -202,7 +205,7 @@ internal class CpPerformSim(
             muUnit.spritePalette = spritePalette
             mu.startMu(muUnit)
         }
-        h.putMapCursor = PlayerPhase.PutMapCursor { x, y, kind -> cursor.put(x, y, kind) }
+        h.putMapCursor = cursor
         h.hideUnitSprite = AiIntStep { log += "hide ${Integer.toHexString(it)}" }
         decide.hooks.startCpPerform = perform.start
         decide.aiDecideMainFunc = AiStep { feed() }
@@ -329,9 +332,9 @@ internal class CpPerformSim(
             sim.rng.primary.load(rn.u16(rngStep, 0), rn.u16(rngStep, 2), rn.u16(rngStep, 4))
             sim.spritePalette = sim.iwram(seed + 1)[CFG - GbaMem.IWRAM + 1].toInt() and 0xFF
             val e = sim.ewram(seed)
-            sim.cursor.lastCoordX = GbaMem.u16(e, GbaMem.EWRAM, LAST_COORD).toShort().toInt()
-            sim.cursor.lastCoordY = GbaMem.u16(e, GbaMem.EWRAM, LAST_COORD + 2).toShort().toInt()
-            sim.cursor.lastTimeDrawn = GbaMem.u32(e, GbaMem.EWRAM, LAST_TIME)
+            sim.cursor.glideX = GbaMem.u16(e, GbaMem.EWRAM, LAST_COORD).toShort().toInt()
+            sim.cursor.glideY = GbaMem.u16(e, GbaMem.EWRAM, LAST_COORD + 2).toShort().toInt()
+            sim.cursor.glideFrame = GbaMem.u32(e, GbaMem.EWRAM, LAST_TIME)
             sim.loadDisplay(seed)
             sim.arm()
             return sim

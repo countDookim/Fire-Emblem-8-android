@@ -1,5 +1,7 @@
 package fe8.game.bm
 
+import fe8.ui.map.CursorStyle
+import fe8.ui.map.MapCursorView
 import gbafe.input.KeyStatus
 import gbafe.proc.Proc
 import gbafe.proc.ProcEngine
@@ -84,8 +86,8 @@ public class TargetSelection(
         /** `EndFaceById(slot)`: ends the unit's face ([ACTION_ENDFACE] ends slot 0). */
         public var endFaceById: (slot: Int) -> Unit = {}
 
-        /** `PutMapCursor(x, y, kind)` (`MapCursor.put`). */
-        public var putMapCursor: PlayerPhase.PutMapCursor = PlayerPhase.PutMapCursor { _, _, _ -> }
+        /** The cursor on the selected target. */
+        public var putMapCursor: MapCursorView = MapCursorView { _, _, _ -> }
 
         /** `RefreshBMapGraphics` (the proc script's step after a target change that never ends). */
         public var refreshBMapGraphics: ProcFunc = ProcFunc {}
@@ -172,7 +174,7 @@ public class TargetSelection(
         val state = proc.state as State
         if (state.flags and FLAG_FROZEN != 0) {
             getRealCursorPosition(state)
-            hooks.putMapCursor.put(realX, realY, CURSOR_KIND_FROZEN)
+            hooks.putMapCursor.show(realX, realY, CursorStyle.TARGET_HELD)
             return
         }
 
@@ -193,7 +195,7 @@ public class TargetSelection(
         if (actions and ACTION_ENDFAST == 0) {
             getRealCursorPosition(state)
             if (!camMove.ensureCameraOntoPosition(proc, realX shr 4, realY shr 4)) {
-                hooks.putMapCursor.put(realX, realY, CURSOR_KIND_ACTIVE)
+                hooks.putMapCursor.show(realX, realY, CursorStyle.TARGET)
             }
         }
     }
@@ -303,12 +305,6 @@ public class TargetSelection(
         private const val KEY_UP = 0x40
         private const val KEY_DOWN = 0x80
         private const val KEY_R = 0x100
-
-        /** `PutMapCursor` kind of the moving selection cursor. */
-        private const val CURSOR_KIND_ACTIVE = 2
-
-        /** `PutMapCursor` kind of the frozen selection cursor. */
-        private const val CURSOR_KIND_FROZEN = 4
 
         /** `SONG_SE_SYS_CURSOR_LR1`, `SONG_SE_SYS_WINDOW_SELECT1`, `SONG_SE_SYS_WINDOW_CANSEL1`. */
         private const val SONG_SE_SYS_CURSOR_LR1 = 0x67

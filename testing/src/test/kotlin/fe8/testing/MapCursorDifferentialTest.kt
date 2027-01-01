@@ -2,7 +2,7 @@ package fe8.testing
 
 import fe8.game.RomView
 import fe8.game.bm.BmSt
-import fe8.game.bm.MapCursor
+import fe8.ui.map.CursorStyle
 import gba.core.VerifiesPort
 import gba.testkit.GbaMem
 import gba.testkit.RamSymbols
@@ -51,9 +51,11 @@ class MapCursorDifferentialTest {
                 for (dy in 0..8) {
                     if (matched.isNotEmpty()) break
                     val layers = SpriteLayers()
-                    val port = MapCursor(rom, bmSt, layers)
-                    port.gameClock = { dumpClock - 1 }
-                    port.put(bmSt.playerCursorDisplayX - dx, bmSt.playerCursorDisplayY - dy, 0)
+                    val cursor = testMapCursor(rom, bmSt, layers) { dumpClock - 1 }
+                    cursor.show(
+                        bmSt.playerCursorDisplayX - dx, bmSt.playerCursorDisplayY - dy,
+                        CursorStyle.BROWSE,
+                    )
                     val oam = OamBuffer()
                     layers.pushLayerObjects(4) {
                         oam.putHi(it.oam1, it.oam0, it.obj!!.data, it.oam2)

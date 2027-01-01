@@ -5,7 +5,6 @@ import fe8.game.RomView
 import fe8.game.bm.BmSt
 import fe8.game.bm.ChapterData
 import fe8.game.bm.ChapterMapGfx
-import fe8.game.bm.MapCursor
 import fe8.game.bm.PlaySt
 import fe8.game.bm.UnitSprites
 import fe8.game.event.EventConst.EV_EXEC_UNK5
@@ -68,7 +67,7 @@ import org.junit.jupiter.api.Timeout
  * - `gProcScr_TalkSkipListener` (`TalkSkipListener_OnIdle`) runs in all 5 Chapter 1 talks, sets
  *   `instantScroll = 1` on `A` when `TalkWaitForInput` is absent (`f10600`), and skips
  *   fast-forward when `TalkWaitForInput` is up (`f10800`, `f25400`).
- * - `ProcScr_EventDisplayCursor` (`createProcScrEventDisplayCursor` + `MapCursor.put`) matches
+ * - `ProcScr_EventDisplayCursor` (`createProcScrEventDisplayCursor` + `MapCursorSprite`) matches
  *   all 5 cursor windows (`f10436..10495`, `f13103..13162`, `f15558..15617`, `f16211..16270`,
  *   `f20269..20328`) and reproduces hardware `OAM[0..3]` at `f15600` and `f20300`.
  */
@@ -616,10 +615,9 @@ class Chapter1TeardownDifferentialTest {
             var clockNow = 0
             val bmSt = BmSt()
             val layers = SpriteLayers()
-            val cursor = MapCursor(rom, bmSt, layers)
-            cursor.gameClock = { clockNow }
+            val cursor = testMapCursor(rom, bmSt, layers) { clockNow }
             val cursorScript = createProcScrEventDisplayCursor(
-                putMapCursor = { x, y, kind -> cursor.put(x, y, kind) },
+                putMapCursor = cursor,
             )
 
             for (w in CURSOR_WINDOWS) {

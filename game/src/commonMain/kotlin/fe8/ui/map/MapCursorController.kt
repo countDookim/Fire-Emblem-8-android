@@ -24,8 +24,11 @@ public class CursorScheme {
     /** How fast the cursor moves and how a movement range holds it. */
     public var policy: CursorPolicy = VanillaCursorPolicy
 
-    /** Which units may be picked up, read and jumped to. */
+    /** Which units may be picked up, read and jumped to, and which wake under the cursor. */
     public var selection: SelectionPolicy = VanillaSelectionPolicy
+
+    /** Which picture the cursor shows on each frame. */
+    public var animation: CursorAnimation = VanillaCursorAnimation
 }
 
 /** Drives the map cursor each frame the player steers it, with the view following. */

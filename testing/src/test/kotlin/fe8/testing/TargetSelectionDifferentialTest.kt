@@ -16,7 +16,6 @@ import fe8.game.bm.CamMove
 import fe8.game.bm.ChapterData
 import fe8.game.bm.EntityBmMaps
 import fe8.game.bm.ItemInfo
-import fe8.game.bm.MapCursor
 import fe8.game.bm.PlaySt
 import fe8.game.bm.SelectTargets
 import fe8.game.bm.TargetSelection
@@ -142,12 +141,12 @@ class TargetSelectionDifferentialTest {
         val units = UnitTable(rom)
         val active = ActiveUnit()
         val map = BmMap(rom, ChapterData(rom), bm)
-        val cursor = MapCursor(rom, bm, sprites)
+        var clock = 0
+        val cursor = testMapCursor(rom, bm, sprites) { clock }
         val selection: TargetSelection
         val targets = SelectTargets()
         val attack: AttackTargets
         val procNames = ProcArrayDump.romNames()
-        var clock = 0
         var cancels = 0
         val selects: Int get() = if (active.action.unitActionType == 2) 1 else 0
         var facingCalls = 0
@@ -198,10 +197,7 @@ class TargetSelectionDifferentialTest {
             selection.hooks.lockGame = { bm.lock = (bm.lock + 1) and 0xFF }
             selection.hooks.unlockGame = { bm.lock = (bm.lock - 1) and 0xFF }
             selection.hooks.playSoundEffect = { sounds.add(it) }
-            selection.hooks.putMapCursor = fe8.game.bm.PlayerPhase.PutMapCursor { x, y, kind ->
-                cursor.put(x, y, kind)
-            }
-            cursor.gameClock = { clock }
+            selection.hooks.putMapCursor = cursor
             seed()
         }
 
@@ -250,9 +246,9 @@ class TargetSelectionDifferentialTest {
             active.action.moveCount = e[a + 0x10].toInt() and 0xFF
             active.action.unitActionType = e[a + 0x11].toInt() and 0xFF
             active.action.itemSlotIndex = e[a + 0x12].toInt() and 0xFF
-            cursor.lastCoordX = s16(e, SLAST_COORD - EWRAM)
-            cursor.lastCoordY = s16(e, SLAST_COORD - EWRAM + 2)
-            cursor.lastTimeDrawn = u32(e, SLAST_TIME - EWRAM)
+            cursor.glideX = s16(e, SLAST_COORD - EWRAM)
+            cursor.glideY = s16(e, SLAST_COORD - EWRAM + 2)
+            cursor.glideFrame = u32(e, SLAST_TIME - EWRAM)
         }
 
         /** The text, icon, palette and LCD state the forecast draws over, from the start dump. */
@@ -536,13 +532,13 @@ class TargetSelectionDifferentialTest {
             assertEquals(want.cursorTargetY, bm.cursorTargetY, "$at cursor target y")
             assertEquals(want.cursorPreviousX, bm.cursorPreviousX, "$at cursor previous x")
             assertEquals(want.cursorPreviousY, bm.cursorPreviousY, "$at cursor previous y")
-            assertEquals(s16(e, SLAST_COORD - EWRAM), cursor.lastCoordX, "$at drawn x")
-            assertEquals(s16(e, SLAST_COORD - EWRAM + 2), cursor.lastCoordY, "$at drawn y")
+            assertEquals(s16(e, SLAST_COORD - EWRAM), cursor.glideX, "$at drawn x")
+            assertEquals(s16(e, SLAST_COORD - EWRAM + 2), cursor.glideY, "$at drawn y")
             // The dump 3 frames after each start (f1662, f1792) is taken before the cursor is
             // put (like the f1631 one, a frame that outruns a VBlank); the clock has ticked and
             // the time is the old one.
             if (d != start + MID_FRAME_DUMP) {
-                assertEquals(u32(e, SLAST_TIME - EWRAM), cursor.lastTimeDrawn, "$at drawn time")
+                assertEquals(u32(e, SLAST_TIME - EWRAM), cursor.glideFrame, "$at drawn time")
             }
             assertEquals(u32(e, COUNT - EWRAM), targets.getSelectTargetCount(), "$at count")
             for (i in 0 until targets.getSelectTargetCount()) {

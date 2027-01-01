@@ -5,18 +5,23 @@ import fe8.domain.UnitStatus
 import fe8.domain.map.BrowseAction
 import fe8.domain.map.CommandSet
 import fe8.domain.map.CursorArea
+import fe8.domain.map.HoverChange
 import fe8.domain.map.MapUnit
 import fe8.domain.map.PlayerIntent
 import fe8.domain.map.RangeAction
 import fe8.domain.map.Selection
 import fe8.domain.map.ShownRange
+import fe8.domain.map.TileOccupants
+import fe8.domain.map.UnitHover
 import fe8.domain.map.UnitSlots
 import fe8.domain.map.browseAction
 import fe8.domain.map.nextUnitToView
 import fe8.domain.map.rangeAction
 import fe8.ui.UiInput
 import fe8.ui.map.CursorScheme
+import fe8.ui.map.CursorStyle
 import fe8.ui.map.MapCursorController
+import fe8.ui.map.MapCursorView
 import gbafe.input.KeyStatus
 import gbafe.proc.Proc
 import gbafe.proc.ProcBoolFunc
@@ -144,13 +149,15 @@ public class PlayerPhase(
     public val workingMovementScript: IntArray
         get() = checkNotNull(pathArrow) { "no PathArrow" }.workingMovementScript
 
-    /** The unit sprite hover controller ([UnitSpriteHover]). */
-    public val hover: UnitSpriteHover = UnitSpriteHover(bm, map, units)
+    /** Wakes the unit under a resting cursor. */
+    public val hover: UnitHover = UnitHover(
+        TileOccupants { x, y ->
+            if (x in 0 until map.sizeX && y in 0 until map.sizeY) map.unit[y, x] else 0
+        },
+        unitSlots,
+    )
 
     init {
-        hooks.resetUnitSpriteHover = ProcFunc { hover.resetUnitSpriteHover() }
-        hooks.unitSpriteHoverUpdate = ProcFunc { hover.unitSpriteHoverUpdate() }
-        hooks.isUnitSpriteHoverEnabledAt = { x, y -> hover.isUnitSpriteHoverEnabledAt(x, y) }
         hooks.displayActiveUnitEffectRange = ProcFunc { displayActiveUnitEffectRange() }
         hooks.rangeDisplayIdle = ProcFunc { playerPhaseRangeDisplayIdle(it) }
         if (pathArrow != null) {
@@ -172,12 +179,6 @@ public class PlayerPhase(
     public fun interface SoundEffect {
         /** Plays song [song]. */
         public fun play(song: Int)
-    }
-
-    /** `PutMapCursor` (the cursor sprite). */
-    public fun interface PutMapCursor {
-        /** Puts the cursor sprite at pixel ([x], [y]) with sprite [kind] (0 normal, 3 hover). */
-        public fun put(x: Int, y: Int, kind: Int)
     }
 
     /**
@@ -209,12 +210,6 @@ public class PlayerPhase(
         public var endSideWindows: ProcFunc = ProcFunc {}
 
         /**
-         * `ResetUnitSpriteHover` (src/bmudisp.c). Replaced by [PlayerPhase] to call
-         * [UnitSpriteHover.resetUnitSpriteHover].
-         */
-        public var resetUnitSpriteHover: ProcFunc = ProcFunc {}
-
-        /**
          * Whether the A button of `PlayerPhase_MainIdle` selects (false: the whole A branch is
          * skipped). Default false so the app is unchanged until PP-17 wires the select flow;
          * `PlayerPhaseSelectDifferentialTest` sets it.
@@ -229,22 +224,8 @@ public class PlayerPhase(
          */
         public var startButton: ProcBoolFunc = ProcBoolFunc { false }
 
-        /**
-         * `UnitSpriteHoverUpdate` (src/bmudisp.c). Replaced by [PlayerPhase] to call
-         * [UnitSpriteHover.unitSpriteHoverUpdate].
-         */
-        public var unitSpriteHoverUpdate: ProcFunc = ProcFunc {}
-
-        /**
-         * `IsUnitSpriteHoverEnabledAt` (src/bmudisp.c). Replaced by [PlayerPhase] to call
-         * [UnitSpriteHover.isUnitSpriteHoverEnabledAt].
-         */
-        public var isUnitSpriteHoverEnabledAt: (x: Int, y: Int) -> Boolean = { _, _ -> false }
-
-        /**
-         * `PutMapCursor` (the cursor sprite). Default no-op; `Fe8Boot` sets `mapCursor.put`.
-         */
-        public var putMapCursor: PutMapCursor = PutMapCursor { _, _, _ -> }
+        /** The cursor sprite. Default no-op; `Fe8Boot` sets its `mapCursor`. */
+        public var putMapCursor: MapCursorView = MapCursorView { _, _, _ -> }
 
         /** `PlaySoundEffect(SONG_65)`, the cursor move sound; set by `PlayerPhaseWiring`. */
         public var cursorSound: SoundEffect = SoundEffect {}
@@ -290,7 +271,7 @@ public class PlayerPhase(
         /** `MuExists` (`Proc_Find(ProcScr_Mu) != 0`); default false, `Mu.muExists` in the game. */
         public var muExists: ProcBoolFunc = ProcBoolFunc { false }
 
-        /** `StartMu(unit)` (unit id [unit]); the hover's `startMu` in the game. */
+        /** `StartMu(unit)` (unit id [unit]); set by `Fe8Boot`. */
         public var startMu: (unit: Int) -> Unit = {}
 
         /** `HideUnitSprite(unit)` (unit id [unit]); set by `PlayerPhaseWiring`. */
@@ -578,7 +559,7 @@ public class PlayerPhase(
             call(ProcFunc { hooks.startMapSongBgm.invoke(it) }),
             label(9),
             call(ProcFunc { hooks.startSideWindows.invoke(it) }),
-            call(ProcFunc { hooks.resetUnitSpriteHover.invoke(it) }),
+            call(ProcFunc { hover.reset() }),
             repeat(ProcFunc { playerPhaseMainIdle(it) }),
             label(1),
             call(ProcFunc { hooks.endSideWindows.invoke(it) }),
@@ -1038,10 +1019,28 @@ public class PlayerPhase(
             BrowseAction.NONE -> Unit
         }
 
-        hooks.unitSpriteHoverUpdate.invoke(proc)
-        val hover = hooks.isUnitSpriteHoverEnabledAt(bm.playerCursorX, bm.playerCursorY)
-        val kind = if (hover) 3 else 0
-        hooks.putMapCursor.put(bm.playerCursorDisplayX, bm.playerCursorDisplayY, kind)
+        updateHover(proc)
+        val isOverUnit =
+            hover.wakesAt(bm.playerCursorX, bm.playerCursorY, cursorScheme.selection)
+        hooks.putMapCursor.show(
+            bm.playerCursorDisplayX,
+            bm.playerCursorDisplayY,
+            if (isOverUnit) CursorStyle.OVER_UNIT else CursorStyle.BROWSE,
+        )
+    }
+
+    private fun updateHover(proc: Proc) {
+        when (hover.update(bm.cursor, cursorScheme.selection)) {
+            HoverChange.WAKE -> {
+                hooks.startMu(hover.unitId)
+                hooks.hideUnitSprite(hover.unitId)
+            }
+            HoverChange.REST -> {
+                hooks.endAllMus.invoke(proc)
+                hooks.showUnitSprite(hover.unitId)
+            }
+            HoverChange.NONE -> Unit
+        }
     }
 
     /**
@@ -1178,7 +1177,9 @@ public class PlayerPhase(
         if (selectionOf(active.unit) == Selection.COMMAND) {
             pathArrow?.drawUpdatedPathArrow()
         }
-        hooks.putMapCursor.put(bm.playerCursorDisplayX, bm.playerCursorDisplayY, 1)
+        hooks.putMapCursor.show(
+            bm.playerCursorDisplayX, bm.playerCursorDisplayY, CursorStyle.BROWSE,
+        )
     }
 
     /**

@@ -1,25 +1,31 @@
 package fe8.testing
 
+import fe8.domain.UnitStatus
+import fe8.domain.map.HoverChange
+import fe8.domain.map.UnitHover
+import fe8.domain.map.VanillaSelectionPolicy
 import fe8.game.Fe8Boot
 import fe8.game.RomView
 import fe8.game.bm.BmMap
+import fe8.game.bm.BmMapRender
 import fe8.game.bm.BmSt
+import fe8.game.bm.CamMove
 import fe8.game.bm.ChapterData
 import fe8.game.bm.EntityBmMaps
-import fe8.game.bm.MapCursor
 import fe8.game.bm.PlayerPhase
 import fe8.game.bm.PlaySt
-import fe8.game.bm.UnitSpriteHover
 import fe8.game.bm.UnitTable
+import fe8.ui.map.CursorStyle
 import gba.core.VerifiesPort
 import gba.core.sram.SaveStorage
 import gba.testkit.GbaMem
 import gba.testkit.RamSymbols
 import gba.testkit.ReferenceData
 import gbafe.core.rng.RngService
+import gbafe.input.KeyStatus
 import gbafe.proc.Proc
 import gbafe.proc.ProcEngine
-import gbafe.proc.ProcFunc
+import gbafe.render.BgHardware
 import gbafe.render.OamBuffer
 import gbafe.render.SpriteLayers
 import java.io.File
@@ -31,13 +37,12 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Differential tests for unit sprite hover functions of src/bmudisp.c:
- * [UnitSpriteHover.isUnitSpriteHoverEnabledAt], [UnitSpriteHover.resetUnitSpriteHover], and
- * [UnitSpriteHover.unitSpriteHoverUpdate], plus cursor OAM comparisons against reference captures
+ * Differential tests for the unit hover ([UnitHover]) against the sprite hover functions of
+ * src/bmudisp.c, on the player phase's own view of the units, plus cursor OAM comparisons against reference captures
  * (`ram_trace_prologue_cancel_end` f1430/f1440, `ram_trace_prologue_select_move` f1250..f1260),
  * and a headless wired test on [Fe8Boot].
  */
-class UnitSpriteHoverDifferentialTest {
+class UnitHoverDifferentialTest {
     private val ref = ReferenceData.fromEnvironment()
     private val sym = RamSymbols.fromEnvironment()
     private val romFile = File(
@@ -59,36 +64,36 @@ class UnitSpriteHoverDifferentialTest {
         val units = UnitTable(rom).apply { loadFrom(ew1430) }
         EntityBmMaps(map, units, playSt).refreshEntityBmMaps()
 
-        val hover = UnitSpriteHover(bmSt, map, units)
+        val hover = hoverOf(rom, bmSt, playSt, map, units)
 
         // Eirika is at (4,5), Seth at (4,4) in Prologue
-        assertTrue(hover.isUnitSpriteHoverEnabledAt(4, 5), "Eirika at (4,5) should be hover-enabled")
-        assertTrue(hover.isUnitSpriteHoverEnabledAt(4, 4), "Seth at (4,4) should be hover-enabled")
-        assertFalse(hover.isUnitSpriteHoverEnabledAt(5, 5), "Empty tile (5,5) should not be hover-enabled")
-        assertFalse(hover.isUnitSpriteHoverEnabledAt(6, 5), "Empty tile (6,5) should not be hover-enabled")
-        assertFalse(hover.isUnitSpriteHoverEnabledAt(-1, 0), "Negative x should not be hover-enabled")
-        assertFalse(hover.isUnitSpriteHoverEnabledAt(0, -1), "Negative y should not be hover-enabled")
-        assertFalse(hover.isUnitSpriteHoverEnabledAt(99, 99), "Out of bounds should not be hover-enabled")
+        assertTrue(hover.wakes(4, 5), "Eirika at (4,5) should be hover-enabled")
+        assertTrue(hover.wakes(4, 4), "Seth at (4,4) should be hover-enabled")
+        assertFalse(hover.wakes(5, 5), "Empty tile (5,5) should not be hover-enabled")
+        assertFalse(hover.wakes(6, 5), "Empty tile (6,5) should not be hover-enabled")
+        assertFalse(hover.wakes(-1, 0), "Negative x should not be hover-enabled")
+        assertFalse(hover.wakes(0, -1), "Negative y should not be hover-enabled")
+        assertFalse(hover.wakes(99, 99), "Out of bounds should not be hover-enabled")
 
         // Enemy units (e.g. Breguet / fighter / soldier at (8,6) or similar) are red, not blue
-        assertFalse(hover.isUnitSpriteHoverEnabledAt(8, 6), "Enemy unit should not be hover-enabled")
+        assertFalse(hover.wakes(8, 6), "Enemy unit should not be hover-enabled")
 
         // Edge case: unselectable state (US_UNSELECTABLE = 1 shl 1)
         val eirikaId = map.unit[5, 4]
         val originalState = units.state(eirikaId)
-        units.setState(eirikaId, originalState or UnitSpriteHover.US_UNSELECTABLE)
-        assertFalse(hover.isUnitSpriteHoverEnabledAt(4, 5), "Unselectable unit must not be hover-enabled")
+        units.setState(eirikaId, originalState or US_UNSELECTABLE)
+        assertFalse(hover.wakes(4, 5), "Unselectable unit must not be hover-enabled")
         units.setState(eirikaId, originalState)
 
         // Edge case: sleep status
         val offset = units.unitOffset(eirikaId)
         val origStatusByte = units.bytes[offset + 0x30]
-        units.bytes[offset + 0x30] = (UnitSpriteHover.UNIT_STATUS_SLEEP and 0xF).toByte()
-        assertFalse(hover.isUnitSpriteHoverEnabledAt(4, 5), "Sleeping unit must not be hover-enabled")
+        units.bytes[offset + 0x30] = UnitStatus.SLEEP.id.toByte()
+        assertFalse(hover.wakes(4, 5), "Sleeping unit must not be hover-enabled")
 
         // Edge case: berserk status
-        units.bytes[offset + 0x30] = (UnitSpriteHover.UNIT_STATUS_BERSERK and 0xF).toByte()
-        assertFalse(hover.isUnitSpriteHoverEnabledAt(4, 5), "Berserk unit must not be hover-enabled")
+        units.bytes[offset + 0x30] = UnitStatus.BERSERK.id.toByte()
+        assertFalse(hover.wakes(4, 5), "Berserk unit must not be hover-enabled")
         units.bytes[offset + 0x30] = origStatusByte
 
         // Check select_move r1255 as well (before selection at f1260)
@@ -97,8 +102,8 @@ class UnitSpriteHoverDifferentialTest {
         val units1255 = UnitTable(rom).apply { loadFrom(ew1255) }
         val map1255 = BmMap(rom, ChapterData(rom), bmSt).apply { initChapterMap(playSt.chapterIndex) }
         EntityBmMaps(map1255, units1255, playSt).refreshEntityBmMaps()
-        val hover1255 = UnitSpriteHover(bmSt, map1255, units1255)
-        assertTrue(hover1255.isUnitSpriteHoverEnabledAt(4, 5), "select_move r1255 Eirika hover-enabled")
+        val hover1255 = hoverOf(rom, bmSt, playSt, map1255, units1255)
+        assertTrue(hover1255.wakes(4, 5), "select_move r1255 Eirika hover-enabled")
     }
 
     @Test
@@ -114,17 +119,12 @@ class UnitSpriteHoverDifferentialTest {
         val map = BmMap(rom, ChapterData(rom), bmSt).apply { initChapterMap(playSt.chapterIndex) }
         val units = UnitTable(rom).apply { loadFrom(ew1440) }
 
-        val hover = UnitSpriteHover(bmSt, map, units)
-        hover.loadFrom(ew1440)
-        assertEquals(14, hover.hoverTimer, "f1440 hover timer in dump is 14")
+        val hover = hoverOf(rom, bmSt, playSt, map, units)
+        hover.restingFrames = GbaMem.u32(ew1440, GbaMem.EWRAM, HOVER_TIMER)
+        assertEquals(14, hover.restingFrames, "f1440 hover timer in dump is 14")
 
-        hover.resetUnitSpriteHover()
-        assertEquals(0, hover.hoverTimer, "resetUnitSpriteHover must set timer to 0")
-
-        val ewCopy = ew1440.copyOf()
-        hover.storeTo(ewCopy)
-        val stored = GbaMem.u32(ewCopy, UnitSpriteHover.EWRAM_BASE, UnitSpriteHover.HOVER_TIMER_ADDRESS)
-        assertEquals(0, stored, "stored hover timer in EWRAM must be 0")
+        hover.reset()
+        assertEquals(0, hover.restingFrames, "reset must set the count to 0")
     }
 
     @Test
@@ -141,24 +141,15 @@ class UnitSpriteHoverDifferentialTest {
         val units = UnitTable(rom).apply { loadFrom(ew1255) }
         EntityBmMaps(map, units, playSt).refreshEntityBmMaps()
 
-        var startMuCalled = 0
-        var hideUnitSpriteCalled = 0
-        var endAllMusCalled = 0
-        var showUnitSpriteCalled = 0
-
-        val hover = UnitSpriteHover(bmSt, map, units)
-        hover.hooks.startMu = { startMuCalled++ }
-        hover.hooks.hideUnitSprite = { hideUnitSpriteCalled++ }
-        hover.hooks.endAllMus = { endAllMusCalled++ }
-        hover.hooks.showUnitSprite = { showUnitSpriteCalled++ }
+        val hover = hoverOf(rom, bmSt, playSt, map, units)
+        val eirikaId = map.unit[5, 4]
 
         // At frame 1255, timer in reference EWRAM is 5
         // If we simulate from timer = 4 (frame 1254):
-        hover.hoverTimer = 4
-        hover.unitSpriteHoverUpdate()
-        assertEquals(5, hover.hoverTimer, "timer after 1 step on Eirika")
-        assertEquals(1, startMuCalled, "startMu must be called on reaching 5")
-        assertEquals(1, hideUnitSpriteCalled, "hideUnitSprite must be called on reaching 5")
+        hover.restingFrames = 4
+        assertEquals(HoverChange.WAKE, hover.step(bmSt), "Eirika wakes on reaching 5")
+        assertEquals(5, hover.restingFrames, "timer after 1 step on Eirika")
+        assertEquals(eirikaId, hover.unitId)
 
         // In reference frames r1255..r1259, verify exact timer values in dumps
         val expectedTimers = mapOf(
@@ -171,26 +162,25 @@ class UnitSpriteHoverDifferentialTest {
         )
         for ((dump, expectedTimer) in expectedTimers) {
             val ew = runSelect.region(dump, "ewram")
-            val timerInDump = GbaMem.u32(ew, UnitSpriteHover.EWRAM_BASE, UnitSpriteHover.HOVER_TIMER_ADDRESS)
+            val timerInDump = GbaMem.u32(ew, GbaMem.EWRAM, HOVER_TIMER)
             assertEquals(expectedTimer, timerInDump, "$dump EWRAM timer value")
         }
 
         // Test moving off unit: in cancel_end at f1450, cursor is at (5,5), previous was (4,5)
         val runCancel = ref.run("ram_trace_prologue_cancel_end")
         val ew1450 = runCancel.region("f01450", "ewram")
-        val timer1450 = GbaMem.u32(ew1450, UnitSpriteHover.EWRAM_BASE, UnitSpriteHover.HOVER_TIMER_ADDRESS)
+        val timer1450 = GbaMem.u32(ew1450, GbaMem.EWRAM, HOVER_TIMER)
         assertEquals(0, timer1450, "f1450 timer in dump is 0 after moving off Eirika")
 
         // Verify that moving cursor triggers cleanup
-        hover.hoverTimer = 14
+        hover.restingFrames = 14
         bmSt.playerCursorX = 5
         bmSt.playerCursorY = 5
         bmSt.cursorPreviousX = 4
         bmSt.cursorPreviousY = 5
-        hover.unitSpriteHoverUpdate()
-        assertEquals(0, hover.hoverTimer, "timer must reset to 0 when cursor moved off")
-        assertEquals(1, endAllMusCalled, "endAllMus must be called on move off")
-        assertEquals(1, showUnitSpriteCalled, "showUnitSprite must be called on move off")
+        assertEquals(HoverChange.REST, hover.step(bmSt), "Eirika rests on move off")
+        assertEquals(0, hover.restingFrames, "timer must reset to 0 when cursor moved off")
+        assertEquals(eirikaId, hover.unitId)
     }
 
     @Test
@@ -205,8 +195,10 @@ class UnitSpriteHoverDifferentialTest {
         val bm1430 = BmSt().apply { decode(ew1430, sym["gBmSt"].address - GbaMem.EWRAM) }
 
         val layers1430 = SpriteLayers()
-        val cursor1430 = MapCursor(rom, bm1430, layers1430)
-        cursor1430.put(bm1430.playerCursorDisplayX, bm1430.playerCursorDisplayY, 3)
+        val cursor1430 = testMapCursor(rom, bm1430, layers1430)
+        cursor1430.show(
+            bm1430.playerCursorDisplayX, bm1430.playerCursorDisplayY, CursorStyle.OVER_UNIT,
+        )
         val oam1430 = OamBuffer()
         layers1430.pushLayerObjects(4) {
             oam1430.putHi(it.oam1, it.oam0, it.obj!!.data, it.oam2)
@@ -261,8 +253,8 @@ class UnitSpriteHoverDifferentialTest {
             val dispX = (chunk[0x20].toInt() and 0xFF or (chunk[0x21].toInt() shl 8)).toShort().toInt()
             val dispY = (chunk[0x22].toInt() and 0xFF or (chunk[0x23].toInt() shl 8)).toShort().toInt()
             val layers = SpriteLayers()
-            val cursor = MapCursor(rom, bm1430, layers)
-            cursor.put(dispX, dispY, 3)
+            val cursor = testMapCursor(rom, bm1430, layers)
+            cursor.show(dispX, dispY, CursorStyle.OVER_UNIT)
             val oam = OamBuffer()
             layers.pushLayerObjects(4) {
                 oam.putHi(it.oam1, it.oam0, it.obj!!.data, it.oam2)
@@ -362,5 +354,32 @@ class UnitSpriteHoverDifferentialTest {
         // MU should now be terminated, cursor returns to normal
         val muProcAfter = boot.engine.find(boot.mu.script)
         assertEquals(null, muProcAfter, "MU must end when cursor moves off unit")
+    }
+
+    /** The hover of a player phase over [map] and [units], reading them as the live one does. */
+    private fun hoverOf(
+        rom: RomView,
+        bm: BmSt,
+        playSt: PlaySt,
+        map: BmMap,
+        units: UnitTable,
+    ): UnitHover {
+        val engine = ProcEngine()
+        return PlayerPhase(
+            engine, bm, playSt, map, units, CamMove(engine, bm),
+            EntityBmMaps(map, units, playSt), BmMapRender(bm, map, BgHardware()),
+            KeyStatus(), { false },
+        ).hover
+    }
+
+    private fun UnitHover.wakes(x: Int, y: Int) = wakesAt(x, y, VanillaSelectionPolicy)
+
+    private fun UnitHover.step(bm: BmSt) = update(bm.cursor, VanillaSelectionPolicy)
+
+    private companion object {
+        /** `gMapSpriteSwitchHoverTimer`. */
+        const val HOVER_TIMER = 0x0203A4D0
+
+        const val US_UNSELECTABLE = 1 shl 1
     }
 }

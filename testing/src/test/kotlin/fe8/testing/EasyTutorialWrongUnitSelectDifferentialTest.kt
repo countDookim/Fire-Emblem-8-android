@@ -697,12 +697,8 @@ class EasyTutorialWrongUnitSelectDifferentialTest {
             h.startTutorialEvent = ProcFunc { infos.startPlayerPhaseStartTutorialEvent() }
             h.displayMoveRangeGraphics = { f -> view.displayMoveRangeGraphics(f) }
             h.hideMoveRangeGraphics = ProcFunc { view.hideMoveRangeGraphics() }
-            h.generateAttackRange = { unit ->
-                map.bmMapFill(map.other, 0)
-                map.bmMapFill(map.range, 0)
-                range.generateUnitCompleteAttackRange(unit)
-                PlayerPhase.LIMITVIEW_RED or PlayerPhase.LIMITVIEW_BLUE
-            }
+            h.canAttack = { true }
+            h.markAttackReach = { unit -> range.generateUnitCompleteAttackRange(unit) }
             h.pathArrowDispInit = { mode -> arrow.init(mode) }
             h.muExists = ProcBoolFunc { mu.muExists() }
             h.muExistsActive = { mu.muExistsActive() }
@@ -726,7 +722,7 @@ class EasyTutorialWrongUnitSelectDifferentialTest {
 
             events.register(0x31, EventHandler {
                 view.hideMoveRangeGraphics()
-                phase.displayUnitEffectRange(active.unit)
+                phase.rangeScreen.showRange()
                 EVC_ADVANCE_YIELD
             })
 

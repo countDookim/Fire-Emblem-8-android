@@ -8,20 +8,24 @@ import fe8.domain.map.CursorArea
 import fe8.domain.map.HoverChange
 import fe8.domain.map.MapUnit
 import fe8.domain.map.PlayerIntent
-import fe8.domain.map.RangeAction
 import fe8.domain.map.Selection
-import fe8.domain.map.ShownRange
 import fe8.domain.map.TileOccupants
 import fe8.domain.map.UnitHover
 import fe8.domain.map.UnitSlots
 import fe8.domain.map.browseAction
 import fe8.domain.map.nextUnitToView
-import fe8.domain.map.rangeAction
 import fe8.ui.UiInput
 import fe8.ui.map.CursorScheme
 import fe8.ui.map.CursorStyle
 import fe8.ui.map.MapCursorController
 import fe8.ui.map.MapCursorView
+import fe8.ui.map.MoveRangeScreen
+import fe8.ui.map.RangeExit
+import fe8.ui.map.RangeReturn
+import fe8.ui.map.RangeScene
+import fe8.ui.map.RangeSound
+import fe8.ui.map.RangeSquares
+import fe8.ui.map.RangeUnit
 import gbafe.input.KeyStatus
 import gbafe.proc.Proc
 import gbafe.proc.ProcBoolFunc
@@ -47,13 +51,12 @@ import gbafe.proc.ProcScripts.yield
  * 66 commands, checked against the ROM by `PlayerPhaseScriptRomTest`) and the functions the
  * idle part of it runs: [playerPhaseHandleAutoEnd], [handlePlayerCursorMovement] and the
  * cursor part of [playerPhaseMainIdle]; the cursor itself moves by [MapCursorController], and
- * what the buttons do is decided by [browseAction] and [rangeAction].
+ * what the buttons do there is decided by [browseAction].
  *
- * The unit select of the A button ([playerPhaseMainIdle]), the script
- * commands after label 1 up to the range display idle ([playerPhaseInitUnitMovementSelect],
- * [displayUnitEffectRange], [makeMoveunitForActiveUnit] in the child [selectEventsScript]), the
- * non-controlled unit range display at label 11 ([displayActiveUnitEffectRange]) and the active
- * unit they set ([active], `UnitBeginAction`) are ported too.
+ * A movement range on screen (labels 1, 6 and 11) is [MoveRangeScreen]; this class connects it
+ * to the unit arrays and maps and turns its results into jumps of the script. The unit select
+ * of the A button ([playerPhaseMainIdle]), [makeMoveunitForActiveUnit] in the child
+ * [selectEventsScript] and the active unit they set ([active], `UnitBeginAction`) are here too.
  *
  * Default hooks ([Hooks], no-ops by default; `Fe8Boot` sets `RefreshUnitSprites`,
  * `PutMapCursor` and `StartMapSongBgm`): the START action of the idle loop, the side
@@ -105,18 +108,15 @@ public class PlayerPhase(
 ) {
     private val cursorInput = UiInput()
 
-    private val cursorController = MapCursorController(
-        bm.cursor,
-        bm,
-        object : CursorArea {
-            override val width: Int get() = map.sizeX
-            override val height: Int get() = map.sizeY
-            override val isRangeShown: Boolean get() = bm.gameStateBits and BM_FLAG_1 != 0
+    private val cursorArea = object : CursorArea {
+        override val width: Int get() = map.sizeX
+        override val height: Int get() = map.sizeY
+        override val isRangeShown: Boolean get() = bm.gameStateBits and BM_FLAG_1 != 0
 
-            override fun isInRange(x: Int, y: Int): Boolean = map.movement[y, x] < MAP_MOVEMENT_MAX
-        },
-        cursorScheme,
-    )
+        override fun isInRange(x: Int, y: Int): Boolean = map.movement[y, x] < MAP_MOVEMENT_MAX
+    }
+
+    private val cursorController = MapCursorController(bm.cursor, bm, cursorArea, cursorScheme)
 
     /**
      * While true, the frame's commands are a confirm alone
@@ -129,9 +129,18 @@ public class PlayerPhase(
 
     private val unitSlots = UnitSlots { mapUnit(it) }
 
-    /** The movement range on screen, as [rangeAction] sees it. */
-    private val shownRange = object : ShownRange {
-        override val unit: MapUnit? get() = mapUnit(active.unit)
+    private val occupants = TileOccupants { x, y ->
+        if (x in 0 until map.sizeX && y in 0 until map.sizeY) map.unit[y, x] else 0
+    }
+
+    /** The player phase proc while a [rangeScreen] call that needs it runs. */
+    private var rangeProc: Proc? = null
+
+    /** The range screen's unit: the active unit. */
+    private val rangeUnit = object : RangeUnit {
+        override val slot: Int get() = active.unit
+        override val startX: Int get() = active.moveOriginX
+        override val startY: Int get() = active.moveOriginY
         override val selection: Selection get() = selectionOf(active.unit)
         override val hasBothRanges: Boolean
             get() = if (active.unit == 0) {
@@ -139,26 +148,124 @@ public class PlayerPhase(
             } else {
                 hooks.getUnitWeaponUsabilityBits(active.unit) == 3
             }
-        override val canStopAtCursor: Boolean
-            get() = canMoveActiveUnitTo(bm.playerCursorX, bm.playerCursorY)
+
+        override fun lookAtStart() {
+            camMove.ensureCameraOntoPosition(rangeProc, active.moveOriginX, active.moveOriginY)
+        }
+
+        override fun returnCursorToStart() {
+            lookAtStart()
+            bm.placeCursor(active.moveOriginX, active.moveOriginY)
+        }
+
+        override fun reveal() =
+            units.setState(active.unit, units.state(active.unit) and US_HIDDEN.inv())
+
+        override fun putOnMap() {
+            map.unit[units.yPos(active.unit), units.xPos(active.unit)] = units.index(active.unit)
+            reveal()
+        }
+
+        override fun liftFromMap() {
+            map.unit[units.yPos(active.unit), units.xPos(active.unit)] = 0
+            units.setState(active.unit, units.state(active.unit) or US_HIDDEN)
+        }
+
+        override fun hideSprite() = hooks.hideUnitSprite(active.unit)
+    }
+
+    private val rangeSquares = object : RangeSquares {
+        override val canAttack: Boolean get() = hooks.canAttack(active.unit)
+
+        override fun markMovement() {
+            movementMap?.generateUnitMovementMapExt(
+                active.unit, units.movement(active.unit) - active.action.moveCount,
+            )
+        }
+
+        override fun clearAttackReach() {
+            map.bmMapFill(map.other, 0)
+            map.bmMapFill(map.range, 0)
+        }
+
+        override fun markAttackReach() = hooks.markAttackReach(active.unit)
+
+        override fun show(withAttackReach: Boolean) {
+            val attack = if (withAttackReach) MoveLimitView.LIMITVIEW_RED else 0
+            hooks.displayMoveRangeGraphics(MoveLimitView.LIMITVIEW_BLUE or attack)
+        }
+
+        override fun hide() = hooks.hideMoveRangeGraphics.invoke(checkNotNull(rangeProc))
+
+        override fun swapReach() {
+            bm.swapActionRangeCount = (bm.swapActionRangeCount + 1) and 0xFF
+        }
+
+        override fun closeCombinedReach() {
+            bm.gameStateBits = bm.gameStateBits and BM_FLAG_3.inv()
+        }
+    }
+
+    private val rangeScene = object : RangeScene {
+        override val isEventRunning: Boolean get() = eventEngineExists()
 
         override fun startDestinationEvent(): Boolean = hooks.startDestSelectedEvent()
+
+        override fun holdsBallista(x: Int, y: Int): Boolean =
+            hooks.trapTypeAt(x, y) == TRAP_BALLISTA
+
+        override fun holdCursorInRange(isHeld: Boolean) {
+            bm.gameStateBits = if (isHeld) {
+                bm.gameStateBits or BM_FLAG_1
+            } else {
+                bm.gameStateBits and BM_FLAG_1.inv()
+            }
+        }
+
+        override fun startPath(fromUnit: Boolean) =
+            hooks.pathArrowDispInit(if (fromUnit) 0 else 1)
+
+        override fun followPath() {
+            pathArrow?.drawUpdatedPathArrow()
+        }
+
+        override fun showCursor() {
+            hooks.putMapCursor.show(
+                bm.playerCursorDisplayX, bm.playerCursorDisplayY, CursorStyle.BROWSE,
+            )
+        }
+
+        override fun endWalkingFigures() = hooks.endAllMus.invoke(checkNotNull(rangeProc))
+
+        override fun play(sound: RangeSound) = hooks.playSoundEffect.play(sound.song)
+
+        override fun openStats(slot: Int) {
+            hooks.setStatScreenConfig(STATSCREEN_CONFIG_MAP)
+            hooks.startStatScreen(slot, checkNotNull(rangeProc))
+        }
+
+        override fun refreshUnits() {
+            entityBmMaps.refreshEntityBmMaps()
+            hooks.refreshUnitSprites.invoke(checkNotNull(rangeProc))
+        }
+
+        override fun redraw() = hooks.refreshBMapGraphics.invoke(checkNotNull(rangeProc))
     }
+
+    /** The movement range on screen (labels 1, 6, 11 and 12 of [script]). */
+    public val rangeScreen: MoveRangeScreen = MoveRangeScreen(
+        cursorScheme, bm.cursor, cursorArea, occupants, unitSlots,
+        rangeUnit, rangeSquares, rangeScene,
+    )
 
     /** `gWorkingMovementScript` (the path arrow's, shared with the facing command). */
     public val workingMovementScript: IntArray
         get() = checkNotNull(pathArrow) { "no PathArrow" }.workingMovementScript
 
     /** Wakes the unit under a resting cursor. */
-    public val hover: UnitHover = UnitHover(
-        TileOccupants { x, y ->
-            if (x in 0 until map.sizeX && y in 0 until map.sizeY) map.unit[y, x] else 0
-        },
-        unitSlots,
-    )
+    public val hover: UnitHover = UnitHover(occupants, unitSlots)
 
     init {
-        hooks.displayActiveUnitEffectRange = ProcFunc { displayActiveUnitEffectRange() }
         hooks.rangeDisplayIdle = ProcFunc { playerPhaseRangeDisplayIdle(it) }
         if (pathArrow != null) {
             hooks.pathArrowDispInit = { pathArrow.init(it) }
@@ -287,17 +394,16 @@ public class PlayerPhase(
         public var tryCallSelectEvents: ProcFunc = ProcFunc {}
 
         /**
-         * The part of `DisplayUnitEffectRange` that runs while the unit has not moved.
-         * `Fe8Boot` sets it (`PlayerPhaseWiring`) with the weapon case of
-         * `AttackRange.generateUnitCompleteAttackRange`; the staff range and
-         * `GenerateMagicSealMap` are a stand-in until M6-C. The original is:
-         * `BmMapFill(gBmMapOther, 0)`, `GenerateMagicSealMap` for a unit with magic ranks,
-         * `BmMapFill(gBmMapRange, 0)` and the attack or staff range generation for the weapon
-         * usability of unit id [unit] (`gBmSt.swapActionRangeCount` selects between both for a
-         * unit with both). Returns the `LIMITVIEW_*` flags to display; the default
-         * does nothing and keeps `LIMITVIEW_BLUE`.
+         * Whether unit id [unit] carries a weapon it can use; set by `PlayerPhaseWiring`.
+         * Staff ranges are a stand-in until M6-C: none is drawn.
          */
-        public var generateAttackRange: (unit: Int) -> Int = { LIMITVIEW_BLUE }
+        public var canAttack: (unit: Int) -> Boolean = { false }
+
+        /**
+         * Marks in `gBmMapRange` the tiles unit id [unit] could strike; set by
+         * `PlayerPhaseWiring`.
+         */
+        public var markAttackReach: (unit: Int) -> Unit = {}
 
         /**
          * `DisplayMoveRangeGraphics(flags)`: `Fe8Boot` sets
@@ -488,20 +594,8 @@ public class PlayerPhase(
         /** `NewBMXFADE(flag)` (fog chapters only); stand-in until M6-H. */
         public var newBmxFade: (flag: Int) -> Unit = {}
 
-        /**
-         * Stand-in until M6-E for `PlayerPhase_ResumeRangeDisplay` (label 6: back from the stat
-         * screen opened in the range display idle; redraws the map and the active unit's range).
-         */
-        public var resumeRangeDisplay: ProcFunc = ProcFunc {}
-
         /** `EndAllMus`; set by `Fe8Boot`. */
         public var endAllMus: ProcFunc = ProcFunc {}
-
-        /**
-         * `DisplayActiveUnitEffectRange` (label 11: the range of a unit the player does not
-         * control, `PLAYER_SELECT_NOCONTROL`); replaced by [PlayerPhase] with the port.
-         */
-        public var displayActiveUnitEffectRange: ProcFunc = ProcFunc {}
 
         /**
          * Stand-in until M6-D for `PlayerPhase_DisplayDangerZone` (label 12: the danger zone,
@@ -567,7 +661,7 @@ public class PlayerPhase(
             call(ProcFunc { units.setAllUnitNotBackSprite() }),
             call(ProcFunc { hooks.refreshUnitSprites.invoke(it) }),
             startChildBlocking { selectEventsScript },
-            call(ProcFunc { playerPhaseInitUnitMovementSelect() }),
+            call(ProcFunc { rangeScreen.openForMove() }),
             sleep(1),
             repeat(rangeDisplayIdleCb),
             call(ProcFunc { hooks.displayUnitMovement.invoke(it) }),
@@ -592,7 +686,7 @@ public class PlayerPhase(
             startChildBlocking { hooks.adjustsFromXiScript },
             goto(9),
             label(6),
-            call(ProcFunc { hooks.resumeRangeDisplay.invoke(it) }),
+            call(ProcFunc { resumeRangeDisplay(it) }),
             goto(1),
             label(8),
             yield(),
@@ -601,7 +695,7 @@ public class PlayerPhase(
             label(11),
             call(ProcFunc { hooks.endSideWindows.invoke(it) }),
             whileTrue(ProcBoolFunc { hooks.doesBmxFadeExist.invoke(it) }),
-            call(ProcFunc { hooks.displayActiveUnitEffectRange.invoke(it) }),
+            call(ProcFunc { rangeScreen.openToWatch() }),
             repeat(rangeDisplayIdleCb),
             goto(9),
             label(12),
@@ -1067,64 +1161,6 @@ public class PlayerPhase(
     }
 
     /**
-     * Ported from src/playerphase.c: PlayerPhase_InitUnitMovementSelect
-     *
-     * Sets `BM_FLAG_1` (the movement range shows), displays the active unit's range and starts
-     * the path arrow: mode 0 with the select sound (SONG_69) when the cursor is on the unit,
-     * mode 1 otherwise (not verified: the cursor is on the unit after the A press).
-     */
-    public fun playerPhaseInitUnitMovementSelect() {
-        bm.gameStateBits = bm.gameStateBits or BM_FLAG_1
-        displayUnitEffectRange(active.unit)
-        if (units.xPos(active.unit) == bm.playerCursorX &&
-            units.yPos(active.unit) == bm.playerCursorY
-        ) {
-            hooks.pathArrowDispInit(0)
-            hooks.playSoundEffect.play(SONG_69)
-            return
-        }
-        hooks.pathArrowDispInit(1)
-    }
-
-    /**
-     * Ported from src/playerphase.c: DisplayActiveUnitEffectRange
-     *
-     * Plays `SONG_68`, clears `BM_FLAG_1` (the movement-range-display flag; already 0 in the
-     * enemy-range capture) and displays the active unit's movement and attack/staff range via
-     * [displayUnitEffectRange] (label 11, entered for `PLAYER_SELECT_NOCONTROL`).
-     */
-    public fun displayActiveUnitEffectRange() {
-        hooks.playSoundEffect.play(SONG_68)
-        bm.gameStateBits = bm.gameStateBits and BM_FLAG_1.inv()
-        displayUnitEffectRange(active.unit)
-    }
-
-    /**
-     * Partially ported from src/playerphase.c: DisplayUnitEffectRange
-     *
-     * Floods `gBmMapMovement` from the active unit with `UNIT_MOV - moveCount`
-     * ([MovementMap.generateUnitMovementMapExt]; the C uses [unit] only for the magic rank test
-     * of the stand-in part and `gActiveUnit` for the rest, and callers pass the active unit),
-     * and, while the unit has not moved (`US_HAS_MOVED`), generates the attack or staff range
-     * ([Hooks.generateAttackRange], set by `Fe8Boot`): the flags are `LIMITVIEW_RED` (attack
-     * range) or `LIMITVIEW_GREEN` (staff range) with `LIMITVIEW_BLUE`. Then displays the range
-     * squares ([Hooks.displayMoveRangeGraphics], PP-4). A unit with `US_HAS_MOVED` set displays
-     * `LIMITVIEW_BLUE` only (transcribed, not verified: no capture has `US_HAS_MOVED` here);
-     * magic seal, staff range, and weapon+staff range swap remain unexercised (`M6-C`).
-     */
-    @Suppress("UNUSED_PARAMETER")
-    public fun displayUnitEffectRange(unit: Int) {
-        var flags = LIMITVIEW_BLUE
-        movementMap?.generateUnitMovementMapExt(
-            active.unit, units.movement(active.unit) - active.action.moveCount,
-        )
-        if ((units.state(active.unit) and US_HAS_MOVED) == 0) {
-            flags = hooks.generateAttackRange(active.unit)
-        }
-        hooks.displayMoveRangeGraphics(flags)
-    }
-
-    /**
      * The first command of [selectEventsScript]: when no MU exists and the player gives the
      * active unit orders ([Selection.COMMAND]), starts its MU and hides its sprite
      * ([Hooks.startMu], [Hooks.hideUnitSprite]); then `SetAutoMuDefaultFacing`
@@ -1142,86 +1178,31 @@ public class PlayerPhase(
     }
 
     /**
-     * The idle loop while a movement range shows (`PlayerPhase_RangeDisplayIdle`): moves the
-     * cursor and does what [rangeAction] makes of the buttons. Unless the proc left, the path
-     * arrow then follows the cursor for a unit under orders and the cursor is drawn.
+     * The repeat command of a movement range on screen: moves the cursor, runs the
+     * [rangeScreen] and jumps where its result leads.
      */
     public fun playerPhaseRangeDisplayIdle(proc: Proc) {
         handlePlayerCursorMovement()
-        when (rangeAction(pressedCommands(), shownRange)) {
-            RangeAction.REFUSE -> hooks.playSoundEffect.play(SONG_6C)
-            RangeAction.MOVE -> {
-                camMove.ensureCameraOntoPosition(proc, active.moveOriginX, active.moveOriginY)
-                hooks.hideMoveRangeGraphics.invoke(proc)
-                engine.breakProc(proc)
-                return
-            }
-            RangeAction.CANCEL -> {
-                cancelSelect(proc)
-                return
-            }
-            RangeAction.UNIT_STATS -> if (openRangeStats(proc)) return
-            RangeAction.RETURN_TO_START -> if (active.unit != 0) {
-                camMove.ensureCameraOntoPosition(proc, active.moveOriginX, active.moveOriginY)
-                bm.placeCursor(active.moveOriginX, active.moveOriginY)
-                hooks.playSoundEffect.play(SONG_CANCEL)
-            }
-            RangeAction.SWAP_RANGES -> {
-                bm.swapActionRangeCount = (bm.swapActionRangeCount + 1) and 0xFF
-                hooks.hideMoveRangeGraphics.invoke(proc)
+        rangeProc = proc
+        when (rangeScreen.update(pressedCommands())) {
+            RangeExit.STAY -> Unit
+            RangeExit.WALK -> engine.breakProc(proc)
+            RangeExit.CLOSED -> engine.goto(proc, 9)
+            RangeExit.STATS -> engine.goto(proc, 6)
+            RangeExit.SWAPPED ->
                 engine.goto(proc, if ((bm.gameStateBits and BM_FLAG_3) != 0) 12 else 11)
-            }
-            RangeAction.DESTINATION_EVENT, RangeAction.NONE -> Unit
         }
-
-        if (selectionOf(active.unit) == Selection.COMMAND) {
-            pathArrow?.drawUpdatedPathArrow()
-        }
-        hooks.putMapCursor.show(
-            bm.playerCursorDisplayX, bm.playerCursorDisplayY, CursorStyle.BROWSE,
-        )
     }
 
-    /**
-     * R on a range: opens the stats of the unit under the cursor (the active unit on its move
-     * origin), unless an event runs. True when the stat screen took over.
-     */
-    private fun openRangeStats(proc: Proc): Boolean {
-        if (eventEngineExists()) return false
-        var id = map.unit[bm.playerCursorY, bm.playerCursorX]
-        if (active.moveOriginX == bm.playerCursorX && active.moveOriginY == bm.playerCursorY) {
-            id = units.index(active.unit) and 0xFF
+    /** Label 6: a stat screen opened from a range has closed. */
+    private fun resumeRangeDisplay(proc: Proc) {
+        rangeProc = proc
+        when (rangeScreen.resume()) {
+            // The script goes on to label 1.
+            RangeReturn.MOVE -> Unit
+            RangeReturn.WATCH -> engine.goto(proc, 11)
+            RangeReturn.COMBINED -> engine.goto(proc, 12)
         }
-        val unit = (if (id == 0) null else mapUnit(id)) ?: return false
-        if (!cursorScheme.selection.canShowStats(unit)) return false
-        hooks.endAllMus.invoke(proc)
-        hooks.setStatScreenConfig(STATSCREEN_CONFIG_MAP)
-        hooks.startStatScreen(id, proc)
-        engine.goto(proc, 6)
-        return true
-    }
-
-    /**
-     * The `ACT_CANCEL` case of `PlayerPhase_RangeDisplayIdle` (src/playerphase.c), B on the
-     * range: ends the MUs, shows the unit again, puts the cursor back on the origin (player
-     * units), clears `BM_FLAG_3`, hides the range squares, refreshes the maps and sprites,
-     * plays the cancel sound and jumps to label 9.
-     */
-    private fun cancelSelect(proc: Proc) {
-        if (active.unit != 0) {
-            hooks.endAllMus.invoke(proc)
-            units.setState(active.unit, units.state(active.unit) and US_HIDDEN.inv())
-            if ((units.index(active.unit) and 0xC0) == 0) {
-                camMove.ensureCameraOntoPosition(proc, active.moveOriginX, active.moveOriginY)
-                bm.placeCursor(active.moveOriginX, active.moveOriginY)
-            }
-        }
-        bm.gameStateBits = bm.gameStateBits and BM_FLAG_3.inv()
-        hooks.hideMoveRangeGraphics.invoke(proc)
-        entityBmMaps.refreshEntityBmMaps()
-        hooks.refreshUnitSprites.invoke(proc)
-        hooks.playSoundEffect.play(SONG_CANCEL)
-        engine.goto(proc, 9)
     }
 
     /** L while browsing: moves the cursor and the view to the next unit that can still act. */
@@ -1246,23 +1227,6 @@ public class PlayerPhase(
     public fun playerPhaseReReadGameSaveGfx(proc: Proc) {
         hooks.refreshBMapGraphics.invoke(proc)
         hooks.setDefaultColorEffects()
-    }
-
-    /**
-     * Ported from src/playerphase.c: CanMoveActiveUnitTo
-     *
-     * Whether the active unit can end its move on ([x], [y]): the tile is free of units and in
-     * the movement range, and, for a unit in a ballista, is its origin or holds no ballista trap
-     * (`TRAP_BALLISTA`; the ballista part is transcribed, not verified: no capture has one).
-     */
-    public fun canMoveActiveUnitTo(x: Int, y: Int): Boolean {
-        if (map.unit[y, x] != 0) return false
-        if (map.movement[y, x] >= MAP_MOVEMENT_MAX) return false
-        if ((units.state(active.unit) and UnitLoader.US_IN_BALLISTA) == 0) return true
-        val trap = hooks.trapTypeAt(x, y)
-        if (x == active.moveOriginX && y == active.moveOriginY) return true
-        if (trap < 0) return true
-        return trap != TRAP_BALLISTA
     }
 
     /**
@@ -1506,6 +1470,8 @@ public class PlayerPhase(
             get() = units.classId(id).let { it == CLASS_GORGONEGG || it == CLASS_GORGONEGG2 }
         override val canBeRepositioned: Boolean
             get() = hooks.canCharacterBePrepMoved(units.charId(id))
+        override val isInBallista: Boolean
+            get() = (units.state(id) and UnitLoader.US_IN_BALLISTA) != 0
     }
 
     /** Constants. */
@@ -1522,29 +1488,11 @@ public class PlayerPhase(
         /** `SONG_65`, the cursor move sound. */
         public const val SONG_65: Int = 0x65
 
-        /** `SONG_68`, played when displaying a non-controlled unit's effect range. */
-        public const val SONG_68: Int = 0x68
-
-        /** `LIMITVIEW_BLUE`. */
-        public const val LIMITVIEW_BLUE: Int = 1 shl 0
-
-        /** `LIMITVIEW_RED`. */
-        public const val LIMITVIEW_RED: Int = 1 shl 1
-
-        /** `LIMITVIEW_GREEN`. */
-        public const val LIMITVIEW_GREEN: Int = 1 shl 2
-
-        /** `SONG_69`, played when the path arrow starts on the active unit. */
-        public const val SONG_69: Int = 0x69
-
         /** `BM_FLAG_1`: the movement range shows. */
         public const val BM_FLAG_1: Int = 1 shl 1
 
         /** `BM_FLAG_PREPSCREEN`. */
         public const val BM_FLAG_PREPSCREEN: Int = 1 shl 4
-
-        /** `SONG_6C`, the sound of a refused action. */
-        public const val SONG_6C: Int = 0x6C
 
         /** `SONG_SE_SYS_WINDOW_CANSEL1`. */
         public const val SONG_CANCEL: Int = 0x6B

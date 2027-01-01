@@ -14,6 +14,7 @@ import fe8.game.bm.PlayerPhase
 import fe8.game.bm.PlaySt
 import fe8.game.bm.UnitLoader
 import fe8.game.bm.UnitTable
+import fe8.ui.map.RangeSound
 import gba.core.VerifiesPort
 import gba.testkit.ReferenceData
 import gbafe.core.rng.RngService
@@ -171,17 +172,13 @@ class PlayerPhaseSelectDifferentialTest {
         val attackRange =
             AttackRange(map, units, ItemInfo(rom), EntityBmMaps(map, units, playSt), loader)
         var attackRangeFlags = -1
-        h.generateAttackRange = { unit ->
-            log += "f$frame generateAttackRange $unit"
-            // The !US_HAS_MOVED block of DisplayUnitEffectRange for a unit with only weapons:
-            // the fills, the real range, and the LIMITVIEW flags of the weapon-only case.
-            map.bmMapFill(map.other, 0)
-            map.bmMapFill(map.range, 0)
+        h.canAttack = { true }
+        h.markAttackReach = { unit ->
+            log += "f$frame markAttackReach $unit"
             attackRange.generateUnitCompleteAttackRange(unit)
-            attackRangeFlags = PlayerPhase.LIMITVIEW_RED or PlayerPhase.LIMITVIEW_BLUE
-            attackRangeFlags
         }
         h.displayMoveRangeGraphics = { flags ->
+            attackRangeFlags = flags
             log += "f$frame displayMoveRangeGraphics $flags"
             bm.gameStateBits = bm.gameStateBits or 1 // MoveLimitView_OnInit: BM_FLAG_0 (PP-4)
         }
@@ -308,10 +305,10 @@ class PlayerPhaseSelectDifferentialTest {
             "f${a + 1} muExists true",
             "f${a + 1} setAutoMuDefaultFacing",
             "f${a + 1} tryCallSelectEvents",
-            "f${a + 2} generateAttackRange $eirika",
-            "f${a + 2} displayMoveRangeGraphics $attackRangeFlags",
+            "f${a + 2} markAttackReach $eirika",
+            "f${a + 2} displayMoveRangeGraphics $BLUE_AND_RED",
             "f${a + 2} pathArrowDispInit 0",
-            "f${a + 2} playSoundEffect ${PlayerPhase.SONG_69}",
+            "f${a + 2} playSoundEffect ${RangeSound.PICK_UP.song}",
         )
         val shown = log.filter { !it.contains("resetBattleScratch") }
         assertEquals(expected, shown, "hooks in order")
@@ -339,6 +336,9 @@ class PlayerPhaseSelectDifferentialTest {
     }
 
     private companion object {
+        /** `LIMITVIEW_BLUE | LIMITVIEW_RED`, the squares of an armed unit. */
+        const val BLUE_AND_RED = 3
+
         const val BM_ST = 0x0202BCB0
         const val PLAY_ST = 0x0202BCF0
         const val KEY_STATUS = 0x02024CC0

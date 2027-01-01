@@ -167,17 +167,13 @@ class PlayerPhaseMoveSelectDifferentialTest {
             AttackRange(map, units, ItemInfo(rom), EntityBmMaps(map, units, playSt), loader)
         var attackRangeFlags = -1
         var viewUp = false
-        h.generateAttackRange = { unit ->
-            log += "f$frame generateAttackRange $unit"
-            // The !US_HAS_MOVED block of DisplayUnitEffectRange for a unit with only weapons:
-            // the fills, the real range, and the LIMITVIEW flags of the weapon-only case.
-            map.bmMapFill(map.other, 0)
-            map.bmMapFill(map.range, 0)
+        h.canAttack = { true }
+        h.markAttackReach = { unit ->
+            log += "f$frame markAttackReach $unit"
             attackRange.generateUnitCompleteAttackRange(unit)
-            attackRangeFlags = PlayerPhase.LIMITVIEW_RED or PlayerPhase.LIMITVIEW_BLUE
-            attackRangeFlags
         }
         h.displayMoveRangeGraphics = { flags ->
+            attackRangeFlags = flags
             log += "f$frame displayMoveRangeGraphics $flags"
             bm.gameStateBits = bm.gameStateBits or 1 // MoveLimitView_OnInit: BM_FLAG_0 (PP-4)
             viewUp = true

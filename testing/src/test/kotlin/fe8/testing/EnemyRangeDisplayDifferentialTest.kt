@@ -20,6 +20,7 @@ import fe8.game.bm.UnitSpriteHandles
 import fe8.game.bm.UnitSprites
 import fe8.game.bm.UnitTable
 import fe8.game.scene.IntSupplier
+import fe8.ui.map.RangeSound
 import gba.core.VerifiesPort
 import gba.core.sram.SaveStorage
 import gba.testkit.ReferenceData
@@ -184,16 +185,8 @@ class EnemyRangeDisplayDifferentialTest {
             hookLog += "f$frame hideMoveRangeGraphics"
             moveLimitView.hideMoveRangeGraphics()
         }
-        h.generateAttackRange = { unit ->
-            map.bmMapFill(map.other, 0)
-            map.bmMapFill(map.range, 0)
-            attackRange.generateUnitCompleteAttackRange(unit)
-            if (countRange(map) > 0) {
-                PlayerPhase.LIMITVIEW_RED or PlayerPhase.LIMITVIEW_BLUE
-            } else {
-                PlayerPhase.LIMITVIEW_BLUE
-            }
-        }
+        h.canAttack = { true }
+        h.markAttackReach = { unit -> attackRange.generateUnitCompleteAttackRange(unit) }
         h.playSoundEffect = PlayerPhase.SoundEffect { song ->
             sounds += frame to song
             hookLog += "f$frame playSoundEffect $song"
@@ -413,12 +406,12 @@ class EnemyRangeDisplayDifferentialTest {
 
         // Verify sound effects against the capture's m4a SE1 player songHeader in IWRAM.
         assertEquals(
-            listOf(DISPLAY_FRAME to PlayerPhase.SONG_68, CANCEL_FRAME to PlayerPhase.SONG_CANCEL),
+            listOf(DISPLAY_FRAME to RangeSound.WATCH.song, CANCEL_FRAME to PlayerPhase.SONG_CANCEL),
             sounds,
             "sound effects played at f$DISPLAY_FRAME and f$CANCEL_FRAME",
         )
         assertEquals(
-            rom.u32(Fe8Sound.SONG_TABLE + PlayerPhase.SONG_68 * 8),
+            rom.u32(Fe8Sound.SONG_TABLE + RangeSound.WATCH.song * 8),
             word(iw(DISPLAY_FRAME), SE1_PLAYER_ADDR - IWRAM),
             "capture SE1 songHeader at f$DISPLAY_FRAME matches SONG_68",
         )
@@ -431,7 +424,7 @@ class EnemyRangeDisplayDifferentialTest {
         val expectedHooks = listOf(
             "f$A_FRAME resetBattleScratch",
             "f$DISPLAY_FRAME endSideWindows",
-            "f$DISPLAY_FRAME playSoundEffect ${PlayerPhase.SONG_68}",
+            "f$DISPLAY_FRAME playSoundEffect ${RangeSound.WATCH.song}",
             "f$DISPLAY_FRAME displayMoveRangeGraphics 3",
             "f$CANCEL_FRAME endAllMus",
             "f$CANCEL_FRAME hideMoveRangeGraphics",
@@ -499,9 +492,9 @@ class EnemyRangeDisplayDifferentialTest {
         assertNotNull(wiringField.get(b), "PlayerPhaseWiring must be wired by bmapMain")
 
         val procsTrace = run.watch("procs")
-        val se1PlayerIndex = rom.u16(Fe8Sound.SONG_TABLE + PlayerPhase.SONG_68 * 8 + 4)
+        val se1PlayerIndex = rom.u16(Fe8Sound.SONG_TABLE + RangeSound.WATCH.song * 8 + 4)
         val se1Player = b.m4a!!.players[se1PlayerIndex]
-        val song68Header = rom.u32(Fe8Sound.SONG_TABLE + PlayerPhase.SONG_68 * 8)
+        val song68Header = rom.u32(Fe8Sound.SONG_TABLE + RangeSound.WATCH.song * 8)
         val songCancelHeader = rom.u32(Fe8Sound.SONG_TABLE + PlayerPhase.SONG_CANCEL * 8)
 
         var seenRange = false

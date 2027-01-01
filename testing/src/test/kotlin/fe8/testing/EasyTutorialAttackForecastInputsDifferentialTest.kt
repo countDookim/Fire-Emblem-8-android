@@ -690,12 +690,8 @@ class EasyTutorialAttackForecastInputsDifferentialTest {
             h.startTutorialEvent = ProcFunc { infos.startPlayerPhaseStartTutorialEvent() }
             h.displayMoveRangeGraphics = { f -> view.displayMoveRangeGraphics(f) }
             h.hideMoveRangeGraphics = ProcFunc { view.hideMoveRangeGraphics() }
-            h.generateAttackRange = { unit ->
-                map.bmMapFill(map.other, 0)
-                map.bmMapFill(map.range, 0)
-                range.generateUnitCompleteAttackRange(unit)
-                PlayerPhase.LIMITVIEW_RED or PlayerPhase.LIMITVIEW_BLUE
-            }
+            h.canAttack = { true }
+            h.markAttackReach = { unit -> range.generateUnitCompleteAttackRange(unit) }
             h.pathArrowDispInit = { mode -> arrow.init(mode) }
             h.startUnitActionMenu = { x ->
                 scene.text.resetTextFont()
@@ -743,7 +739,9 @@ class EasyTutorialAttackForecastInputsDifferentialTest {
 
             // Seed MoveLimitView (already open at r22434 with blue+red flags) and PlayerPhase at
             // rangeDisplayIdle (scrCur=25).
-            view.displayMoveRangeGraphics(PlayerPhase.LIMITVIEW_BLUE or PlayerPhase.LIMITVIEW_RED)
+            view.displayMoveRangeGraphics(
+                MoveLimitView.LIMITVIEW_BLUE or MoveLimitView.LIMITVIEW_RED,
+            )
             engine.endEach(view.changeScript)
             ppProc = engine.start(phase.script, 2)
             ppProc.scrCur = 25

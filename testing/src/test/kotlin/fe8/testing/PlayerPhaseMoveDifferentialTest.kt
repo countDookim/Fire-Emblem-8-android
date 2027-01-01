@@ -212,12 +212,8 @@ class PlayerPhaseMoveDifferentialTest {
         val loader = UnitLoader(units, rom, { 0 }, RngService(), { false })
         val attackRange =
             AttackRange(map, units, ItemInfo(rom), EntityBmMaps(map, units, playSt), loader)
-        h.generateAttackRange = { unit ->
-            map.bmMapFill(map.other, 0)
-            map.bmMapFill(map.range, 0)
-            attackRange.generateUnitCompleteAttackRange(unit)
-            PlayerPhase.LIMITVIEW_RED or PlayerPhase.LIMITVIEW_BLUE
-        }
+        h.canAttack = { true }
+        h.markAttackReach = { unit -> attackRange.generateUnitCompleteAttackRange(unit) }
         h.displayMoveRangeGraphics = { bm.gameStateBits = bm.gameStateBits or 1 }
         h.hideMoveRangeGraphics = ProcFunc {
             bm.gameStateBits = bm.gameStateBits and 3.inv()

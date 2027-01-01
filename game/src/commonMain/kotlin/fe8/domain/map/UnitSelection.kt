@@ -28,6 +28,9 @@ public interface MapUnit {
 
     /** Whether the battle preparations let the player move this unit. */
     public val canBeRepositioned: Boolean
+
+    /** Whether the unit is manning a ballista. */
+    public val isInBallista: Boolean
 }
 
 /** What picking a map tile amounts to. */

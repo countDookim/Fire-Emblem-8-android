@@ -5,6 +5,8 @@ import fe8.domain.UnitStatus
 import fe8.domain.map.BrowseAction
 import fe8.domain.map.CommandSet
 import fe8.domain.map.MapUnit
+import fe8.domain.map.MoveRangePolicy
+import fe8.domain.map.MoveTile
 import fe8.domain.map.PlayerIntent
 import fe8.domain.map.PlayerIntent.Command
 import fe8.domain.map.RangeAction
@@ -12,6 +14,7 @@ import fe8.domain.map.Selection
 import fe8.domain.map.SelectionPolicy
 import fe8.domain.map.ShownRange
 import fe8.domain.map.UnitSlots
+import fe8.domain.map.VanillaMoveRangePolicy
 import fe8.domain.map.VanillaSelectionPolicy
 import fe8.domain.map.browseAction
 import fe8.domain.map.nextUnitToView
@@ -29,6 +32,7 @@ import gba.core.sram.SaveStorage
 import gba.testkit.AllocationMeter
 import gba.testkit.ReferenceData
 import gbafe.core.rng.RngService
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -56,6 +60,7 @@ class MapSelectionRulesTest {
         override var isCommandable: Boolean = true,
         override var isEgg: Boolean = false,
         override var canBeRepositioned: Boolean = true,
+        override var isInBallista: Boolean = false,
     ) : MapUnit
 
     private class Range(
@@ -339,7 +344,7 @@ class MapSelectionRulesTest {
         checkNotNull(unit)
         return Unit(
             unit.faction, unit.hasActed, unit.hasMoved, unit.isAbsent, unit.status,
-            unit.isCommandable, unit.isEgg, unit.canBeRepositioned,
+            unit.isCommandable, unit.isEgg, unit.canBeRepositioned, unit.isInBallista,
         )
     }
 
@@ -373,6 +378,9 @@ class MapSelectionRulesTest {
         for (bit in intArrayOf(US_HIDDEN, US_DEAD, US_BIT16)) {
             assertEquals(idle.copy(isAbsent = true), view { units.setState(1, bit) }, "$bit")
         }
+        assertEquals(
+            idle.copy(isInBallista = true), view { units.setState(1, US_IN_BALLISTA) },
+        )
         for (status in listOf(UnitStatus.SLEEP, UnitStatus.BERSERK, UnitStatus.POISON)) {
             assertEquals(
                 idle.copy(status = status), view { units.setUnitStatus(1, status.id) },
@@ -475,7 +483,10 @@ class MapSelectionRulesTest {
     /** True when a walking figure of unit [id] is on the map. */
     private fun Game.hasFigure(id: Int): Boolean {
         val address = UnitTable.BLUE_ADDRESS + boot.units.unitOffset(id)
-        return boot.engine.procs.any { (it.state as? MuProc)?.unitAddress == address }
+        // A free proc slot keeps its old state.
+        return boot.engine.procs.any {
+            it.script != null && (it.state as? MuProc)?.unitAddress == address
+        }
     }
 
     /** A mod that puts every unit under the player's orders. */
@@ -510,6 +521,87 @@ class MapSelectionRulesTest {
             assertTrue(proc.idleCb === phase.rangeDisplayIdleCb, "the range shows")
             assertTrue(game.hasFigure(id), "unit $id has its figure")
         }
+    }
+
+    /** Sends the cursor to unit [id] and confirms on it. */
+    private fun Game.pickUp(id: Int) {
+        var pick: PlayerIntent? =
+            PlayerIntent.SelectTile(boot.units.xPos(id), boot.units.yPos(id))
+        boot.cursorScheme.controls = object : CursorControls by VanillaCursorControls {
+            override fun read(input: UiInput, fast: Boolean): PlayerIntent? =
+                pick?.also { pick = null } ?: VanillaCursorControls.read(input, fast)
+        }
+        idle(60)
+        tap(UiAction.CONFIRM.mask)
+    }
+
+    /** The range squares on screen: the map layer they are drawn on. */
+    private fun Game.squares(): ShortArray = boot.ui.env.hardware.mapBuffer(2).copyOf()
+
+    /** True when unit [id] has a standing sprite (`Unit.pMapSpriteHandle`). */
+    private fun Game.hasSprite(id: Int): Boolean {
+        val handle = boot.units.unitOffset(id) + UNIT_SPRITE_HANDLE
+        return (0 until 4).any { boot.units.bytes[handle + it].toInt() != 0 }
+    }
+
+    @Test
+    fun `closing the stat screen leads back to the range it was opened from`() {
+        for (id in intArrayOf(1, ENEMY)) {
+            val game = game()
+            val phase = checkNotNull(game.boot.playerPhase)
+            fun proc() = checkNotNull(game.boot.engine.find(game.boot.playerPhaseScript))
+            game.pickUp(id)
+            assertTrue(proc().idleCb === phase.rangeDisplayIdleCb, "the range shows")
+            val position = proc().scrCur
+            val squares = game.squares()
+            assertTrue(squares.any { it.toInt() != 0 }, "squares are drawn")
+
+            game.tap(UiAction.INFO.mask)
+            game.idle(60)
+            assertNotEquals(position, proc().scrCur, "the stat screen of unit $id is open")
+            game.tap(UiAction.CANCEL.mask)
+            game.idle(60)
+
+            assertTrue(proc().idleCb === phase.rangeDisplayIdleCb, "the range of $id is back")
+            // The player's range and a watched range are different places in the script.
+            assertEquals(position, proc().scrCur, "unit $id is back where it was")
+            assertArrayEquals(squares, game.squares(), "the squares of $id")
+            // The picked-up unit walks; the watched one stands, so it was redrawn in place.
+            assertEquals(id == 1, game.hasFigure(id), "the figure of $id")
+            assertEquals(id == ENEMY, game.hasSprite(id), "the sprite of $id")
+            assertEquals(US_HIDDEN, game.boot.units.state(id) and US_HIDDEN)
+
+            game.tap(UiAction.CANCEL.mask)
+            assertEquals(0, game.boot.units.state(id) and US_HIDDEN, "put down again")
+        }
+    }
+
+    @Test
+    fun `mod range rules drive the booted game`() {
+        val vanilla = game()
+        vanilla.pickUp(1)
+        val armed = vanilla.squares()
+
+        val game = game()
+        var isAllowed = false
+        game.boot.cursorScheme.range = object : MoveRangePolicy by VanillaMoveRangePolicy {
+            override fun showsAttackReach(unit: MapUnit, canAttack: Boolean): Boolean = false
+
+            override fun canEndMoveOn(unit: MapUnit, tile: MoveTile): Boolean = isAllowed
+        }
+        game.pickUp(1)
+        val moveOnly = game.squares()
+        assertTrue(
+            moveOnly.count { it.toInt() != 0 } < armed.count { it.toInt() != 0 },
+            "no attack squares",
+        )
+
+        game.tap(UiAction.CONFIRM.mask)
+        assertTrue(!game.hasMenu(), "the mod refuses the destination")
+        isAllowed = true
+        game.tap(UiAction.CONFIRM.mask)
+        game.idle(60)
+        assertTrue(game.hasMenu(), "the unit menu is open")
     }
 
     @Test
@@ -550,12 +642,14 @@ class MapSelectionRulesTest {
         const val US_UNSELECTABLE = 1 shl 1
         const val US_DEAD = 1 shl 2
         const val US_HAS_MOVED = 1 shl 6
+        const val US_IN_BALLISTA = 1 shl 11
         const val US_BIT16 = 1 shl 16
 
         /** `gClassData`, its entry size and `pClassData`'s offset in a unit. */
         const val CLASS_TABLE = 0x08807164
         const val CLASS_SIZE = 0x54
         const val CLASS_POINTER = 4
+        const val UNIT_SPRITE_HANDLE = 0x3C
 
         const val CLASS_GORGONEGG2 = 0x34
         const val CLASS_GORGONEGG = 0x62

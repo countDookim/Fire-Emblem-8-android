@@ -1372,7 +1372,7 @@ public class UnitActionMenu(
         }
 
         hooks.displayMoveRangeGraphics.invoke(
-            PlayerPhase.LIMITVIEW_BLUE or PlayerPhase.LIMITVIEW_RED,
+            MoveLimitView.LIMITVIEW_BLUE or MoveLimitView.LIMITVIEW_RED,
         )
 
         return 0
@@ -1453,7 +1453,7 @@ public class UnitActionMenu(
         )
         range.generateUnitStandingReachRange(active.unit, reach)
 
-        hooks.displayMoveRangeGraphics.invoke(PlayerPhase.LIMITVIEW_RED)
+        hooks.displayMoveRangeGraphics.invoke(MoveLimitView.LIMITVIEW_RED)
 
         return 0
     }

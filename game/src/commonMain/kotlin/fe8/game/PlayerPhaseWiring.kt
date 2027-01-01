@@ -1681,18 +1681,8 @@ internal class PlayerPhaseWiring(
         h.displayMoveRangeGraphics = { flags -> view.displayMoveRangeGraphics(flags) }
         h.hideMoveRangeGraphics = ProcFunc { view.hideMoveRangeGraphics() }
         h.getUnitWeaponUsabilityBits = { unit -> weaponUsabilityBits(unit) }
-        h.generateAttackRange = { unit ->
-            // The part of `DisplayUnitEffectRange` for the weapon case; a unit with only a staff
-            // or no usable weapon shows the blue squares alone (staff range: M6-C).
-            map.bmMapFill(map.other, 0)
-            map.bmMapFill(map.range, 0)
-            if (weaponUsabilityBits(unit) == USEBIT_WEAPON) {
-                attackRange.generateUnitCompleteAttackRange(unit)
-                PlayerPhase.LIMITVIEW_RED or PlayerPhase.LIMITVIEW_BLUE
-            } else {
-                PlayerPhase.LIMITVIEW_BLUE
-            }
-        }
+        h.canAttack = { unit -> weaponUsabilityBits(unit) == USEBIT_WEAPON }
+        h.markAttackReach = { unit -> attackRange.generateUnitCompleteAttackRange(unit) }
     }
 
     /**

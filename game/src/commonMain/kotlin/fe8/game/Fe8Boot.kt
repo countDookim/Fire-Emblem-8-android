@@ -1088,7 +1088,7 @@ public class Fe8Boot(
                     }
 
                     override fun displayUnitEffectRange(unitId: Int) {
-                        playerPhaseOrNull?.displayUnitEffectRange(unitId)
+                        playerPhaseOrNull?.rangeScreen?.showRange()
                     }
                 },
             ).also { us -> us.registerOn(it) }

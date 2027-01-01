@@ -19,19 +19,19 @@ public class EventInfo {
     /** `flag`: the flag the entry sets when it is started. */
     public var flag: Int = 0
 
-    /** `commandId` (unused by the checks ported so far). */
+    /** `commandId`: the `TILE_COMMAND_*` of a matched tile entry. */
     public var commandId: Int = 0
 
-    /** `givenMoney` (unused by the checks ported so far). */
+    /** `givenMoney`: the gold a chest or door entry holds. */
     public var givenMoney: Int = 0
 
-    /** `givenItem` (unused by the checks ported so far). */
+    /** `givenItem`: the item a chest entry holds. */
     public var givenItem: Int = 0
 
-    /** `xPos`: the active unit's column, set for the misc list; no ported check reads it yet. */
+    /** `xPos`: the column the tile checks match. */
     public var xPos: Int = 0
 
-    /** `yPos`: the active unit's row, set for the misc list; no ported check reads it yet. */
+    /** `yPos`: the row the tile checks match. */
     public var yPos: Int = 0
 
     /** `pidA` (unused by the checks ported so far). */
@@ -123,6 +123,9 @@ public interface EventInfoHooks {
     /** `GetBattleMapKind`: 0 story, 1 dungeon, 2 skirmish. */
     public fun getBattleMapKind(): Int = 0
 
+    /** `GetUnitItemSlot(gActiveUnit, itemIndex)`: the slot the active unit holds it in, or -1. */
+    public fun activeUnitItemSlot(itemIndex: Int): Int = -1
+
     /** `GetChapterEventDataPointer(chapter)`: ROM address of the `ChapterEventGroup`. */
     public fun chapterEventGroup(chapter: Int): Int =
         error("chapterEventGroup is not wired")
@@ -186,8 +189,9 @@ public class EventInfos(
 
     /**
  * `gEventListCmdInfoTable`, indexed by `EVT_LIST_CMD_*` (0x00..0x10): the check and the entry
- * length in words of each list entry kind. Only END, FLAG, TURN and the two NEVER kinds are
- * ported; the others fail loudly if a list reaches them.
+ * length in words of each list entry kind. END, FLAG, TURN, CHAR, AREA, the tile kinds (LOCA,
+ * village, chest, door, shop) and the two NEVER kinds are ported; the others fail loudly if a
+ * list reaches them.
  */
     public val gEventListCmdInfoTable: List<CmdInfo> = listOf(
         CmdInfo(::evCheck00Always, 1),
@@ -196,11 +200,11 @@ public class EventInfos(
         CmdInfo(::evCheck03Char, 4),
         CmdInfo(todo("EvCheck04_CHARASM"), 4),
         CmdInfo(::evCheck05Loca, 3),
-        CmdInfo(todo("EvCheck06_VILL"), 3),
-        CmdInfo(todo("EvCheck07_CHES"), 3),
-        CmdInfo(todo("EvCheck08_DOOR"), 3),
+        CmdInfo(::evCheck06Vill, 3),
+        CmdInfo(::evCheck07Ches, 3),
+        CmdInfo(::evCheck08Door, 3),
         CmdInfo(todo("EvCheck09_"), 3),
-        CmdInfo(todo("EvCheck0A_SHOP"), 3),
+        CmdInfo(::evCheck0AShop, 3),
         CmdInfo(::evCheck0BArea, 3),
         CmdInfo(::evCheck0CNever, 3),
         CmdInfo(::evCheck0DNever, 3),
@@ -766,6 +770,72 @@ public class EventInfos(
     }
 
     /**
+     * Transcribed from src/eventinfo.c: EvCheck06_VILL (not verified: no capture reaches it)
+     *
+     * A village's door: matches as [evCheck05Loca] does. The C has no return statement; the
+     * built game returns what the location check left in the register.
+     */
+    public fun evCheck06Vill(info: EventInfo): Int {
+        val matched = evCheck05Loca(info)
+        info.givenMoney = 3
+        return matched
+    }
+
+    /**
+     * Transcribed from src/eventinfo.c: EvCheck07_CHES (not verified: no capture reaches it)
+     *
+     * A chest: on its tile, the entry's second word is the item and the gold inside.
+     */
+    public fun evCheck07Ches(info: EventInfo): Int {
+        val entry = info.listScript
+        if (!isOnTile(info, memory.u16(entry + 8))) return 0
+        info.script = EVENT_NOSCRIPT
+        info.flag = u32(entry) ushr 16
+        info.commandId = memory.u16(entry + 10)
+        info.givenItem = memory.u16(entry + 4)
+        info.givenMoney = memory.u16(entry + 6)
+        return 1
+    }
+
+    /**
+     * Transcribed from src/eventinfo.c: EvCheck08_DOOR (not verified: no capture reaches it)
+     *
+     * A door: its third word holds the tile, the tile command and the gold.
+     */
+    public fun evCheck08Door(info: EventInfo): Int {
+        val entry = info.listScript
+        if (!isOnTile(info, memory.u16(entry + 8))) return 0
+        info.script = u32(entry + 4)
+        info.flag = u32(entry) ushr 16
+        val command = memory.u16(entry + 10)
+        info.commandId = command and 0xFF
+        info.givenMoney = command ushr 8
+        return 1
+    }
+
+    /**
+     * Transcribed from src/eventinfo.c: EvCheck0A_SHOP (not verified: no capture reaches it)
+     *
+     * A shop: a secret shop is only there for a unit that carries the member card.
+     */
+    public fun evCheck0AShop(info: EventInfo): Int {
+        val entry = info.listScript
+        if (!isOnTile(info, memory.u16(entry + 8))) return 0
+        val command = memory.u16(entry + 10)
+        if (command == TILE_COMMAND_SECRET && hooks.activeUnitItemSlot(ITEM_MEMBERCARD) == -1) {
+            return 0
+        }
+        info.script = u32(entry + 4)
+        info.flag = u32(entry) ushr 16
+        info.commandId = command
+        return 1
+    }
+
+    /** Whether [position] (x in the low byte, y in the high one) is the tile [info] asks about. */
+    private fun isOnTile(info: EventInfo, position: Int): Boolean =
+        position and 0xFF == info.xPos && position ushr 8 and 0xFF == info.yPos
+
+    /**
      * Transcribed from src/eventinfo.c: EvCheck0C_Never (not verified: not reached by a trace)
      *
      * The check of `EVT_LIST_CMD_NEVER_C`: never matches.
@@ -1034,5 +1104,9 @@ public class EventInfos(
 
         /** `TILE_COMMAND_CHEST` (eventinfo.h). */
         const val TILE_COMMAND_CHEST = 0x14
+
+        /** `TILE_COMMAND_SECRET` and `ITEM_MEMBERCARD`, which opens it. */
+        const val TILE_COMMAND_SECRET = 0x18
+        const val ITEM_MEMBERCARD = 0x72
     }
 }

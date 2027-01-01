@@ -1954,6 +1954,9 @@ public class Fe8Boot(
 
             override fun getBattleMapKind(): Int = battleMap.hooks.getBattleMapKind()
 
+            override fun activeUnitItemSlot(itemIndex: Int): Int =
+                units.getUnitItemSlot(active.unit, itemIndex)
+
             override fun chapterEventGroup(chapter: Int): Int =
                 chapters.getChapterEventDataPointer(chapter)
 

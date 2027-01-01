@@ -60,6 +60,18 @@ touch. A custom scheme must not be limited to synthesizing a sequence of GBA but
 M7-28 designs context/legality checks, registration and dispatch, with UI/world coordinate transforms
 from M7-27. Do not describe `UiElements` production coverage as complete before it is wired and tested.
 
+## Map cursor
+The battle map cursor's controls and movement rules are replaceable through `Fe8Boot.cursorScheme`.
+`fe8.ui.map.CursorControls` turns input into a `fe8.domain.map.PlayerIntent` (step by a tile, or select a
+tile directly), and `fe8.domain.map.CursorPolicy` sets the glide speed and whether a movement range holds
+a direction at its edge. There is no app touch input for tiles yet: a mod has to supply the tile.
+
+```kotlin
+boot.cursorScheme.policy = object : CursorPolicy by VanillaCursorPolicy {
+    override fun stopsAtRangeEdge(isNewPress: Boolean) = false
+}
+```
+
 ## Camera
 Vanilla retains original scrolling/framing and 240×160 presentation. Tracking on the battle map is
 replaceable through `fe8.domain.map.CameraPolicy`: the scroll margins, centring, scripted shots and the

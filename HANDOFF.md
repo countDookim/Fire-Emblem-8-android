@@ -1,13 +1,14 @@
 # HANDOFF
 
-_Updated 2027-01-01 03:10Z — **`BUG-dev13c4` (ranged fights on the battle screen) and `BUG-dev17` (a crash moving units in Ch2 to Ch4) are committed and ready for Neon review**; next is `BUG-dev13c5`.
+_Updated 2027-01-01 03:28Z — **`BUG-dev13c4` (ranged fights on the battle screen) and `BUG-dev17` (a crash moving units in Ch2 to Ch4) are approved by Neon review and pushed**; next is `BUG-dev13c5`.
 Rules: [GEMINI.md](GEMINI.md). Queue: [docs/TASKS.md](docs/TASKS.md). Roadmap: [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md)._
 
 ## Current State
 
-- **Branch:** `master`, ahead of `origin/master` and not pushed. `docs/MANUAL_TEST.md` names APK run 1035 (`5c12ea5`), which holds up to `BUG-dev13c3`.
+- **Branch:** `master`, pushed with the `BUG-dev13c4` and `BUG-dev17` commits. `docs/MANUAL_TEST.md` still names APK run 1035 (`5c12ea5`), which holds up to `BUG-dev13c3`; set its `Latest APK` row to the build of this push on the next update.
+- **Small follow-ups from the review (do them when next touching the files):** no test covers the sheet copy of `BattleFighters.newEkrChienChr` (registering it at once in `step` fails neither `BattleRangedFightTest` nor the `*BattleFighter*` tests; the direct `registerSheetGraphics` path is covered); `callSpell` sets `waitFlag` before the back-layer check, where `banim-main.c` `C05` sets it after (no effect today: nothing sets the flag to 1); the `BattlePlatforms` KDoc links `[restore]`, which does not exist (`put`).
 - **Workflow:** Both [`helium-milestone`](.agents/skills/helium-milestone/SKILL.md) and [`neon-review`](.agents/skills/neon-review/SKILL.md) **auto-select** their next action on startup (just type `go`). Reviewer writes fix lists directly to `.cache/neon-fix-list.md` for Builder to auto-load.
-- **Last completed slice (ready for Neon review):** two commits' worth of work, details in the [archive](docs/plans/TASKS-done-archive.md).
+- **Last completed slice (pushed):** details in the [archive](docs/plans/TASKS-done-archive.md).
   - `BUG-dev17`: the unit menu threw on the village, chest, door and shop entries of the location list, so moving any unit in Chapters 2 to 4 ended the app. Found while replaying the ranged capture.
   - `BUG-dev13c4` (issue #13): ranged fights play (pan, arrows, javelins, thrown axe, shaking platform, ranged picture placing); the fighter sheets are copied with the VBlank, which ends a one-frame scramble in any fight that changes sheets. `BattleRangedFightTest` against `ram_trace_banim_far_attack`; 7/7 break-checks. No GLSL change. The owner's video was not opened: the capture was enough.
 - **Known limits:** a ranged fight slides in and out without the unit zoom or turning platforms (`BUG-dev13c7`); a level-up closes on the shut bar, no popup, and the unit-colour background appears and stays without a fade (`c6`); spells have no animation of their own (the view pans and the blow lands, `LG-spells`); three-tile fights are transcribed only; resuming does not apply the map's changes (`BUG-dev18`, found now); the console's lag frames are not reproduced; `AnimPool.sort` allocates iterators on frames that switch a script; the first HP step of a bar run allocates 56 B once; Myrrh's dragonstone only stands; scripted `FIGHT`s use the map animation.

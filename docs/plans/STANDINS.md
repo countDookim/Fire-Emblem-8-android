@@ -10,14 +10,14 @@ one, else `-`) and the comment sentence. The plan reference is a row id or miles
 same comment; `unassigned` means the comment names none. Regenerate with
 `python3 tools/standins.py --write`; CI runs `--check`. Do not edit by hand.
 
-Total entries: 224 across 54 Kotlin files.
+Total entries: 222 across 54 Kotlin files.
 
 | Plan reference | Entries |
 | --- | --- |
 | M6-B | 13 |
 | M6-C | 5 |
 | M6-D | 12 |
-| M6-E | 34 |
+| M6-E | 33 |
 | M6-F | 4 |
 | M6-H | 38 |
 | M6-I | 26 |
@@ -37,7 +37,6 @@ Total entries: 224 across 54 Kotlin files.
 | PC-cap1 | 1 |
 | PP-10 | 1 |
 | PP-17 | 1 |
-| PP-4 | 1 |
 | PP-9 | 1 |
 | unassigned | 32 |
 
@@ -65,7 +64,7 @@ Total entries: 224 across 54 Kotlin files.
 | --- | --- | --- |
 | `game/src/commonMain/kotlin/fe8/game/PlayerPhaseWiring.kt` | `wire` | Sets every hook of [phase] that has a ported implementation; the rest keeps its default (stand-ins, M6-C to M6-I, listed on [PlayerPhase.Hooks]). |
 | `game/src/commonMain/kotlin/fe8/game/PlayerPhaseWiring.kt` | `wireStandIns` | The hooks left at their defaults are stand-ins that never block the phase: the cursor, unit menu and Wait keep working; the plan rows are on the hooks' declarations in [PlayerPhase.Hooks] (`M6-C`,... |
-| `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `generateAttackRange` | `Fe8Boot` sets it (`PlayerPhaseWiring`) with the weapon case of `AttackRange.generateUnitCompleteAttackRange`; the staff range and `GenerateMagicSealMap` are a stand-in until M6-C. |
+| `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `canAttack` | Staff ranges are a stand-in until M6-C: none is drawn. |
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `getCombinedEnemyWeaponUsabilityBits` | `GetCombinedEnemyWeaponUsabilityBits`; stand-in until M6-C, default 0. |
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `getUnitWeaponUsabilityBits` | `Fe8Boot` answers the weapon bit only (the staff bit is a stand-in until M6-C). |
 
@@ -86,7 +85,7 @@ Total entries: 224 across 54 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/bm/PhaseStartEnd.kt` | `terrainHealDisplay` | `gProcScr_TerrainHealDisplay`: [terrainHealDisplayInit], then the stand-in (M6-D) end. |
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `displayDangerZone` | Stand-in until M6-D for `PlayerPhase_DisplayDangerZone` (label 12: the danger zone, `GenerateDangerZoneRange`, reached when the resume finds no active unit). |
 
-## M6-E (34)
+## M6-E (33)
 
 | Kotlin file | Declaration | Stand-in |
 | --- | --- | --- |
@@ -115,7 +114,6 @@ Total entries: 224 across 54 Kotlin files.
 | `game/src/commonMain/kotlin/fe8/game/bm/ChapterIntro.kt` | `refreshBMapGraphics` | Stand-in until M6-E (`Fe8Boot` holds a partial version of it). |
 | `game/src/commonMain/kotlin/fe8/game/bm/Mu.kt` | `isGamePlayedThrough` | `IsGamePlayedThrough()` (reads the save, bmsave-lib.c; stand-in until the save library is ported, M6-E: no captured value depends on it); [Mu] builds `IsFirstPlaythrough()` on it. |
 | `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `maybeCallEndEvent` | `MaybeCallEndEvent_`; stand-in until M6-E (the end event). |
-| `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `resumeRangeDisplay` | Stand-in until M6-E for `PlayerPhase_ResumeRangeDisplay` (label 6: back from the stat screen opened in the range display idle; redraws the map and the active unit's range). |
 | `game/src/commonMain/kotlin/fe8/game/event/EventTextBg.kt` | `colorFadeIn` | Stand-in (M6-E) for `NewColFadeIn(speed, 0, color, proc)`: fades the screen in from [color] (a colour word, format not checked here) at [speed]. |
 | `game/src/commonMain/kotlin/fe8/game/event/EventTextBg.kt` | `colorFadeOut` | Stand-in (M6-E) for `NewColFadeOut(speed, 0, color, proc)`: fades the screen out to [color] at [speed]. |
 | `game/src/commonMain/kotlin/fe8/game/event/EventTextBg.kt` | `displayCg` | Stand-in until M6-E for the `EVSUBCMD_0x1A22` case (text type 2): `DisplayCGfx( gBG3TilemapBuffer, ...)` shows CG picture [bgIndex] on BG3, then BG3 and palette sync. |
@@ -345,12 +343,6 @@ Total entries: 224 across 54 Kotlin files.
 | Kotlin file | Declaration | Stand-in |
 | --- | --- | --- |
 | `game/src/commonMain/kotlin/fe8/game/PlayerPhaseWiring.kt` | `PlayerPhaseWiring` | What stays a stand-in is listed with its plan row on the declarations below: the attack (`M6-C`), the item commands and traps (`M6-H`), the info screens (`M6-F`), and chapter end events (`M6-E`). |
-
-## PP-4 (1)
-
-| Kotlin file | Declaration | Stand-in |
-| --- | --- | --- |
-| `game/src/commonMain/kotlin/fe8/game/bm/PlayerPhase.kt` | `displayUnitEffectRange` | Partially ported from src/playerphase.c: DisplayUnitEffectRange Floods `gBmMapMovement` from the active unit with `UNIT_MOV - moveCount` ([MovementMap.generateUnitMovementMapExt]; the C uses [unit]... |
 
 ## PP-9 (1)
 

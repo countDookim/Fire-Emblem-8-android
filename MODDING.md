@@ -87,6 +87,18 @@ boot.cursorScheme.policy = object : CursorPolicy by VanillaCursorPolicy {
 }
 ```
 
+## Movement range
+`CursorScheme.range` (`fe8.domain.map.MoveRangePolicy`) decides whether a unit's range also marks the tiles
+it could strike (`showsAttackReach`) and where its move may end (`canEndMoveOn`, asked about the tile under
+the cursor). The flood that finds the reachable tiles and the squares drawn over them are not replaceable yet.
+
+```kotlin
+boot.cursorScheme.range = object : MoveRangePolicy by VanillaMoveRangePolicy {
+    // Show movement only.
+    override fun showsAttackReach(unit: MapUnit, canAttack: Boolean) = false
+}
+```
+
 ## Camera
 Vanilla retains original scrolling/framing and 240×160 presentation. Tracking on the battle map is
 replaceable through `fe8.domain.map.CameraPolicy`: the scroll margins, centring, scripted shots and the

@@ -32,13 +32,16 @@ public interface EventScriptBattleHost {
     public fun gameLock(): Int
 
     /**
-     * The animation part of `StartEventBattle` (`StartScriptBattleAnim` and friends), run after
-     * the battle is generated. [scripted] is true when the command waits for the battle to end,
-     * [useMapAnims] is the `useMapAnims` argument.
+     * The animation part of `StartEventBattle`, run after the battle is generated. [scripted] is
+     * true when the command waits for the battle to end: the host then begins the attacker's
+     * action and starts the animation. [useMapAnims] is the `useMapAnims` argument (FIGHT_MAP).
      */
     public fun startScriptBattleAnim(scripted: Boolean, useMapAnims: Boolean) {}
 
-    /** `AiRefreshMap`: rebuilds the AI's movement/range maps after the fight. */
+    /**
+     * `AiRefreshMap`: ends the attacker's action after the fight: it stands on the map again and
+     * the battle figures are gone.
+     */
     public fun aiRefreshMap() {}
 
     /** `RefreshEntityBmMaps`: rebuilds the unit maps (a unit may have died in the fight). */
@@ -53,9 +56,9 @@ public interface EventScriptBattleHost {
  * two units played in a scene; sub-commands FIGHT, FIGHT_MAP (map animation) and FIGHT_SCRIPT
  * (only set the scripted hits for the next fight)), its `ProcScr_ScriptBattleDeamon` and the hit
  * queue it reads. `Fe8Boot` registers it (the host there starts the battle animation and
- * refreshes the unit maps and sprites; only [EventScriptBattleHost.aiRefreshMap] is left a
- * no-op). Left out: the item override (`weaponId != 0`, an error here) and everything
- * [EventScriptBattleHost] stands in for.
+ * ends the attacker's action and refreshes the unit maps and sprites). Left out: the item
+ * override (`weaponId != 0`, an error here) and everything [EventScriptBattleHost] stands in
+ * for.
  *
  * @param procs the proc engine the deamon runs on.
  * @param state the event slots (`gEventSlots[0xD]` and the slot queue hold the scripted hits).
@@ -176,6 +179,7 @@ public class EventScriptBattle(
                     procs.setMark(parent, PROC_MARK_EVENT_ANIM)
                 }
                 battle.startEventBattle(table.bytes, a, b, isBallista, hits)
+                if (!scripted) battle.applyUnwatchedEventBattle(table)
                 host.startScriptBattleAnim(scripted, subcmd != 0)
                 EVC_ADVANCE_YIELD
             }

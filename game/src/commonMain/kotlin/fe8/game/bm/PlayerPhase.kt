@@ -1732,7 +1732,7 @@ public class PlayerPhase(
         private const val US_DEAD = 1 shl 2
         private const val US_BIT16 = 1 shl 16
         private const val CA_CANTO = 1 shl 1
-        private const val UNIT_ACTION_COMBAT = 0x02
+        internal const val UNIT_ACTION_COMBAT = 0x02
         private const val ITEM_NIGHTMARE = 0xA6
         private const val UNIT_ACTION_STAFF = 0x03
         private const val UNIT_ACTION_TAKE = 0x0B

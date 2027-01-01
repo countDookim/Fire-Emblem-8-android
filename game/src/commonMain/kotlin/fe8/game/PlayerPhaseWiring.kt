@@ -38,7 +38,6 @@ import fe8.game.bm.MapLevelUpStats
 import fe8.game.bm.MapMenu
 import fe8.game.bm.MapShop
 import fe8.game.bm.MeleeBattleAnimPlayer
-import fe8.game.bm.MeleeBattleAnimationDispatcher
 import fe8.game.bm.MenuItemPanel
 import fe8.game.bm.MenuTargets
 import fe8.game.bm.MoveLimitView
@@ -375,6 +374,10 @@ internal class PlayerPhaseWiring(
 
     /** The full-screen battle animation. */
     internal lateinit var battleAnim: MeleeBattleAnimPlayer
+        private set
+
+    /** The battle animation queries, among them the scripted battle flag. */
+    internal lateinit var banimSetup: BanimSetup
         private set
 
     private val menuItemPanel = MenuItemPanel(
@@ -1749,6 +1752,10 @@ internal class PlayerPhaseWiring(
         forecast.hooks.tutorialPending = { infos.checkBattleForecastTutorialEvent() }
         forecast.hooks.startTutorialEvent = { infos.startBattleForecastTutorialEvent() }
         val combat = CombatAction(engine, battle, battleGenerate, units, active)
+        banimSetup = BanimSetup(rom, playSt, battle, items)
+        val banimPrepare = BanimPrepare(
+            rom, playSt, bm, battle, battleGenerate.hitArray, banimSetup, items,
+        )
         val meleeBattleAnimPlayer = MeleeBattleAnimPlayer(
             engine = engine,
             rom = rom,
@@ -1759,15 +1766,8 @@ internal class PlayerPhaseWiring(
             sound = sound,
             clock = clock,
             battle = battle,
-            prep = BanimPrepare(
-                rom,
-                playSt,
-                bm,
-                battle,
-                battleGenerate.hitArray,
-                BanimSetup(rom, playSt, battle, items),
-                items,
-            ),
+            bm = bm,
+            prep = banimPrepare,
             text = talk.text,
             messages = talk.messages,
             items = items,
@@ -1880,14 +1880,8 @@ internal class PlayerPhaseWiring(
         mapAnim.hooks.displayDefeatTalkForPid = { pid -> infos.displayDefeatTalkForPid(pid) }
         combat.hooks.getBattleAnimPreconfType =
             CombatAction.PreconfType { playSt.animationType }
-        mapAnim.hooks.battleAnimationsOn = {
-            val mode = playSt.animationType
-            mode == MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON ||
-                mode == MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON_UNIQUE_BG
-        }
-        mapAnim.hooks.startFullScreenBattleAnim = {
-            meleeBattleAnimPlayer.start(playSt.animationType)
-        }
+        mapAnim.hooks.battleAnimationsOn = { banimPrepare.prepareBattleGraphicsMaybe() }
+        mapAnim.hooks.startFullScreenBattleAnim = { meleeBattleAnimPlayer.start() }
         combat.hooks.beginBattleAnimations = ProcFunc { mapAnim.beginBattleAnimations() }
         h.actionCombat = gbafe.proc.ProcBoolFunc { combat.actionCombat(it) }
         h.battleAnimPreconfOff =

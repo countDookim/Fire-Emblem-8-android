@@ -771,16 +771,28 @@ class BattleFighterAnimTest {
 
     @Test
     fun `a berserk fighter pulses red until an attack starts`() {
-        // The attacker's `C03` ends berserk, so only the first frames of the pulse show.
-        assertPulses(STATUS_BERSERK_FOR_THREE, BERSERK_FRAMES_SEEN) { tinted(it, 0, 0) }
+        // The attacker's `C03` ends berserk, so only the first frames of the pulse show. The game
+        // shows a berserk unit's fight on the map, so the screen is opened here by hand.
+        assertPulses(STATUS_BERSERK_FOR_THREE, BERSERK_FRAMES_SEEN, forceScreen = true) {
+            tinted(it, 0, 0)
+        }
     }
 
     /**
      * Fights soldiers who have [status]. Over [count] frames, starting where the pulse first
-     * blends, the left palette must equal its plain colours under [tint].
+     * blends, the left palette must equal its plain colours under [tint]. With [forceScreen] the
+     * full screen opens whatever `PrepareBattleGraphicsMaybe` says.
      */
-    private fun assertPulses(status: Byte, count: Int, tint: List<Short>.(Int) -> List<Short>) {
-        val (_, frames) = battleScreens { boot, enemy ->
+    private fun assertPulses(
+        status: Byte,
+        count: Int,
+        forceScreen: Boolean = false,
+        tint: List<Short>.(Int) -> List<Short>,
+    ) {
+        val setUp: (AttackReplay) -> Unit = { replay ->
+            if (forceScreen) checkNotNull(replay.game.mapAnim).hooks.battleAnimationsOn = { true }
+        }
+        val (_, frames) = battleScreens(setUp = setUp) { boot, enemy ->
             boot.units.bytes[enemy + STATUS] = status
         }
         val plain = frames[0].fighters[LEFT]

@@ -253,6 +253,38 @@ class MeleeBattleAnimationWireTest {
         assertTrue(frames > STANDING_FRAMES, "frames of the fight: $frames")
     }
 
+    /** Starts the faked battle's animation and says whether it took the full screen. */
+    private fun fullScreenStarted(boot: Fe8Boot): Boolean {
+        checkNotNull(boot.mapAnim).beginBattleAnimations()
+        val names = boot.engine.procs.mapNotNull { it.script?.name }
+        val screen = "sProcScr_Fe8MeleeBattleAnim" in names
+        val map = (boot.sharedBattle.stats.config and BattleStats.CONFIG_MAPANIMS) != 0
+        assertEquals(!screen, map, "the map animation, and only it, is marked")
+        assertEquals(!screen, "ProcScr_Mu" in names, "battle figures stand only on the map")
+        return screen
+    }
+
+    @Test
+    fun aBerserkFighterIsShownOnTheMap() {
+        val boot = bootWithFakedBattle()
+        boot.sharedBattle.target.bytes[OFF_STATUS] = STATUS_BERSERK
+
+        assertFalse(fullScreenStarted(boot), "PrepareBattleGraphicsMaybe refuses the fight")
+    }
+
+    @Test
+    fun theSoloSettingAsksThePlayerUnit() {
+        val off = bootWithFakedBattle()
+        off.control.playSt.animationType = MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_SOLO_ANIM
+        assertFalse(fullScreenStarted(off), "a unit with no setting of its own")
+
+        val on = bootWithFakedBattle()
+        on.control.playSt.animationType = MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_SOLO_ANIM
+        // `US_SOLOANIM_1`, bit 14 of the unit state.
+        on.sharedBattle.actor.bytes[OFF_STATE + 1] = (1 shl 6).toByte()
+        assertTrue(fullScreenStarted(on), "the attacker's own setting is on")
+    }
+
     @Test
     @Tag("serial")
     fun fe8BootPrologueCombatWithAnimOnRunsMultiFrameAndZeroSteadyAlloc() {
@@ -396,6 +428,11 @@ class MeleeBattleAnimationWireTest {
 
     private companion object {
         /** A frame of the battle proc's wait before the first blow, the fighters moving. */
+        const val OFF_STATE = 0x0C
+        const val OFF_STATUS = 0x30
+
+        /** Berserk with three turns left. */
+        const val STATUS_BERSERK: Byte = 0x34
         const val STEADY_FRAME = 44
 
         /** How long a screen with fighters that only stand lasts. */

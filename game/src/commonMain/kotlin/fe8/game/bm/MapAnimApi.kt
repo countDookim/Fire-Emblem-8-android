@@ -134,8 +134,7 @@ public fun interface SeSpacial {
  * [script] drives the map animation proc through the text reset, camera, battle quotes,
  * MOVEUNIT palette, info box and round execution, then jumps to [endScript]. A fight played by
  * an event runs [eventScript] instead. Not written (no capture runs them; they fail loudly):
- * the dance / refresh animation (`BeginMapAnimForDance`) and the link-arena style battle
- * animations (`BeginAnimsOnBattleAnimations`, EP-15).
+ * the dance / refresh animation (`BeginMapAnimForDance`).
  *
  * @param engine the proc engine the animation proc runs on (tree 3).
  * @param bm `gBmSt` (the game lock).
@@ -191,14 +190,15 @@ public class MapAnimApi(
         public var eventEngineExists: () -> Boolean = { false }
 
         /**
-         * `BeginAnimsOnBattleAnimations` / `sub_8055BC4` (banim-ekrbattle): whether the battle
-         * uses full-screen melee battle animations via [MeleeBattleAnimationDispatcher].
+         * `sub_8055BC4` ([BanimPrepare.prepareBattleGraphicsMaybe]): whether the battle between
+         * the two battle units is shown on the full screen. It is not with the animation setting
+         * off (unless the fight is scripted), nor for a unit or terrain that has no animation.
          */
         public var battleAnimationsOn: () -> Boolean = { false }
 
         /**
-         * Starts the wired [MeleeBattleAnimationDispatcher] for a full-screen battle when
-         * [battleAnimationsOn] is true.
+         * `BeginAnimsOnBattleAnimations`: starts the full-screen battle ([MeleeBattleAnimPlayer])
+         * after [battleAnimationsOn] returned true.
          */
         public var startFullScreenBattleAnim: () -> Unit = {}
 
@@ -539,9 +539,6 @@ public class MapAnimApi(
      *   (not verified: display reloads only)
      *
      * Stops the battle MOVEUNIT animations and reloads the map graphics the info box replaced.
-     *
-     * Deviation: without `BATTLE_CONFIG_MAPANIMS` this stands in for the full-screen fight, so
-     * the MOVEUNITs also end here and the map sprites alone show the two units again.
      */
     public fun mapEventBattleOnEnd() {
         mu.resetMuAnims()
@@ -550,33 +547,33 @@ public class MapAnimApi(
         hooks.initBmBgLayers()
         hooks.loadLegacyUiFrameGraphics()
         hooks.loadObjUiGfx()
-        if ((battle.stats.config and BattleStats.CONFIG_MAPANIMS) == 0) mu.endAllMus()
     }
 
     /**
      * Ported from src/eventscr3.c: StartScriptBattleAnim
      *
-     * The animation of a fight played by an event: hides the attacker's map sprite (the
-     * `HideUnitSprite` of `StartEventBattle`), clears BG 2 and the backdrop colour, redraws the
-     * map and starts the map animation. With [useMapAnims] (`FIGHT_MAP`) the fight is marked
-     * `BATTLE_CONFIG_MAPANIMS`, so a unit that falls is marked dead when it ends.
-     *
-     * Stand-in: a `FIGHT` command shows the full-screen battle in the original, whatever the
-     * animation setting (`CheckBattleScripted`). The full-screen player cannot replay scripted
-     * hits yet (`BUG-dev13c`), so it uses the map animation too, without the map mark.
-     *
-     * Deviation: `StartEventBattle` also runs `UnitBeginAction` on the attacker (it becomes the
-     * active unit, gets `US_HIDDEN` and leaves the map's unit grid; `Spec: src/eventscr3.c,
-     * src/bmunit.c`). Here only its sprite is hidden, so after a `FIGHT_MAP` the fight's end
-     * redraws the attacker's map sprite under its remaining MOVEUNIT (`BUG-dev13c`).
+     * The animation of a fight played by an event: clears BG 2 and the backdrop colour, redraws
+     * the map and shows the fight, on the full screen whatever the animation setting unless the
+     * battle has no animation there. With [useMapAnims] (`FIGHT_MAP`) it is a map animation.
      */
     public fun startScriptBattleAnim(useMapAnims: Boolean) {
-        hooks.hideUnitSprite(s8(battle.actor.bytes, OFF_INDEX) and 0xFF)
         clearBattleBackdrop()
-        mu.endAllMus()
-        hooks.renderBmMap()
-        beginBattleMapAnims()
-        if (useMapAnims) {
+        // Asked for a map fight too: the question also ends the scripted state.
+        val fullScreen = hooks.battleAnimationsOn()
+        showBattle(fullScreen && !useMapAnims)
+    }
+
+    /**
+     * Starts the full-screen battle, or else the map animation, which marks the fight
+     * `BATTLE_CONFIG_MAPANIMS` (so a unit that falls in an event fight is marked dead).
+     */
+    private fun showBattle(fullScreen: Boolean) {
+        if (fullScreen) {
+            hooks.startFullScreenBattleAnim()
+        } else {
+            mu.endAllMus()
+            hooks.renderBmMap()
+            beginBattleMapAnims()
             battle.stats.config = battle.stats.config or BattleStats.CONFIG_MAPANIMS
         }
     }
@@ -600,22 +597,12 @@ public class MapAnimApi(
      *   (not verified: the display writes (BG 2 clear, backdrop colour, the two map renders) are
      *   not compared; the branch it takes is verified through its callees)
      *
-     * Clears BG 2 and the backdrop colour (palette entry 0), redraws the map, then (battle
-     * animations off, the only case seen) ends all MOVEUNITs, redraws the map, starts the map
-     * animation and sets `BATTLE_CONFIG_MAPANIMS`. With battle animations on (`sub_8055BC4`
-     * true, then `BeginAnimsOnBattleAnimations`, EP-15) it calls
-     * [Hooks.startFullScreenBattleAnim] instead.
+     * Clears BG 2 and the backdrop colour (palette entry 0), redraws the map, then shows the
+     * battle on the full screen if [Hooks.battleAnimationsOn] says so, else as a map animation.
      */
     public fun beginBattleAnimations() {
         clearBattleBackdrop()
-        if (hooks.battleAnimationsOn()) {
-            hooks.startFullScreenBattleAnim()
-        } else {
-            mu.endAllMus()
-            hooks.renderBmMap()
-            beginBattleMapAnims()
-            battle.stats.config = battle.stats.config or BattleStats.CONFIG_MAPANIMS
-        }
+        showBattle(hooks.battleAnimationsOn())
     }
 
     /**

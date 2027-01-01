@@ -42,6 +42,8 @@ public class MeleeBattleAnimPlayer(
     private val sound: SoundWrapper,
     private val clock: IntSupplier,
     private val battle: BmBattle,
+    /** `gBmSt`: the game is locked while the battle screen runs. */
+    private val bm: BmSt,
     /** `PrepareBattleGraphicsMaybe`: the values of the battle shown. */
     private val prep: BanimPrepare,
     text: TextSystem,
@@ -126,8 +128,6 @@ public class MeleeBattleAnimPlayer(
 
     /** The map's display and graphics are back (`BMapDispResume_FromBattleDelayed`). */
     private var mapRestored: Boolean = true
-
-    private var gameLockCount: Int = 0
 
     /** Saved display/BG state restored when exiting the full-screen battle screen. */
     private var savedDispcnt: Int = 0
@@ -268,7 +268,7 @@ public class MeleeBattleAnimPlayer(
             override val isArenaBattle: Boolean = false
             override val isHensei: Boolean = false
             override val debugMode: Int = 0
-            override val gameLock: Int get() = gameLockCount
+            override val gameLock: Int get() = bm.lock and 0xFF
 
             /** `GetBanimInitPosReal`; battle quotes are not asked. */
             override fun banimInitPosReal(): Int =
@@ -320,11 +320,12 @@ public class MeleeBattleAnimPlayer(
             override fun playMainBgm() {
                 fighters.effects.sound.ekrPlayMainBgm()
             }
+            // The event that plays a fight waits for the lock to fall back (`ScriptBattleDeamon`).
             override fun lockGame() {
-                gameLockCount++
+                bm.lock = (bm.lock + 1).toByte().toInt()
             }
             override fun unlockGame() {
-                if (gameLockCount > 0) gameLockCount--
+                bm.lock = (bm.lock - 1).toByte().toInt()
             }
             override fun updateKeyStatus() {
                 // Key state is polled once per frame by GameLoop before proc trees run.
@@ -405,9 +406,13 @@ public class MeleeBattleAnimPlayer(
     /** True while the battle proc and the fighters' scripts advance. */
     private val fightersRun: Boolean get() = playing && phase == PHASE_ACTIVE
 
-    /** Starts a real multi-frame full-screen melee battle animation for the current [battle]. */
-    public fun start(preconfType: Int) {
+    /**
+     * `BeginAnimsOnBattleAnimations`: starts the full-screen battle animation for the current
+     * [battle]. Whether the battle is shown this way is the caller's question (`sub_8055BC4`).
+     */
+    public fun start() {
         if (phase != PHASE_IDLE) return
+        // Fills the values again; the answer was the caller's.
         prep.prepareBattleGraphicsMaybe()
         snapshotBattleState()
         framesExecuted = 0
@@ -417,12 +422,14 @@ public class MeleeBattleAnimPlayer(
         pendingBg = false
         saveDisplayState()
         battleSprites.resetAffine()
-        dispatcher.beginBattle(preconfType = preconfType, banimBg = prep.banimBg)
-        if (dispatcher.mode == MeleeBattleAnimationDispatcher.Mode.FULL_SCREEN) {
-            engine.start(script, 3)
+        // `gBanimBG` is set only for the animation setting with backgrounds (and hensei).
+        val preconf = if (prep.banimBg != 0) {
+            MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON_UNIQUE_BG
         } else {
-            phase = PHASE_IDLE
+            MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_ON
         }
+        dispatcher.beginBattle(preconfType = preconf, banimBg = prep.banimBg)
+        engine.start(script, 3)
     }
 
     private fun snapshotBattleState() {

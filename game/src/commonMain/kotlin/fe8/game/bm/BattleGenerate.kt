@@ -668,6 +668,24 @@ public class BattleGenerate(
     }
 
     /**
+     * Ported from src/eventscr3.c: StartEventBattle (the branch of a fight nothing waits for)
+     *
+     * A skipped or faded-in event fight plays no animation and no deamon ends it, so the battle
+     * units' HP goes into the units of [table] at once and the scripted hits are dropped. A unit
+     * left at 0 HP stays on the map for the script to remove.
+     */
+    public fun applyUnwatchedEventBattle(table: UnitTable) {
+        for (unit in arrayOf(battle.actor, battle.target)) {
+            put8(
+                table.bytes,
+                table.unitOffset(s8(unit.bytes, OFF_INDEX)) + OFF_CUR_HP,
+                StructCodec.u8(unit.bytes, OFF_CUR_HP),
+            )
+        }
+        scriptedBattleHits = null
+    }
+
+    /**
      * Ported from src/eventscr3.c: EventBattleReloadBmStatus
      *
      * Ends an event battle: copies the battle units' HP into the units of [table], drops the

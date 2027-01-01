@@ -4,6 +4,7 @@ import fe8.data.GameDatabase
 import fe8.data.loader.RomGameDatabaseLoader
 import fe8.domain.map.CameraPolicy
 import fe8.game.bm.ActiveUnit
+import fe8.game.bm.AiDecision
 import fe8.game.bm.BattleDeamonFlag
 import fe8.game.bm.BattleForecastHelp
 import fe8.game.bm.AiBattleSimulation
@@ -1097,7 +1098,11 @@ public class Fe8Boot(
                     override fun startScriptBattleAnim(scripted: Boolean, useMapAnims: Boolean) {
                         // `StartEventBattle` (src/eventscr3.c): a skipped or faded-in fight
                         // shows nothing.
-                        if (scripted) playerWiring?.mapAnim?.startScriptBattleAnim(useMapAnims)
+                        if (scripted) startEventFight(useMapAnims)
+                    }
+
+                    override fun aiRefreshMap() {
+                        cpPerform?.aiRefreshMap()
                     }
 
                     override fun refreshEntityBmMaps() {
@@ -1570,6 +1575,10 @@ public class Fe8Boot(
     public val mapShop: fe8.game.bm.MapShop?
         get() = playerWiring?.m6hMapShop
 
+    /** `gActiveUnit` and `gActionData`: the unit whose action runs. */
+    public val actingUnit: ActiveUnit
+        get() = sharedActiveUnit
+
     /** The live `MapAnimApi` wired into `PlayerPhaseWiring` (null before whole-ROM wire). */
     public val mapAnim: fe8.game.bm.MapAnimApi?
         get() = playerWiring?.mapAnim
@@ -1676,6 +1685,36 @@ public class Fe8Boot(
 
     /** The active unit (`gActiveUnit`), set by the battle map wiring. */
     private var activeUnit: ActiveUnit? = null
+
+    /** The enemy phase's unit actions; an event fight ends its attacker's action with it. */
+    private var cpPerform: CpPerform? = null
+
+    /** `gAiDecision`: where `AiRefreshMap` puts the active unit. */
+    private var aiDecision: AiDecision? = null
+
+    /**
+     * The watched branch of `StartEventBattle`: the attacker begins its action (it leaves the
+     * map's unit grid and a MOVEUNIT stands in for it), the fight is shown, and the AI decision
+     * holds its tile for the end of the action. Spec: `src/eventscr3.c`.
+     */
+    private fun startEventFight(useMapAnims: Boolean) {
+        val wiring = playerWiring ?: return
+        val phase = playerPhaseOrNull ?: return
+        val active = activeUnit ?: return
+        val attacker = sharedBattle.actor.bytes[UNIT_INDEX].toInt() and 0xFF
+        wiring.banimSetup.battleScripted = true
+        phase.unitBeginAction(attacker)
+        spriteHandles?.hideUnitSprite(attacker)
+        phase.hover.hooks.startMu(attacker)
+        mu.setAutoMuDefaultFacing()
+        // Staff fights are not ported (`startEventBattle`), so the action is always combat.
+        active.action.unitActionType = PlayerPhase.UNIT_ACTION_COMBAT
+        wiring.mapAnim.startScriptBattleAnim(useMapAnims)
+        aiDecision?.let {
+            it.xMove = units.xPos(attacker)
+            it.yMove = units.yPos(attacker)
+        }
+    }
 
     /** `RefreshUnitSprites` of the battle map, set by [wireUnitSprites]. */
     private var refreshSprites: () -> Unit = {}
@@ -2180,6 +2219,8 @@ public class Fe8Boot(
             mapCursor.put(x, y, kind)
         }
         cp.decide.hooks.startCpPerform = perform.start
+        cpPerform = perform
+        aiDecision = cp.decide.decision
         main.hooks.cpPhase = cp.phaseScript
         main.hooks.berserkCpPhase = cp.berserkPhaseScript
         // `gSelectTargets` of the C: the trap damage targets (bmtrick.c) and the phase lists and
@@ -2619,6 +2660,9 @@ private const val TUTORIAL_EVENTS_OFFSET = 0x1C
 
 /** Offset of `protectCharacterIndex` in `struct ChapterData`. */
 private const val OFF_PROTECT_CHARACTER = 0x8E
+
+/** Offset of `index` in `struct Unit`: the unit's id. */
+private const val UNIT_INDEX = 0x0B
 
 /** `gConvoBackgroundData`: gfx, tsa, pal pointers per background. */
 private const val CONVO_BACKGROUND_DATA = 0x0895DD1C

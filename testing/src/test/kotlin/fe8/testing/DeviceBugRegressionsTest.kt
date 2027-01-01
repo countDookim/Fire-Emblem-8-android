@@ -68,6 +68,20 @@ class DeviceBugRegressionsTest {
         assumeTrue(ref.available && romFile.isFile, "reference data / ROM not present")
     }
 
+    /** Puts the first blue and red units of the map into the two battle units. */
+    private fun fillBattle(boot: Fe8Boot) {
+        val units = boot.units
+        val red = (FIRST_RED until LAST_RED).first { units.isValid(it) }
+        for ((unit, id) in listOf(boot.sharedBattle.actor to 1, boot.sharedBattle.target to red)) {
+            val at = units.unitOffset(id)
+            units.bytes.copyInto(unit.bytes, 0, at, at + UNIT_SIZE)
+            val item = (units.bytes[at + OFF_ITEMS].toInt() and 0xFF) or
+                ((units.bytes[at + OFF_ITEMS + 1].toInt() and 0xFF) shl 8)
+            unit.weaponBefore = item
+            unit.terrainId = boot.battleBmMap.terrain[units.yPos(id), units.xPos(id)]
+        }
+    }
+
     private class MemorySave(private val image: ByteArray) : SaveStorage {
         override fun load(dest: ByteArray): Boolean {
             image.copyInto(dest)
@@ -285,6 +299,7 @@ class DeviceBugRegressionsTest {
         val keysRef = intArrayOf(0)
         val boot = bootAtPlayerPhase(keysRef)
         val mapAnim = boot.mapAnim!!
+        fillBattle(boot)
 
         boot.control.playSt.animationType = MeleeBattleAnimationDispatcher.PLAY_ANIMCONF_OFF
         assertFalse(
@@ -860,6 +875,10 @@ class DeviceBugRegressionsTest {
     }
 
     private companion object {
+        const val FIRST_RED = 0x81
+        const val LAST_RED = 0xC0
+        const val UNIT_SIZE = 0x48
+        const val OFF_ITEMS = 0x1E
         const val R_BUTTON = 0x100
         const val B_BUTTON = 0x002
         const val A_BUTTON = 0x001
